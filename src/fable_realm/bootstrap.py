@@ -1,0 +1,126 @@
+
+import streamlit as st
+
+from .ai.provider_factory import AIProviderFactory
+from .ai.openai_image_provider import OpenAIImageProvider
+
+from .application.ai_service import AIService
+from .application.ai_usage_service import AIUsageService
+from .application.blueprint_service import BlueprintService
+from .application.concept_ai_service import ConceptAIService
+from .application.concept_service import ConceptService
+from .application.project_creation_service import ProjectCreationService
+from .application.story_ai_service import StoryAIService
+from .application.story_initialization_service import StoryInitializationService
+from .application.story_service import StoryService
+
+from .infrastructure.ai_usage_repository import AIUsageRepository
+from .infrastructure.blueprint_repository import BlueprintRepository
+from .infrastructure.concept_message_repository import ConceptMessageRepository
+from .infrastructure.concept_repository import ConceptRepository
+from .infrastructure.digital_ocean_image_storage import DigitalOceanImageStorage
+from .infrastructure.story_project_repository import StoryProjectRepository
+from .infrastructure.story_repository import StoryRepository
+
+
+def create_services():
+
+    # --------------------------------------------------------
+    # CREATE REPOSITORIES
+    # --------------------------------------------------------
+
+    ai_usage_repository = AIUsageRepository()
+    blueprint_repository = BlueprintRepository()
+    concept_message_repository = ConceptMessageRepository()
+    concept_repository = ConceptRepository()
+    story_project_repository = StoryProjectRepository()
+    story_repository = StoryRepository()
+
+    # --------------------------------------------------------
+    # CREATE BASIC SERVICES
+    # --------------------------------------------------------
+
+    story_service = StoryService()
+    story_initialization_service = StoryInitializationService()
+
+    ai_usage_service = AIUsageService(
+        repository=ai_usage_repository,
+    )
+
+    # --------------------------------------------------------
+    # CREATE AI SERVICES
+    # --------------------------------------------------------
+
+    factory = AIProviderFactory()
+
+    ai_service = AIService(
+        provider_factory=factory,
+        provider_name="openai",
+        api_key=st.secrets["openai"]["api_key"],
+    )
+
+    story_ai_service = StoryAIService(
+        ai_service=ai_service,
+        story_service=story_service,
+        ai_usage_service=ai_usage_service,
+    )
+
+    concept_ai_service = ConceptAIService(
+        ai_service=ai_service,
+        ai_usage_service=ai_usage_service,
+    )
+
+    # --------------------------------------------------------
+    # CREATE CONCEPT AND BLUEPRINT SERVICES
+    # --------------------------------------------------------
+
+    concept_service = ConceptService(
+        concept_repository=concept_repository,
+        concept_message_repository=concept_message_repository,
+        story_project_repository=story_project_repository,
+        concept_ai_service=concept_ai_service,
+    )
+
+    blueprint_service = BlueprintService(
+        blueprint_repository=blueprint_repository,
+        story_project_repository=story_project_repository,
+        story_ai_service=story_ai_service,
+    )
+
+    # --------------------------------------------------------
+    # CREATE IMAGE PROVIDER AND STORAGE
+    # --------------------------------------------------------
+
+    image_provider = OpenAIImageProvider(
+        api_key=st.secrets["openai"]["api_key"],
+    )
+
+    image_storage = DigitalOceanImageStorage(
+        access_key=st.secrets["spaces"]["access_key"],
+        secret_key=st.secrets["spaces"]["secret_key"],
+        region=st.secrets["spaces"]["region"],
+        bucket_name=st.secrets["spaces"]["bucket_name"],
+    )
+
+    # --------------------------------------------------------
+    # CREATE PROJECT CREATION SERVICE
+    # --------------------------------------------------------
+
+    project_creation_service = ProjectCreationService(
+        story_service=story_service,
+        concept_service=concept_service,
+        story_ai_service=story_ai_service,
+        story_initialization_service=story_initialization_service,
+        image_provider=image_provider,
+        image_storage=image_storage,
+        ai_usage_service=ai_usage_service,
+        story_repository=story_repository,
+        story_project_repository=story_project_repository,
+        blueprint_repository=blueprint_repository,
+    )
+
+    return {
+        "concept_service": concept_service,
+        "blueprint_service": blueprint_service,
+        "project_creation_service": project_creation_service,
+    }
