@@ -9,6 +9,7 @@ from .application.ai_usage_service import AIUsageService
 from .application.blueprint_service import BlueprintService
 from .application.concept_ai_service import ConceptAIService
 from .application.concept_service import ConceptService
+from .application.creative_library_service import CreativeLibraryService
 from .application.project_creation_service import ProjectCreationService
 from .application.story_ai_service import StoryAIService
 from .application.story_initialization_service import StoryInitializationService
@@ -18,6 +19,7 @@ from .infrastructure.ai_usage_repository import AIUsageRepository
 from .infrastructure.blueprint_repository import BlueprintRepository
 from .infrastructure.concept_message_repository import ConceptMessageRepository
 from .infrastructure.concept_repository import ConceptRepository
+from .infrastructure.creative_library_repository import CreativeLibraryRepository
 from .infrastructure.digital_ocean_image_storage import DigitalOceanImageStorage
 from .infrastructure.story_project_repository import StoryProjectRepository
 from .infrastructure.story_repository import StoryRepository
@@ -33,6 +35,7 @@ def create_services():
     blueprint_repository = BlueprintRepository()
     concept_message_repository = ConceptMessageRepository()
     concept_repository = ConceptRepository()
+    creative_library_repository = CreativeLibraryRepository()
     story_project_repository = StoryProjectRepository()
     story_repository = StoryRepository()
 
@@ -88,6 +91,15 @@ def create_services():
     )
 
     # --------------------------------------------------------
+    # CREATE CREATIVE LIBRARY SERVICE
+    # --------------------------------------------------------
+
+    creative_library_service = CreativeLibraryService(
+        story_service=story_service,
+        creative_library_repository=creative_library_repository,
+    )
+
+    # --------------------------------------------------------
     # CREATE IMAGE PROVIDER AND STORAGE
     # --------------------------------------------------------
 
@@ -119,8 +131,14 @@ def create_services():
         blueprint_repository=blueprint_repository,
     )
 
+    # --------------------------------------------------------
+    # RETURN APPLICATION SERVICES
+    # --------------------------------------------------------
+
     return {
         "concept_service": concept_service,
         "blueprint_service": blueprint_service,
         "project_creation_service": project_creation_service,
+        "creative_library_service": creative_library_service,
+        "ai_usage_service": ai_usage_service,
     }
