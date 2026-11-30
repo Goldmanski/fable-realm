@@ -32,8 +32,6 @@ def render_journey():
     modes = [
         {
             "key": "forge",
-            "number": "01",
-            "category": "STORY CREATION",
             "title": "Forge a Fable",
             "description": (
                 "Develop an original story through an AI-guided "
@@ -50,8 +48,6 @@ def render_journey():
         },
         {
             "key": "dream",
-            "number": "02",
-            "category": "DREAM RECALL",
             "title": "Recreate My Dream",
             "description": (
                 "Explore your dream memories and transform "
@@ -67,8 +63,6 @@ def render_journey():
         },
         {
             "key": "surprise",
-            "number": "03",
-            "category": "DISCOVERY",
             "title": "Surprise Me",
             "description": (
                 "Let AI surprise you with an unexpected story, "
@@ -113,7 +107,7 @@ def render_journey():
         .block-container {
             max-width: none !important;
             width: 100% !important;
-            padding: clamp(20px, 3vw, 48px) clamp(24px, 5vw, 64px) 30px !important;
+            padding: clamp(12px, 1.1vw, 20px) clamp(24px, 5vw, 64px) 30px !important;
             margin: 0 !important;
         }
 
@@ -253,23 +247,6 @@ def render_journey():
 
             padding: 20px 22px;
             box-sizing: border-box;
-        }
-
-        .journey-number {
-            color: #E4BE7C;
-            font-family: Georgia, serif;
-            font-size: 34px;
-            line-height: 1;
-            margin-bottom: 12px;
-            text-shadow: 0 2px 8px rgba(0,0,0,0.6);
-        }
-
-        .journey-category {
-            color: #E4C994;
-            font-size: 10px;
-            font-weight: 700;
-            letter-spacing: 2.5px;
-            text-shadow: 0 2px 8px rgba(0,0,0,0.8);
         }
 
         /* CARD CONTENT */
@@ -502,16 +479,6 @@ def render_journey():
             filter: grayscale(0.85) brightness(0.65);
         }
 
-        .st-key-journey_dream_card .journey-number,
-        .st-key-journey_surprise_card .journey-number {
-            color: rgba(224, 214, 196, 0.38);
-        }
-
-        .st-key-journey_dream_card .journey-category,
-        .st-key-journey_surprise_card .journey-category {
-            color: rgba(224, 214, 196, 0.48);
-        }
-
         .st-key-journey_dream_card .journey-card-title,
         .st-key-journey_surprise_card .journey-card-title {
             color: rgba(241, 230, 210, 0.48);
@@ -545,26 +512,7 @@ def render_journey():
 
     # TOP BAR
 
-    brand_column, navigation_column = st.columns([4, 1])
-
-    with brand_column:
-
-        st.html(
-            """
-            <div class="journey-brand">
-                ✦ FABLE REALM
-            </div>
-            """
-        )
-
-    with navigation_column:
-
-        if st.button(
-            "⌂  HOME",
-            key="journey_home_button",
-        ):
-            st.session_state["current_page"] = "home"
-            st.rerun()
+    render_navigation("journey", home_only=True)
 
     # PAGE HEADING
 
@@ -598,13 +546,6 @@ def render_journey():
                             class="journey-art"
                             style="background-image: {mode['background']};"
                         >
-                            <div class="journey-number">
-                                {mode['number']}
-                            </div>
-
-                            <div class="journey-category">
-                                {mode['category']}
-                            </div>
                         </div>
 
                         <div class="journey-card-copy">
@@ -636,6 +577,7 @@ def render_journey():
                         key="journey_forge_button",
                         use_container_width=True,
                     ):
+
                         st.session_state["current_page"] = "concept"
                         st.rerun()
 

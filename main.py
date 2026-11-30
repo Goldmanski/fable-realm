@@ -160,7 +160,7 @@ div[data-testid="stButton"] button:active {
 
 .st-key-app_refresh_button {
     position: fixed;
-    top: 14px;
+    top: 30px;
     right: 20px;
     z-index: 1000001;
     width: 48px;
@@ -185,7 +185,7 @@ div[data-testid="stButton"] button:active {
     background: rgba(184, 154, 98, 0.2) !important;
     border-color: #D6B77E !important;
 
-    transform: none !important;
+    transform: translateY(-2px) !important;
     filter: brightness(1.12);
     box-shadow: 0 0 14px rgba(214,183,126,0.25);
 }
@@ -194,7 +194,7 @@ div[data-testid="stButton"] button:active {
 
 .st-key-app_fullscreen_control {
     position: fixed !important;
-    top: 14px !important;
+    top: 28px !important;
     right: 70px !important;
     z-index: 1000001 !important;
 
@@ -228,7 +228,14 @@ html, body {
     overflow: hidden;
 }
 
+body {
+    box-sizing: border-box;
+    padding-top: 2px;
+}
+
 button {
+    display: block;
+    box-sizing: border-box;
     width: 42px;
     height: 42px;
 
@@ -252,7 +259,7 @@ button:hover {
     background: rgba(184,154,98,0.2);
     border-color: #D6B77E;
 
-    transform: none;
+    transform: translateY(-2px);
     filter: brightness(1.12);
     box-shadow: 0 0 14px rgba(214,183,126,0.25);
 }

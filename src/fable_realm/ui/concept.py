@@ -4,6 +4,7 @@ from pathlib import Path
 import base64
 
 import streamlit as st
+import streamlit.components.v1 as components
 
 from src.fable_realm.ui.navigation import render_navigation
 
@@ -278,20 +279,23 @@ def render_concept(services, user_id):
                 justify-content: space-between;
             }}
 
-            .concept-fullscreen-route {{
-                position: fixed;
-                inset: 0;
-                z-index: 0;
-                width: 100vw;
-                height: 100vh;
-                pointer-events: none;
-                overflow: hidden;
+            .st-key-concept_map_overlay {{
+                position: fixed !important;
+                inset: 0 !important;
+                z-index: 2 !important;
+                width: 100vw !important;
+                height: 100vh !important;
+                overflow: visible !important;
+                pointer-events: none !important;
             }}
 
-            .concept-fullscreen-route svg {{
-                display: block;
-                width: 100%;
-                height: 100%;
+            .st-key-concept_map_overlay iframe {{
+                position: fixed !important;
+                inset: 0 !important;
+                width: 100vw !important;
+                height: 100vh !important;
+                border: 0 !important;
+                pointer-events: none !important;
             }}
 
             /* TOP BAR - SAME BRANDING AS HOME */
@@ -342,42 +346,6 @@ def render_concept(services, user_id):
                 transform: none !important;
                 filter: none !important;
                 box-shadow: none !important;
-            }}
-
-            /* ============================================================
-               ANIMATED ROUTE ON THE FULLSCREEN TREASURE MAP
-               ============================================================ */
-
-                .concept-map-route-base {{
-                fill: none;
-                stroke: rgba(20, 17, 12, 0.82);
-                stroke-width: 7;
-                stroke-dasharray: 4 12;
-                stroke-linecap: round;
-                stroke-linejoin: round;
-            }}
-
-            .concept-map-route-future-glow,
-            .concept-map-route-future {{
-                fill: none;
-                stroke-linecap: round;
-                stroke-linejoin: round;
-                stroke-dasharray: 1000;
-                stroke-dashoffset: 1000;
-                animation: conceptMapFutureLoop 7s ease-in-out infinite;
-            }}
-
-            .concept-map-route-future-glow {{
-                stroke: rgba(255, 174, 55, 0.85);
-                stroke-width: 18;
-                opacity: 0.7;
-                filter: blur(7px);
-            }}
-
-            .concept-map-route-future {{
-                stroke: #FFE0A0;
-                stroke-width: 4;
-                filter: drop-shadow(0 0 7px rgba(255, 174, 55, 1));
             }}
 
             .concept-map-marker-halo {{
@@ -434,23 +402,6 @@ def render_concept(services, user_id):
                 font-weight: 700;
             }}
 
-            @keyframes conceptMapFutureLoop {{
-                0%, 8% {{
-                    stroke-dashoffset: 1000;
-                    opacity: 0.2;
-                }}
-
-                72%, 88% {{
-                    stroke-dashoffset: 0;
-                    opacity: 1;
-                }}
-
-                100% {{
-                    stroke-dashoffset: 1000;
-                    opacity: 0.2;
-                }}
-            }}
-
             @keyframes conceptMapMarkerPulse {{
                 0% {{ transform: scale(0.75); opacity: 0.9; }}
                 100% {{ transform: scale(2.3); opacity: 0; }}
@@ -468,11 +419,11 @@ def render_concept(services, user_id):
             /* MOVE CARDS BELOW THE MAP ROUTE */
 
             .concept-process-area {{
-                transform: translateY(112px);
+                transform: translateY(280px);
             }}
 
             .st-key-concept_start_button {{
-                transform: translateY(112px);
+                transform: translateY(280px);
             }}
 
             /* GRID */
@@ -562,11 +513,13 @@ def render_concept(services, user_id):
 
             .concept-process-number {{
                 color: #D6B77E;
-                font-family: Georgia, serif;
-                font-size: 54px;
-                font-weight: 400;
+                font-family: Arial, sans-serif;
+                font-size: 10px;
+                font-weight: 700;
+                letter-spacing: 2px;
                 line-height: 1;
-                margin-bottom: 22px;
+                margin-bottom: 15px;
+                text-transform: uppercase;
                 text-shadow: 0 2px 12px rgba(0,0,0,0.45);
                 transition: transform 0.25s ease;
             }}
@@ -684,7 +637,7 @@ def render_concept(services, user_id):
             .concept-process-card.active .concept-process-description {{
                 position: absolute;
                 left: 50%;
-                bottom: 24px;
+                bottom: 47px;
 
                 width: calc(100% - 56px);
                 max-width: 285px;
@@ -703,7 +656,7 @@ def render_concept(services, user_id):
             .concept-process-card.active:hover .concept-process-title,
             .concept-process-card.active:hover .concept-process-current,
             .concept-process-card.active:hover .concept-process-rule {{
-                transform: translateY(-38px);
+                transform: translateY(-30px);
             }}
 
             /* ACTIVE CARD HOVER - REVEAL DESCRIPTION */
@@ -748,8 +701,8 @@ def render_concept(services, user_id):
                 }}
 
                 .concept-process-number {{
-                    font-size: 42px;
-                    margin-bottom: 13px;
+                    font-size: 10px;
+                    margin-bottom: 12px;
                 }}
 
                 .concept-process-title {{
@@ -828,45 +781,155 @@ def render_concept(services, user_id):
 
         with st.container(key="concept_start_screen"):
 
-            # FULLSCREEN ROUTE OVER THE BACKGROUND MAP
+            with st.container(key="concept_map_overlay"):
+                components.html(
+                    """
+                    <!DOCTYPE html>
+                    <html>
+                    <head>
+                        <style>
+                            html, body {
+                                width: 100%;
+                                height: 100%;
+                                margin: 0;
+                                overflow: hidden;
+                                background: transparent;
+                            }
 
-            st.html("""
-            <div class="concept-fullscreen-route">
-                <svg viewBox="0 0 1675 939" preserveAspectRatio="none" aria-hidden="true">
-                    <path class="concept-map-route-base"
-                        d="M 230 360 C 285 360 315 365 365 340 S 445 300 520 300 S 610 330 670 350 S 760 365 830 330 S 905 285 980 300 S 1080 330 1160 355 S 1240 375 1300 340 S 1370 285 1450 285" />
+                            svg {
+                                position: fixed;
+                                inset: 0;
+                                display: block;
+                                width: 100vw;
+                                height: 100vh;
+                                overflow: visible;
+                            }
 
-                    <path class="concept-map-route-future-glow" pathLength="1000"
-                        d="M 520 300 S 610 330 670 350 S 760 365 830 330 S 905 285 980 300 S 1080 330 1160 355 S 1240 375 1300 340 S 1370 285 1450 285" />
+                            .route-road {
+                                fill: none;
+                                stroke: rgba(24, 19, 13, 0.96);
+                                stroke-width: 8;
+                                stroke-dasharray: 23 9;
+                                stroke-linecap: butt;
+                                stroke-linejoin: miter;
+                            }
 
-                    <path class="concept-map-route-future" pathLength="1000"
-                        d="M 520 300 S 610 330 670 350 S 760 365 830 330 S 905 285 980 300 S 1080 330 1160 355 S 1240 375 1300 340 S 1370 285 1450 285" />
+                            .route-light {
+                                fill: none;
+                                stroke: #FFB638;
+                                stroke-width: 6;
+                                stroke-linecap: round;
+                                stroke-linejoin: round;
+                                stroke-dasharray: 58 942;
+                                animation: routeHead 7s linear infinite;
+                                filter: drop-shadow(0 0 6px rgba(255, 174, 55, 0.95))
+                                        drop-shadow(0 0 14px rgba(255, 145, 24, 0.72));
+                            }
 
-                    <circle class="concept-map-marker-halo" cx="230" cy="360" r="13" />
-                    <circle class="concept-map-marker completed" cx="230" cy="360" r="7" />
-                    <text class="concept-map-label completed" x="230" y="407">GET STARTED</text>
+                            .marker-halo {
+                                fill: rgba(255, 190, 76, 0.16);
+                                stroke: rgba(255, 218, 155, 0.58);
+                                stroke-width: 2;
+                            }
 
-                    <circle class="concept-map-marker-pulse" cx="520" cy="300" r="10" />
-                    <circle class="concept-map-marker-halo" cx="520" cy="300" r="15" />
-                    <circle class="concept-map-marker active" cx="520" cy="300" r="7" />
-                    <text class="concept-map-label active" x="520" y="270">CONCEPT</text>
+                            .marker {
+                                fill: #24180f;
+                                stroke: rgba(255, 218, 155, 0.72);
+                                stroke-width: 4;
+                            }
 
-                    <circle class="concept-map-marker-halo" cx="880" cy="295" r="13" />
-                    <circle class="concept-map-marker" cx="880" cy="295" r="7" />
-                    <text class="concept-map-label" x="880" y="340">BLUEPRINT</text>
+                            .marker.completed {
+                                fill: #D6B77E;
+                                stroke: #FFE0A0;
+                            }
 
-                    <circle class="concept-map-marker-halo" cx="1160" cy="355" r="13" />
-                    <circle class="concept-map-marker" cx="1160" cy="355" r="7" />
-                    <text class="concept-map-label" x="1160" y="402">STORYTELLING STUDIO</text>
+                            .marker.active {
+                                fill: #FFF0C9;
+                                stroke: #FFB347;
+                                filter: drop-shadow(0 0 9px rgba(255, 168, 55, 1));
+                            }
 
-                    <circle class="concept-map-marker-halo" cx="1450" cy="285" r="13" />
-                    <circle class="concept-map-marker" cx="1450" cy="285" r="7" />
-                    <text class="concept-map-label" x="1450" y="255">FINAL STORY</text>
-                </svg>
-            </div>
-            """)
+                            .marker-pulse {
+                                fill: none;
+                                stroke: rgba(255, 174, 55, 1);
+                                stroke-width: 4;
+                                transform-box: fill-box;
+                                transform-origin: center;
+                                animation: markerPulse 2.4s ease-out infinite;
+                            }
 
-            render_navigation("journey")
+                            .map-label {
+                                fill: rgba(255, 240, 210, 0.96);
+                                stroke: rgba(35, 21, 10, 0.98);
+                                stroke-width: 6px;
+                                paint-order: stroke fill;
+                                filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.95));
+                                font-family: Georgia, serif;
+                                font-size: 19px;
+                                font-weight: 700;
+                                letter-spacing: 1px;
+                                text-anchor: middle;
+                            }
+
+                            .map-label.active {
+                                fill: #FFE0A0;
+                            }
+
+                            @keyframes routeHead {
+                                0% { stroke-dashoffset: 0; opacity: 0.15; }
+                                8% { opacity: 1; }
+                                92% { opacity: 1; }
+                                100% { stroke-dashoffset: -1000; opacity: 0.15; }
+                            }
+
+                            @keyframes markerPulse {
+                                0% { transform: scale(0.65); opacity: 1; }
+                                100% { transform: scale(4.8); opacity: 0; }
+                            }
+
+                            @media (prefers-reduced-motion: reduce) {
+                                .route-light, .marker-pulse {
+                                    animation: none;
+                                }
+                            }
+                        </style>
+                    </head>
+                    <body>
+                        <svg viewBox="0 0 1675 939" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+                            <path class="route-road" d="M 330 374 C 354 374 370 374 390 370 S 427 402 450 414 S 511 328 526 302 S 586 373 625 376 S 659 344 684 333 S 719 388 751 401 S 805 383 830 370 S 861 296 890 295 S 914 330 935 344 S 973 357 994 337 S 1024 299 1047 315 S 1078 374 1102 380 S 1142 362 1166 370 S 1202 423 1224 431 S 1267 408 1287 390 S 1314 374 1330 398 S 1342 444 1360 434 S 1353 381 1367 363 S 1401 333 1418 346 S 1445 350 1438 328 S 1424 306 1420 316" />
+
+
+                            <path class="route-light" pathLength="1000" d="M 526 302 C 541 276 586 373 625 376 S 659 344 684 333 S 719 388 751 401 S 805 383 830 370 S 861 296 890 295 S 914 330 935 344 S 973 357 994 337 S 1024 299 1047 315 S 1078 374 1102 380 S 1142 362 1166 370 S 1202 423 1224 431 S 1267 408 1287 390 S 1314 374 1330 398 S 1342 444 1360 434 S 1353 381 1367 363 S 1401 333 1418 346 S 1445 350 1438 328 S 1424 306 1420 316" />
+
+                            <circle class="marker-halo" cx="330" cy="374" r="13" />
+                            <circle class="marker completed" cx="330" cy="374" r="7" />
+                            <text class="map-label" x="330" y="412">GET STARTED</text>
+
+                            <circle class="marker-pulse" cx="526" cy="302" r="10" />
+                            <circle class="marker-halo" cx="526" cy="302" r="15" />
+                            <circle class="marker active" cx="526" cy="302" r="7" />
+                            <text class="map-label active" x="526" y="274">CONCEPT</text>
+
+                            <circle class="marker-halo" cx="890" cy="295" r="13" />
+                            <circle class="marker" cx="890" cy="295" r="7" />
+                            <text class="map-label" x="890" y="337">BLUEPRINT</text>
+
+                            <circle class="marker-halo" cx="1260" cy="420" r="13" />
+                            <circle class="marker" cx="1260" cy="420" r="7" />
+                            <text class="map-label" x="1260" y="390">STORYTELLING STUDIO</text>
+
+                            <circle class="marker-halo" cx="1420" cy="316" r="13" />
+                            <circle class="marker" cx="1420" cy="316" r="7" />
+                            <text class="map-label" x="1420" y="282">FINAL STORY</text>
+                        </svg>
+                    </body>
+                    </html>
+                    """,
+                    height=1080,
+                    scrolling=False,
+                )
+
+            render_navigation("concept", back_page="journey")
 
             # PROCESS CARDS
 
@@ -876,7 +939,7 @@ def render_concept(services, user_id):
                 <div class="concept-process-steps">
 
                     <div class="concept-process-card active">
-                        <div class="concept-process-number">01</div>
+                        <div class="concept-process-number">STEP 1</div>
                         <div class="concept-process-title">CONCEPT</div>
                         <div class="concept-process-current">
                             <span class="concept-process-current-dot"></span>
@@ -890,7 +953,7 @@ def render_concept(services, user_id):
                     </div>
 
                     <div class="concept-process-card">
-                        <div class="concept-process-number">02</div>
+                        <div class="concept-process-number">STEP 2</div>
                         <div class="concept-process-title">BLUEPRINT</div>
                         <div class="concept-process-rule"></div>
                         <div class="concept-process-description">
@@ -900,7 +963,7 @@ def render_concept(services, user_id):
                     </div>
 
                     <div class="concept-process-card">
-                        <div class="concept-process-number">03</div>
+                        <div class="concept-process-number">STEP 3</div>
                         <div class="concept-process-title">STUDIO</div>
                         <div class="concept-process-rule"></div>
                         <div class="concept-process-description">
@@ -916,7 +979,7 @@ def render_concept(services, user_id):
 
             # BEGIN YOUR STORY - SAME COLUMN LAYOUT AS HOME
 
-            left, center, right = st.columns([1, 1.3, 1])
+            left, center, right = st.columns([1, 1.9, 1])
 
             with center:
 
@@ -956,6 +1019,45 @@ def render_concept(services, user_id):
     if concept is None:
         st.error("Concept could not be found.")
         return
+
+    st.html("""
+    <style>
+    [data-testid="stSpinner"] {
+        position: fixed !important;
+        left: 50vw !important;
+        right: auto !important;
+        top: 44vh !important;
+        bottom: auto !important;
+        z-index: 10000 !important;
+        display: flex !important;
+        align-items: center !important;
+        gap: 10px !important;
+        width: max-content !important;
+        max-width: calc(100vw - 32px) !important;
+        padding: 12px 18px !important;
+        transform: translate(-50%, -50%) !important;
+        border: 1px solid rgba(214,183,126,.48) !important;
+        border-radius: 999px !important;
+        background: rgba(12,16,23,.96) !important;
+        box-shadow: 0 8px 28px rgba(0,0,0,.34), 0 0 22px rgba(214,183,126,.09) !important;
+        color: #E0D6C4 !important;
+    }
+
+    [data-testid="stSpinner"] p {
+        margin: 0 !important;
+        color: #E0D6C4 !important;
+        font-family: Georgia, serif !important;
+        font-size: 13px !important;
+    }
+
+    [data-testid="stSpinner"] svg,
+    [data-testid="stSpinner"] svg circle {
+        color: #D6B77E !important;
+        stroke: #D6B77E !important;
+    }
+
+    </style>
+    """)
 
     # ========================================================
     # AUTOMATICALLY START CONVERSATION
@@ -1012,46 +1114,15 @@ def render_concept(services, user_id):
             status_icon = "○"
             progress_width = 0
 
-        overview_content = format_html_value(section.value)
-
-        if not overview_content:
-            overview_content = "Not collected yet."
-
         timeline_items.append(
             f"""
-            <div class="concept-timeline-item {status_class}">
-
-                <div class="concept-timeline-meta">
-                    <span class="concept-timeline-number">{index:02d}</span>
-                    <span class="concept-timeline-status-icon">{status_icon}</span>
-                </div>
-
-                <div class="concept-timeline-track">
-                    <div
-                        class="concept-timeline-fill"
-                        style="width: {progress_width}%;"
-                    ></div>
-                </div>
-
-                <div class="concept-timeline-label">
-                    {escape(label)}
-                </div>
-
-                <div class="concept-timeline-overview">
-                    <div class="concept-timeline-overview-header">
-                        <div class="concept-timeline-overview-title">
-                            {escape(label)}
-                        </div>
-                        <div class="concept-timeline-overview-status">
-                            {status_label}
-                        </div>
-                    </div>
-
-                    <div class="concept-timeline-overview-content">
-                        {overview_content}
-                    </div>
-                </div>
-
+            <div class="concept-section-row {status_class}">
+                <span class="concept-section-number">{index:02d}</span>
+                <span class="concept-section-name">{escape(label)}</span>
+                <span class="concept-section-state">
+                    <span class="concept-section-icon">{status_icon}</span>
+                    {status_label}
+                </span>
             </div>
             """
         )
@@ -1064,9 +1135,6 @@ def render_concept(services, user_id):
 
     st.html("""
     <style>
-
-    /* APPLICATION BACKGROUND */
-
     [data-testid="stAppViewContainer"] {
         background: #080b11;
     }
@@ -1080,17 +1148,14 @@ def render_concept(services, user_id):
         overflow: hidden !important;
     }
 
-    /* FULLSCREEN WORKSPACE */
-
     .st-key-concept_workspace {
         position: fixed !important;
-        top: 0 !important;
-        left: 0 !important;
+        inset: 0 !important;
         width: 100vw !important;
         height: 100vh !important;
         max-height: 100vh !important;
         box-sizing: border-box !important;
-        padding: 28px clamp(28px, 4vw, 68px) 18px !important;
+        padding: 28px clamp(24px, 4vw, 64px) 34px !important;
         overflow: hidden !important;
         background: #080b11;
         z-index: 1;
@@ -1102,430 +1167,354 @@ def render_concept(services, user_id):
         height: 100% !important;
         min-height: 0 !important;
         gap: 0 !important;
-        overflow: visible !important;
+        overflow: hidden !important;
     }
-
-    /* TOP SECTION */
 
     .st-key-concept_workspace_top {
         position: relative !important;
-        z-index: 50;
-        flex: 0 0 38vh !important;
-        height: 38vh !important;
-        max-height: 38vh !important;
+        z-index: 2;
+        flex: 0 0 190px !important;
+        height: 190px !important;
+        max-height: 190px !important;
         min-height: 0 !important;
-        padding: 0 0 15px !important;
+        padding: 0 0 14px !important;
         box-sizing: border-box !important;
         background: #080b11;
         overflow: visible !important;
     }
 
-    .st-key-concept_workspace_top > [data-testid="stVerticalBlock"],
+    .st-key-concept_workspace_top > [data-testid="stVerticalBlock"] {
+        gap: 0 !important;
+        overflow: visible !important;
+    }
+
     .st-key-concept_workspace_top [data-testid="stElementContainer"] {
         overflow: visible !important;
     }
 
-    .st-key-concept_workspace_top > [data-testid="stVerticalBlock"] {
-        gap: 0 !important;
+    .st-key-concept_workspace_top .app-navigation-spacer {
+        height: 40px !important;
     }
-
-    /* TOP BAR */
-
-    .concept-workspace-brand {
-        color: #D6B77E;
-        font-family: Georgia, serif;
-        font-size: 17px;
-        letter-spacing: 4px;
-        margin-top: 5px;
-    }
-
-    .st-key-concept_workspace_back_button {
-        display: flex !important;
-        justify-content: flex-end !important;
-    }
-
-    .st-key-concept_workspace_back_button button {
-        width: auto !important;
-        min-height: 42px !important;
-        padding: 10px 14px !important;
-        background: rgba(8, 10, 15, 0.25) !important;
-        color: #D6B77E !important;
-        border: 1px solid rgba(184,154,98,0.35) !important;
-        border-radius: 6px !important;
-        font-size: 12px !important;
-        font-weight: 600 !important;
-        letter-spacing: 1px !important;
-        white-space: nowrap !important;
-        box-shadow: none !important;
-        transition:
-            color 0.2s ease,
-            border-color 0.2s ease,
-            background 0.2s ease !important;
-    }
-
-    .st-key-concept_workspace_back_button button:hover {
-        color: #E3C995 !important;
-        border-color: #D6B77E !important;
-        background: rgba(184,154,98,0.12) !important;
-        transform: none !important;
-        filter: none !important;
-        box-shadow: none !important;
-    }
-
-    /* THREE MAIN STORY STAGES */
 
     .concept-stage-flow {
         position: relative;
         width: 100%;
-        margin: 25px 0 23px;
-        padding: 0 12px;
+        margin: 12px 0 0;
+        padding: 0 10px;
         box-sizing: border-box;
     }
 
     .concept-stage-direction {
         position: relative;
-        height: 15px;
-        margin: 0 16.5% 8px;
+        height: 10px;
+        margin: 0 16.5% 4px;
     }
 
     .concept-stage-direction-line {
         position: absolute;
-        top: 7px;
+        top: 5px;
         left: 0;
         right: 0;
         height: 1px;
-        background: linear-gradient(
-            90deg,
-            rgba(214,183,126,0.55),
-            rgba(214,183,126,0.24) 55%,
-            rgba(255,255,255,0.12)
-        );
+        background: linear-gradient(90deg, rgba(214,183,126,.5), rgba(214,183,126,.18));
     }
 
     .concept-stage-direction-line::after {
         content: "";
         position: absolute;
-        right: 0;
         top: -4px;
+        right: 0;
         width: 8px;
         height: 8px;
-        border-top: 1px solid rgba(214,183,126,0.45);
-        border-right: 1px solid rgba(214,183,126,0.45);
+        border-top: 1px solid rgba(214,183,126,.45);
+        border-right: 1px solid rgba(214,183,126,.45);
         transform: rotate(45deg);
     }
 
     .concept-stage-list {
         display: grid;
         grid-template-columns: repeat(3, minmax(0, 1fr));
-        gap: 18px;
+        gap: 14px;
         width: 100%;
     }
 
     .concept-stage {
         min-width: 0;
         display: flex;
-        align-items: baseline;
         justify-content: center;
-        gap: 12px;
         text-align: center;
-        padding: 8px 12px 10px;
-        border-bottom: 1px solid rgba(255,255,255,0.10);
-        color: rgba(224,214,196,0.38);
-        transition:
-            color 0.25s ease,
-            border-color 0.25s ease,
-            background 0.25s ease;
+        padding: 7px 10px 8px;
+        border-bottom: 1px solid rgba(255,255,255,.1);
+        color: rgba(224,214,196,.38);
+        transition: color .2s ease, border-color .2s ease, background .2s ease;
     }
 
     .concept-stage.active {
         color: #F1E6D2;
-        border-bottom-color: rgba(214,183,126,0.75);
-        background: linear-gradient(
-            180deg,
-            rgba(214,183,126,0.08),
-            rgba(214,183,126,0.015)
-        );
+        border-bottom-color: rgba(214,183,126,.7);
+        background: linear-gradient(180deg, rgba(214,183,126,.07), transparent);
+    }
+
+    .concept-stage-heading {
+        display: flex;
+        align-items: baseline;
+        justify-content: center;
+        gap: 7px;
+        line-height: 1;
     }
 
     .concept-stage-number {
-        font-family: Georgia, serif;
-        font-size: 19px;
-        font-weight: 400;
-        letter-spacing: 0.5px;
-        color: inherit;
+        margin: 0;
+        font-family: Arial, sans-serif;
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 1px;
+        line-height: 1.1;
+        color: #D6B77E;
         white-space: nowrap;
     }
 
     .concept-stage-name {
         font-family: Georgia, serif;
-        font-size: 16px;
+        font-size: 15px;
         font-weight: 600;
-        letter-spacing: 1.5px;
-        color: inherit;
+        letter-spacing: 1px;
+        line-height: 1.1;
         white-space: nowrap;
-    }
-
-    .concept-stage.active .concept-stage-number,
-    .concept-stage.active .concept-stage-name {
-        color: #D6B77E;
-        text-shadow: 0 0 14px rgba(214,183,126,0.12);
     }
 
     .concept-stage-state {
         display: block;
         margin-top: 4px;
-        color: rgba(214,183,126,0.82);
-        font-size: 9px;
+        color: rgba(214,183,126,.76);
+        font-size: 8px;
         font-weight: 700;
-        letter-spacing: 1.6px;
-        text-align: center;
+        letter-spacing: 1.4px;
     }
 
     .concept-stage:not(.active) .concept-stage-state {
-        color: rgba(224,214,196,0.27);
+        color: rgba(224,214,196,.27);
     }
 
-    /* SEVEN-SECTION TIMELINE */
-
-    .concept-timeline-wrap {
-        position: relative;
-        z-index: 60;
-        width: 100%;
-        margin-top: 2px;
-        padding: 0 0 13px;
-        border-bottom: 1px solid rgba(214,183,126,0.16);
-        overflow: visible !important;
+    .st-key-concept_workspace > [data-testid="stVerticalBlock"] > [data-testid="stHorizontalBlock"] {
+        flex: 0 0 calc(100vh - 268px) !important;
+        height: calc(100vh - 268px) !important;
+        min-height: 0 !important;
+        align-items: stretch !important;
+        gap: 20px !important;
     }
 
-    .concept-timeline {
-        display: grid;
-        grid-template-columns: repeat(7, minmax(0, 1fr));
-        gap: 16px;
-        width: 100%;
-        overflow: visible !important;
+    .st-key-concept_workspace > [data-testid="stVerticalBlock"] > [data-testid="stHorizontalBlock"] > [data-testid="column"] {
+        min-height: 0 !important;
+        height: 100% !important;
+        display: flex !important;
+        flex-direction: column !important;
+        align-items: stretch !important;
     }
 
-    .concept-timeline-item {
-        position: relative;
-        min-width: 0;
-        padding: 5px 6px 8px;
-        border-radius: 5px;
-        cursor: default;
-        transition: background 0.2s ease;
+    .st-key-concept_sidebar,
+    .st-key-concept_conversation {
+        flex: 0 0 calc(100vh - 268px) !important;
+        height: calc(100vh - 268px) !important;
+        min-height: 0 !important;
+        box-sizing: border-box !important;
+        border: 1px solid rgba(214,183,126,.19);
+        border-radius: 12px;
+        background: rgba(15,19,27,.82);
+        overflow: hidden !important;
     }
 
-    .concept-timeline-item:hover {
-        background: rgba(214,183,126,0.045);
-        z-index: 150;
+    .st-key-concept_sidebar {
+        position: relative !important;
+        padding: 20px 18px 16px !important;
     }
 
-    .concept-timeline-meta {
+    .st-key-concept_sidebar [data-testid="stElementContainer"]:has(.concept-sidebar-content) {
+        display: flex !important;
+        flex: 1 1 auto !important;
+        min-height: 0 !important;
+    }
+
+    .st-key-concept_sidebar [data-testid="stHtml"] {
+        width: 100% !important;
+        height: 100% !important;
+        min-height: 0 !important;
+    }
+
+    .concept-sidebar-content {
         display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 6px;
-        margin-bottom: 10px;
-    }
-
-    .concept-timeline-number {
-        color: #88847D;
-        font-family: Georgia, serif;
-        font-size: 11px;
-        letter-spacing: 1px;
-    }
-
-    .concept-timeline-status-icon {
-        color: #777B82;
-        font-size: 12px;
-        line-height: 1;
-    }
-
-    .concept-timeline-item.accepted .concept-timeline-status-icon {
-        color: #D6B77E;
-    }
-
-    .concept-timeline-item.review .concept-timeline-status-icon {
-        color: #B89A62;
-    }
-
-    .concept-timeline-track {
-        height: 4px;
+        flex-direction: column;
         width: 100%;
-        border-radius: 10px;
-        overflow: hidden;
-        background: rgba(255,255,255,0.11);
-        margin-bottom: 11px;
-    }
-
-    .concept-timeline-fill {
         height: 100%;
-        border-radius: 10px;
-        background: linear-gradient(90deg, #A7834A, #D6B77E);
-        transition: width 0.3s ease;
-    }
-
-    .concept-timeline-label {
-        color: #AAA49A;
-        font-family: Georgia, serif;
-        font-size: 11px;
-        font-weight: 600;
-        line-height: 1.4;
-        letter-spacing: 0.45px;
-        text-transform: uppercase;
-        overflow-wrap: anywhere;
-        transition: color 0.2s ease;
-    }
-
-    .concept-timeline-item.accepted .concept-timeline-label,
-    .concept-timeline-item.review .concept-timeline-label {
-        color: #D6C6A8;
-    }
-
-    .concept-timeline-item:hover .concept-timeline-label {
-        color: #E3C995;
-    }
-
-    /* TIMELINE SECTION OVERVIEW */
-
-    .concept-timeline-overview {
-        position: absolute;
-        top: calc(100% + 7px);
-        left: 50%;
-        width: min(310px, 34vw);
+        min-height: 0;
+        padding-bottom: 62px;
         box-sizing: border-box;
-        padding: 16px 17px;
-        background: rgba(17,21,29,0.99);
-        border: 1px solid rgba(214,183,126,0.48);
-        border-radius: 8px;
-        box-shadow: 0 12px 32px rgba(0,0,0,0.55);
-        backdrop-filter: blur(8px);
-        opacity: 0;
-        visibility: hidden;
-        pointer-events: none;
-        max-height: 220px;
-        overflow-y: auto;
-        transform: translate(-50%, 7px);
-        transition:
-            opacity 0.2s ease,
-            transform 0.2s ease,
-            visibility 0.2s ease;
-        z-index: 300;
     }
 
-    .concept-timeline-item:hover .concept-timeline-overview {
-        opacity: 1;
-        visibility: visible;
-        pointer-events: auto;
-        transform: translate(-50%, 0);
+    .st-key-concept_sidebar > [data-testid="stVerticalBlock"],
+    .st-key-concept_conversation > [data-testid="stVerticalBlock"] {
+        display: flex !important;
+        flex-direction: column !important;
+        height: 100% !important;
+        min-height: 0 !important;
+        gap: 0 !important;
     }
 
-    .concept-timeline-item:first-child .concept-timeline-overview {
-        left: 0;
-        transform: translateY(7px);
-    }
-
-    .concept-timeline-item:first-child:hover .concept-timeline-overview {
-        transform: translateY(0);
-    }
-
-    .concept-timeline-item:last-child .concept-timeline-overview {
-        left: auto;
-        right: 0;
-        transform: translateY(7px);
-    }
-
-    .concept-timeline-item:last-child:hover .concept-timeline-overview {
-        transform: translateY(0);
-    }
-
-    .concept-timeline-overview-header {
+    .concept-sidebar-heading,
+    .concept-conversation-heading {
         display: flex;
-        align-items: center;
+        align-items: flex-start;
         justify-content: space-between;
         gap: 12px;
-        padding-bottom: 11px;
-        margin-bottom: 11px;
-        border-bottom: 1px solid rgba(214,183,126,0.18);
+        padding-bottom: 15px;
+        border-bottom: 1px solid rgba(214,183,126,.18);
     }
 
-    .concept-timeline-overview-title {
-        color: #F1E6D2;
-        font-family: Georgia, serif;
-        font-size: 16px;
-        font-weight: 600;
-    }
-
-    .concept-timeline-overview-status {
-        color: #96918A;
+    .concept-eyebrow {
+        color: #B89A62;
         font-size: 9px;
         font-weight: 700;
-        letter-spacing: 0.8px;
+        letter-spacing: 1.8px;
+        text-transform: uppercase;
+    }
+
+    .concept-sidebar-title,
+    .concept-conversation-title {
+        margin-top: 5px;
+        color: #F1E6D2;
+        font-family: Georgia, serif;
+        font-size: 21px;
+        font-weight: 500;
+    }
+
+    .concept-sidebar-count {
+        color: #D6B77E;
+        font-family: Georgia, serif;
+        font-size: 22px;
+        text-align: right;
         white-space: nowrap;
     }
 
-    .concept-timeline-item.accepted .concept-timeline-overview-status {
+    .concept-sidebar-count span {
+        display: block;
+        margin-top: 2px;
+        color: #8E8A83;
+        font-family: Arial, sans-serif;
+        font-size: 8px;
+        font-weight: 700;
+        letter-spacing: 1px;
+    }
+
+    .concept-sidebar-progress {
+        height: 3px;
+        margin: 13px 0 12px;
+        border-radius: 3px;
+        background: rgba(255,255,255,.09);
+        overflow: hidden;
+    }
+
+    .concept-sidebar-progress-fill {
+        width: var(--progress, 0%);
+        height: 100%;
+        background: linear-gradient(90deg, #A7834A, #D6B77E);
+    }
+
+    .concept-section-list {
+        display: flex;
+        flex-direction: column;
+        flex: 1 1 auto;
+        gap: 5px;
+        min-height: 0;
+    }
+
+    .concept-section-row {
+        flex: 1 1 0%;
+        display: grid;
+        grid-template-columns: 30px minmax(0, 1fr) auto;
+        align-items: center;
+        gap: 9px;
+        min-height: 32px;
+        padding: 6px 9px;
+        border: 1px solid transparent;
+        border-radius: 7px;
+        background: rgba(255,255,255,.018);
+    }
+
+    .concept-section-number {
+        color: #817C73;
+        font-family: Georgia, serif;
+        font-size: 12px;
+        letter-spacing: .6px;
+    }
+
+    .concept-section-name {
+        min-width: 0;
+        color: #DAD2C4;
+        font-family: Georgia, serif;
+        font-size: 13px;
+        font-weight: 600;
+    }
+
+    .concept-section-state {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        color: #8E8A83;
+        font-size: 8px;
+        font-weight: 700;
+        letter-spacing: .7px;
+        white-space: nowrap;
+    }
+
+    .concept-section-icon {
+        color: #827C71;
+        font-size: 12px;
+    }
+
+    .concept-section-row.accepted {
+        border-color: rgba(214,183,126,.12);
+        background: rgba(214,183,126,.045);
+    }
+
+    .concept-section-row.accepted .concept-section-number,
+    .concept-section-row.accepted .concept-section-name,
+    .concept-section-row.accepted .concept-section-icon,
+    .concept-section-row.accepted .concept-section-state {
         color: #D6B77E;
     }
 
-    .concept-timeline-item.review .concept-timeline-overview-status {
-        color: #C5A66F;
+    .concept-section-row.review {
+        border-color: rgba(214,183,126,.26);
+        background: rgba(214,183,126,.075);
     }
 
-    .concept-timeline-overview-content {
-        color: #C8C1B6;
-        font-family: Georgia, serif;
-        font-size: 13px;
-        line-height: 1.75;
-        overflow-wrap: anywhere;
+    .concept-section-row.review .concept-section-icon,
+    .concept-section-row.review .concept-section-state {
+        color: #E1BD79;
     }
 
-    .concept-timeline-progress-note {
-        color: #96918A;
-        font-family: Georgia, serif;
-        font-size: 11px;
-        letter-spacing: 0.5px;
-        padding-top: 9px;
-    }
-
-    /* READY STATE */
-
-    .concept-ready {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 20px;
-        padding: 10px 14px;
-        margin-top: 10px;
-        background: rgba(184,154,98,0.08);
-        border: 1px solid rgba(184,154,98,0.30);
-        border-radius: 7px;
-    }
-
-    .concept-ready-title {
-        color: #D7BD8D;
-        font-family: Georgia, serif;
-        font-weight: 600;
-        font-size: 14px;
-    }
-
-    .concept-ready-description {
-        color: #AAA49A;
-        font-family: Georgia, serif;
-        font-size: 11px;
-        line-height: 1.5;
+    .st-key-concept_blueprint_action {
+        position: absolute !important;
+        left: 18px !important;
+        right: 18px !important;
+        bottom: 16px !important;
+        width: auto !important;
+        margin: 0 !important;
+        padding: 0 !important;
     }
 
     .st-key-concept_blueprint_action button {
-        min-height: 42px !important;
-        padding: 8px 15px !important;
+        width: 100% !important;
+        min-height: 44px !important;
+        padding: 9px 12px !important;
         background: linear-gradient(135deg, #D6B77E, #A7834A) !important;
         color: #17130D !important;
         border: 1px solid #D6B77E !important;
         border-radius: 7px !important;
-        font-family: Georgia, serif !important;
-        font-size: 12px !important;
+        font-size: 11px !important;
         font-weight: 700 !important;
-        letter-spacing: 0.5px !important;
+        letter-spacing: .4px !important;
+        white-space: nowrap !important;
     }
 
     .st-key-concept_blueprint_action button:hover {
@@ -1533,47 +1522,59 @@ def render_concept(services, user_id):
         border-color: #E3C995 !important;
     }
 
-    /* CHAT HISTORY */
+    .st-key-concept_conversation {
+        display: flex !important;
+        flex-direction: column !important;
+        padding: 18px 19px 12px !important;
+    }
+
+    .concept-conversation-heading {
+        align-items: center;
+        flex: 0 0 auto;
+        padding-bottom: 12px;
+    }
+
+    .concept-conversation-title {
+        font-size: 20px;
+    }
+
+    .concept-conversation-hint {
+        color: #938D82;
+        font-family: Georgia, serif;
+        font-size: 12px;
+        margin-top: 6px;
+    }
 
     .st-key-concept_chat_history {
-        height: calc(62vh - 115px) !important;
-        min-height: 250px !important;
-        max-height: 560px !important;
+        flex: 1 1 0% !important;
+        height: 0 !important;
+        min-height: 0 !important;
+        max-height: none !important;
         overflow-y: auto !important;
-        box-sizing: border-box;
-        padding: 17px 19px !important;
-        border: 1px solid rgba(214,183,126,0.14);
-        border-radius: 9px;
-        background: rgba(12,15,21,0.35);
-        scrollbar-color: rgba(184,154,98,0.45) transparent;
+        box-sizing: border-box !important;
+        padding: 14px 5px 8px !important;
+        background: transparent;
+        scrollbar-color: rgba(184,154,98,.4) transparent;
         scrollbar-width: thin;
     }
 
     .st-key-concept_chat_history > [data-testid="stVerticalBlock"] {
-        gap: 10px;
+        gap: 8px;
     }
 
     [data-testid="stChatMessage"] {
-        background: #10141B;
-        border: 1px solid rgba(214,183,126,0.16);
-        border-radius: 10px;
-        padding: 18px 21px;
-        margin-bottom: 12px;
-        transition:
-            border-color 0.2s ease,
-            background 0.2s ease;
-    }
-
-    [data-testid="stChatMessage"]:hover {
-        border-color: rgba(214,183,126,0.30);
-        background: #121720;
+        background: #111720;
+        border: 1px solid rgba(214,183,126,.14);
+        border-radius: 9px;
+        padding: 13px 16px;
+        margin-bottom: 8px;
     }
 
     [data-testid="stChatMessage"] p {
         color: #E0D6C4;
         font-family: Georgia, serif;
-        font-size: 15px;
-        line-height: 1.75;
+        font-size: 14px;
+        line-height: 1.65;
     }
 
     [data-testid="stChatMessage"] [data-testid="chatAvatarIcon-assistant"] {
@@ -1583,24 +1584,95 @@ def render_concept(services, user_id):
     }
 
     [data-testid="stChatMessage"] [data-testid="chatAvatarIcon-user"] {
-        background: rgba(184,154,98,0.20);
+        background: rgba(184,154,98,.2);
         color: #D6B77E;
         border-radius: 7px;
     }
 
-    /* CHAT INPUT */
-
-    [data-testid="stChatInput"] {
-        border: 1px solid rgba(184,154,98,0.38);
-        border-radius: 9px;
-        background: #10141B;
-        box-shadow: none;
-        margin-top: 10px;
+    .concept-thinking-status {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        min-height: 38px;
+        padding: 3px 0 7px;
     }
 
+    .concept-thinking-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 9px;
+        padding: 8px 14px;
+        border: 1px solid rgba(214,183,126,.4);
+        border-radius: 999px;
+        background: rgba(12,16,23,.96);
+        box-shadow: 0 4px 15px rgba(0,0,0,.2);
+        color: #E0D6C4;
+        font-family: Georgia, serif;
+        font-size: 12px;
+        line-height: 1.2;
+    }
+
+    .concept-thinking-ring {
+        width: 14px;
+        height: 14px;
+        border: 2px solid rgba(214,183,126,.25);
+        border-top-color: #D6B77E;
+        border-right-color: #D6B77E;
+        border-radius: 50%;
+        animation: concept-thinking-spin .8s linear infinite;
+    }
+
+    @keyframes concept-thinking-spin {
+        to { transform: rotate(360deg); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .concept-thinking-ring { animation-duration: 2.4s; }
+    }
+
+    [data-testid="stChatInput"] {
+        flex: 0 0 auto;
+        border: 1px solid rgba(184,154,98,.38);
+        border-radius: 8px;
+        background: #10141B;
+        box-shadow: none;
+        margin-top: 7px;
+    }
+
+    /* Keep the gold frame on Streamlit's outer chat-input wrapper only. */
     [data-testid="stChatInput"]:focus-within {
-        border-color: #B89A62;
-        box-shadow: 0 0 0 1px rgba(184,154,98,0.15);
+        border-color: rgba(184,154,98,.62) !important;
+        outline: 0 !important;
+        box-shadow: none !important;
+    }
+
+    /* BaseWeb adds its own red focus ring to an inner wrapper. Remove every
+       descendant ring/border while preserving the outer gold frame above. */
+    [data-testid="stChatInput"] *,
+    [data-testid="stChatInput"] *::before,
+    [data-testid="stChatInput"] *::after,
+    [data-testid="stChatInput"] *:focus,
+    [data-testid="stChatInput"] *:focus-visible,
+    [data-testid="stChatInput"] *:focus-within,
+    [data-testid="stChatInput"] *:focus::before,
+    [data-testid="stChatInput"] *:focus::after,
+    [data-testid="stChatInput"] *:focus-visible::before,
+    [data-testid="stChatInput"] *:focus-visible::after,
+    [data-testid="stChatInput"] *:focus-within::before,
+    [data-testid="stChatInput"] *:focus-within::after {
+        outline: 0 !important;
+        box-shadow: none !important;
+        border-color: transparent !important;
+        -webkit-tap-highlight-color: transparent;
+    }
+
+    [data-testid="stChatInput"] [data-baseweb="textarea"],
+    [data-testid="stChatInput"] [data-baseweb="base-input"],
+    [data-testid="stChatInput"] textarea {
+        border: 0 !important;
+        outline: 0 !important;
+        box-shadow: none !important;
+        background: transparent !important;
     }
 
     [data-testid="stChatInput"] textarea {
@@ -1613,69 +1685,93 @@ def render_concept(services, user_id):
         color: #888890;
     }
 
-    /* RESPONSIVE */
-
-    @media (max-width: 1100px) {
-
-        .concept-stage-list {
-            gap: 8px;
-        }
-
-        .concept-stage {
-            gap: 8px;
-            padding-left: 5px;
-            padding-right: 5px;
-        }
-
-        .concept-stage-name {
-            font-size: 14px;
-        }
-
-        .concept-timeline {
-            gap: 8px;
-        }
-
-        .concept-timeline-label {
-            font-size: 9px;
-            letter-spacing: 0.2px;
-        }
-
-    }
-
-    @media (max-width: 700px) {
-
+    @media (max-width: 980px) {
         .st-key-concept_workspace {
             position: relative !important;
             width: 100% !important;
             height: auto !important;
             max-height: none !important;
             min-height: 100vh !important;
-            padding: 22px 18px 24px !important;
+            padding: 104px 22px 24px !important;
             overflow: visible !important;
         }
 
         .st-key-concept_workspace > [data-testid="stVerticalBlock"] {
             height: auto !important;
-            min-height: 0 !important;
             overflow: visible !important;
         }
 
         .st-key-concept_workspace_top {
+            flex: 0 0 auto !important;
             height: auto !important;
             max-height: none !important;
-            min-height: 0 !important;
+            padding-bottom: 18px !important;
+        }
+
+        .st-key-concept_workspace > [data-testid="stVerticalBlock"] > [data-testid="stHorizontalBlock"] {
+            flex-direction: column !important;
             flex: 0 0 auto !important;
-            overflow: visible !important;
+            height: auto !important;
+            min-height: 0 !important;
         }
 
-        .concept-stage-flow {
-            margin: 22px 0 18px;
-            padding: 0;
+        .st-key-concept_workspace > [data-testid="stVerticalBlock"] > [data-testid="stHorizontalBlock"] > [data-testid="column"] {
+            width: 100% !important;
+            flex: 1 1 auto !important;
+            height: auto !important;
         }
 
-        .concept-stage-direction {
-            margin-left: 16%;
-            margin-right: 16%;
+        .st-key-concept_sidebar {
+            flex: none !important;
+            height: auto !important;
+            min-height: 0 !important;
+        }
+
+        .st-key-concept_sidebar,
+        .st-key-concept_conversation {
+            flex: none !important;
+            height: auto !important;
+            min-height: 0 !important;
+        }
+
+        .st-key-concept_sidebar [data-testid="stElementContainer"]:has(.concept-sidebar-content),
+        .st-key-concept_sidebar [data-testid="stHtml"] {
+            height: auto !important;
+            flex: none !important;
+        }
+
+        .concept-sidebar-content {
+            height: auto !important;
+            padding-bottom: 0 !important;
+        }
+
+        .st-key-concept_blueprint_action {
+            position: static !important;
+            left: auto !important;
+            right: auto !important;
+            bottom: auto !important;
+            width: 100% !important;
+            margin-top: 13px !important;
+        }
+
+        .concept-section-list {
+            flex: none !important;
+        }
+
+        .st-key-concept_conversation {
+            height: 68vh !important;
+            min-height: 480px !important;
+        }
+
+        .st-key-concept_chat_history {
+            height: 0 !important;
+            min-height: 300px !important;
+        }
+    }
+
+    @media (max-width: 560px) {
+        .st-key-concept_workspace {
+            padding: 96px 14px 18px !important;
         }
 
         .concept-stage-list {
@@ -1683,48 +1779,46 @@ def render_concept(services, user_id):
         }
 
         .concept-stage {
-            flex-direction: column;
-            align-items: center;
-            gap: 4px;
-            padding: 6px 2px 8px;
-        }
-
-        .concept-stage-number {
-            font-size: 15px;
+            padding: 7px 3px;
         }
 
         .concept-stage-name {
             font-size: 10px;
-            letter-spacing: 0.5px;
+            letter-spacing: .4px;
         }
 
         .concept-stage-state {
             font-size: 7px;
-            letter-spacing: 0.5px;
+            letter-spacing: .4px;
         }
 
-        .concept-timeline-scroll {
-            overflow-x: auto;
-            overflow-y: visible;
-            padding-bottom: 8px;
+        .st-key-concept_sidebar {
+            padding: 16px 12px 13px !important;
         }
 
-        .concept-timeline {
-            min-width: 850px;
+        .st-key-concept_blueprint_action {
+            margin-top: 13px !important;
         }
 
-        .concept-timeline-overview {
-            width: 260px;
+        .concept-section-row {
+            flex: none;
+            grid-template-columns: 25px minmax(0, 1fr) auto;
+            gap: 6px;
+            padding: 6px;
         }
 
-        .st-key-concept_chat_history {
-            height: 430px !important;
-            min-height: 300px !important;
-            max-height: none !important;
+        .concept-section-state {
+            font-size: 7px;
         }
 
+        .st-key-concept_conversation {
+            padding: 14px 12px 10px !important;
+        }
+
+        .concept-conversation-hint {
+            display: none;
+        }
     }
-
     </style>
     """)
 
@@ -1734,11 +1828,11 @@ def render_concept(services, user_id):
 
     with st.container(key="concept_workspace"):
 
-        # TOP SECTION: BRAND, THREE-STAGE JOURNEY AND TIMELINE
+        # TOP SECTION: THREE-STAGE JOURNEY
 
         with st.container(key="concept_workspace_top"):
 
-            render_navigation("journey", context_action="introduction")
+            render_navigation("concept", back_page="intro")
 
             # THREE MAIN STAGES WITH DIRECTION ARROW
 
@@ -1753,24 +1847,21 @@ def render_concept(services, user_id):
 
                     <div class="concept-stage active">
                         <div>
-                            <span class="concept-stage-number">01</span>
-                            <span class="concept-stage-name">CONCEPT</span>
+                            <div class="concept-stage-heading"><span class="concept-stage-number">STEP 1</span><span class="concept-stage-name">CONCEPT</span></div>
                             <span class="concept-stage-state">YOU ARE HERE</span>
                         </div>
                     </div>
 
                     <div class="concept-stage">
                         <div>
-                            <span class="concept-stage-number">02</span>
-                            <span class="concept-stage-name">BLUEPRINT</span>
+                            <div class="concept-stage-heading"><span class="concept-stage-number">STEP 2</span><span class="concept-stage-name">BLUEPRINT</span></div>
                             <span class="concept-stage-state">UPCOMING</span>
                         </div>
                     </div>
 
                     <div class="concept-stage">
                         <div>
-                            <span class="concept-stage-number">03</span>
-                            <span class="concept-stage-name">STUDIO</span>
+                            <div class="concept-stage-heading"><span class="concept-stage-number">STEP 3</span><span class="concept-stage-name">STUDIO</span></div>
                             <span class="concept-stage-state">UPCOMING</span>
                         </div>
                     </div>
@@ -1780,76 +1871,105 @@ def render_concept(services, user_id):
             </div>
             """)
 
-            # SEVEN-SECTION TIMELINE
-
-            st.html(
-                f"""
-                <div class="concept-timeline-wrap">
-                    <div class="concept-timeline">
-                        {''.join(timeline_items)}
-                    </div>
-                </div>
-                """
-            )
-
-            # COMPACT PROGRESS INDICATOR
-
-            st.html(
-                f"""
-                <div class="concept-timeline-progress-note">
-                    {completed_sections} / {len(CONCEPT_SECTIONS)} SECTIONS CONFIRMED
-                    &nbsp;·&nbsp; {progress_percent:.0f}% COMPLETE
-                </div>
-                """
-            )
-
-            # CONTINUE TO BLUEPRINT WHEN THE CONCEPT IS READY
-
-            if concept.status == "Ready":
-
-                with st.container(key="concept_blueprint_action"):
-
-                    if st.button(
-                        "CONTINUE TO STORY BLUEPRINT  →",
-                        use_container_width=True,
-                    ):
-
-                        st.session_state["current_page"] = "blueprint"
-                        st.rerun()
-
-        # CHAT HISTORY - ONLY THIS AREA SCROLLS
-
-        with st.container(
-            height=450,
-            border=False,
-            key="concept_chat_history",
-        ):
-
-            for message in messages:
-
-                with st.chat_message(message.role):
-                    st.markdown(message.content)
-
-        # CHAT INPUT
-
-        user_message = st.chat_input(
-            "Share your thoughts about the story..."
+        sidebar_column, conversation_column = st.columns(
+            [0.28, 0.72],
+            gap="medium",
         )
+
+        with sidebar_column:
+
+            with st.container(key="concept_sidebar"):
+
+                st.html(
+                    f"""
+                    <div class="concept-sidebar-content">
+                        <div class="concept-sidebar-heading">
+                            <div>
+                                <div class="concept-eyebrow">STORY DEVELOPMENT · STEP ONE</div>
+                                <div class="concept-sidebar-title">Concept outline</div>
+                            </div>
+                            <div class="concept-sidebar-count">
+                                {completed_sections}/{len(CONCEPT_SECTIONS)}
+                                <span>CONFIRMED</span>
+                            </div>
+                        </div>
+                        <div class="concept-sidebar-progress">
+                            <div class="concept-sidebar-progress-fill" style="--progress: {progress_percent:.0f}%"></div>
+                        </div>
+                        <div class="concept-section-list">
+                            {''.join(timeline_items)}
+                        </div>
+                    </div>
+                    """
+                )
+
+                if concept.status == "Ready":
+
+                    with st.container(key="concept_blueprint_action"):
+
+                        if st.button(
+                            "CONTINUE TO BLUEPRINT  →",
+                            use_container_width=True,
+                        ):
+
+                            st.session_state["current_page"] = "blueprint"
+                            st.rerun()
+
+        with conversation_column:
+
+            with st.container(key="concept_conversation"):
+
+                st.html(
+                    """
+                    <div class="concept-conversation-heading">
+                        <div>
+                            <div class="concept-eyebrow">YOUR CREATIVE SPACE</div>
+                            <div class="concept-conversation-title">Shape the story together</div>
+                            <div class="concept-conversation-hint">Your ideas can change at any time</div>
+                        </div>
+                    </div>
+                    """
+                )
+
+                with st.container(
+                    height=450,
+                    border=False,
+                    key="concept_chat_history",
+                ):
+
+                    for message in messages:
+
+                        with st.chat_message(message.role):
+                            st.markdown(message.content)
+
+                thinking_placeholder = st.empty()
+                user_message = st.chat_input(
+                    "Share your thoughts about the story..."
+                )
 
         if user_message:
 
             try:
 
-                with st.spinner("Thinking..."):
+                with thinking_placeholder.container():
+                    st.html("""
+                    <div class="concept-thinking-status">
+                        <div class="concept-thinking-pill">
+                            <span class="concept-thinking-ring"></span>
+                            <span>Thinking...</span>
+                        </div>
+                    </div>
+                    """)
 
-                    services["concept_service"].process_message(
-                        project_id=project_id,
-                        user_message=user_message,
-                        model=DEFAULT_MODEL,
-                        user_id=user_id,
-                    )
+                services["concept_service"].process_message(
+                    project_id=project_id,
+                    user_message=user_message,
+                    model=DEFAULT_MODEL,
+                    user_id=user_id,
+                )
 
                 st.rerun()
 
             except Exception as error:
+                thinking_placeholder.empty()
                 st.error(f"Could not process your message: {error}")
