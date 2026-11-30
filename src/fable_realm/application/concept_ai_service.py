@@ -70,7 +70,7 @@ class ConceptAIService:
         if concept is None:
             raise ValueError("Concept cannot be None.")
 
-        if not user_message or not user_message.strip():
+        if user_message is not None and not user_message.strip():
             raise ValueError("User message cannot be empty.")
 
         if not model or not model.strip():
@@ -95,10 +95,18 @@ class ConceptAIService:
             "- Ask questions about missing information.\n"
             "- Do not introduce unrelated ideas.\n"
             "- Clearly distinguish user information from AI proposals.\n"
-            "- Use source='user' only for information explicitly "
-            "provided or confirmed by the user.\n"
-            "- Use source='ai' for your own suggestions.\n"
+            "- Use source='user' when the user provides new information "
+            "or changes existing information.\n"
+            "- Use source='ai' when the information originated as an "
+            "AI proposal and the user confirms it without changes.\n"
             "- Never treat an AI proposal as accepted automatically.\n"
+            "- Set accepted=True only when the user explicitly and "
+            "unambiguously confirms an existing AI proposal.\n"
+            "- When confirming an AI proposal, return its existing value "
+            "and source='ai', with accepted=True.\n"
+            "- Questions, expressions of interest, uncertainty, "
+            "or conditional agreement do not count as acceptance.\n"
+            "- Set accepted=False for all other section updates.\n"
             "- Return only section updates that are relevant to the "
             "current conversation.\n"
             "- Identify all sections that still lack sufficient information "
@@ -113,6 +121,17 @@ class ConceptAIService:
             f"{self._build_concept_context(concept)}"
         )
 
+        if user_message is None:
+            system_message += (
+                "\n\nThis is the beginning of a new conversation. "
+                "Greet the user briefly and introduce yourself as "
+                "their creative writing assistant. "
+                "Invite the user to describe the story they would "
+                "like to create. Ask one natural, open-ended question. "
+                "Do not invent story details or fill any Concept sections "
+                "before the user provides information."
+            )
+
         messages = [
             {
                 "role": "system",
@@ -126,10 +145,11 @@ class ConceptAIService:
                 "content": message.content,
             })
 
-        messages.append({
-            "role": "user",
-            "content": user_message,
-        })
+        if user_message is not None:
+            messages.append({
+                "role": "user",
+                "content": user_message,
+            })
 
         response = self.ai_service.generate(
             model=model,

@@ -2,7 +2,6 @@
 from pydantic import BaseModel, Field
 from typing import Literal
 
-
 class ConceptSectionUpdateSchema(BaseModel):
 
     value: str = Field(
@@ -13,6 +12,13 @@ class ConceptSectionUpdateSchema(BaseModel):
         description="Whether the information came from the user or is an AI proposal."
     )
 
+    accepted: bool = Field(
+        default=False,
+        description=(
+            "True only when the user explicitly confirms "
+            "an existing AI proposal. Otherwise False."
+        ),
+    )
 
 class ConceptResponseSchema(BaseModel):
 

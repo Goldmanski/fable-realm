@@ -119,7 +119,7 @@ class ConceptService:
     # --------------------------------------------------------
 
     def _update_concept_sections(self, concept, response_content):
-        
+
         section_names = [
             "story_idea",
             "genre",
@@ -131,6 +131,7 @@ class ConceptService:
         ]
 
         for section_name in section_names:
+
             section_update = getattr(response_content, section_name)
 
             if section_update is None:
@@ -138,7 +139,7 @@ class ConceptService:
 
             section = getattr(concept, section_name)
 
-            # Nie nadpisujemy zaakceptowanej sekcji propozycją AI.
+            # Do not overwrite an accepted section with an AI proposal.
             if section.accepted and section_update.source == "ai":
                 continue
 
@@ -148,9 +149,54 @@ class ConceptService:
             if section_update.source == "user":
                 section.accepted = True
             else:
-                section.accepted = False
+                section.accepted = section_update.accepted
 
         concept.update_status()
+
+    # --------------------------------------------------------
+    # START CONVERSATION
+    # --------------------------------------------------------
+
+    def start_conversation(self, project_id, model, user_id):
+
+        concept, messages = self.get_concept(
+            project_id=project_id,
+            user_id=user_id,
+        )
+
+        if concept is None:
+            raise ValueError(
+                "Concept not found or does not belong to this user."
+            )
+
+        # Do not start the conversation more than once.
+        if messages:
+            return None
+
+        response = self.concept_ai_service.generate_response(
+            concept=concept,
+            conversation_history=messages,
+            user_message=None,
+            model=model,
+            user_id=user_id,
+        )
+
+        self._update_concept_sections(
+            concept=concept,
+            response_content=response.content,
+        )
+
+        self.concept_repository.save(
+            concept=concept,
+            user_id=user_id,
+        )
+
+        return self.add_message(
+            concept_id=concept.id,
+            role="assistant",
+            content=response.content.response,
+            user_id=user_id,
+        )
 
     # --------------------------------------------------------
     # PROCESS MESSAGE
