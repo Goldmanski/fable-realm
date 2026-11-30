@@ -7,6 +7,8 @@ def _button(label, key, page=None):
             if page == "intro":
                 st.session_state["concept_workspace_active"] = False
             else:
+                if page == "home":
+                    st.session_state["concept_workspace_active"] = False
                 st.session_state["current_page"] = page
             st.rerun()
         st.toast(f"{label.strip()} is coming soon.")

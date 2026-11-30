@@ -1,6 +1,7 @@
 from html import escape
 
 import streamlit as st
+import streamlit.components.v1 as components
 
 from src.fable_realm.ui.navigation import render_navigation
 
@@ -46,6 +47,7 @@ def parse_value(section_name, value):
 
 def _select_blueprint_section(section_name):
     st.session_state["blueprint_active_section"] = section_name
+    st.session_state["blueprint_scroll_to_editor"] = True
 
 
 def render_blueprint(services, user_id):
@@ -133,20 +135,22 @@ def render_blueprint(services, user_id):
       .blueprint-stage-number { color:#D6B77E; font:700 10px/1.1 Arial,sans-serif; letter-spacing:1px; }
       .blueprint-stage-name { font:600 15px/1.1 Georgia,serif; letter-spacing:.4px; }
       .blueprint-stage-state { display:block; margin-top:5px; color:rgba(214,183,126,.8); font:700 9px Arial,sans-serif; letter-spacing:1.5px; }
-      .blueprint-page-head { display:flex; justify-content:space-between; align-items:flex-end; gap:24px; margin:0 0 20px; }
+      .blueprint-page-head { scroll-margin-top:230px; display:flex; justify-content:space-between; align-items:flex-end; gap:24px; margin:0 0 20px; }
       .blueprint-eyebrow { color:#C99A52; font:700 10px Arial,sans-serif; letter-spacing:2px; text-transform:uppercase; }
       .blueprint-heading { margin-top:7px; color:#F1E6D2; font:28px Georgia,serif; }
       .blueprint-summary { min-width:300px; display:flex; justify-content:flex-end; gap:25px; color:#C9B99E; font:12px Georgia,serif; }
       .blueprint-summary strong { display:block; color:#D6B77E; font:22px Georgia,serif; text-align:right; }
       .blueprint-progress { height:3px; margin:0 0 23px; overflow:hidden; border-radius:3px; background:rgba(224,214,196,.12); }
       .blueprint-progress-fill { height:100%; background:linear-gradient(90deg,#A7834A,#D6B77E); }
-      .blueprint-map-copy { max-width:600px; margin:8px 0 0; color:rgba(224,214,196,.55); font:13px/1.55 Georgia,serif; }
+      .blueprint-map-copy { max-width:700px; margin:8px 0 0; color:rgba(224,214,196,.55); font:13px/1.55 Georgia,serif; }
       .blueprint-map-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; margin-bottom:20px; }
       div[data-testid="stHorizontalBlock"]:has(.st-key-blueprint_group_seed) { align-items:stretch; }
       div[data-testid="stHorizontalBlock"]:has(.st-key-blueprint_group_seed) > div[data-testid="column"] { display:flex; align-items:stretch; }
       .st-key-blueprint_group_seed, .st-key-blueprint_group_world, .st-key-blueprint_group_arc { min-width:0; width:100%; height:100%; box-sizing:border-box; display:flex; flex-direction:column; padding:16px; border:1px solid rgba(184,154,98,.24); border-radius:12px; background:linear-gradient(145deg,rgba(21,26,34,.96),rgba(11,15,22,.98)); }
-      .blueprint-group-head { display:flex; align-items:center; gap:11px; padding-bottom:12px; margin-bottom:11px; border-bottom:1px solid rgba(184,154,98,.18); }
-      .blueprint-group-mark { width:34px; height:34px; display:grid; place-items:center; flex:0 0 34px; border:1px solid rgba(214,183,126,.38); border-radius:50%; color:#D6B77E; font:13px Georgia,serif; box-shadow:0 0 18px rgba(214,183,126,.08); }
+      .blueprint-group-head { position:relative; display:flex; align-items:center; gap:11px; padding:14px 16px 13px; margin:-16px -16px 14px; border:0; border-bottom:1px solid rgba(214,183,126,.28); border-radius:11px 11px 0 0; overflow:hidden; background:linear-gradient(100deg,rgba(214,183,126,.075),rgba(214,183,126,.025) 58%,transparent); }
+      .blueprint-group-head::before { content:""; position:absolute; top:0; bottom:0; left:0; width:2px; border-radius:11px 0 0 0; background:linear-gradient(180deg,rgba(214,183,126,.98) 0%,rgba(214,183,126,.78) 18%,rgba(214,183,126,.5) 48%,rgba(214,183,126,.22) 76%,rgba(214,183,126,0) 100%); box-shadow:0 0 10px rgba(214,183,126,.48),0 0 22px rgba(214,183,126,.2); }
+      .blueprint-group-head::after { content:""; position:absolute; top:0; right:0; left:0; height:2px; background:linear-gradient(90deg,rgba(214,183,126,.98) 0%,rgba(214,183,126,.78) 18%,rgba(214,183,126,.5) 48%,rgba(214,183,126,.22) 76%,rgba(214,183,126,0) 100%); box-shadow:0 0 10px rgba(214,183,126,.48),0 0 22px rgba(214,183,126,.2); }
+      .blueprint-group-mark { width:34px; height:34px; display:grid; place-items:center; flex:0 0 34px; border:1px solid rgba(214,183,126,.46); border-radius:50%; color:#D6B77E; background:rgba(214,183,126,.045); font:17px/1 Georgia,serif; box-shadow:0 0 18px rgba(214,183,126,.08); }
       .blueprint-group-kicker { color:#C99A52; font:700 8px Arial,sans-serif; letter-spacing:1.8px; text-transform:uppercase; }
       .blueprint-group-title { margin-top:3px; color:#F1E6D2; font:19px Georgia,serif; }
       .blueprint-group-note { margin-top:3px; color:rgba(224,214,196,.46); font:11px Georgia,serif; }
@@ -160,32 +164,80 @@ def render_blueprint(services, user_id):
       .st-key-blueprint_item_title [data-testid="stButton"] button p:last-child, .st-key-blueprint_item_synopsis [data-testid="stButton"] button p:last-child, .st-key-blueprint_item_genre [data-testid="stButton"] button p:last-child, .st-key-blueprint_item_world [data-testid="stButton"] button p:last-child, .st-key-blueprint_item_main_characters [data-testid="stButton"] button p:last-child, .st-key-blueprint_item_atmosphere [data-testid="stButton"] button p:last-child, .st-key-blueprint_item_main_conflict [data-testid="stButton"] button p:last-child, .st-key-blueprint_item_plot_outline [data-testid="stButton"] button p:last-child, .st-key-blueprint_item_story_direction [data-testid="stButton"] button p:last-child { margin-top:auto; color:rgba(224,214,196,.48); font:11px/1.45 Georgia,serif; }
       .st-key-blueprint_item_title [data-testid="stButton"] button:hover, .st-key-blueprint_item_synopsis [data-testid="stButton"] button:hover, .st-key-blueprint_item_genre [data-testid="stButton"] button:hover, .st-key-blueprint_item_world [data-testid="stButton"] button:hover, .st-key-blueprint_item_main_characters [data-testid="stButton"] button:hover, .st-key-blueprint_item_atmosphere [data-testid="stButton"] button:hover, .st-key-blueprint_item_main_conflict [data-testid="stButton"] button:hover, .st-key-blueprint_item_plot_outline [data-testid="stButton"] button:hover, .st-key-blueprint_item_story_direction [data-testid="stButton"] button:hover { border-color:rgba(214,183,126,.52); background:linear-gradient(145deg,rgba(39,37,32,.98),rgba(18,22,29,.98)); transform:translateY(-1px); }
       .st-key-blueprint_item_title:has(button[kind="primary"]) button, .st-key-blueprint_item_synopsis:has(button[kind="primary"]) button, .st-key-blueprint_item_genre:has(button[kind="primary"]) button, .st-key-blueprint_item_world:has(button[kind="primary"]) button, .st-key-blueprint_item_main_characters:has(button[kind="primary"]) button, .st-key-blueprint_item_atmosphere:has(button[kind="primary"]) button, .st-key-blueprint_item_main_conflict:has(button[kind="primary"]) button, .st-key-blueprint_item_plot_outline:has(button[kind="primary"]) button, .st-key-blueprint_item_story_direction:has(button[kind="primary"]) button { border-color:rgba(214,183,126,.78); background:linear-gradient(125deg,rgba(184,154,98,.2),rgba(20,23,29,.98)); box-shadow:inset 3px 0 #D6B77E,0 4px 18px rgba(0,0,0,.12); }
-      .blueprint-workbench { display:grid; grid-template-columns:minmax(0,1.75fr) minmax(260px,.8fr); gap:16px; align-items:start; }
+      .blueprint-workbench { display:grid; grid-template-columns:minmax(0,2.07fr) minmax(260px,1fr); gap:14px; align-items:stretch; }
       .st-key-blueprint_editor, .st-key-blueprint_context { min-width:0; padding:22px; border:1px solid rgba(184,154,98,.28); border-radius:13px; background:linear-gradient(145deg,#111720,#0c1118); }
-      .st-key-blueprint_editor { position:relative; overflow:hidden; }
-      .st-key-blueprint_editor::before { content:""; position:absolute; top:0; left:0; width:100%; height:2px; background:linear-gradient(90deg,#D6B77E,rgba(214,183,126,0)); }
-      .st-key-blueprint_context { background:linear-gradient(160deg,rgba(25,27,31,.96),rgba(12,16,23,.98)); }
-      .st-key-blueprint_context [data-testid="stTextInput"] input { border:1px solid rgba(184,154,98,.24); background:#0b1017; color:#E0D6C4; }
-      .st-key-blueprint_editor [data-testid="stTextArea"] textarea { min-height:280px; border:1px solid rgba(184,154,98,.22); border-radius:9px; background:#0b1017; color:#E0D6C4; font:15px/1.65 Georgia,serif; }
+      .st-key-blueprint_editor { position:relative; height:auto !important; min-height:0 !important; max-height:none !important; box-sizing:border-box; overflow:visible !important; scroll-margin-top:24px; }
+      .st-key-blueprint_editor > [data-testid="stVerticalBlock"] { height:auto !important; min-height:0 !important; overflow:visible !important; }
+      .st-key-blueprint_editor::before { content:none; }
+      div[data-testid="stHorizontalBlock"]:has(.st-key-blueprint_context) { align-items:stretch; }
+      div[data-testid="stHorizontalBlock"]:has(.st-key-blueprint_context) > div[data-testid="column"] { display:flex; align-items:stretch; }
+      div[data-testid="stHorizontalBlock"]:has(.st-key-blueprint_context) > div[data-testid="column"] > [data-testid="stVerticalBlock"] { height:100%; min-height:100%; display:flex; flex-direction:column; }
+      .st-key-blueprint_context { min-width:0; width:100%; height:100% !important; min-height:560px; max-height:none; flex:1 1 auto; box-sizing:border-box; overflow:hidden !important; background:linear-gradient(160deg,rgba(25,27,31,.96),rgba(12,16,23,.98)); }
+      .st-key-blueprint_context > [data-testid="stVerticalBlock"] { min-width:0; width:100%; height:100% !important; overflow-y:auto !important; }
+      .st-key-blueprint_context [data-testid="stElementContainer"] { min-width:0 !important; width:100% !important; box-sizing:border-box !important; }
+      .st-key-blueprint_context [data-testid="stButton"] { min-width:0 !important; width:100% !important; max-width:100% !important; }
+      .st-key-blueprint_context [data-testid="stButton"] button { width:100% !important; max-width:100% !important; box-sizing:border-box !important; border:1px solid rgba(214,183,126,.38) !important; border-radius:8px !important; background:rgba(214,183,126,.07) !important; color:#E8D7B9 !important; transition:background .2s ease,border-color .2s ease,transform .2s ease !important; }
+      .st-key-blueprint_context [data-testid="stButton"] button:hover { border-color:rgba(214,183,126,.72) !important; background:rgba(214,183,126,.14) !important; transform:translateY(-1px); }
+      .st-key-blueprint_context [data-testid="stTextInput"] input { box-sizing:border-box; border:1px solid rgba(184,154,98,.24); border-radius:8px; background:#0b1017; color:#E0D6C4; font:14px Georgia,serif; }
+      .st-key-blueprint_editor [data-testid="stTextArea"] textarea { min-height:220px; border:1px solid rgba(184,154,98,.22); border-radius:9px; background:#0b1017; color:#E0D6C4; font:15px/1.65 Georgia,serif; }
       .st-key-blueprint_editor [data-testid="stTextArea"] textarea:focus { border-color:rgba(214,183,126,.62); box-shadow:0 0 0 1px rgba(214,183,126,.12); }
-      .blueprint-source { margin:16px 0 20px; padding:15px 17px; border-left:2px solid rgba(214,183,126,.62); border-radius:0 8px 8px 0; background:rgba(214,183,126,.055); color:#CFC3B0; font:14px/1.6 Georgia,serif; }
-      .blueprint-section-meta { display:flex; justify-content:space-between; align-items:center; gap:20px; padding-bottom:16px; border-bottom:1px solid rgba(184,154,98,.18); }
+      .st-key-blueprint_editor button[kind="primary"] { border:1px solid rgba(214,183,126,.72) !important; border-radius:8px !important; background:linear-gradient(100deg,#D6B77E,#A7834A) !important; color:#101319 !important; transition:filter .2s ease,transform .2s ease !important; }
+      .st-key-blueprint_editor button[kind="primary"]:hover:not(:disabled) { filter:brightness(1.08); transform:translateY(-1px); }
+      .blueprint-context-head { position:relative; margin:-22px -22px 0; padding:18px 20px 16px 24px; overflow:hidden; border-bottom:1px solid rgba(214,183,126,.24); border-radius:12px 12px 0 0; background:linear-gradient(100deg,rgba(214,183,126,.075),rgba(214,183,126,.025) 58%,transparent); box-shadow:inset 0 0 22px rgba(214,183,126,.035); }
+      .blueprint-context-head::before { content:""; position:absolute; top:0; bottom:0; left:0; width:2px; border-radius:12px 0 0 0; background:linear-gradient(180deg,rgba(214,183,126,.98) 0%,rgba(214,183,126,.78) 18%,rgba(214,183,126,.5) 48%,rgba(214,183,126,.22) 76%,rgba(214,183,126,0) 100%); box-shadow:0 0 10px rgba(214,183,126,.48),0 0 22px rgba(214,183,126,.2); }
+      .blueprint-context-head::after { content:""; position:absolute; top:0; right:0; left:0; height:2px; background:linear-gradient(90deg,rgba(214,183,126,.98) 0%,rgba(214,183,126,.78) 18%,rgba(214,183,126,.5) 48%,rgba(214,183,126,.22) 76%,rgba(214,183,126,0) 100%); box-shadow:0 0 10px rgba(214,183,126,.48),0 0 22px rgba(214,183,126,.2); }
+      .blueprint-context-kicker, .blueprint-approval-kicker { color:#C99A52; font:700 8px Arial,sans-serif; letter-spacing:1.8px; text-transform:uppercase; }
+      .blueprint-context-title { margin-top:5px; color:#F1E6D2; font:19px Georgia,serif; }
+      .blueprint-context-copy { margin-top:5px; color:rgba(224,214,196,.5); font:12px/1.5 Georgia,serif; }
+      .blueprint-source, .st-key-blueprint_source { height:160px; min-height:160px; max-height:160px; overflow-y:auto; box-sizing:border-box; margin:16px 0 20px; padding:15px 17px; border-left:2px solid rgba(214,183,126,.62); border-radius:0 8px 8px 0; background:rgba(214,183,126,.055); color:#CFC3B0; font:14px/1.6 Georgia,serif; }
+      .st-key-blueprint_source p { margin:0; color:#CFC3B0; font:14px/1.6 Georgia,serif; }
+      .blueprint-section-meta { position:relative; display:flex; justify-content:space-between; align-items:center; gap:20px; margin:-22px -22px 0; padding:18px 22px 16px 24px; overflow:hidden; border-bottom:1px solid rgba(214,183,126,.24); border-radius:12px 12px 0 0; background:linear-gradient(100deg,rgba(214,183,126,.075),rgba(214,183,126,.025) 58%,transparent); box-shadow:inset 0 0 22px rgba(214,183,126,.035); }
+      .blueprint-section-meta::before { content:""; position:absolute; top:0; bottom:0; left:0; width:2px; border-radius:12px 0 0 0; background:linear-gradient(180deg,rgba(214,183,126,.98) 0%,rgba(214,183,126,.78) 18%,rgba(214,183,126,.5) 48%,rgba(214,183,126,.22) 76%,rgba(214,183,126,0) 100%); box-shadow:0 0 10px rgba(214,183,126,.48),0 0 22px rgba(214,183,126,.2); }
+      .blueprint-section-meta::after { content:""; position:absolute; top:0; right:0; left:0; height:2px; background:linear-gradient(90deg,rgba(214,183,126,.98) 0%,rgba(214,183,126,.78) 18%,rgba(214,183,126,.5) 48%,rgba(214,183,126,.22) 76%,rgba(214,183,126,0) 100%); box-shadow:0 0 10px rgba(214,183,126,.48),0 0 22px rgba(214,183,126,.2); }
       .blueprint-panel-kicker { color:#C99A52; font:700 9px Arial,sans-serif; letter-spacing:1.8px; text-transform:uppercase; }
       .blueprint-panel-title { margin-top:6px; color:#F1E6D2; font:25px Georgia,serif; }
+      .blueprint-editor-note { margin-top:5px; color:rgba(224,214,196,.46); font:11px Georgia,serif; letter-spacing:normal; text-transform:none; }
       .blueprint-status-chip { padding:7px 11px; border:1px solid rgba(214,183,126,.3); border-radius:999px; color:#D6B77E; font:700 9px Arial,sans-serif; letter-spacing:1.2px; text-transform:uppercase; white-space:nowrap; }
-      .blueprint-editor-label { margin:20px 0 8px; color:#C99A52; font:700 9px Arial,sans-serif; letter-spacing:1.8px; text-transform:uppercase; }
-      .blueprint-ai-box { margin-top:2px; padding:0 0 13px; border-bottom:1px solid rgba(184,154,98,.18); }
-      .blueprint-ai-title { color:#E8D7B9; font:18px Georgia,serif; }
+      .blueprint-ai-box { position:relative; margin:4px 0 14px; padding:12px 14px 13px 18px; overflow:hidden; border:1px solid rgba(214,183,126,.18); border-radius:8px; background:linear-gradient(100deg,rgba(214,183,126,.055),rgba(214,183,126,.015) 70%,transparent); box-shadow:inset 0 0 18px rgba(214,183,126,.025); }
+      .blueprint-ai-box::before { content:""; position:absolute; top:0; bottom:0; left:0; width:2px; background:linear-gradient(180deg,rgba(214,183,126,.58),rgba(214,183,126,.1)); box-shadow:0 0 9px rgba(214,183,126,.3); }
+      .blueprint-ai-title { color:#E8D7B9; font:17px Georgia,serif; }
       .blueprint-ai-copy { margin-top:5px; color:rgba(224,214,196,.52); font:12px/1.5 Georgia,serif; }
-      .st-key-blueprint_approval { display:flex; justify-content:space-between; align-items:center; gap:22px; margin-top:20px; padding:16px 20px; border:1px solid rgba(184,154,98,.24); border-radius:10px; background:rgba(16,21,29,.8); }
+      .st-key-blueprint_approval { position:relative; min-height:0; box-sizing:border-box; margin-top:12px; padding:18px 24px; overflow:hidden; border:1px solid rgba(184,154,98,.24); border-radius:13px; background:linear-gradient(110deg,rgba(214,183,126,.055),rgba(16,21,29,.88) 48%); box-shadow:inset 0 0 24px rgba(214,183,126,.035); }
+      .st-key-blueprint_approval::before { content:""; position:absolute; top:0; bottom:0; left:0; width:2px; border-radius:12px 0 0 0; background:linear-gradient(180deg,rgba(214,183,126,.98) 0%,rgba(214,183,126,.78) 18%,rgba(214,183,126,.5) 48%,rgba(214,183,126,.22) 76%,rgba(214,183,126,0) 100%); box-shadow:0 0 10px rgba(214,183,126,.48),0 0 22px rgba(214,183,126,.2); }
+      .st-key-blueprint_approval::after { content:""; position:absolute; top:0; right:0; left:0; height:2px; border-radius:12px 12px 0 0; background:linear-gradient(90deg,rgba(214,183,126,.98) 0%,rgba(214,183,126,.78) 18%,rgba(214,183,126,.5) 48%,rgba(214,183,126,.22) 76%,rgba(214,183,126,0) 100%); box-shadow:0 0 10px rgba(214,183,126,.48),0 0 22px rgba(214,183,126,.2); }
+      .st-key-blueprint_approval > [data-testid="stVerticalBlock"] { width:100%; min-height:0; display:flex; flex-direction:column; justify-content:center; }
+      .st-key-blueprint_approval [data-testid="stHorizontalBlock"] { width:100%; align-items:stretch !important; }
+      .st-key-blueprint_approval [data-testid="column"] { display:flex; flex-direction:column; justify-content:center !important; align-self:stretch; }
+      .st-key-blueprint_approval [data-testid="column"] > [data-testid="stVerticalBlock"] { width:100%; height:100% !important; min-height:0; display:flex; flex:1 1 auto; flex-direction:column; justify-content:center !important; }
+      .blueprint-approval-copy { padding-left:3px; text-align:left; }
+      .blueprint-approval-title { margin-top:8px; color:#E8D7B9; font:21px Georgia,serif; }
+      .blueprint-approval-count { margin-top:7px; color:rgba(224,214,196,.55); font:13px Georgia,serif; }
+      .blueprint-approval-progress { width:min(100%, 340px); height:3px; margin-top:11px; overflow:hidden; border-radius:999px; background:rgba(224,214,196,.12); }
+      .blueprint-approval-progress-fill { height:100%; border-radius:inherit; background:linear-gradient(90deg,#A7834A,#D6B77E); box-shadow:0 0 8px rgba(214,183,126,.28); transition:width .3s ease; }
+      .st-key-blueprint_approval [data-testid="column"]:last-child [data-testid="stVerticalBlock"] { align-items:flex-end; }
+      .st-key-blueprint_approval [data-testid="stElementContainer"]:has([data-testid="stButton"]) { width:100%; }
+      .st-key-blueprint_approval [data-testid="stButton"] { display:flex; justify-content:flex-end; }
+      .st-key-blueprint_approval [data-testid="stButton"] button { width:300px !important; max-width:300px !important; min-width:0 !important; min-height:46px; white-space:nowrap; border:1px solid rgba(214,183,126,.42) !important; border-radius:8px !important; background:rgba(214,183,126,.075) !important; color:#E8D7B9 !important; }
       @media(max-width:980px) {
         .blueprint-map-grid { grid-template-columns:1fr; gap:10px; }
         .st-key-blueprint_group_seed, .st-key-blueprint_group_world, .st-key-blueprint_group_arc { padding:15px; }
+        .blueprint-group-head { margin:-15px -15px 13px; }
         .blueprint-workbench { grid-template-columns:1fr; }
+        .st-key-blueprint_editor { height:auto !important; min-height:0 !important; max-height:none !important; flex:0 0 auto !important; overflow:visible !important; }
+        .st-key-blueprint_editor > [data-testid="stVerticalBlock"] { height:auto !important; min-height:0 !important; overflow:visible !important; }
+        div[data-testid="stHorizontalBlock"]:has(.st-key-blueprint_context) > div[data-testid="column"] > [data-testid="stVerticalBlock"] { height:auto; min-height:0; }
+        .st-key-blueprint_context { height:auto !important; min-height:420px !important; max-height:none !important; flex:0 0 auto !important; }
         .blueprint-map-intro { align-items:flex-start; flex-direction:column; }
         .blueprint-page-head { align-items:flex-start; flex-direction:column; }
         .blueprint-summary { min-width:0; justify-content:flex-start; }
         .blueprint-summary strong { text-align:left; }
+        .st-key-blueprint_approval > [data-testid="stVerticalBlock"] { min-height:0; }
+        .st-key-blueprint_approval [data-testid="stHorizontalBlock"] { min-height:0; flex-direction:column; gap:14px; }
+        .st-key-blueprint_approval [data-testid="column"], .st-key-blueprint_approval [data-testid="column"] > [data-testid="stVerticalBlock"] { width:100% !important; height:auto !important; min-height:0; align-items:stretch; }
+        .st-key-blueprint_approval [data-testid="column"]:last-child [data-testid="stVerticalBlock"] { align-items:stretch; }
+        .st-key-blueprint_approval { height:auto; min-height:0; max-height:none; padding:18px 20px 18px 24px; }
+        .st-key-blueprint_approval [data-testid="stElementContainer"]:has([data-testid="stButton"]) { width:100% !important; }
+        .st-key-blueprint_approval [data-testid="stButton"], .st-key-blueprint_approval [data-testid="stButton"] button { width:100% !important; max-width:none !important; }
       }
       @media(max-width:600px) {
         .blueprint-stage-flow { margin-bottom:22px; }
@@ -195,6 +247,9 @@ def render_blueprint(services, user_id):
         .blueprint-stage-name { font-size:10px; }
         .blueprint-stage-state { font-size:7px; letter-spacing:.6px; }
         .st-key-blueprint_editor, .st-key-blueprint_context { padding:16px; }
+        .blueprint-section-meta { margin:-16px -16px 0; padding:16px 16px 14px 20px; }
+        .blueprint-context-head { margin:-16px -16px 0; padding:16px 16px 14px 20px; }
+        .st-key-blueprint_approval { padding:16px 18px 16px 22px; }
       }
     </style>
     """)
@@ -229,9 +284,9 @@ def render_blueprint(services, user_id):
     """)
 
     groups = [
-        ("seed", "01", "THE SPARK", "The heart of the idea", ("title", "synopsis", "genre")),
-        ("world", "02", "THE WORLD", "Where it all unfolds", ("world", "main_characters", "atmosphere")),
-        ("arc", "03", "THE STORY ARC", "What drives the tale", ("main_conflict", "plot_outline", "story_direction")),
+        ("seed", "✦", "THE SPARK", "The heart of the idea", ("title", "synopsis", "genre")),
+        ("world", "◎", "THE WORLD", "Where it all unfolds", ("world", "main_characters", "atmosphere")),
+        ("arc", "↗", "THE STORY ARC", "What drives the tale", ("main_conflict", "plot_outline", "story_direction")),
     ]
     group_columns = st.columns(3, gap="medium")
     for group_column, (group_key, group_number, group_title, group_note, section_names) in zip(group_columns, groups):
@@ -270,8 +325,7 @@ def render_blueprint(services, user_id):
                             args=(section_name,),
                         )
 
-    st.html('<div class="blueprint-eyebrow" style="margin:28px 0 12px">IN THE WORKSHOP · SHAPE ONE PIECE AT A TIME</div>')
-    editor_column, context_column = st.columns([1.8, 0.82], gap="large")
+    editor_column, context_column = st.columns([2.07, 1], gap="medium")
     with editor_column:
       with st.container(key="blueprint_editor"):
             if section.accepted:
@@ -284,16 +338,16 @@ def render_blueprint(services, user_id):
             st.html(f"""
               <div class="blueprint-section-meta">
                 <div><div class="blueprint-panel-kicker">SECTION {section_number:02d} / {total_sections:02d}</div>
-                <div class="blueprint-panel-title">{label}</div></div>
+                <div class="blueprint-panel-title">{label}</div>
+                <div class="blueprint-editor-note">Your working draft · edit freely</div></div>
                 <div class="blueprint-status-chip">{status_label}</div>
               </div>
             """)
 
-            st.html('<div class="blueprint-editor-label">YOUR WORKING DRAFT · EDIT FREELY</div>')
             current_value = st.text_area(
                 "Edit your proposal",
                 value=format_value(section.value),
-                height=260,
+                height=220,
                 label_visibility="collapsed",
                 key=f"blueprint_editor_{active_section}_{editor_revision}",
                 placeholder=f"Develop the {label.lower()} for your story…",
@@ -336,9 +390,40 @@ def render_blueprint(services, user_id):
             if has_changes:
                 st.caption("Save this draft before accepting the section.")
 
+      with st.container(key="blueprint_approval"):
+        approval_copy_column, approval_action_column = st.columns([1.5, 1], gap="medium")
+        with approval_copy_column:
+            st.html(f"""
+              <div class="blueprint-approval-copy">
+                <div class="blueprint-approval-kicker">YOUR STORY PLAN</div>
+                <div class="blueprint-approval-title">Approve finished sections</div>
+                <div class="blueprint-approval-count">{accepted_sections} of {total_sections} sections approved</div>
+                <div class="blueprint-approval-progress" role="progressbar" aria-label="Approved story sections" aria-valuemin="0" aria-valuemax="{total_sections}" aria-valuenow="{accepted_sections}">
+                  <div class="blueprint-approval-progress-fill" style="width:{progress_percentage:.1f}%"></div>
+                </div>
+              </div>
+            """)
+        with approval_action_column:
+            if st.button(
+                "APPROVE ALL READY SECTIONS  →",
+                use_container_width=True,
+                disabled=accepted_sections == total_sections,
+            ):
+                try:
+                    blueprint_service.accept_all(project_id=project_id, user_id=user_id)
+                    st.rerun()
+                except Exception as error:
+                    st.error(f"Could not accept sections: {error}")
+
     with context_column:
       with st.container(key="blueprint_context"):
-        st.html('<div class="blueprint-panel-kicker">A THREAD FROM YOUR CONCEPT</div>')
+        st.html("""
+          <div class="blueprint-context-head">
+            <div class="blueprint-context-kicker">STORY IDEA</div>
+            <div class="blueprint-context-title">Your original story idea</div>
+            <div class="blueprint-context-copy">The part of your concept connected to this section.</div>
+          </div>
+        """)
         source_value = format_value(section.source_value)
         if source_value:
             with st.container(key="blueprint_source"):
@@ -350,17 +435,17 @@ def render_blueprint(services, user_id):
             )
         st.html("""
           <div class="blueprint-ai-box">
-            <div class="blueprint-ai-title">✦ Invite your co-author in</div>
-            <div class="blueprint-ai-copy">Ask for a new angle, a richer detail, or a complete rethink of this piece.</div>
+            <div class="blueprint-ai-title">✦ Get help from AI</div>
+            <div class="blueprint-ai-copy">Ask for ideas, more detail, or a rewrite of this section.</div>
           </div>
         """)
         instruction = st.text_input(
             "AI instruction",
-            placeholder="Try: make the setting more mysterious…",
+            placeholder="What should AI change or improve?",
             key=f"ai_instruction_{active_section}",
             label_visibility="collapsed",
         )
-        improve_clicked = st.button("REFINE THIS PIECE  →", key=f"improve_{active_section}", use_container_width=True)
+        improve_clicked = st.button("IMPROVE THIS SECTION  →", key=f"improve_{active_section}", use_container_width=True)
 
         if improve_clicked:
             if not instruction.strip():
@@ -382,19 +467,22 @@ def render_blueprint(services, user_id):
                 except Exception as error:
                     st.error(f"Could not improve section: {error}")
 
-    with st.container(key="blueprint_approval"):
-        st.html(f"""
-          <div><div class="blueprint-panel-kicker">WHEN THE PIECES FEEL RIGHT</div>
-          <div style="color:#E8D7B9;font:18px Georgia,serif;margin-top:5px">Bring the whole blueprint together</div>
-          <div style="color:rgba(224,214,196,.55);font:12px Georgia,serif;margin-top:4px">{accepted_sections} of {total_sections} sections accepted</div></div>
-        """)
-        if st.button(
-            "ACCEPT ALL COMPLETED SECTIONS  →",
-            use_container_width=False,
-            disabled=accepted_sections == total_sections,
-        ):
-            try:
-                blueprint_service.accept_all(project_id=project_id, user_id=user_id)
-                st.rerun()
-            except Exception as error:
-                st.error(f"Could not accept sections: {error}")
+    if st.session_state.pop("blueprint_scroll_to_editor", False):
+        scroll_script = """
+          <script>
+            requestAnimationFrame(() => {
+              requestAnimationFrame(() => {
+                try {
+                  window.parent.document.querySelector('.st-key-blueprint_editor')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                } catch (error) {
+                  document.querySelector('.st-key-blueprint_editor')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }
+              });
+            });
+          </script>
+        """
+        try:
+            st.html(scroll_script, unsafe_allow_javascript=True)
+        except TypeError:
+            components.html(scroll_script, height=0)
+

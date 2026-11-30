@@ -1362,12 +1362,80 @@ def render_concept(services, user_id):
 
     .concept-sidebar-heading,
     .concept-conversation-heading {
+        position: relative;
         display: flex;
         align-items: flex-start;
         justify-content: space-between;
         gap: 12px;
+        min-height: 130px;
+        box-sizing: border-box;
+        overflow: hidden;
         padding-bottom: 15px;
-        border-bottom: 1px solid rgba(214,183,126,.18);
+        border-bottom: 1px solid rgba(214,183,126,.28);
+        background: linear-gradient(
+            100deg,
+            rgba(214,183,126,.075),
+            rgba(214,183,126,.025) 58%,
+            transparent
+        );
+        box-shadow: inset 0 0 22px rgba(214,183,126,.055);
+    }
+
+    .concept-sidebar-heading::before,
+    .concept-conversation-heading::before {
+        content: "";
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        left: 0;
+        width: 2px;
+        border-radius: 11px 0 0 0;
+        background: linear-gradient(
+            180deg,
+            rgba(214,183,126,.98) 0%,
+            rgba(214,183,126,.78) 18%,
+            rgba(214,183,126,.5) 48%,
+            rgba(214,183,126,.22) 76%,
+            rgba(214,183,126,0) 100%
+        );
+        box-shadow: 0 0 10px rgba(214,183,126,.48), 0 0 22px rgba(214,183,126,.2);
+    }
+
+    .concept-sidebar-heading::after,
+    .concept-conversation-heading::after {
+        content: "";
+        position: absolute;
+        top: 0;
+        right: 0;
+        left: 0;
+        height: 2px;
+        background: linear-gradient(
+            90deg,
+            rgba(214,183,126,.98) 0%,
+            rgba(214,183,126,.78) 18%,
+            rgba(214,183,126,.5) 48%,
+            rgba(214,183,126,.22) 76%,
+            rgba(214,183,126,0) 100%
+        );
+        box-shadow: 0 0 10px rgba(214,183,126,.48), 0 0 22px rgba(214,183,126,.2);
+    }
+
+    .concept-sidebar-heading {
+        align-items: center;
+        margin: -20px -18px 14px;
+        padding: 14px 18px 15px;
+        border-radius: 11px 11px 0 0;
+    }
+
+    .concept-conversation-heading > div {
+        width: 100%;
+        text-align: center;
+    }
+
+    .concept-conversation-heading {
+        margin: -18px -19px 14px;
+        padding: 14px 19px 12px;
+        border-radius: 11px 11px 0 0;
     }
 
     .concept-eyebrow {
@@ -1545,6 +1613,24 @@ def render_concept(services, user_id):
         margin-top: 6px;
     }
 
+    @media (min-width: 981px) {
+        .concept-sidebar-heading {
+            justify-content: center;
+        }
+
+        .concept-sidebar-heading > div:first-child {
+            width: 100%;
+            text-align: center;
+        }
+
+        .concept-sidebar-count {
+            position: absolute;
+            top: 50%;
+            right: 18px;
+            transform: translateY(-50%);
+        }
+    }
+
     .st-key-concept_chat_history {
         flex: 1 1 0% !important;
         height: 0 !important;
@@ -1686,6 +1772,11 @@ def render_concept(services, user_id):
     }
 
     @media (max-width: 980px) {
+        .concept-sidebar-heading,
+        .concept-conversation-heading {
+            min-height: 0;
+        }
+
         .st-key-concept_workspace {
             position: relative !important;
             width: 100% !important;
@@ -1796,6 +1887,17 @@ def render_concept(services, user_id):
             padding: 16px 12px 13px !important;
         }
 
+        .concept-sidebar-heading {
+            margin: -16px -12px 13px;
+            padding-right: 12px;
+            padding-left: 12px;
+        }
+
+        .concept-sidebar-heading,
+        .concept-conversation-heading {
+            min-height: 0;
+        }
+
         .st-key-concept_blueprint_action {
             margin-top: 13px !important;
         }
@@ -1813,6 +1915,12 @@ def render_concept(services, user_id):
 
         .st-key-concept_conversation {
             padding: 14px 12px 10px !important;
+        }
+
+        .concept-conversation-heading {
+            margin: -14px -12px 13px;
+            padding-right: 12px;
+            padding-left: 12px;
         }
 
         .concept-conversation-hint {
@@ -1912,6 +2020,12 @@ def render_concept(services, user_id):
                             use_container_width=True,
                         ):
 
+                            st.session_state["blueprint_scroll_reset_token"] = (
+                                st.session_state.get(
+                                    "blueprint_scroll_reset_token",
+                                    0,
+                                ) + 1
+                            )
                             st.session_state["current_page"] = "blueprint"
                             st.rerun()
 

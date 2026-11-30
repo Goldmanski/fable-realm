@@ -410,7 +410,52 @@ elif st.session_state["current_page"] == "concept":
 
 elif st.session_state["current_page"] == "blueprint":
 
+    scroll_reset_token = st.session_state.get(
+        "blueprint_scroll_reset_token",
+        None,
+    )
+
     render_blueprint(
         services=services,
         user_id=LOCAL_USER_ID,
     )
+
+    if scroll_reset_token is not None:
+        components.html(
+            """
+            <script>
+            const resetToken = __SCROLL_RESET_TOKEN__;
+
+            const revealBlueprintHeading = () => {
+                const doc = window.parent.document;
+                const heading = doc.querySelector('.blueprint-page-head');
+
+                if (heading) {
+                    heading.scrollIntoView({
+                        block: 'start',
+                        inline: 'nearest',
+                        behavior: 'auto',
+                    });
+                }
+            };
+
+            let attempts = 0;
+            const keepHeaderInView = () => {
+                revealBlueprintHeading();
+                attempts += 1;
+                if (attempts < 12) {
+                    requestAnimationFrame(keepHeaderInView);
+                }
+            };
+
+            keepHeaderInView();
+            setTimeout(revealBlueprintHeading, 300);
+            setTimeout(revealBlueprintHeading, 700);
+            </script>
+            """.replace(
+                "__SCROLL_RESET_TOKEN__",
+                str(scroll_reset_token),
+            ),
+            height=0,
+            scrolling=False,
+        )
