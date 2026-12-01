@@ -1428,7 +1428,9 @@ def render_concept(services, user_id):
 
     .concept-conversation-heading {
         align-items: flex-start;
-        margin: -22px -22px 16px;
+        flex: 0 0 80px !important;
+        min-height: 80px !important;
+        margin: -22px -22px 4px;
         padding: 18px 22px;
         border-radius: 11px 11px 0 0;
     }
@@ -1577,7 +1579,7 @@ def render_concept(services, user_id):
         position: absolute !important;
         left: 18px !important;
         right: 18px !important;
-        bottom: 16px !important;
+        bottom: 42px !important;
         width: auto !important;
         margin: 0 !important;
         padding: 0 !important;
@@ -1609,7 +1611,8 @@ def render_concept(services, user_id):
     }
 
     .concept-conversation-heading {
-        flex: 0 0 auto;
+        flex: 0 0 80px !important;
+        min-height: 80px !important;
     }
 
     .concept-conversation-title {
@@ -1640,45 +1643,94 @@ def render_concept(services, user_id):
             transform: translateY(-50%);
         }
 
-        .st-key-concept_chat_history {
-            margin-bottom: 34px !important;
-        }
-
         .st-key-concept_blueprint_action {
-        bottom: 10px !important;
+            bottom: 22px !important;
         }
 
         [data-testid="stChatInput"] {
-            margin-bottom: 6px !important;
+            margin-bottom: 21px !important;
         }
-    }
 
-    .st-key-concept_chat_history {
-        flex: 1 1 0% !important;
-        height: 0 !important;
-        min-height: 0 !important;
-        max-height: none !important;
-        overflow-y: auto !important;
-        box-sizing: border-box !important;
-        padding: 14px 5px 8px !important;
-        border-radius: 8px !important;
-        background: transparent !important;
-        scrollbar-color: rgba(184,154,98,.4) transparent;
-        scrollbar-width: thin;
-    }
+        /*
+         * The BorderWrapper is the real scroll viewport.
+         * Let it take all free vertical space between the heading and input.
+         * This replaces the old fixed 251px height and negative offsets.
+         */
+        .st-key-concept_conversation > [data-testid="stVerticalBlockBorderWrapper"]:has(.st-key-concept_chat_history) {
+            position: relative !important;
+            transform: translateY(-26px) !important;
+            flex: 1 1 0% !important;
+            width: 100% !important;
+            height: 0 !important;
+            min-height: 0 !important;
+            max-height: none !important;
+            /* Keep the established viewport size and spacing unchanged. */
+            margin: 0 0 -28px !important;
+            box-sizing: border-box !important;
+
+            overflow-x: hidden !important;
+            overflow-y: auto !important;
+        }
+
+        /* The keyed block contains the messages; it is not another viewport. */
+        .st-key-concept_chat_history {
+            display: flex !important;
+            flex: 0 0 auto !important;
+            width: 100% !important;
+            height: auto !important;
+            min-height: 0 !important;
+            max-height: none !important;
+            box-sizing: border-box !important;
+
+            overflow: visible !important;
+
+            padding: 8px 5px !important;
+            border-radius: 8px !important;
+            background: transparent !important;
+
+            position: static !important;
+            transform: none !important;
+            margin: 0 !important;
+        }
+
+        .st-key-concept_chat_history > [data-testid="stVerticalBlock"] {
+            min-height: 0 !important;
+            gap: 18px !important;
+            background: transparent !important;
+        }
+
+        /* Keep the heading and composer fixed; only the history grows. */
+        .st-key-concept_conversation > [data-testid="stElementContainer"]:has(.concept-conversation-heading) {
+            flex: 0 0 auto !important;
+        }
+
+        .st-key-concept_conversation > [data-testid="stElementContainer"]:has([data-testid="stChatInput"]) {
+            flex: 0 0 auto !important;
+            margin-top: 7px !important;
+            transform: translateY(7px) !important;
+        }
 
     .st-key-concept_chat_history > [data-testid="stVerticalBlock"] {
-        gap: 8px;
+        min-height: 100% !important;
+        gap: 18px !important;
         background: transparent !important;
     }
 
     [data-testid="stChatMessage"] {
+        display: flex !important;
+        flex: 0 0 auto !important;
+        width: 100% !important;
+        height: auto !important;
+        min-height: fit-content !important;
+        box-sizing: border-box !important;
+
         background: #252630 !important;
         border: 0 !important;
         border-radius: 8px !important;
-        overflow: hidden !important;
-        padding: 13px 16px;
-        margin-bottom: 8px;
+        overflow: visible !important;
+
+        padding: 13px 16px !important;
+        margin-bottom: 0 !important;
     }
 
     [data-testid="stChatMessage"] p {
@@ -1917,6 +1969,7 @@ def render_concept(services, user_id):
         .st-key-concept_chat_history {
             height: 0 !important;
             min-height: 300px !important;
+            overflow-y: auto !important;
         }
     }
 
@@ -2016,7 +2069,7 @@ def render_concept(services, user_id):
             position: relative !important;
             display: flex !important;
             flex-direction: column !important;
-            justify-content: space-between !important;
+            justify-content: flex-start !important;
             gap: 0 !important;
             height: calc(100vh - 268px) !important;
             min-height: 0 !important;
@@ -2025,22 +2078,53 @@ def render_concept(services, user_id):
             overflow: hidden !important;
         }
 
-        .st-key-concept_sidebar > [data-testid="stElementContainer"]:nth-child(1),
-        .st-key-concept_sidebar > [data-testid="stElementContainer"]:nth-child(2),
+        /* HEADER */
+        .st-key-concept_sidebar > [data-testid="stElementContainer"]:nth-child(1) {
+            flex: 0 0 auto !important;
+            width: 100% !important;
+            height: auto !important;
+            margin: 0 !important;
+        }
+
+        /* SECTION LIST CONTAINER */
+            .st-key-concept_sidebar > [data-testid="stElementContainer"]:nth-child(2) {
+                display: flex !important;
+                flex: 1 1 auto !important;
+                width: 100% !important;
+                height: auto !important;
+                min-height: 0 !important;
+                margin: 0 !important;
+            }
+
+            /* SECTION LIST */
+            .concept-section-list {
+                display: flex !important;
+                flex-direction: column !important;
+                flex: 1 1 auto !important;
+                justify-content: center !important;
+                gap: 12px !important;
+                width: 100% !important;
+                height: 100% !important;
+                min-height: 0 !important;
+                transform: translateY(-12px) !important;
+            }
+
+        /* FIXED SIZE OF ALL SEVEN ROWS */
+        .concept-section-row {
+            flex: 0 0 42px !important;
+            height: 42px !important;
+            min-height: 42px !important;
+            box-sizing: border-box !important;
+        }
+
+        /* BLUEPRINT BUTTON - KEEP AT THE BOTTOM */
         .st-key-concept_sidebar > [data-testid="stVerticalBlockBorderWrapper"]:has(.st-key-concept_blueprint_action) {
             flex: 0 0 auto !important;
             width: 100% !important;
             height: auto !important;
             min-height: 0 !important;
-            margin: 0 !important;
-        }
-
-        .st-key-concept_sidebar::after {
-            content: "";
-            display: block;
-            flex: 0 0 0;
-            width: 0;
-            height: 0;
+            margin-top: auto !important;
+            margin-bottom: 40px !important;
         }
 
         .st-key-concept_sidebar .st-key-concept_blueprint_action {
@@ -2051,6 +2135,7 @@ def render_concept(services, user_id):
             width: 100% !important;
             margin: 0 !important;
             padding: 0 !important;
+            transform: translateY(6px) !important;
         }
 
         @media (max-width: 980px) {
@@ -2144,23 +2229,22 @@ def render_concept(services, user_id):
                     </div>
                     """
                 )
-                if concept.status == "Ready":
+                with st.container(key="concept_blueprint_action"):
 
-                    with st.container(key="concept_blueprint_action"):
+                    if st.button(
+                        "CONTINUE TO BLUEPRINT  →",
+                        use_container_width=True,
+                        disabled=concept.status != "Ready",
+                    ):
 
-                        if st.button(
-                            "CONTINUE TO BLUEPRINT  →",
-                            use_container_width=True,
-                        ):
-
-                            st.session_state["blueprint_scroll_reset_token"] = (
-                                st.session_state.get(
-                                    "blueprint_scroll_reset_token",
-                                    0,
-                                ) + 1
-                            )
-                            st.session_state["current_page"] = "blueprint"
-                            st.rerun()
+                        st.session_state["blueprint_scroll_reset_token"] = (
+                            st.session_state.get(
+                                "blueprint_scroll_reset_token",
+                                0,
+                            ) + 1
+                        )
+                        st.session_state["current_page"] = "blueprint"
+                        st.rerun()
 
         with conversation_column:
 
@@ -2179,7 +2263,7 @@ def render_concept(services, user_id):
                 )
 
                 with st.container(
-                    height=450,
+                    height=510,
                     border=False,
                     key="concept_chat_history",
                 ):
