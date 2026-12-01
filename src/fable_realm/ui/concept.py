@@ -1105,13 +1105,13 @@ def render_concept(services, user_id):
         elif section.value:
             status_class = "review"
             status_label = "AWAITING CONFIRMATION"
-            status_icon = "●"
+            status_icon = "↻"
             progress_width = 50
 
         else:
             status_class = "empty"
             status_label = "NOT STARTED"
-            status_icon = "○"
+            status_icon = "＋"
             progress_width = 0
 
         timeline_items.append(
@@ -1314,19 +1314,49 @@ def render_concept(services, user_id):
 
     .st-key-concept_sidebar,
     .st-key-concept_conversation {
+        position: relative !important;
         flex: 0 0 calc(100vh - 268px) !important;
         height: calc(100vh - 268px) !important;
         min-height: 0 !important;
         box-sizing: border-box !important;
-        border: 1px solid rgba(214,183,126,.19);
-        border-radius: 12px;
-        background: rgba(15,19,27,.82);
+        border: 1px solid rgba(184,154,98,.28);
+        border-radius: 13px;
+        background: linear-gradient(180deg,rgba(214,183,126,.9) 0%,rgba(214,183,126,.72) 24%,rgba(214,183,126,.5) 52%,rgba(214,183,126,.28) 78%,rgba(214,183,126,.1) 94%,transparent 100%) left top / 2px 100% no-repeat,#0c1118;
         overflow: hidden !important;
+    }
+
+    .st-key-concept_sidebar::before,
+    .st-key-concept_conversation::before {
+        content: "";
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 12px;
+        height: 12px;
+        box-sizing: border-box;
+        border-top: 2px solid rgba(214,183,126,.76);
+        border-left: 2px solid rgba(214,183,126,.76);
+        border-radius: 12px 0 0 0;
+        pointer-events: none;
+        z-index: 2;
+    }
+
+    .st-key-concept_sidebar::after,
+    .st-key-concept_conversation::after {
+        content: "";
+        position: absolute;
+        top: 0;
+        right: 0;
+        left: 0;
+        height: 2px;
+        background: linear-gradient(90deg,rgba(214,183,126,.76) 0%,rgba(214,183,126,.72) 24%,rgba(214,183,126,.5) 52%,rgba(214,183,126,.28) 78%,rgba(214,183,126,.1) 94%,transparent 100%);
+        pointer-events: none;
+        z-index: 2;
     }
 
     .st-key-concept_sidebar {
         position: relative !important;
-        padding: 20px 18px 16px !important;
+        padding: 22px !important;
     }
 
     .st-key-concept_sidebar [data-testid="stElementContainer"]:has(.concept-sidebar-content) {
@@ -1347,7 +1377,7 @@ def render_concept(services, user_id):
         width: 100%;
         height: 100%;
         min-height: 0;
-        padding-bottom: 62px;
+        padding-bottom: 27px;
         box-sizing: border-box;
     }
 
@@ -1364,77 +1394,42 @@ def render_concept(services, user_id):
     .concept-conversation-heading {
         position: relative;
         display: flex;
-        align-items: flex-start;
+        align-items: center;
         justify-content: space-between;
         gap: 12px;
         min-height: 130px;
         box-sizing: border-box;
         overflow: hidden;
-        padding-bottom: 15px;
-        border-bottom: 1px solid rgba(214,183,126,.28);
-        background: linear-gradient(
-            100deg,
-            rgba(214,183,126,.075),
-            rgba(214,183,126,.025) 58%,
-            transparent
-        );
-        box-shadow: inset 0 0 22px rgba(214,183,126,.055);
+        padding-bottom: 0;
+        border-bottom: 0;
+        background: none;
+        box-shadow: none;
     }
 
     .concept-sidebar-heading::before,
-    .concept-conversation-heading::before {
-        content: "";
-        position: absolute;
-        top: 0;
-        bottom: 0;
-        left: 0;
-        width: 2px;
-        border-radius: 11px 0 0 0;
-        background: linear-gradient(
-            180deg,
-            rgba(214,183,126,.98) 0%,
-            rgba(214,183,126,.78) 18%,
-            rgba(214,183,126,.5) 48%,
-            rgba(214,183,126,.22) 76%,
-            rgba(214,183,126,0) 100%
-        );
-        box-shadow: 0 0 10px rgba(214,183,126,.48), 0 0 22px rgba(214,183,126,.2);
-    }
-
     .concept-sidebar-heading::after,
+    .concept-conversation-heading::before,
     .concept-conversation-heading::after {
-        content: "";
-        position: absolute;
-        top: 0;
-        right: 0;
-        left: 0;
-        height: 2px;
-        background: linear-gradient(
-            90deg,
-            rgba(214,183,126,.98) 0%,
-            rgba(214,183,126,.78) 18%,
-            rgba(214,183,126,.5) 48%,
-            rgba(214,183,126,.22) 76%,
-            rgba(214,183,126,0) 100%
-        );
-        box-shadow: 0 0 10px rgba(214,183,126,.48), 0 0 22px rgba(214,183,126,.2);
+        content: none;
     }
 
     .concept-sidebar-heading {
-        align-items: center;
-        margin: -20px -18px 14px;
-        padding: 14px 18px 15px;
+        align-items: flex-start;
+        margin: -22px -22px 12px;
+        padding: 18px 22px;
         border-radius: 11px 11px 0 0;
+        min-height: 112px;
     }
 
     .concept-conversation-heading > div {
         width: 100%;
-        text-align: center;
+        text-align: left;
     }
 
     .concept-conversation-heading {
-        margin: -18px -19px 14px;
-        padding: 14px 19px 12px;
+        align-items: flex-start;
+        margin: -22px -22px 16px;
+        padding: 18px 22px;
         border-radius: 11px 11px 0 0;
     }
 
@@ -1448,10 +1443,10 @@ def render_concept(services, user_id):
 
     .concept-sidebar-title,
     .concept-conversation-title {
-        margin-top: 5px;
+        margin-top: 7px;
         color: #F1E6D2;
         font-family: Georgia, serif;
-        font-size: 21px;
+        font-size: 24px;
         font-weight: 500;
     }
 
@@ -1474,8 +1469,9 @@ def render_concept(services, user_id):
     }
 
     .concept-sidebar-progress {
+        display: none;
         height: 3px;
-        margin: 13px 0 12px;
+        margin: 16px 0;
         border-radius: 3px;
         background: rgba(255,255,255,.09);
         overflow: hidden;
@@ -1491,7 +1487,7 @@ def render_concept(services, user_id):
         display: flex;
         flex-direction: column;
         flex: 1 1 auto;
-        gap: 5px;
+        gap: 10px;
         min-height: 0;
     }
 
@@ -1505,7 +1501,7 @@ def render_concept(services, user_id):
         padding: 6px 9px;
         border: 1px solid transparent;
         border-radius: 7px;
-        background: rgba(255,255,255,.018);
+        background: linear-gradient(145deg,rgba(24,29,38,.96),rgba(15,20,28,.98));
     }
 
     .concept-section-number {
@@ -1536,29 +1532,45 @@ def render_concept(services, user_id):
 
     .concept-section-icon {
         color: #827C71;
-        font-size: 12px;
+        display: inline-flex;
+        width: 10px;
+        justify-content: center;
+        font-family: Arial, sans-serif;
+        font-size: 10px;
+        font-weight: 700;
+        line-height: 1;
     }
 
     .concept-section-row.accepted {
         border-color: rgba(214,183,126,.12);
-        background: rgba(214,183,126,.045);
+        background: linear-gradient(145deg,rgba(24,29,38,.96),rgba(15,20,28,.98));
     }
 
     .concept-section-row.accepted .concept-section-number,
     .concept-section-row.accepted .concept-section-name,
-    .concept-section-row.accepted .concept-section-icon,
     .concept-section-row.accepted .concept-section-state {
         color: #D6B77E;
     }
 
-    .concept-section-row.review {
-        border-color: rgba(214,183,126,.26);
-        background: rgba(214,183,126,.075);
+    .concept-section-row.accepted .concept-section-icon {
+        color: #78C99A;
     }
 
-    .concept-section-row.review .concept-section-icon,
+    .concept-section-row.review {
+        border-color: rgba(214,183,126,.26);
+        background: linear-gradient(145deg,rgba(24,29,38,.96),rgba(15,20,28,.98));
+    }
+
     .concept-section-row.review .concept-section-state {
         color: #E1BD79;
+    }
+
+    .concept-section-row.review .concept-section-icon {
+        color: #E1BD79;
+    }
+
+    .concept-section-row.empty .concept-section-icon {
+        color: #E47777;
     }
 
     .st-key-concept_blueprint_action {
@@ -1593,17 +1605,15 @@ def render_concept(services, user_id):
     .st-key-concept_conversation {
         display: flex !important;
         flex-direction: column !important;
-        padding: 18px 19px 12px !important;
+        padding: 22px !important;
     }
 
     .concept-conversation-heading {
-        align-items: center;
         flex: 0 0 auto;
-        padding-bottom: 12px;
     }
 
     .concept-conversation-title {
-        font-size: 20px;
+        font-size: 24px;
     }
 
     .concept-conversation-hint {
@@ -1615,19 +1625,31 @@ def render_concept(services, user_id):
 
     @media (min-width: 981px) {
         .concept-sidebar-heading {
-            justify-content: center;
+            justify-content: flex-start;
         }
 
         .concept-sidebar-heading > div:first-child {
-            width: 100%;
-            text-align: center;
+            width: calc(100% - 76px);
+            text-align: left;
         }
 
         .concept-sidebar-count {
             position: absolute;
             top: 50%;
-            right: 18px;
+            right: 22px;
             transform: translateY(-50%);
+        }
+
+        .st-key-concept_chat_history {
+            margin-bottom: 34px !important;
+        }
+
+        .st-key-concept_blueprint_action {
+        bottom: 10px !important;
+        }
+
+        [data-testid="stChatInput"] {
+            margin-bottom: 6px !important;
         }
     }
 
@@ -1639,19 +1661,22 @@ def render_concept(services, user_id):
         overflow-y: auto !important;
         box-sizing: border-box !important;
         padding: 14px 5px 8px !important;
-        background: transparent;
+        border-radius: 8px !important;
+        background: transparent !important;
         scrollbar-color: rgba(184,154,98,.4) transparent;
         scrollbar-width: thin;
     }
 
     .st-key-concept_chat_history > [data-testid="stVerticalBlock"] {
         gap: 8px;
+        background: transparent !important;
     }
 
     [data-testid="stChatMessage"] {
-        background: #111720;
-        border: 1px solid rgba(214,183,126,.14);
-        border-radius: 9px;
+        background: #252630 !important;
+        border: 0 !important;
+        border-radius: 8px !important;
+        overflow: hidden !important;
         padding: 13px 16px;
         margin-bottom: 8px;
     }
@@ -1663,16 +1688,16 @@ def render_concept(services, user_id):
         line-height: 1.65;
     }
 
+    [data-testid="stChatMessage"] [data-testid="stChatMessageAvatarAssistant"],
     [data-testid="stChatMessage"] [data-testid="chatAvatarIcon-assistant"] {
-        background: #D6B77E;
-        color: #17130D;
-        border-radius: 7px;
+        background-color: rgba(74,157,255,.18) !important;
+        color: #66B2FF !important;
     }
 
+    [data-testid="stChatMessage"] [data-testid="stChatMessageAvatarUser"],
     [data-testid="stChatMessage"] [data-testid="chatAvatarIcon-user"] {
-        background: rgba(184,154,98,.2);
-        color: #D6B77E;
-        border-radius: 7px;
+        background-color: rgba(242,201,76,.18) !important;
+        color: #F2C94C !important;
     }
 
     .concept-thinking-status {
@@ -1720,9 +1745,11 @@ def render_concept(services, user_id):
         flex: 0 0 auto;
         border: 1px solid rgba(184,154,98,.38);
         border-radius: 8px;
-        background: #10141B;
+        background: #252630;
         box-shadow: none;
         margin-top: 7px;
+        margin-bottom: -8px;
+        overflow: hidden;
     }
 
     /* Keep the gold frame on Streamlit's outer chat-input wrapper only. */
@@ -1756,15 +1783,32 @@ def render_concept(services, user_id):
     [data-testid="stChatInput"] [data-baseweb="base-input"],
     [data-testid="stChatInput"] textarea {
         border: 0 !important;
+        border-radius: inherit !important;
         outline: 0 !important;
         box-shadow: none !important;
         background: transparent !important;
     }
 
+    [data-testid="stChatInput"] [data-baseweb="textarea"] {
+        display: flex !important;
+        align-items: center !important;
+    }
+
     [data-testid="stChatInput"] textarea {
-        color: #E0D6C4;
-        font-family: Georgia, serif;
-        font-size: 14px;
+        transform: translateY(1px);
+        text-indent: 8px !important;
+        color: #E0D6C4 !important;
+        caret-color: #F1E6D2 !important;
+        -webkit-text-fill-color: #E0D6C4 !important;
+        opacity: 1 !important;
+        font: 14px Georgia, serif !important;
+    }
+
+    [data-testid="stChatInput"] textarea:focus,
+    [data-testid="stChatInput"] textarea:focus-visible {
+        caret-color: #F1E6D2 !important;
+        -webkit-text-fill-color: #E0D6C4 !important;
+        opacity: 1 !important;
     }
 
     [data-testid="stChatInput"] textarea::placeholder {
@@ -1836,17 +1880,33 @@ def render_concept(services, user_id):
             padding-bottom: 0 !important;
         }
 
+        .st-key-concept_sidebar {
+            padding-bottom: 12px !important;
+        }
+
+        .concept-sidebar-heading {
+            min-height: 0 !important;
+            margin-bottom: 12px !important;
+            padding-bottom: 0 !important;
+        }
+
         .st-key-concept_blueprint_action {
             position: static !important;
             left: auto !important;
             right: auto !important;
             bottom: auto !important;
             width: 100% !important;
-            margin-top: 13px !important;
+            margin-top: 12px !important;
         }
 
         .concept-section-list {
             flex: none !important;
+            gap: 12px !important;
+        }
+
+        .concept-section-row {
+            flex: 0 0 56px !important;
+            height: 56px !important;
         }
 
         .st-key-concept_conversation {
@@ -1884,13 +1944,15 @@ def render_concept(services, user_id):
         }
 
         .st-key-concept_sidebar {
-            padding: 16px 12px 13px !important;
+            padding: 16px 12px 12px !important;
         }
 
         .concept-sidebar-heading {
-            margin: -16px -12px 13px;
+            margin: -16px -12px 12px !important;
             padding-right: 12px;
             padding-left: 12px;
+            min-height: 0;
+            padding-bottom: 0;
         }
 
         .concept-sidebar-heading,
@@ -1899,14 +1961,19 @@ def render_concept(services, user_id):
         }
 
         .st-key-concept_blueprint_action {
-            margin-top: 13px !important;
+            margin-top: 12px !important;
         }
 
         .concept-section-row {
-            flex: none;
+            flex: 0 0 56px;
+            height: 56px;
             grid-template-columns: 25px minmax(0, 1fr) auto;
             gap: 6px;
             padding: 6px;
+        }
+
+        .concept-section-list {
+            gap: 12px;
         }
 
         .concept-section-state {
@@ -1927,9 +1994,76 @@ def render_concept(services, user_id):
             display: none;
         }
     }
-    </style>
+
+    /* Keep the header content inside the panel frame. */
+    .concept-sidebar-heading {
+        margin: 0 -22px !important;
+        padding: 18px 22px 0 !important;
+    }
+
+    @media (max-width: 980px) {
+        .concept-sidebar-heading {
+            margin: 0 -12px !important;
+            padding: 18px 12px 0 !important;
+        }
+    }    </style>
     """)
 
+    st.markdown(
+        """
+        <style>
+        .st-key-concept_sidebar {
+            position: relative !important;
+            display: flex !important;
+            flex-direction: column !important;
+            justify-content: space-between !important;
+            gap: 0 !important;
+            height: calc(100vh - 268px) !important;
+            min-height: 0 !important;
+            box-sizing: border-box !important;
+            padding: 0 22px !important;
+            overflow: hidden !important;
+        }
+
+        .st-key-concept_sidebar > [data-testid="stElementContainer"]:nth-child(1),
+        .st-key-concept_sidebar > [data-testid="stElementContainer"]:nth-child(2),
+        .st-key-concept_sidebar > [data-testid="stVerticalBlockBorderWrapper"]:has(.st-key-concept_blueprint_action) {
+            flex: 0 0 auto !important;
+            width: 100% !important;
+            height: auto !important;
+            min-height: 0 !important;
+            margin: 0 !important;
+        }
+
+        .st-key-concept_sidebar::after {
+            content: "";
+            display: block;
+            flex: 0 0 0;
+            width: 0;
+            height: 0;
+        }
+
+        .st-key-concept_sidebar .st-key-concept_blueprint_action {
+            position: static !important;
+            left: auto !important;
+            right: auto !important;
+            bottom: auto !important;
+            width: 100% !important;
+            margin: 0 !important;
+            padding: 0 !important;
+        }
+
+        @media (max-width: 980px) {
+            .st-key-concept_sidebar {
+                height: calc(100vh - 80px) !important;
+                min-height: calc(100vh - 80px) !important;
+                padding: 0 12px !important;
+            }
+        }
+        </style>
+        """,
+        unsafe_allow_html=True,
+    )
     # ========================================================
     # WORKSPACE
     # ========================================================
@@ -1990,27 +2124,26 @@ def render_concept(services, user_id):
 
                 st.html(
                     f"""
-                    <div class="concept-sidebar-content">
-                        <div class="concept-sidebar-heading">
-                            <div>
-                                <div class="concept-eyebrow">STORY DEVELOPMENT · STEP ONE</div>
-                                <div class="concept-sidebar-title">Concept outline</div>
-                            </div>
-                            <div class="concept-sidebar-count">
-                                {completed_sections}/{len(CONCEPT_SECTIONS)}
-                                <span>CONFIRMED</span>
-                            </div>
+                    <div class="concept-sidebar-heading">
+                        <div>
+                            <div class="concept-eyebrow">STORY DEVELOPMENT · STEP ONE</div>
+                            <div class="concept-sidebar-title">Concept outline</div>
                         </div>
-                        <div class="concept-sidebar-progress">
-                            <div class="concept-sidebar-progress-fill" style="--progress: {progress_percent:.0f}%"></div>
-                        </div>
-                        <div class="concept-section-list">
-                            {''.join(timeline_items)}
+                        <div class="concept-sidebar-count">
+                            {completed_sections}/{len(CONCEPT_SECTIONS)}
+                            <span>CONFIRMED</span>
                         </div>
                     </div>
                     """
                 )
 
+                st.html(
+                    f"""
+                    <div class="concept-section-list">
+                        {''.join(timeline_items)}
+                    </div>
+                    """
+                )
                 if concept.status == "Ready":
 
                     with st.container(key="concept_blueprint_action"):

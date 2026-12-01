@@ -410,7 +410,7 @@ elif st.session_state["current_page"] == "concept":
 
 elif st.session_state["current_page"] == "blueprint":
 
-    scroll_reset_token = st.session_state.get(
+    scroll_reset_token = st.session_state.pop(
         "blueprint_scroll_reset_token",
         None,
     )
@@ -459,3 +459,17 @@ elif st.session_state["current_page"] == "blueprint":
             height=0,
             scrolling=False,
         )
+
+
+elif st.session_state["current_page"] == "studio":
+
+    st.html("""
+      <div style="max-width:760px; margin:15vh auto 0; padding:32px; text-align:center;">
+        <div style="color:#E4BE7C; font:700 10px Arial,sans-serif; letter-spacing:2px;">STORY DEVELOPMENT · STEP THREE</div>
+        <h1 style="margin:12px 0; color:#F1E6D2; font:32px Georgia,serif;">The Studio is coming soon</h1>
+        <p style="color:rgba(224,214,196,.68); font:14px/1.5 Georgia,serif;">Your blueprint is complete. The Studio workspace will be available here.</p>
+      </div>
+    """)
+    if st.button("← BACK TO BLUEPRINT", key="studio_back_to_blueprint"):
+        st.session_state["current_page"] = "blueprint"
+        st.rerun()
