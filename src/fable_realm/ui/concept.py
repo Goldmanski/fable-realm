@@ -19,6 +19,232 @@ CONCEPT_SECTIONS = {
     "main_conflict": "Main Conflict",
     "story_direction": "Story Direction",
 }
+
+
+# ============================================================
+# LOCAL GOLD BORDER REFLECTION FOR TRANSITION BUTTONS
+# ============================================================
+
+GOLD_BUTTON_BORDER_RUNTIME_JS = r"""
+(() => {
+    try {
+        const parentWindow = window.parent;
+        const parentDocument = parentWindow.document;
+        const selector = document.body?.dataset?.buttonSelector;
+        if (!selector) return;
+
+        // Remove the obsolete document-wide SVG overlay used by an earlier
+        // implementation. The current effect lives inside each real button.
+        const legacyControllerKey = "__fableGoldButtonBorderController";
+        const legacyController = parentWindow[legacyControllerKey];
+        if (legacyController && typeof legacyController.destroy === "function") {
+            legacyController.destroy();
+        }
+        try {
+            delete parentWindow[legacyControllerKey];
+        } catch (error) {
+            parentWindow[legacyControllerKey] = null;
+        }
+        parentDocument.getElementById("fable-realm-gold-button-border-overlay")?.remove();
+        parentDocument.querySelectorAll("[id^='fable-gold-border-']").forEach((node) => {
+            node.remove();
+        });
+
+        const svgNamespace = "http://www.w3.org/2000/svg";
+        const reducedMotion = parentWindow.matchMedia(
+            "(prefers-reduced-motion: reduce)"
+        ).matches;
+
+        let currentButton = null;
+        let borderSvg = null;
+        let borderPath = null;
+        let borderAnimation = null;
+        let resizeObserver = null;
+        let lastWidth = 0;
+        let lastHeight = 0;
+
+        const removeCurrentBorder = () => {
+            if (borderAnimation) {
+                borderAnimation.cancel();
+                borderAnimation = null;
+            }
+            if (resizeObserver) {
+                resizeObserver.disconnect();
+                resizeObserver = null;
+            }
+            if (borderSvg) {
+                borderSvg.remove();
+                borderSvg = null;
+            }
+            borderPath = null;
+            currentButton = null;
+            lastWidth = 0;
+            lastHeight = 0;
+        };
+
+        const startBorderAnimation = () => {
+            if (!borderPath || !currentButton || currentButton.disabled || reducedMotion || borderAnimation) {
+                return;
+            }
+            borderAnimation = borderPath.animate(
+                [
+                    { strokeDashoffset: "0" },
+                    { strokeDashoffset: "-1000" }
+                ],
+                {
+                    duration: 5200,
+                    iterations: Infinity,
+                    easing: "linear"
+                }
+            );
+        };
+
+        const updateBorderGeometry = () => {
+            if (!currentButton || !currentButton.isConnected || !borderSvg) return;
+
+            const width = Math.round(currentButton.clientWidth);
+            const height = Math.round(currentButton.clientHeight);
+            if (width < 4 || height < 4 || (width === lastWidth && height === lastHeight)) {
+                return;
+            }
+            lastWidth = width;
+            lastHeight = height;
+
+            if (borderAnimation) {
+                borderAnimation.cancel();
+                borderAnimation = null;
+            }
+            borderSvg.replaceChildren();
+
+            const computedStyle = parentWindow.getComputedStyle(currentButton);
+            const borderRadius = Number.parseFloat(computedStyle.borderTopLeftRadius) || 7;
+            const inset = 0.8;
+            const left = inset;
+            const top = inset;
+            const right = width - inset;
+            const bottom = height - inset;
+            const radius = Math.max(2, Math.min(borderRadius - inset, height / 2 - inset));
+
+            // A true rounded-rectangle path: the highlight follows all four
+            // edges and corners instead of orbiting around its own tiny box.
+            const pathData = [
+                `M ${left + radius} ${top}`,
+                `H ${right - radius}`,
+                `Q ${right} ${top} ${right} ${top + radius}`,
+                `V ${bottom - radius}`,
+                `Q ${right} ${bottom} ${right - radius} ${bottom}`,
+                `H ${left + radius}`,
+                `Q ${left} ${bottom} ${left} ${bottom - radius}`,
+                `V ${top + radius}`,
+                `Q ${left} ${top} ${left + radius} ${top}`,
+                "Z"
+            ].join(" ");
+
+            const path = parentDocument.createElementNS(svgNamespace, "path");
+            path.setAttribute("d", pathData);
+            path.setAttribute("fill", "none");
+            path.setAttribute("stroke", "#FFF2D2");
+            path.setAttribute("stroke-width", "1.45");
+            path.setAttribute("stroke-opacity", "0.94");
+            path.setAttribute("stroke-linecap", "round");
+            path.setAttribute("stroke-linejoin", "round");
+            path.setAttribute("pathLength", "1000");
+            path.setAttribute("stroke-dasharray", "82 918");
+            path.style.filter = "drop-shadow(0 0 2.4px rgba(255, 229, 174, 0.78))";
+            borderSvg.appendChild(path);
+            borderPath = path;
+            startBorderAnimation();
+        };
+
+        const attachBorder = () => {
+            const button = parentDocument.querySelector(selector);
+            if (!button) {
+                if (currentButton && !currentButton.isConnected) {
+                    removeCurrentBorder();
+                }
+                return false;
+            }
+
+            if (button === currentButton && borderSvg?.isConnected) {
+                if (button.disabled) {
+                    borderSvg.style.opacity = "0.28";
+                    if (borderAnimation) {
+                        borderAnimation.cancel();
+                        borderAnimation = null;
+                    }
+                } else {
+                    borderSvg.style.opacity = "1";
+                    startBorderAnimation();
+                }
+                return true;
+            }
+
+            removeCurrentBorder();
+            currentButton = button;
+
+            // Clear any SVG from a previous hot-reload on this exact button.
+            button.querySelectorAll(":scope > svg.fable-button-border-reflection").forEach((node) => {
+                node.remove();
+            });
+
+            button.style.position = "relative";
+            button.style.isolation = "isolate";
+
+            borderSvg = parentDocument.createElementNS(svgNamespace, "svg");
+            borderSvg.setAttribute("class", "fable-button-border-reflection");
+            borderSvg.setAttribute("aria-hidden", "true");
+            borderSvg.setAttribute("focusable", "false");
+            borderSvg.setAttribute("preserveAspectRatio", "none");
+            borderSvg.style.cssText = [
+                "position:absolute",
+                "inset:0",
+                "display:block",
+                "width:100%",
+                "height:100%",
+                "overflow:hidden",
+                "pointer-events:none",
+                "z-index:2"
+            ].join(";");
+            button.appendChild(borderSvg);
+
+            resizeObserver = new parentWindow.ResizeObserver(updateBorderGeometry);
+            resizeObserver.observe(button);
+            updateBorderGeometry();
+            borderSvg.style.opacity = button.disabled ? "0.28" : "1";
+            return true;
+        };
+
+        const observer = new parentWindow.MutationObserver(() => {
+            parentWindow.requestAnimationFrame(attachBorder);
+        });
+        observer.observe(parentDocument.documentElement, {
+            childList: true,
+            subtree: true,
+            attributes: true,
+            attributeFilter: ["class", "style", "disabled"]
+        });
+
+        attachBorder();
+        parentWindow.addEventListener("beforeunload", () => {
+            observer.disconnect();
+            removeCurrentBorder();
+        }, { once: true });
+    } catch (error) {
+        console.warn("Local gold button reflection could not be attached:", error);
+    }
+})();
+"""
+
+
+def build_gold_button_border_helper_html(selector: str) -> str:
+    """Build a hidden same-origin helper for one explicitly scoped button."""
+    safe_selector = escape(selector, quote=True)
+    return (
+        "<!doctype html><html><head><meta charset='utf-8'></head>"
+        "<body data-button-selector='" + safe_selector + "' style='margin:0;overflow:hidden;'>"
+        "<script>" + GOLD_BUTTON_BORDER_RUNTIME_JS + "</script>"
+        "</body></html>"
+    )
 def create_concept_project(services, user_id):
 
     project, concept = services["project_creation_service"].create_concept_project(
@@ -419,10 +645,14 @@ def render_concept(services, user_id):
             /* MOVE CARDS BELOW THE MAP ROUTE */
 
             .concept-process-area {{
+                position: relative !important;
+                z-index: 3 !important;
                 transform: translateY(280px);
             }}
 
             .st-key-concept_start_button {{
+                position: relative !important;
+                z-index: 3 !important;
                 transform: translateY(280px);
             }}
 
@@ -439,6 +669,13 @@ def render_concept(services, user_id):
             /* BASE CARD - FIXED HEIGHT */
 
             .concept-process-card {{
+                appearance: none;
+                -webkit-appearance: none;
+                font: inherit;
+                color: inherit;
+                text-decoration: none !important;
+                cursor: pointer;
+
                 position: relative;
                 height: 285px;
                 min-height: 285px;
@@ -480,6 +717,31 @@ def render_concept(services, user_id):
                     0 0 18px rgba(214,183,126,0.10);
             }}
 
+            /* A clicked card keeps the subtle gold selection border. */
+            .concept-process-card.selected {{
+                border-color: rgba(238, 198, 126, 0.82);
+                box-shadow:
+                    0 0 0 1px rgba(238, 198, 126, 0.18),
+                    0 0 15px rgba(214, 183, 126, 0.09);
+                z-index: 1;
+            }}
+
+            /* The focused card receives the same subtle gold border. */
+            .concept-process-card:focus {{
+                outline: none;
+                border-color: rgba(238, 198, 126, 0.82);
+                box-shadow:
+                    0 0 0 1px rgba(238, 198, 126, 0.18),
+                    0 0 15px rgba(214, 183, 126, 0.09);
+                z-index: 1;
+            }}
+
+            .concept-process-card:focus-visible {{
+                outline: 1px solid rgba(255, 215, 150, 0.55);
+                outline-offset: 3px;
+            }}
+
+
             /* ACTIVE CARD - CONCEPT */
 
             .concept-process-card.active {{
@@ -489,7 +751,7 @@ def render_concept(services, user_id):
                 overflow: hidden;
 
                 background: rgba(35, 31, 24, 0.48);
-                border-color: rgba(214,183,126,0.78);
+                border-color: rgba(255,255,255,0.16);
                 box-shadow: 0 0 18px rgba(214,183,126,0.10);
             }}
 
@@ -497,16 +759,24 @@ def render_concept(services, user_id):
                 background: rgba(35, 31, 24, 0.60);
             }}
 
-            /* INACTIVE CARDS */
+            /* A selected card keeps the subtle gold selection border. */
+            .concept-process-card.active.selected {{
+                border-color: rgba(238, 198, 126, 0.82);
+                box-shadow:
+                    0 0 0 1px rgba(238, 198, 126, 0.18),
+                    0 0 15px rgba(214, 183, 126, 0.09);
+            }}
+
+            /* INACTIVE CARDS - keep the same warm, full-brightness look as Concept */
 
             .concept-process-card:not(.active) {{
-                background: rgba(8, 11, 17, 0.54);
-                border-color: rgba(255,255,255,0.10);
-                box-shadow: 0 8px 28px rgba(0,0,0,0.20);
+                background: rgba(35, 31, 24, 0.48);
+                border-color: rgba(255,255,255,0.16);
+                box-shadow: 0 0 18px rgba(214,183,126,0.10);
             }}
 
             .concept-process-card:not(.active):hover {{
-                background: rgba(15, 17, 22, 0.64);
+                background: rgba(35, 31, 24, 0.60);
             }}
 
             /* NUMBER */
@@ -525,7 +795,7 @@ def render_concept(services, user_id):
             }}
 
             .concept-process-card:not(.active) .concept-process-number {{
-                color: rgba(224,214,196,0.38);
+                color: #D6B77E;
             }}
 
             /* TITLE */
@@ -541,11 +811,7 @@ def render_concept(services, user_id):
             }}
 
             .concept-process-card:not(.active) .concept-process-title {{
-                color: rgba(241,230,210,0.48);
-            }}
-
-            .concept-process-card.active .concept-process-title {{
-                margin-bottom: 8px;
+                color: #F1E6D2;
             }}
 
             /* CURRENT STEP INDICATOR */
@@ -589,17 +855,20 @@ def render_concept(services, user_id):
             }}
 
             .concept-process-card:not(.active) .concept-process-rule {{
-                background: rgba(180,170,150,0.28);
+                background: rgba(214,183,126,0.65);
             }}
 
             .concept-process-card:hover .concept-process-rule {{
                 width: 76px;
             }}
 
-            /* DESCRIPTION - INACTIVE CARDS */
+            /* DESCRIPTION - SAME FLOW AND POSITION FOR HOVER, CLICK AND FOCUS */
 
             .concept-process-description {{
+                position: static;
+                width: auto;
                 max-width: 285px;
+                margin: 0;
                 color: #D0CBC2;
                 font-family: Georgia, serif;
                 font-size: 14px;
@@ -620,53 +889,14 @@ def render_concept(services, user_id):
                     visibility 0.22s ease;
             }}
 
-            .concept-process-card:not(.active) .concept-process-description {{
-                color: rgba(208,203,194,0.62);
-            }}
-
-            .concept-process-card:not(.active):hover .concept-process-description {{
+            .concept-process-card:hover .concept-process-description,
+            .concept-process-card.selected .concept-process-description,
+            .concept-process-card:focus .concept-process-description {{
                 opacity: 1;
                 visibility: visible;
                 max-height: 90px;
                 margin-top: 2px;
                 transform: translateY(0);
-            }}
-
-            /* ACTIVE CARD DESCRIPTION - DOES NOT CHANGE CARD HEIGHT */
-
-            .concept-process-card.active .concept-process-description {{
-                position: absolute;
-                left: 50%;
-                bottom: 47px;
-
-                width: calc(100% - 56px);
-                max-width: 285px;
-                margin: 0;
-
-                opacity: 0;
-                visibility: hidden;
-                max-height: 0;
-
-                transform: translate(-50%, 7px);
-            }}
-
-            /* ACTIVE CARD HOVER - MOVE HEADING UP */
-
-            .concept-process-card.active:hover .concept-process-number,
-            .concept-process-card.active:hover .concept-process-title,
-            .concept-process-card.active:hover .concept-process-current,
-            .concept-process-card.active:hover .concept-process-rule {{
-                transform: translateY(-30px);
-            }}
-
-            /* ACTIVE CARD HOVER - REVEAL DESCRIPTION */
-
-            .concept-process-card.active:hover .concept-process-description {{
-                opacity: 1;
-                visibility: visible;
-                max-height: 76px;
-                margin: 0;
-                transform: translate(-50%, 0);
             }}
 
             /* MOBILE */
@@ -733,6 +963,15 @@ def render_concept(services, user_id):
 
             }}
 
+
+            /* Keep the gold selection border consistent on all three cards. */
+            .concept-process-card:focus {{
+                border-color: rgba(238, 198, 126, 0.82) !important;
+                box-shadow:
+                    0 0 0 1px rgba(238, 198, 126, 0.18),
+                    0 0 15px rgba(214, 183, 126, 0.09) !important;
+            }}
+
             /* BEGIN YOUR STORY BUTTON - MATCHES HOME */
 
             .st-key-concept_start_button button {{
@@ -749,6 +988,15 @@ def render_concept(services, user_id):
             .st-key-concept_start_button button:hover {{
                 background: #E3C995 !important;
                 border-color: #E3C995 !important;
+            }}
+
+            /* Suppress obsolete pseudo-element glints from earlier versions.
+               The current reflection is an SVG child inside the target button. */
+            .st-key-concept_start_screen .st-key-concept_start_button button::before,
+            .st-key-concept_start_screen .st-key-concept_start_button button::after {{
+                content: none !important;
+                animation: none !important;
+                offset-path: none !important;
             }}
 
             @media (max-width: 800px) {{
@@ -781,150 +1029,655 @@ def render_concept(services, user_id):
 
         with st.container(key="concept_start_screen"):
 
-            with st.container(key="concept_map_overlay"):
-                components.html(
-                    """
-                    <!DOCTYPE html>
-                    <html>
-                    <head>
-                        <style>
-                            html, body {
-                                width: 100%;
-                                height: 100%;
-                                margin: 0;
-                                overflow: hidden;
-                                background: transparent;
+            map_css = r"""
+
+                        .concept-map-svg {
+                            position: fixed;
+                            inset: 0;
+                            display: block;
+                            width: 100vw;
+                            height: 100vh;
+                            overflow: visible;
+                            pointer-events: none;
+                        }
+
+                        .route-highlight {
+                            fill: none;
+                            stroke: #D8C6A3;
+                            stroke-width: 8;
+                            stroke-linecap: butt;
+                            stroke-linejoin: miter;
+                            stroke-dasharray: 23 16;
+                            stroke-dashoffset: 0;
+                            opacity: 0;
+                            filter: none;
+                            transition: opacity 0.3s ease;
+                        }
+
+                        /* This separate mask draws the route only after a card click. */
+                        .route-reveal-mask {
+                            fill: none;
+                            stroke: white;
+                            stroke-width: 18;
+                            stroke-linecap: round;
+                            stroke-dasharray: 1000 1000;
+                            stroke-dashoffset: 1000;
+                        }
+
+                        .marker-halo {
+                            fill: rgba(255, 190, 76, 0.16);
+                            stroke: rgba(255, 218, 155, 0.58);
+                            stroke-width: 2;
+                            transition:
+                                fill 0.25s ease,
+                                stroke 0.25s ease,
+                                stroke-width 0.25s ease,
+                                filter 0.25s ease;
+                        }
+
+                        /* Match the restrained warm-gold center of GET STARTED. */
+                        .marker {
+                            fill: #24180f;
+                            stroke: rgba(255, 218, 155, 0.72);
+                            stroke-width: 4;
+                            transition: fill 0.25s ease, filter 0.25s ease;
+                        }
+
+                        .marker.completed {
+                            fill: #24180f;
+                            stroke: #FFE0A0;
+                        }
+
+                        /* Active appearance is applied only by the selected-stage state below. */
+
+                        .marker-pulse-interactive {
+                            fill: none;
+                            stroke: rgba(255, 190, 76, 0.98);
+                            stroke-width: 3;
+                            opacity: 0;
+                            transform-box: fill-box;
+                            transform-origin: center;
+                            pointer-events: none;
+                        }
+
+                        .map-label {
+                            fill: rgba(255, 240, 210, 0.96);
+                            stroke: rgba(35, 21, 10, 0.98);
+                            stroke-width: 6px;
+                            paint-order: stroke fill;
+                            filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.95));
+                            font-family: Georgia, serif;
+                            font-size: 19px;
+                            font-weight: 700;
+                            letter-spacing: 1px;
+                            text-anchor: middle;
+                            transition: fill 0.25s ease, filter 0.25s ease;
+                        }
+
+                        .map-label.active {
+                            fill: #FFE0A0;
+                        }
+
+                        @keyframes selectedMarkerPulse {
+                            0% { transform: scale(0.65); opacity: 0.95; }
+                            100% { transform: scale(4.5); opacity: 0; }
+                        }
+
+                        @keyframes markerFlash {
+                            0% {
+                                transform: scale(0.75);
+                                filter: drop-shadow(0 0 2px rgba(255,190,76,0.5));
+                            }
+                            38% {
+                                transform: scale(1.75);
+                                filter:
+                                    drop-shadow(0 0 12px rgba(255,220,145,1))
+                                    drop-shadow(0 0 24px rgba(255,150,35,0.95));
+                            }
+                            100% {
+                                transform: scale(1);
+                                fill: #FFF4D5;
+                                filter:
+                                    drop-shadow(0 0 8px rgba(255,220,145,1))
+                                    drop-shadow(0 0 16px rgba(255,168,55,0.9));
+                            }
+                        }
+
+                        /* The Intro starts at GET STARTED. Keep the route hidden until a card is clicked. */
+                        body.intro-initial #marker-get-started-halo {
+                            fill: rgba(255,190,76,0.38);
+                            stroke: #FFE0A0;
+                            stroke-width: 3;
+                            filter: drop-shadow(0 0 12px rgba(255,174,55,0.85));
+                        }
+                        body.intro-initial #marker-get-started-core {
+                            fill: #FFF4D5;
+                            stroke: #FFE0A0;
+                            filter:
+                                drop-shadow(0 0 8px rgba(255,220,145,1))
+                                drop-shadow(0 0 16px rgba(255,168,55,0.9));
+                            animation: markerFlash 0.65s ease-out 1;
+                            transform-box: fill-box;
+                            transform-origin: center;
+                        }
+                        body.intro-initial #marker-get-started-label {
+                            fill: #FFE0A0;
+                            filter: drop-shadow(0 0 8px rgba(255,174,55,0.9));
+                        }
+                        body.intro-initial #pulse-get-started-1,
+                        body.intro-initial #pulse-get-started-2,
+                        body.intro-initial #pulse-get-started-3 {
+                            animation: selectedMarkerPulse 3.2s ease-out infinite;
+                        }
+                        /* Match the staggered ring timing used after selecting a card. */
+                        body.intro-initial #pulse-get-started-2 {
+                            animation-delay: 0.8s !important;
+                        }
+                        body.intro-initial #pulse-get-started-3 {
+                            animation-delay: 1.6s !important;
+                        }
+
+                        /* CONCEPT selection */
+                        body.selected-concept #route-highlight-concept {
+                            opacity: 0.92;
+                        }
+                        body.selected-concept #marker-concept-halo {
+                            fill: rgba(255,190,76,0.38);
+                            stroke: #FFE0A0;
+                            stroke-width: 3;
+                            filter: drop-shadow(0 0 12px rgba(255,174,55,0.85));
+                        }
+                        body.selected-concept #marker-concept-core {
+                            fill: #FFF4D5;
+                            stroke: #FFE0A0;
+                            filter:
+                                drop-shadow(0 0 8px rgba(255,220,145,1))
+                                drop-shadow(0 0 16px rgba(255,168,55,0.9));
+                            animation: markerFlash 0.65s ease-out 1;
+                            transform-box: fill-box;
+                            transform-origin: center;
+                        }
+                        body.selected-concept #marker-concept-label {
+                            fill: #FFE0A0;
+                            filter: drop-shadow(0 0 8px rgba(255,174,55,0.9));
+                        }
+
+                        /* BLUEPRINT selection */
+                        body.selected-blueprint #route-highlight-blueprint {
+                            opacity: 0.92;
+                        }
+                        body.selected-blueprint #marker-blueprint-halo {
+                            fill: rgba(255,190,76,0.38);
+                            stroke: #FFE0A0;
+                            stroke-width: 3;
+                            filter: drop-shadow(0 0 12px rgba(255,174,55,0.85));
+                        }
+                        body.selected-blueprint #marker-blueprint-core {
+                            fill: #FFF4D5;
+                            stroke: #FFE0A0;
+                            filter:
+                                drop-shadow(0 0 8px rgba(255,220,145,1))
+                                drop-shadow(0 0 16px rgba(255,168,55,0.9));
+                            animation: markerFlash 0.65s ease-out 1;
+                            transform-box: fill-box;
+                            transform-origin: center;
+                        }
+                        body.selected-blueprint #marker-blueprint-label {
+                            fill: #FFE0A0;
+                            filter: drop-shadow(0 0 8px rgba(255,174,55,0.9));
+                        }
+
+                        /* STORYTELLING STUDIO selection */
+                        body.selected-studio #route-highlight-studio {
+                            opacity: 0.92;
+                        }
+                        body.selected-studio #marker-studio-halo {
+                            fill: rgba(255,190,76,0.38);
+                            stroke: #FFE0A0;
+                            stroke-width: 3;
+                            filter: drop-shadow(0 0 12px rgba(255,174,55,0.85));
+                        }
+                        body.selected-studio #marker-studio-core {
+                            fill: #FFF4D5;
+                            stroke: #FFE0A0;
+                            filter:
+                                drop-shadow(0 0 8px rgba(255,220,145,1))
+                                drop-shadow(0 0 16px rgba(255,168,55,0.9));
+                            animation: markerFlash 0.65s ease-out 1;
+                            transform-box: fill-box;
+                            transform-origin: center;
+                        }
+                        body.selected-studio #marker-studio-label {
+                            fill: #FFE0A0;
+                            filter: drop-shadow(0 0 8px rgba(255,174,55,0.9));
+                        }
+
+                        /* The final leg is revealed when BEGIN YOUR STORY is clicked. */
+                        body.finishing-story #route-highlight-final {
+                            opacity: 0.92;
+                        }
+
+                        body.final-story-reached #marker-final-story-halo {
+                            fill: rgba(255,190,76,0.38);
+                            stroke: #FFE0A0;
+                            stroke-width: 3;
+                            filter: drop-shadow(0 0 12px rgba(255,174,55,0.85));
+                        }
+                        body.final-story-reached #marker-final-story-core {
+                            fill: #FFF4D5;
+                            stroke: #FFE0A0;
+                            filter:
+                                drop-shadow(0 0 8px rgba(255,220,145,1))
+                                drop-shadow(0 0 16px rgba(255,168,55,0.9));
+                            animation: markerFlash 0.65s ease-out 1;
+                            transform-box: fill-box;
+                            transform-origin: center;
+                        }
+                        body.final-story-reached #marker-final-story-label {
+                            fill: #FFE0A0;
+                            filter: drop-shadow(0 0 8px rgba(255,174,55,0.9));
+                        }
+                        body.final-story-reached #pulse-final-story-1,
+                        body.final-story-reached #pulse-final-story-2,
+                        body.final-story-reached #pulse-final-story-3 {
+                            animation: selectedMarkerPulse 3.2s ease-out infinite;
+                        }
+                        body.final-story-reached #pulse-final-story-2 {
+                            animation-delay: 0.8s !important;
+                        }
+                        body.final-story-reached #pulse-final-story-3 {
+                            animation-delay: 1.6s !important;
+                        }
+
+                        /* Three staggered light rings for the selected destination. */
+                        body.selected-concept #pulse-concept-1,
+                        body.selected-concept #pulse-concept-2,
+                        body.selected-concept #pulse-concept-3,
+                        body.selected-blueprint #pulse-blueprint-1,
+                        body.selected-blueprint #pulse-blueprint-2,
+                        body.selected-blueprint #pulse-blueprint-3,
+                        body.selected-studio #pulse-studio-1,
+                        body.selected-studio #pulse-studio-2,
+                        body.selected-studio #pulse-studio-3 {
+                            animation: selectedMarkerPulse 3.2s ease-out infinite;
+                        }
+
+#pulse-concept-2, #pulse-blueprint-2, #pulse-studio-2 {
+                            animation-delay: 0.8s !important;
+                        }
+
+                        #pulse-concept-3, #pulse-blueprint-3, #pulse-studio-3 {
+                            animation-delay: 1.6s !important;
+                        }
+
+                        @media (prefers-reduced-motion: reduce) {
+                            .route-highlight,
+                            .route-reveal-mask,
+                            .marker-pulse-interactive {
+                                animation: none !important;
+                            }
+                            .route-reveal-mask {
+                                stroke-dashoffset: 0;
+                            }
+                        }
+                    
+            """
+            map_svg = r"""
+<svg
+                        id="concept-map-svg"
+                        class="concept-map-svg"
+                        viewBox="0 0 1675 939"
+                        preserveAspectRatio="xMidYMid slice"
+                        aria-hidden="true"
+                    >
+                        <defs>
+                            <mask id="route-mask-concept" maskUnits="userSpaceOnUse" x="0" y="0" width="1675" height="939">
+                                <path id="route-reveal-concept" class="route-reveal-mask" pathLength="1000"
+                                    d="M 330 374 C 354 374 370 374 390 370 S 427 402 450 414 S 511 328 526 302" />
+                            </mask>
+                            <mask id="route-mask-blueprint" maskUnits="userSpaceOnUse" x="0" y="0" width="1675" height="939">
+                                <path id="route-reveal-blueprint" class="route-reveal-mask" pathLength="1000"
+                                    d="M 330 374 C 354 374 370 374 390 370 S 427 402 450 414 S 511 328 526 302 S 586 373 625 376 S 659 344 684 333 S 719 388 751 401 S 805 383 830 370 S 861 296 890 295" />
+                            </mask>
+                            <mask id="route-mask-studio" maskUnits="userSpaceOnUse" x="0" y="0" width="1675" height="939">
+                                <path id="route-reveal-studio" class="route-reveal-mask" pathLength="1000"
+                                    d="M 330 374 C 354 374 370 374 390 370 S 427 402 450 414 S 511 328 526 302 S 586 373 625 376 S 659 344 684 333 S 719 388 751 401 S 805 383 830 370 S 861 296 890 295 S 914 330 935 344 S 973 357 994 337 S 1024 299 1047 315 S 1078 374 1102 380 S 1142 362 1166 370 S 1202 423 1224 431 S 1245 423 1260 420" />
+                            </mask>
+                            <mask id="route-mask-final" maskUnits="userSpaceOnUse" x="0" y="0" width="1675" height="939">
+                                <path id="route-reveal-final" class="route-reveal-mask" pathLength="1000"
+                                    d="M 1260 420 S 1267 408 1287 390 S 1314 374 1330 398 S 1342 444 1360 434 S 1353 381 1367 363 S 1401 333 1418 346 S 1445 350 1438 328 S 1424 306 1420 316" />
+                            </mask>
+                        </defs>
+
+                        <path id="route-highlight-concept" class="route-highlight" mask="url(#route-mask-concept)"
+                            d="M 330 374 C 354 374 370 374 390 370 S 427 402 450 414 S 511 328 526 302" />
+                        <path id="route-highlight-blueprint" class="route-highlight" mask="url(#route-mask-blueprint)"
+                            d="M 330 374 C 354 374 370 374 390 370 S 427 402 450 414 S 511 328 526 302 S 586 373 625 376 S 659 344 684 333 S 719 388 751 401 S 805 383 830 370 S 861 296 890 295" />
+                        <path id="route-highlight-studio" class="route-highlight" mask="url(#route-mask-studio)"
+                            d="M 330 374 C 354 374 370 374 390 370 S 427 402 450 414 S 511 328 526 302 S 586 373 625 376 S 659 344 684 333 S 719 388 751 401 S 805 383 830 370 S 861 296 890 295 S 914 330 935 344 S 973 357 994 337 S 1024 299 1047 315 S 1078 374 1102 380 S 1142 362 1166 370 S 1202 423 1224 431 S 1245 423 1260 420" />
+
+
+                        <path id="route-highlight-final" class="route-highlight" mask="url(#route-mask-final)"
+                            d="M 1260 420 S 1267 408 1287 390 S 1314 374 1330 398 S 1342 444 1360 434 S 1353 381 1367 363 S 1401 333 1418 346 S 1445 350 1438 328 S 1424 306 1420 316" />
+
+                        <circle id="pulse-get-started-1" class="marker-pulse-interactive" cx="330" cy="374" r="9" />
+                        <circle id="pulse-get-started-2" class="marker-pulse-interactive" cx="330" cy="374" r="9" />
+                        <circle id="pulse-get-started-3" class="marker-pulse-interactive" cx="330" cy="374" r="9" />
+                        <circle id="marker-get-started-halo" class="marker-halo" cx="330" cy="374" r="13" />
+                        <circle id="marker-get-started-core" class="marker completed" cx="330" cy="374" r="7" />
+                        <text id="marker-get-started-label" class="map-label" x="330" y="412">GET STARTED</text>
+
+                        <circle id="pulse-concept-1" class="marker-pulse-interactive" cx="526" cy="302" r="9" />
+                        <circle id="pulse-concept-2" class="marker-pulse-interactive" cx="526" cy="302" r="9" />
+                        <circle id="pulse-concept-3" class="marker-pulse-interactive" cx="526" cy="302" r="9" />
+                        <circle id="marker-concept-halo" class="marker-halo" cx="526" cy="302" r="15" />
+                        <circle id="marker-concept-core" class="marker" cx="526" cy="302" r="7" />
+                        <text id="marker-concept-label" class="map-label" x="526" y="274">CONCEPT</text>
+
+                        <circle id="pulse-blueprint-1" class="marker-pulse-interactive" cx="890" cy="295" r="9" />
+                        <circle id="pulse-blueprint-2" class="marker-pulse-interactive" cx="890" cy="295" r="9" />
+                        <circle id="pulse-blueprint-3" class="marker-pulse-interactive" cx="890" cy="295" r="9" />
+                        <circle id="marker-blueprint-halo" class="marker-halo" cx="890" cy="295" r="13" />
+                        <circle id="marker-blueprint-core" class="marker" cx="890" cy="295" r="7" />
+                        <text id="marker-blueprint-label" class="map-label" x="890" y="337">BLUEPRINT</text>
+
+                        <circle id="pulse-studio-1" class="marker-pulse-interactive" cx="1260" cy="420" r="9" />
+                        <circle id="pulse-studio-2" class="marker-pulse-interactive" cx="1260" cy="420" r="9" />
+                        <circle id="pulse-studio-3" class="marker-pulse-interactive" cx="1260" cy="420" r="9" />
+                        <circle id="marker-studio-halo" class="marker-halo" cx="1260" cy="420" r="13" />
+                        <circle id="marker-studio-core" class="marker" cx="1260" cy="420" r="7" />
+                        <text id="marker-studio-label" class="map-label" x="1260" y="390">STUDIO</text>
+
+                        <circle id="pulse-final-story-1" class="marker-pulse-interactive" cx="1420" cy="316" r="9" />
+                        <circle id="pulse-final-story-2" class="marker-pulse-interactive" cx="1420" cy="316" r="9" />
+                        <circle id="pulse-final-story-3" class="marker-pulse-interactive" cx="1420" cy="316" r="9" />
+                        <circle id="marker-final-story-halo" class="marker-halo" cx="1420" cy="316" r="13" />
+                        <circle id="marker-final-story-core" class="marker" cx="1420" cy="316" r="7" />
+                        <text id="marker-final-story-label" class="map-label" x="1420" y="282">FINAL STORY</text>
+                    </svg>
+            """
+            map_document = (
+                "<!DOCTYPE html><html><head><meta charset='utf-8'><style>"
+                "html,body{width:100%;height:100%;margin:0;overflow:hidden;background:transparent;}"
+                "svg{position:fixed;inset:0;display:block;width:100vw;height:100vh;overflow:visible;pointer-events:none;}"
+                + map_css
+                + "</style></head><body class='intro-initial' data-button-selector='.st-key-concept_start_screen .st-key-concept_start_button button'>"
+                + map_svg
+                + "<script>" + GOLD_BUTTON_BORDER_RUNTIME_JS + "</script>"
+                + """
+                    <script>
+                    (() => {
+                        const appWindow = window.parent;
+                        const validStages = ["concept", "blueprint", "studio"];
+                        let attachedCardArea = null;
+                        let selectedStage = "get-started";
+                        let finalJourneyStarted = false;
+                        let routeFinalRevealAnimation = null;
+                        let routeFinalTravelAnimation = null;
+
+                        // Each path starts exactly at the user's last selected point.
+                        // With no card selected, the journey starts at GET STARTED.
+                        const routeTailPaths = {
+                            "get-started": "M 330 374 C 354 374 370 374 390 370 S 427 402 450 414 S 511 328 526 302 S 586 373 625 376 S 659 344 684 333 S 719 388 751 401 S 805 383 830 370 S 861 296 890 295 S 914 330 935 344 S 973 357 994 337 S 1024 299 1047 315 S 1078 374 1102 380 S 1142 362 1166 370 S 1202 423 1224 431 S 1245 423 1260 420 S 1267 408 1287 390 S 1314 374 1330 398 S 1342 444 1360 434 S 1353 381 1367 363 S 1401 333 1418 346 S 1445 350 1438 328 S 1424 306 1420 316",
+                            concept: "M 526 302 S 586 373 625 376 S 659 344 684 333 S 719 388 751 401 S 805 383 830 370 S 861 296 890 295 S 914 330 935 344 S 973 357 994 337 S 1024 299 1047 315 S 1078 374 1102 380 S 1142 362 1166 370 S 1202 423 1224 431 S 1245 423 1260 420 S 1267 408 1287 390 S 1314 374 1330 398 S 1342 444 1360 434 S 1353 381 1367 363 S 1401 333 1418 346 S 1445 350 1438 328 S 1424 306 1420 316",
+                            blueprint: "M 890 295 S 914 330 935 344 S 973 357 994 337 S 1024 299 1047 315 S 1078 374 1102 380 S 1142 362 1166 370 S 1202 423 1224 431 S 1245 423 1260 420 S 1267 408 1287 390 S 1314 374 1330 398 S 1342 444 1360 434 S 1353 381 1367 363 S 1401 333 1418 346 S 1445 350 1438 328 S 1424 306 1420 316",
+                            studio: "M 1260 420 S 1267 408 1287 390 S 1314 374 1330 398 S 1342 444 1360 434 S 1353 381 1367 363 S 1401 333 1418 346 S 1445 350 1438 328 S 1424 306 1420 316"
+                        };
+
+                        // The route reveal and the continuous dash movement are
+                        // sequenced through the browser's animation-finished promise.
+                        // This starts the second phase on the first frame after the
+                        // reveal ends, without a separate CSS delay or timer.
+                        const routeDurations = {
+                            concept: 2000,
+                            blueprint: 4000,
+                            studio: 6000
+                        };
+                        // Keep Blueprint's timing curve unchanged: it already feels right.
+                        // Concept and Studio receive a firmer final approach so their
+                        // last part does not appear to slow down before the destination.
+                        const routeEasings = {
+                            concept: "cubic-bezier(0.4, 0.14, 0.68, 0.58)",
+                            blueprint: "cubic-bezier(0.4, 0.14, 0.68, 0.64)",
+                            studio: "cubic-bezier(0.4, 0.14, 0.68, 0.54)"
+                        };
+                        let routeRevealAnimation = null;
+                        let routeTravelAnimation = null;
+                        let routeSelectionToken = 0;
+
+                        const updateSelection = (stage, cardArea) => {
+                            if (!validStages.includes(stage) || finalJourneyStarted) {
+                                return;
+                            }
+                            selectedStage = stage;
+
+                            // Stop the previous route sequence before starting another.
+                            const selectionToken = ++routeSelectionToken;
+                            if (routeRevealAnimation) {
+                                routeRevealAnimation.cancel();
+                                routeRevealAnimation = null;
+                            }
+                            if (routeTravelAnimation) {
+                                routeTravelAnimation.cancel();
+                                routeTravelAnimation = null;
                             }
 
-                            svg {
-                                position: fixed;
-                                inset: 0;
-                                display: block;
-                                width: 100vw;
-                                height: 100vh;
-                                overflow: visible;
+                            // Reset every reveal mask so changing cards always starts
+                            // from GET STARTED, including when the same card is clicked.
+                            document.querySelectorAll(".route-reveal-mask").forEach((path) => {
+                                path.style.strokeDashoffset = "1000";
+                            });
+
+                            document.body.classList.remove(
+                                "intro-initial",
+                                "selected-concept",
+                                "selected-blueprint",
+                                "selected-studio",
+                                "route-flowing"
+                            );
+                            void document.body.offsetWidth;
+                            document.body.classList.add("selected-" + stage);
+
+                            const revealPath = document.getElementById("route-reveal-" + stage);
+                            const highlightPath = document.getElementById("route-highlight-" + stage);
+
+                            if (revealPath && highlightPath) {
+                                // Phase 1: reveal the route with the established easing.
+                                routeRevealAnimation = revealPath.animate(
+                                    [
+                                        { strokeDashoffset: "1000" },
+                                        { strokeDashoffset: "0" }
+                                    ],
+                                    {
+                                        duration: routeDurations[stage],
+                                        easing: routeEasings[stage],
+                                        fill: "forwards"
+                                    }
+                                );
+
+                                // Start dash movement directly on the reveal animation's
+                                // finish event. This avoids an additional promise/microtask
+                                // hand-off between the two visual phases.
+                                routeRevealAnimation.onfinish = () => {
+                                    if (selectionToken !== routeSelectionToken) {
+                                        return;
+                                    }
+
+                                    routeTravelAnimation = highlightPath.animate(
+                                        [
+                                            { strokeDashoffset: "0" },
+                                            { strokeDashoffset: "-78" }
+                                        ],
+                                        {
+                                            duration: 1800,
+                                            iterations: Infinity,
+                                            easing: "linear"
+                                        }
+                                    );
+                                };
                             }
 
-                            .route-road {
-                                fill: none;
-                                stroke: rgba(24, 19, 13, 0.96);
-                                stroke-width: 8;
-                                stroke-dasharray: 23 9;
-                                stroke-linecap: butt;
-                                stroke-linejoin: miter;
-                            }
+                            // Keep the selected card border in sync with the map.
+                            cardArea.querySelectorAll(".concept-process-card").forEach((card) => {
+                                const isSelected = card.dataset.step === stage;
+                                card.classList.toggle("selected", isSelected);
+                                card.classList.toggle("active", isSelected);
+                                card.setAttribute("aria-pressed", isSelected ? "true" : "false");
+                                if (isSelected) {
+                                    card.focus({ preventScroll: true });
+                                }
+                            });
+                        };
 
-                            .route-light {
-                                fill: none;
-                                stroke: #FFB638;
-                                stroke-width: 6;
-                                stroke-linecap: round;
-                                stroke-linejoin: round;
-                                stroke-dasharray: 58 942;
-                                animation: routeHead 7s linear infinite;
-                                filter: drop-shadow(0 0 6px rgba(255, 174, 55, 0.95))
-                                        drop-shadow(0 0 14px rgba(255, 145, 24, 0.72));
+                        const startDashTravel = (path) => {
+                            if (!path) {
+                                return null;
                             }
+                            return path.animate(
+                                [
+                                    { strokeDashoffset: "0" },
+                                    { strokeDashoffset: "-78" }
+                                ],
+                                {
+                                    duration: 1800,
+                                    iterations: Infinity,
+                                    easing: "linear"
+                                }
+                            );
+                        };
 
-                            .marker-halo {
-                                fill: rgba(255, 190, 76, 0.16);
-                                stroke: rgba(255, 218, 155, 0.58);
-                                stroke-width: 2;
+                        const startFinalJourney = () => {
+                            if (finalJourneyStarted) {
+                                return;
                             }
+                            finalJourneyStarted = true;
+                            ++routeSelectionToken;
 
-                            .marker {
-                                fill: #24180f;
-                                stroke: rgba(255, 218, 155, 0.72);
-                                stroke-width: 4;
+                            // If the user presses BEGIN while the selected route is
+                            // still being drawn, complete that prefix immediately so
+                            // the new segment starts from a connected road.
+                            if (routeRevealAnimation) {
+                                routeRevealAnimation.cancel();
+                                routeRevealAnimation = null;
                             }
-
-                            .marker.completed {
-                                fill: #D6B77E;
-                                stroke: #FFE0A0;
-                            }
-
-                            .marker.active {
-                                fill: #FFF0C9;
-                                stroke: #FFB347;
-                                filter: drop-shadow(0 0 9px rgba(255, 168, 55, 1));
-                            }
-
-                            .marker-pulse {
-                                fill: none;
-                                stroke: rgba(255, 174, 55, 1);
-                                stroke-width: 4;
-                                transform-box: fill-box;
-                                transform-origin: center;
-                                animation: markerPulse 2.4s ease-out infinite;
-                            }
-
-                            .map-label {
-                                fill: rgba(255, 240, 210, 0.96);
-                                stroke: rgba(35, 21, 10, 0.98);
-                                stroke-width: 6px;
-                                paint-order: stroke fill;
-                                filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.95));
-                                font-family: Georgia, serif;
-                                font-size: 19px;
-                                font-weight: 700;
-                                letter-spacing: 1px;
-                                text-anchor: middle;
-                            }
-
-                            .map-label.active {
-                                fill: #FFE0A0;
-                            }
-
-                            @keyframes routeHead {
-                                0% { stroke-dashoffset: 0; opacity: 0.15; }
-                                8% { opacity: 1; }
-                                92% { opacity: 1; }
-                                100% { stroke-dashoffset: -1000; opacity: 0.15; }
-                            }
-
-                            @keyframes markerPulse {
-                                0% { transform: scale(0.65); opacity: 1; }
-                                100% { transform: scale(4.8); opacity: 0; }
-                            }
-
-                            @media (prefers-reduced-motion: reduce) {
-                                .route-light, .marker-pulse {
-                                    animation: none;
+                            if (selectedStage !== "get-started") {
+                                const prefixReveal = document.getElementById(
+                                    "route-reveal-" + selectedStage
+                                );
+                                const prefixHighlight = document.getElementById(
+                                    "route-highlight-" + selectedStage
+                                );
+                                if (prefixReveal) {
+                                    prefixReveal.style.strokeDashoffset = "0";
+                                }
+                                if (!routeTravelAnimation && prefixHighlight) {
+                                    routeTravelAnimation = startDashTravel(prefixHighlight);
                                 }
                             }
-                        </style>
-                    </head>
-                    <body>
-                        <svg viewBox="0 0 1675 939" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-                            <path class="route-road" d="M 330 374 C 354 374 370 374 390 370 S 427 402 450 414 S 511 328 526 302 S 586 373 625 376 S 659 344 684 333 S 719 388 751 401 S 805 383 830 370 S 861 296 890 295 S 914 330 935 344 S 973 357 994 337 S 1024 299 1047 315 S 1078 374 1102 380 S 1142 362 1166 370 S 1202 423 1224 431 S 1267 408 1287 390 S 1314 374 1330 398 S 1342 444 1360 434 S 1353 381 1367 363 S 1401 333 1418 346 S 1445 350 1438 328 S 1424 306 1420 316" />
 
+                            const finalPath = document.getElementById("route-highlight-final");
+                            const finalReveal = document.getElementById("route-reveal-final");
+                            const pathData = routeTailPaths[selectedStage] || routeTailPaths["get-started"];
+                            if (!finalPath || !finalReveal || !pathData) {
+                                return;
+                            }
 
-                            <path class="route-light" pathLength="1000" d="M 526 302 C 541 276 586 373 625 376 S 659 344 684 333 S 719 388 751 401 S 805 383 830 370 S 861 296 890 295 S 914 330 935 344 S 973 357 994 337 S 1024 299 1047 315 S 1078 374 1102 380 S 1142 362 1166 370 S 1202 423 1224 431 S 1267 408 1287 390 S 1314 374 1330 398 S 1342 444 1360 434 S 1353 381 1367 363 S 1401 333 1418 346 S 1445 350 1438 328 S 1424 306 1420 316" />
+                            finalPath.setAttribute("d", pathData);
+                            finalReveal.setAttribute("d", pathData);
+                            finalReveal.style.strokeDashoffset = "1000";
+                            finalPath.style.strokeDashoffset = "0";
+                            document.body.classList.add("finishing-story");
+                            void finalPath.getBoundingClientRect();
 
-                            <circle class="marker-halo" cx="330" cy="374" r="13" />
-                            <circle class="marker completed" cx="330" cy="374" r="7" />
-                            <text class="map-label" x="330" y="412">GET STARTED</text>
+                            // Scale the final leg to its actual length: the departure
+                            // from Concept takes longer than the short Studio-to-Final leg.
+                            const finalLegLength = finalPath.getTotalLength();
+                            const finalLegDuration = Math.max(
+                                850,
+                                Math.min(2400, 550 + finalLegLength * 1.05)
+                            );
 
-                            <circle class="marker-pulse" cx="526" cy="302" r="10" />
-                            <circle class="marker-halo" cx="526" cy="302" r="15" />
-                            <circle class="marker active" cx="526" cy="302" r="7" />
-                            <text class="map-label active" x="526" y="274">CONCEPT</text>
+                            routeFinalRevealAnimation = finalReveal.animate(
+                                [
+                                    { strokeDashoffset: "1000" },
+                                    { strokeDashoffset: "0" }
+                                ],
+                                {
+                                    duration: finalLegDuration,
+                                    easing: "cubic-bezier(0.35, 0.12, 0.65, 0.88)",
+                                    fill: "forwards"
+                                }
+                            );
+                            routeFinalRevealAnimation.onfinish = () => {
+                                routeFinalTravelAnimation = startDashTravel(finalPath);
+                                document.body.classList.add("final-story-reached");
+                            };
+                        };
 
-                            <circle class="marker-halo" cx="890" cy="295" r="13" />
-                            <circle class="marker" cx="890" cy="295" r="7" />
-                            <text class="map-label" x="890" y="337">BLUEPRINT</text>
+                        // Listen in the capture phase so the map starts moving as
+                        // soon as the real Streamlit button is clicked, before its
+                        // rerun begins. The button's normal Streamlit action is not
+                        // intercepted or delayed.
+                        appWindow.document.addEventListener("click", (event) => {
+                            const target = event.target instanceof appWindow.Element
+                                ? event.target
+                                : event.target?.parentElement;
+                            if (target?.closest(".st-key-concept_start_button button")) {
+                                startFinalJourney();
+                            }
+                        }, true);
 
-                            <circle class="marker-halo" cx="1260" cy="420" r="13" />
-                            <circle class="marker" cx="1260" cy="420" r="7" />
-                            <text class="map-label" x="1260" y="390">STORYTELLING STUDIO</text>
+                        const attachCardClickHandler = () => {
+                            const cardArea = appWindow.document.querySelector(
+                                ".concept-process-area"
+                            );
 
-                            <circle class="marker-halo" cx="1420" cy="316" r="13" />
-                            <circle class="marker" cx="1420" cy="316" r="7" />
-                            <text class="map-label" x="1420" y="282">FINAL STORY</text>
-                        </svg>
-                    </body>
-                    </html>
-                    """,
+                            if (!cardArea || cardArea === attachedCardArea) {
+                                return Boolean(cardArea);
+                            }
+
+                            attachedCardArea = cardArea;
+                            cardArea.addEventListener("click", (event) => {
+                                const card = event.target.closest(".concept-process-card");
+                                if (!card || !cardArea.contains(card)) {
+                                    return;
+                                }
+
+                                updateSelection(card.dataset.step, cardArea);
+                            });
+
+                            // No card is selected initially. The route appears only after a click.
+                            return true;
+                        };
+
+                        // The map iframe is rendered before the cards. Watch the
+                        // main app document and attach as soon as the cards exist.
+                        const observer = new appWindow.MutationObserver(() => {
+                            attachCardClickHandler();
+                        });
+                        observer.observe(appWindow.document.documentElement, {
+                            childList: true,
+                            subtree: true
+                        });
+
+                        let attempts = 0;
+                        const retry = window.setInterval(() => {
+                            attempts += 1;
+                            if (attachCardClickHandler() || attempts >= 100) {
+                                window.clearInterval(retry);
+                            }
+                        }, 50);
+
+                        attachCardClickHandler();
+                    })();
+                    </script>
+                </body></html>
+                """
+            )
+
+            with st.container(key="concept_map_overlay"):
+                components.html(
+                    map_document,
                     height=1080,
                     scrolling=False,
                 )
@@ -933,26 +1686,22 @@ def render_concept(services, user_id):
 
             # PROCESS CARDS
 
-            st.html("""
+            cards_html = """
             <div class="concept-process-area">
 
                 <div class="concept-process-steps">
 
-                    <div class="concept-process-card active">
+                    <button type="button" class="concept-process-card" data-step="concept" aria-label="Select Concept step" aria-pressed="false">
                         <div class="concept-process-number">STEP 1</div>
                         <div class="concept-process-title">CONCEPT</div>
-                        <div class="concept-process-current">
-                            <span class="concept-process-current-dot"></span>
-                            YOU ARE HERE
-                        </div>
                         <div class="concept-process-rule"></div>
                         <div class="concept-process-description">
                             Develop your story idea and discover its world,
                             characters and central conflict through conversation.
                         </div>
-                    </div>
+                    </button>
 
-                    <div class="concept-process-card">
+                    <button type="button" class="concept-process-card" data-step="blueprint" aria-label="Select Blueprint step">
                         <div class="concept-process-number">STEP 2</div>
                         <div class="concept-process-title">BLUEPRINT</div>
                         <div class="concept-process-rule"></div>
@@ -960,9 +1709,9 @@ def render_concept(services, user_id):
                             Shape your ideas into a structured story plan,
                             refine the details and approve the direction.
                         </div>
-                    </div>
+                    </button>
 
-                    <div class="concept-process-card">
+                    <button type="button" class="concept-process-card" data-step="studio" aria-label="Select Studio step">
                         <div class="concept-process-number">STEP 3</div>
                         <div class="concept-process-title">STUDIO</div>
                         <div class="concept-process-rule"></div>
@@ -970,12 +1719,15 @@ def render_concept(services, user_id):
                             Bring the story to life with chapters, scenes,
                             illustrations and creative editing tools.
                         </div>
-                    </div>
+                    </button>
 
                 </div>
 
             </div>
-            """)
+            """
+            # Keep card markup in the main Streamlit document; the helper below
+            # only adds the click listener and never renders or replaces the cards.
+            st.html(cards_html)
 
             # BEGIN YOUR STORY - SAME COLUMN LAYOUT AS HOME
 
@@ -1602,6 +2354,41 @@ def render_concept(services, user_id):
     .st-key-concept_blueprint_action button:hover {
         background: #E3C995 !important;
         border-color: #E3C995 !important;
+    }
+
+    /* Remove obsolete pseudo-element glints. The current effect is an SVG
+       positioned inside this one transition button and leaves layout untouched. */
+    .st-key-concept_workspace .st-key-concept_blueprint_action button::before,
+    .st-key-concept_workspace .st-key-concept_blueprint_action button::after {
+        content: none !important;
+        animation: none !important;
+        offset-path: none !important;
+    }
+
+    /* The tiny border helper is fixed and does not participate in the columns. */
+    .st-key-concept_button_border_helper {
+        position: fixed !important;
+        top: 0 !important;
+        left: 0 !important;
+        width: 1px !important;
+        height: 1px !important;
+        min-width: 1px !important;
+        min-height: 1px !important;
+        max-width: 1px !important;
+        max-height: 1px !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        overflow: hidden !important;
+        opacity: 0 !important;
+        pointer-events: none !important;
+        z-index: -1 !important;
+    }
+
+    .st-key-concept_button_border_helper iframe {
+        display: block !important;
+        width: 1px !important;
+        height: 1px !important;
+        border: 0 !important;
     }
 
     .st-key-concept_conversation {
@@ -2277,6 +3064,17 @@ def render_concept(services, user_id):
                 user_message = st.chat_input(
                     "Share your thoughts about the story..."
                 )
+
+        # A 1x1 fixed helper attaches the reflection only to CONTINUE TO BLUEPRINT.
+        # It is outside the column flow and disappears with the Concept workspace.
+        with st.container(key="concept_button_border_helper"):
+            components.html(
+                build_gold_button_border_helper_html(
+                    ".st-key-concept_workspace .st-key-concept_blueprint_action button"
+                ),
+                height=1,
+                scrolling=False,
+            )
 
         if user_message:
 
