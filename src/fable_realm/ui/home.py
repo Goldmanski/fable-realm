@@ -2,8 +2,10 @@ from pathlib import Path
 import base64
 
 import streamlit as st
+import streamlit.components.v1 as components
 
 from src.fable_realm.ui.navigation import render_navigation
+from src.fable_realm.ui.gold_button_border import build_gold_button_border_helper_html
 
 ASSETS_DIR = Path(__file__).parent / "assets"
 
@@ -224,6 +226,32 @@ def render_home():
             border-color: #E3C995 !important;
         }}
 
+        /* The helper is fixed and does not participate in the landing layout. */
+        .st-key-landing_button_border_helper {{
+            position: fixed !important;
+            top: 0 !important;
+            left: 0 !important;
+            width: 1px !important;
+            height: 1px !important;
+            min-width: 1px !important;
+            min-height: 1px !important;
+            max-width: 1px !important;
+            max-height: 1px !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            overflow: hidden !important;
+            opacity: 0 !important;
+            pointer-events: none !important;
+            z-index: -1 !important;
+        }}
+
+        .st-key-landing_button_border_helper iframe {{
+            display: block !important;
+            width: 1px !important;
+            height: 1px !important;
+            border: 0 !important;
+        }}
+
         
 
         @media (max-width: 700px) {{
@@ -307,3 +335,12 @@ def render_home():
                 st.session_state["current_page"] = "journey"
                 st.rerun()
 
+    # The effect is restricted to the GET STARTED transition button.
+    with st.container(key="landing_button_border_helper"):
+        components.html(
+            build_gold_button_border_helper_html(
+                ".st-key-landing_get_started button"
+            ),
+            height=1,
+            scrolling=False,
+        )

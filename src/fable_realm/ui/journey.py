@@ -3,7 +3,9 @@ import base64
 import mimetypes
 
 import streamlit as st
+
 from src.fable_realm.ui.navigation import render_navigation
+from src.fable_realm.ui.gold_button_border import render_gold_button_border
 
 
 ASSETS_DIR = Path(__file__).parent / "assets"
@@ -591,3 +593,9 @@ def render_journey():
                         </div>
                         """
                     )
+
+    # Attach the shared gold reflection only to CREATE A STORY.
+    render_gold_button_border(
+        ".st-key-journey_forge_button button",
+        "journey_button_border_helper",
+    )

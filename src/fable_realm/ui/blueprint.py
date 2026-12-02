@@ -4,6 +4,7 @@ import streamlit as st
 import streamlit.components.v1 as components
 
 from src.fable_realm.ui.navigation import render_navigation
+from src.fable_realm.ui.concept import build_gold_button_border_helper_html
 
 DEFAULT_MODEL = "gpt-4o"
 
@@ -380,6 +381,16 @@ def render_blueprint(services, user_id):
                 ):
                     st.session_state["current_page"] = "studio"
                     st.rerun()
+
+    # Reuse the gold border reflection from Concept for the Studio transition.
+    with st.container(key="blueprint_button_border_helper"):
+        components.html(
+            build_gold_button_border_helper_html(
+                ".st-key-blueprint_studio_action button"
+            ),
+            height=1,
+            scrolling=False,
+        )
 
     groups = [
         ("seed", "✦", "THE SPARK", "The heart of the idea", ("title", "synopsis", "genre")),
