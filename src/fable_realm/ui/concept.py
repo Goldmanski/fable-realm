@@ -341,7 +341,8 @@ def render_concept(services, user_id):
                 transition:
                     color 0.2s ease,
                     border-color 0.2s ease,
-                    background 0.2s ease !important;
+                    background 0.2s ease,
+                    transform 0.22s ease !important;
             }}
 
             .st-key-concept_intro_back_button button:hover {{
@@ -349,9 +350,22 @@ def render_concept(services, user_id):
                 border-color: #D6B77E !important;
                 background: rgba(184, 154, 98, 0.12) !important;
 
-                transform: none !important;
+                transform: translateY(-2px) !important;
                 filter: none !important;
                 box-shadow: none !important;
+            }}
+
+            .st-key-concept_intro_back_button button:active:not(:disabled) {{
+                transform: translateY(0) scale(0.98) !important;
+            }}
+
+            .st-key-concept_intro_back_button button:focus,
+            .st-key-concept_intro_back_button button:focus-visible {{
+                outline: none !important;
+                box-shadow: none !important;
+                border-color: rgba(214, 183, 126, 0.72) !important;
+                color: #D6B77E !important;
+                background: rgba(8, 10, 15, 0.25) !important;
             }}
 
             .concept-map-marker-halo {{
@@ -519,6 +533,10 @@ def render_concept(services, user_id):
             .concept-process-card:focus-visible {{
                 outline: 1px solid rgba(255, 215, 150, 0.55);
                 outline-offset: 3px;
+            }}
+
+            .concept-process-card:active {{
+                transform: translateY(0) scale(0.98);
             }}
 
 
@@ -763,11 +781,28 @@ def render_concept(services, user_id):
                 font-size: 15px;
                 font-weight: 700;
                 letter-spacing: 1px;
+                transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease, filter 0.22s ease, background 0.22s ease !important;
             }}
 
             .st-key-concept_start_button button:hover {{
                 background: #E3C995 !important;
                 border-color: #E3C995 !important;
+                transform: translateY(-2px) !important;
+            }}
+
+            .st-key-concept_start_button button:active:not(:disabled) {{
+                transform: translateY(0) scale(0.98) !important;
+                filter: none !important;
+                box-shadow: none !important;
+            }}
+
+            .st-key-concept_start_button button:focus,
+            .st-key-concept_start_button button:focus-visible {{
+                outline: none !important;
+                box-shadow: none !important;
+                border-color: #D6B77E !important;
+                color: #17130D !important;
+                background: linear-gradient(135deg, #D6B77E, #A7834A) !important;
             }}
 
             /* Suppress obsolete pseudo-element glints from earlier versions.
@@ -1113,32 +1148,32 @@ def render_concept(services, user_id):
                         <defs>
                             <mask id="route-mask-concept" maskUnits="userSpaceOnUse" x="0" y="0" width="1675" height="939">
                                 <path id="route-reveal-concept" class="route-reveal-mask" pathLength="1000"
-                                    d="M 330 374 C 354 374 370 374 390 370 S 427 402 450 414 S 511 328 526 302" />
+                                    d="M 330 374 C 356 374 374 356 397 359 C 421 362 425 393 449 389 C 475 385 489 331 526 302" />
                             </mask>
                             <mask id="route-mask-blueprint" maskUnits="userSpaceOnUse" x="0" y="0" width="1675" height="939">
                                 <path id="route-reveal-blueprint" class="route-reveal-mask" pathLength="1000"
-                                    d="M 330 374 C 354 374 370 374 390 370 S 427 402 450 414 S 511 328 526 302 S 586 373 625 376 S 659 344 684 333 S 719 388 751 401 S 805 383 830 370 S 861 296 890 295" />
+                                    d="M 330 374 C 356 374 374 356 397 359 C 421 362 425 393 449 389 C 475 385 489 331 526 302 C 551 322 565 353 590 360 C 613 367 631 351 650 337 C 670 323 682 341 700 361 C 721 385 742 394 765 386 C 790 378 800 352 820 340 C 843 328 860 297 890 295" />
                             </mask>
                             <mask id="route-mask-studio" maskUnits="userSpaceOnUse" x="0" y="0" width="1675" height="939">
                                 <path id="route-reveal-studio" class="route-reveal-mask" pathLength="1000"
-                                    d="M 330 374 C 354 374 370 374 390 370 S 427 402 450 414 S 511 328 526 302 S 586 373 625 376 S 659 344 684 333 S 719 388 751 401 S 805 383 830 370 S 861 296 890 295 S 914 330 935 344 S 973 357 994 337 S 1024 299 1047 315 S 1078 374 1102 380 S 1142 362 1166 370 S 1202 423 1224 431 S 1245 423 1260 420" />
+                                    d="M 330 374 C 356 374 374 356 397 359 C 421 362 425 393 449 389 C 475 385 489 331 526 302 C 551 322 565 353 590 360 C 613 367 631 351 650 337 C 670 323 682 341 700 361 C 721 385 742 394 765 386 C 790 378 800 352 820 340 C 843 328 860 297 890 295 C 917 293 928 322 950 337 C 973 352 988 354 1009 338 C 1030 322 1046 306 1067 317 C 1090 329 1095 358 1118 372 C 1140 385 1160 373 1181 383 C 1204 394 1220 425 1260 420" />
                             </mask>
                             <mask id="route-mask-final" maskUnits="userSpaceOnUse" x="0" y="0" width="1675" height="939">
                                 <path id="route-reveal-final" class="route-reveal-mask" pathLength="1000"
-                                    d="M 1260 420 S 1267 408 1287 390 S 1314 374 1330 398 S 1342 444 1360 434 S 1353 381 1367 363 S 1401 333 1418 346 S 1445 350 1438 328 S 1424 306 1420 316" />
+                                    d="M 1260 420 C 1273 416 1281 394 1300 385 C 1319 376 1332 397 1347 409 C 1362 421 1373 398 1372 378 C 1371 357 1387 341 1405 337 C 1420 333 1431 326 1420 316" />
                             </mask>
                         </defs>
 
                         <path id="route-highlight-concept" class="route-highlight" mask="url(#route-mask-concept)"
-                            d="M 330 374 C 354 374 370 374 390 370 S 427 402 450 414 S 511 328 526 302" />
+                            d="M 330 374 C 356 374 374 356 397 359 C 421 362 425 393 449 389 C 475 385 489 331 526 302" />
                         <path id="route-highlight-blueprint" class="route-highlight" mask="url(#route-mask-blueprint)"
-                            d="M 330 374 C 354 374 370 374 390 370 S 427 402 450 414 S 511 328 526 302 S 586 373 625 376 S 659 344 684 333 S 719 388 751 401 S 805 383 830 370 S 861 296 890 295" />
+                            d="M 330 374 C 356 374 374 356 397 359 C 421 362 425 393 449 389 C 475 385 489 331 526 302 C 551 322 565 353 590 360 C 613 367 631 351 650 337 C 670 323 682 341 700 361 C 721 385 742 394 765 386 C 790 378 800 352 820 340 C 843 328 860 297 890 295" />
                         <path id="route-highlight-studio" class="route-highlight" mask="url(#route-mask-studio)"
-                            d="M 330 374 C 354 374 370 374 390 370 S 427 402 450 414 S 511 328 526 302 S 586 373 625 376 S 659 344 684 333 S 719 388 751 401 S 805 383 830 370 S 861 296 890 295 S 914 330 935 344 S 973 357 994 337 S 1024 299 1047 315 S 1078 374 1102 380 S 1142 362 1166 370 S 1202 423 1224 431 S 1245 423 1260 420" />
+                            d="M 330 374 C 356 374 374 356 397 359 C 421 362 425 393 449 389 C 475 385 489 331 526 302 C 551 322 565 353 590 360 C 613 367 631 351 650 337 C 670 323 682 341 700 361 C 721 385 742 394 765 386 C 790 378 800 352 820 340 C 843 328 860 297 890 295 C 917 293 928 322 950 337 C 973 352 988 354 1009 338 C 1030 322 1046 306 1067 317 C 1090 329 1095 358 1118 372 C 1140 385 1160 373 1181 383 C 1204 394 1220 425 1260 420" />
 
 
                         <path id="route-highlight-final" class="route-highlight" mask="url(#route-mask-final)"
-                            d="M 1260 420 S 1267 408 1287 390 S 1314 374 1330 398 S 1342 444 1360 434 S 1353 381 1367 363 S 1401 333 1418 346 S 1445 350 1438 328 S 1424 306 1420 316" />
+                            d="M 1260 420 C 1273 416 1281 394 1300 385 C 1319 376 1332 397 1347 409 C 1362 421 1373 398 1372 378 C 1371 357 1387 341 1405 337 C 1420 333 1431 326 1420 316" />
 
                         <circle id="pulse-get-started-1" class="marker-pulse-interactive" cx="330" cy="374" r="9" />
                         <circle id="pulse-get-started-2" class="marker-pulse-interactive" cx="330" cy="374" r="9" />
@@ -1198,10 +1233,10 @@ def render_concept(services, user_id):
                         // Each path starts exactly at the user's last selected point.
                         // With no card selected, the journey starts at GET STARTED.
                         const routeTailPaths = {
-                            "get-started": "M 330 374 C 354 374 370 374 390 370 S 427 402 450 414 S 511 328 526 302 S 586 373 625 376 S 659 344 684 333 S 719 388 751 401 S 805 383 830 370 S 861 296 890 295 S 914 330 935 344 S 973 357 994 337 S 1024 299 1047 315 S 1078 374 1102 380 S 1142 362 1166 370 S 1202 423 1224 431 S 1245 423 1260 420 S 1267 408 1287 390 S 1314 374 1330 398 S 1342 444 1360 434 S 1353 381 1367 363 S 1401 333 1418 346 S 1445 350 1438 328 S 1424 306 1420 316",
-                            concept: "M 526 302 S 586 373 625 376 S 659 344 684 333 S 719 388 751 401 S 805 383 830 370 S 861 296 890 295 S 914 330 935 344 S 973 357 994 337 S 1024 299 1047 315 S 1078 374 1102 380 S 1142 362 1166 370 S 1202 423 1224 431 S 1245 423 1260 420 S 1267 408 1287 390 S 1314 374 1330 398 S 1342 444 1360 434 S 1353 381 1367 363 S 1401 333 1418 346 S 1445 350 1438 328 S 1424 306 1420 316",
-                            blueprint: "M 890 295 S 914 330 935 344 S 973 357 994 337 S 1024 299 1047 315 S 1078 374 1102 380 S 1142 362 1166 370 S 1202 423 1224 431 S 1245 423 1260 420 S 1267 408 1287 390 S 1314 374 1330 398 S 1342 444 1360 434 S 1353 381 1367 363 S 1401 333 1418 346 S 1445 350 1438 328 S 1424 306 1420 316",
-                            studio: "M 1260 420 S 1267 408 1287 390 S 1314 374 1330 398 S 1342 444 1360 434 S 1353 381 1367 363 S 1401 333 1418 346 S 1445 350 1438 328 S 1424 306 1420 316"
+                            "get-started": "M 330 374 C 356 374 374 356 397 359 C 421 362 425 393 449 389 C 475 385 489 331 526 302 C 551 322 565 353 590 360 C 613 367 631 351 650 337 C 670 323 682 341 700 361 C 721 385 742 394 765 386 C 790 378 800 352 820 340 C 843 328 860 297 890 295 C 917 293 928 322 950 337 C 973 352 988 354 1009 338 C 1030 322 1046 306 1067 317 C 1090 329 1095 358 1118 372 C 1140 385 1160 373 1181 383 C 1204 394 1220 425 1260 420 C 1273 416 1281 394 1300 385 C 1319 376 1332 397 1347 409 C 1362 421 1373 398 1372 378 C 1371 357 1387 341 1405 337 C 1420 333 1431 326 1420 316",
+                            concept: "M 526 302 C 551 322 565 353 590 360 C 613 367 631 351 650 337 C 670 323 682 341 700 361 C 721 385 742 394 765 386 C 790 378 800 352 820 340 C 843 328 860 297 890 295 C 917 293 928 322 950 337 C 973 352 988 354 1009 338 C 1030 322 1046 306 1067 317 C 1090 329 1095 358 1118 372 C 1140 385 1160 373 1181 383 C 1204 394 1220 425 1260 420 C 1273 416 1281 394 1300 385 C 1319 376 1332 397 1347 409 C 1362 421 1373 398 1372 378 C 1371 357 1387 341 1405 337 C 1420 333 1431 326 1420 316",
+                            blueprint: "M 890 295 C 917 293 928 322 950 337 C 973 352 988 354 1009 338 C 1030 322 1046 306 1067 317 C 1090 329 1095 358 1118 372 C 1140 385 1160 373 1181 383 C 1204 394 1220 425 1260 420 C 1273 416 1281 394 1300 385 C 1319 376 1332 397 1347 409 C 1362 421 1373 398 1372 378 C 1371 357 1387 341 1405 337 C 1420 333 1431 326 1420 316",
+                            studio: "M 1260 420 C 1273 416 1281 394 1300 385 C 1319 376 1332 397 1347 409 C 1362 421 1373 398 1372 378 C 1371 357 1387 341 1405 337 C 1420 333 1431 326 1420 316"
                         };
 
                         // The route reveal and the continuous dash movement are
@@ -1209,10 +1244,10 @@ def render_concept(services, user_id):
                         // This starts the second phase on the first frame after the
                         // reveal ends, without a separate CSS delay or timer.
                         const routeDurations = {
-                            concept: 2000,
-                            blueprint: 4000,
-                            studio: 6000
-                        };
+                        concept: 1400,
+                        blueprint: 2800,
+                        studio: 3500
+                    };
                         // Keep Blueprint's timing curve unchanged: it already feels right.
                         // Concept and Studio receive a firmer final approach so their
                         // last part does not appear to slow down before the destination.
@@ -1777,7 +1812,7 @@ def render_concept(services, user_id):
         text-align: center;
         padding: 7px 10px 8px;
         border-bottom: 1px solid rgba(255,255,255,.1);
-        color: rgba(224,214,196,.38);
+        color: #8E8A83;
         transition: color .2s ease, border-color .2s ease, background .2s ease;
     }
 
@@ -1825,7 +1860,7 @@ def render_concept(services, user_id):
     }
 
     .concept-stage:not(.active) .concept-stage-state {
-        color: rgba(224,214,196,.27);
+        color: #8E8A83;
     }
 
     .st-key-concept_workspace > [data-testid="stVerticalBlock"] > [data-testid="stHorizontalBlock"] {
@@ -2129,11 +2164,93 @@ def render_concept(services, user_id):
         font-weight: 700 !important;
         letter-spacing: .4px !important;
         white-space: nowrap !important;
+        transition: transform .22s ease, background .2s ease, border-color .2s ease !important;
     }
 
-    .st-key-concept_blueprint_action button:hover {
+    /* Match GET STARTED: lift on hover, press inward while the mouse is down. */
+    .st-key-concept_workspace .st-key-concept_blueprint_action button:hover:not(:disabled) {
         background: #E3C995 !important;
         border-color: #E3C995 !important;
+        transform: translateY(-2px) !important;
+    }
+
+    .st-key-concept_workspace .st-key-concept_blueprint_action button:active:not(:disabled) {
+        transform: translateY(0) scale(0.98) !important;
+    }
+
+    .st-key-concept_workspace .st-key-concept_blueprint_action button:focus,
+    .st-key-concept_workspace .st-key-concept_blueprint_action button:focus-visible {
+        outline: none !important;
+        box-shadow: none !important;
+        border-color: #D6B77E !important;
+        color: #17130D !important;
+        background: linear-gradient(135deg, #D6B77E, #A7834A) !important;
+    }
+
+    /* Locked Concept action: same visual component as Journey Coming Soon,
+       with the Concept action label instead of the Journey label. */
+    .concept-locked-action {
+        box-sizing: border-box;
+        width: 100%;
+        margin: 0;
+        padding: 13px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        color: #8E8A83;
+        font-family: Georgia, serif;
+        font-size: 14px;
+        font-weight: 400;
+        text-align: center;
+        border: 1px solid rgba(142, 138, 131, 0.38);
+        border-radius: 7px;
+        background: rgba(8, 11, 17, 0.54);
+        line-height: 16px;
+        user-select: none;
+        transition: transform .22s ease;
+    }
+
+    .concept-locked-action:hover {
+        transform: translateY(-2px);
+    }
+
+    .concept-locked-action:active {
+        transform: translateY(0) scale(0.98);
+    }
+
+    .concept-locked-action .journey-lock {
+        position: relative;
+        display: inline-block;
+        width: 14px;
+        height: 16px;
+        flex: 0 0 14px;
+        color: #8E8A83;
+    }
+
+    .concept-locked-action .journey-lock::before {
+        content: "";
+        position: absolute;
+        top: 0;
+        left: 3px;
+        width: 8px;
+        height: 9px;
+        box-sizing: border-box;
+        border: 1.5px solid currentColor;
+        border-bottom: 0;
+        border-radius: 6px 6px 0 0;
+    }
+
+    .concept-locked-action .journey-lock::after {
+        content: "";
+        position: absolute;
+        left: 1px;
+        bottom: 0;
+        width: 12px;
+        height: 9px;
+        box-sizing: border-box;
+        border: 1.5px solid currentColor;
+        border-radius: 2px;
     }
 
     /* Remove obsolete pseudo-element glints. The current effect is an SVG
@@ -2413,6 +2530,22 @@ def render_concept(services, user_id):
         align-items: center !important;
     }
 
+    [data-testid="stChatInput"] button {
+        transition: transform .22s ease, color .2s ease, background .2s ease !important;
+    }
+
+    [data-testid="stChatInput"] button:active:not(:disabled) {
+        transform: translateY(0) scale(.98) !important;
+    }
+
+    [data-testid="stChatInput"] button:focus,
+    [data-testid="stChatInput"] button:focus-visible {
+        outline: none !important;
+        box-shadow: none !important;
+        color: #D6B77E !important;
+        background: transparent !important;
+    }
+
     [data-testid="stChatInput"] textarea {
         transform: translateY(1px);
         text-indent: 8px !important;
@@ -2431,7 +2564,9 @@ def render_concept(services, user_id):
     }
 
     [data-testid="stChatInput"] textarea::placeholder {
-        color: #888890;
+        color: rgba(224,214,196,.68) !important;
+        -webkit-text-fill-color: rgba(224,214,196,.68) !important;
+        opacity: 1 !important;
     }
 
     @media (max-width: 980px) {
@@ -2798,20 +2933,31 @@ def render_concept(services, user_id):
                 )
                 with st.container(key="concept_blueprint_action"):
 
-                    if st.button(
-                        "CONTINUE TO BLUEPRINT  →",
-                        use_container_width=True,
-                        disabled=concept.status != "Ready",
-                    ):
+                    blueprint_locked = concept.status != "Ready"
 
-                        st.session_state["blueprint_scroll_reset_token"] = (
-                            st.session_state.get(
-                                "blueprint_scroll_reset_token",
-                                0,
-                            ) + 1
+                    if blueprint_locked:
+                        st.html(
+                            """
+                            <div class="concept-locked-action" aria-disabled="true">
+                                <span>CONTINUE TO BLUEPRINT</span>
+                                <span class="journey-lock" aria-label="Locked"></span>
+                            </div>
+                            """
                         )
-                        st.session_state["current_page"] = "blueprint"
-                        st.rerun()
+                    else:
+                        if st.button(
+                            "CONTINUE TO BLUEPRINT  →",
+                            use_container_width=True,
+                        ):
+
+                            st.session_state["blueprint_scroll_reset_token"] = (
+                                st.session_state.get(
+                                    "blueprint_scroll_reset_token",
+                                    0,
+                                ) + 1
+                            )
+                            st.session_state["current_page"] = "blueprint"
+                            st.rerun()
 
         with conversation_column:
 
@@ -2845,8 +2991,7 @@ def render_concept(services, user_id):
                     "Share your thoughts about the story..."
                 )
 
-        # A 1x1 fixed helper attaches the reflection only to CONTINUE TO BLUEPRINT.
-        # It is outside the column flow and disappears with the Concept workspace.
+        # Attach the shared gold border reflection to the Concept transition button.
         with st.container(key="concept_button_border_helper"):
             components.html(
                 build_gold_button_border_helper_html(

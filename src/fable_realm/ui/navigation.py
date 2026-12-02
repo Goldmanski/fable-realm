@@ -95,6 +95,22 @@ def render_navigation(
         transform: translateY(-2px);
     }
 
+    /* Match the shared Get Started press animation across navigation controls. */
+    .st-key-app_navigation [data-testid="stButton"] button:active:not(:disabled) {
+        transform: translateY(0) scale(0.98) !important;
+        filter: none !important;
+        box-shadow: none !important;
+    }
+
+    .st-key-app_navigation [data-testid="stButton"] button:focus,
+    .st-key-app_navigation [data-testid="stButton"] button:focus-visible {
+        outline: none !important;
+        box-shadow: none !important;
+        border-color: rgba(214, 183, 126, 0.72) !important;
+        color: #D6B77E !important;
+        background: rgba(8, 10, 15, 0.42) !important;
+    }
+
     .st-key-app_navigation .st-key-app_nav_home button:focus,
     .st-key-app_navigation .st-key-app_nav_back button:focus {
         border-color: rgba(214, 183, 126, 0.72);

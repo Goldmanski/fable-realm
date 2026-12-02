@@ -190,6 +190,22 @@ div[data-testid="stButton"] button:active {
     box-shadow: 0 0 14px rgba(214,183,126,0.25);
 }
 
+/* The hover lift returns to the shared pressed position while clicking. */
+.st-key-app_refresh_button button:active:not(:disabled) {
+    transform: translateY(0) scale(0.98) !important;
+    filter: none !important;
+    box-shadow: none !important;
+}
+
+.st-key-app_refresh_button button:focus,
+.st-key-app_refresh_button button:focus-visible {
+    outline: none !important;
+    box-shadow: none !important;
+    border-color: rgba(214, 183, 126, 0.72) !important;
+    color: #D6B77E !important;
+    background: rgba(18, 20, 26, 0.85) !important;
+}
+
 /* FULLSCREEN BUTTON */
 
 .st-key-app_fullscreen_control {
@@ -265,7 +281,16 @@ button:hover {
 }
 
 button:active {
-    transform: scale(0.98);
+    transform: translateY(0) scale(0.98);
+}
+
+button:focus,
+button:focus-visible {
+    outline: none;
+    box-shadow: none;
+    border-color: rgba(214, 183, 126, 0.72);
+    color: #D6B77E;
+    background: rgba(18, 20, 26, 0.85);
 }
 
 </style>

@@ -357,10 +357,27 @@ def render_journey():
             font-family: Georgia, serif;
             font-size: 15px;
             font-weight: 600 !important;
+            transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease, filter 0.22s ease, background 0.22s ease !important;
         }
 
         .st-key-journey_forge_button button:hover {
             background: #EBD09A !important;
+            transform: translateY(-2px) !important;
+        }
+
+        .st-key-journey_forge_button button:active:not(:disabled) {
+            transform: translateY(0) scale(0.98) !important;
+            filter: none !important;
+            box-shadow: none !important;
+        }
+
+        .st-key-journey_forge_button button:focus,
+        .st-key-journey_forge_button button:focus-visible {
+            outline: none !important;
+            box-shadow: none !important;
+            border-color: #D6B77E !important;
+            color: #17130D !important;
+            background: linear-gradient(135deg, #E3C184, #B98745) !important;
         }
 
         /* COMING SOON */
@@ -377,14 +394,25 @@ def render_journey():
             justify-content: center;
             gap: 8px;
 
-            color: #D6B77E;
+            color: var(--journey-inactive-gray);
             font-family: Georgia, serif;
             font-size: 14px;
             text-align: center;
 
-            border: 1px solid rgba(184,154,98,0.4);
+            border: 1px solid var(--journey-inactive-gray-border);
             border-radius: 7px;
-            background: rgba(8,10,15,0.55);
+            background: rgba(8, 11, 17, 0.54);
+
+            transition: transform .22s ease;
+            user-select: none;
+        }
+
+        .journey-coming-soon:hover {
+            transform: translateY(-2px);
+        }
+
+        .journey-coming-soon:active {
+            transform: translateY(0) scale(.98);
         }
 
         /* CSS LOCK ICON */
@@ -395,7 +423,7 @@ def render_journey():
             width: 14px;
             height: 16px;
             flex: 0 0 14px;
-            color: #D6B77E;
+            color: var(--journey-inactive-gray);
         }
 
         .journey-lock::before {
@@ -455,8 +483,11 @@ def render_journey():
 
         .st-key-journey_dream_card,
         .st-key-journey_surprise_card {
+            --journey-inactive-gray: #8E8A83;
+            --journey-inactive-gray-border: rgba(142, 138, 131, 0.38);
+
             background: rgba(8, 11, 17, 0.54);
-            border-color: rgba(255, 255, 255, 0.10);
+            border-color: var(--journey-inactive-gray-border);
             box-shadow: 0 8px 28px rgba(0, 0, 0, 0.20);
         }
 
@@ -471,7 +502,7 @@ def render_journey():
 
         .st-key-journey_dream_card:hover,
         .st-key-journey_surprise_card:hover {
-            border-color: rgba(255, 255, 255, 0.10);
+            border-color: var(--journey-inactive-gray-border);
             background: rgba(8, 11, 17, 0.54);
             box-shadow: 0 8px 28px rgba(0, 0, 0, 0.20);
         }
@@ -483,29 +514,29 @@ def render_journey():
 
         .st-key-journey_dream_card .journey-card-title,
         .st-key-journey_surprise_card .journey-card-title {
-            color: rgba(241, 230, 210, 0.48);
+            color: var(--journey-inactive-gray);
         }
 
         .st-key-journey_dream_card .journey-card-rule,
         .st-key-journey_surprise_card .journey-card-rule {
-            background: rgba(180, 170, 150, 0.28);
+            background: var(--journey-inactive-gray-border);
         }
 
         .st-key-journey_dream_card .journey-description,
         .st-key-journey_surprise_card .journey-description {
-            color: rgba(208, 203, 194, 0.62);
+            color: var(--journey-inactive-gray);
         }
 
         .st-key-journey_dream_card .journey-coming-soon,
         .st-key-journey_surprise_card .journey-coming-soon {
-            color: rgba(224, 214, 196, 0.55);
-            border-color: rgba(255, 255, 255, 0.12);
+            color: var(--journey-inactive-gray);
+            border-color: var(--journey-inactive-gray-border);
             background: rgba(8, 11, 17, 0.54);
         }
 
         .st-key-journey_dream_card .journey-lock,
         .st-key-journey_surprise_card .journey-lock {
-            color: rgba(224, 214, 196, 0.55);
+            color: var(--journey-inactive-gray);
         }
 
         </style>

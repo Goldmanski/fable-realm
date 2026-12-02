@@ -210,6 +210,7 @@ def render_home():
             font-size: 15px;
             font-weight: 700;
             letter-spacing: 1px;
+            transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease, filter 0.22s ease !important;
         }}
 
         .st-key-landing_get_started {{
@@ -224,6 +225,22 @@ def render_home():
         .st-key-landing_get_started button:hover {{
             background: #E3C995 !important;
             border-color: #E3C995 !important;
+            transform: translateY(-2px) !important;
+        }}
+
+        .st-key-landing_get_started button:active:not(:disabled) {{
+            transform: translateY(0) scale(0.98) !important;
+            filter: none !important;
+            box-shadow: none !important;
+        }}
+
+        .st-key-landing_get_started button:focus,
+        .st-key-landing_get_started button:focus-visible {{
+            outline: none !important;
+            box-shadow: none !important;
+            border-color: #D6B77E !important;
+            color: #17130D !important;
+            background: linear-gradient(135deg, #D6B77E, #A7834A) !important;
         }}
 
         /* The helper is fixed and does not participate in the landing layout. */
