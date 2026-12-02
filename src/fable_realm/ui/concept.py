@@ -1597,55 +1597,96 @@ def render_concept(services, user_id):
         st.error("Concept could not be found.")
         return
 
-    st.html("""
-    <style>
-    [data-testid="stSpinner"] {
-        position: fixed !important;
-        left: 50vw !important;
-        right: auto !important;
-        top: 44vh !important;
-        bottom: auto !important;
-        z-index: 10000 !important;
-        display: flex !important;
-        align-items: center !important;
-        gap: 10px !important;
-        width: max-content !important;
-        max-width: calc(100vw - 32px) !important;
-        padding: 12px 18px !important;
-        transform: translate(-50%, -50%) !important;
-        border: 1px solid rgba(214,183,126,.48) !important;
-        border-radius: 999px !important;
-        background: rgba(12,16,23,.96) !important;
-        box-shadow: 0 8px 28px rgba(0,0,0,.34), 0 0 22px rgba(214,183,126,.09) !important;
-        color: #E0D6C4 !important;
-    }
-
-    [data-testid="stSpinner"] p {
-        margin: 0 !important;
-        color: #E0D6C4 !important;
-        font-family: Georgia, serif !important;
-        font-size: 13px !important;
-    }
-
-    [data-testid="stSpinner"] svg,
-    [data-testid="stSpinner"] svg circle {
-        color: #D6B77E !important;
-        stroke: #D6B77E !important;
-    }
-
-    </style>
-    """)
-
     # ========================================================
     # AUTOMATICALLY START CONVERSATION
     # ========================================================
 
     if not messages:
 
+        st.html("""
+        <style>
+        [data-testid="stSpinner"] {
+            position: fixed !important;
+            left: 50% !important;
+            top: 50% !important;
+            right: auto !important;
+            bottom: auto !important;
+            z-index: 10000 !important;
+            display: flex !important;
+            flex-direction: row !important;
+            align-items: center !important;
+            justify-content: center !important;
+            gap: 9px !important;
+            box-sizing: border-box !important;
+            width: max-content !important;
+            max-width: calc(100vw - 32px) !important;
+            min-height: 0 !important;
+            padding: 8px 14px !important;
+            transform: translate(-50%, -50%) !important;
+            border: 1px solid rgba(214,183,126,.4) !important;
+            border-radius: 999px !important;
+            background: rgba(12,16,23,.96) !important;
+            box-shadow: 0 4px 15px rgba(0,0,0,.2) !important;
+            color: #E0D6C4 !important;
+        }
+
+        [data-testid="stSpinner"] > div {
+            display: flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            gap: 0 !important;
+            flex: 0 0 18px !important;
+            width: 18px !important;
+            height: 18px !important;
+        }
+
+        /* Keep Streamlit's accessible status text, but remove its Markdown box
+           from the visual layout. The visible label is the flex sibling below. */
+        [data-testid="stSpinner"] > div > div {
+            position: absolute !important;
+            width: 1px !important;
+            height: 1px !important;
+            padding: 0 !important;
+            margin: -1px !important;
+            overflow: hidden !important;
+            clip: rect(0, 0, 0, 0) !important;
+            clip-path: inset(50%) !important;
+            white-space: nowrap !important;
+        }
+
+        [data-testid="stSpinner"]::before {
+            content: none !important;
+            display: none !important;
+        }
+
+        [data-testid="stSpinner"]::after {
+            content: "Preparing your creative space..";
+            display: block;
+            color: #F1E6D2;
+            font-family: Georgia, serif;
+            font-size: 12px;
+            line-height: 18px;
+            white-space: nowrap;
+        }
+
+        [data-testid="stSpinner"] > div > i {
+            box-sizing: content-box !important;
+            flex: 0 0 14px !important;
+            width: 14px !important;
+            height: 14px !important;
+            margin: 0 !important;
+            border-width: 2px !important;
+            border-color: rgba(214,183,126,.25) !important;
+            border-top-color: #D6B77E !important;
+            border-right-color: #D6B77E !important;
+            border-radius: 50% !important;
+        }
+        </style>
+        """)
+
         try:
 
-            with st.spinner("Preparing your creative space..."):
-
+            with st.spinner("Preparing your creative space.."):
                 services["concept_service"].start_conversation(
                     project_id=project_id,
                     model=DEFAULT_MODEL,
@@ -3002,6 +3043,125 @@ def render_concept(services, user_id):
                 height=1,
                 scrolling=False,
             )
+
+            # Install a delegated click listener in the hidden helper frame.
+            # It paints the transition overlay before Streamlit starts rerunning.
+            if concept.status == "Ready":
+                components.html(
+                    r"""
+                    <script>
+                    (() => {
+                      const appDocument = (() => {
+                        try { return window.parent.document; }
+                        catch (error) { return document; }
+                      })();
+                      const appWindow = appDocument.defaultView || window;
+                      const styleId = "fable-blueprint-transition-style";
+                      const overlayId = "fable-blueprint-transition-overlay";
+                      const buttonSelector =
+                        ".st-key-concept_workspace .st-key-concept_blueprint_action button";
+
+                      let transitionStyle = appDocument.getElementById(styleId);
+                      if (!transitionStyle) {
+                        transitionStyle = appDocument.createElement("style");
+                        transitionStyle.id = styleId;
+                        appDocument.head.appendChild(transitionStyle);
+                      }
+                      transitionStyle.textContent = `
+                          #${overlayId} {
+                            position: fixed;
+                            inset: 0;
+                            z-index: 1000002;
+                            display: flex;
+                            align-items: center;
+                            justify-content: center;
+                            box-sizing: border-box;
+                            background: #080b11;
+                            pointer-events: auto;
+                          }
+                          #${overlayId} .blueprint-transition-pill {
+                            display: flex;
+                            align-items: center;
+                            justify-content: center;
+                            gap: 9px;
+                            box-sizing: border-box;
+                            width: max-content;
+                            max-width: calc(100vw - 32px);
+                            padding: 8px 14px;
+                            border: 1px solid rgba(214,183,126,.4);
+                            border-radius: 999px;
+                            background: rgba(12,16,23,.96);
+                            box-shadow: 0 4px 15px rgba(0,0,0,.2);
+                            color: #E0D6C4;
+                          }
+                          #${overlayId} .blueprint-transition-ring {
+                            box-sizing: content-box;
+                            flex: 0 0 14px;
+                            width: 14px;
+                            height: 14px;
+                            border: 2px solid rgba(214,183,126,.25);
+                            border-top-color: #D6B77E;
+                            border-right-color: #D6B77E;
+                            border-radius: 50%;
+                            animation: fable-blueprint-transition-spin .8s linear infinite;
+                          }
+                          #${overlayId} .blueprint-transition-label {
+                            color: #F1E6D2;
+                            font: 12px/18px Georgia, serif;
+                            white-space: nowrap;
+                          }
+                          @keyframes fable-blueprint-transition-spin {
+                            to { transform: rotate(360deg); }
+                          }
+                          body.fable-blueprint-transition .st-key-app_nav_home,
+                          body.fable-blueprint-transition .st-key-app_nav_back {
+                            display: none !important;
+                          }
+                          body.fable-blueprint-transition [data-testid="stSpinner"] {
+                            display: none !important;
+                          }
+                          body.fable-blueprint-transition .st-key-app_fullscreen_control,
+                          body.fable-blueprint-transition .st-key-app_refresh_button {
+                            position: fixed !important;
+                            z-index: 1000003 !important;
+                          }
+                        `;
+
+                      const previousClickHandler =
+                        appDocument.__fableBlueprintTransitionClickHandler;
+                      if (previousClickHandler) {
+                        appDocument.removeEventListener("click", previousClickHandler, true);
+                      }
+
+                      const transitionClickHandler = (event) => {
+                        const clicked = event.target?.closest?.(buttonSelector);
+                        if (!clicked || clicked.disabled) return;
+                        if (appDocument.getElementById(overlayId)) return;
+
+                        const overlay = appDocument.createElement("div");
+                        overlay.id = overlayId;
+                        overlay.setAttribute("role", "status");
+                        overlay.setAttribute("aria-live", "polite");
+                        overlay.innerHTML = `
+                          <div class="blueprint-transition-pill">
+                            <span class="blueprint-transition-ring" aria-hidden="true"></span>
+                            <span class="blueprint-transition-label">Generating your Story Blueprint...</span>
+                          </div>
+                        `;
+                        appDocument.body.classList.add("fable-blueprint-transition");
+                        appDocument.body.appendChild(overlay);
+
+                      };
+
+                      appDocument.__fableBlueprintTransitionClickHandler = transitionClickHandler;
+                      appDocument.addEventListener("click", transitionClickHandler, true);
+                    })();
+                    </script>
+                    """,
+                    width=1,
+                    height=1,
+                    scrolling=False,
+                )
 
         if user_message:
 

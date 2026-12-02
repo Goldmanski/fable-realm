@@ -439,6 +439,7 @@ if "current_page" not in st.session_state:
 
 
 current_page = st.session_state["current_page"]
+previous_rendered_page = st.session_state.get("_fable_last_rendered_page")
 
 if current_page == "home":
     render_home()
@@ -457,33 +458,312 @@ elif current_page == "blueprint":
         "blueprint_scroll_reset_token",
         None,
     )
+    reset_blueprint_scroll = (
+        scroll_reset_token is not None
+        or previous_rendered_page != "blueprint"
+    )
 
     render_blueprint(
         services=services,
         user_id=LOCAL_USER_ID,
     )
 
-    if scroll_reset_token is not None:
+    if reset_blueprint_scroll:
+        reset_render_id = st.session_state.get(
+            "_fable_blueprint_reset_render_id", 0
+        ) + 1
+        st.session_state["_fable_blueprint_reset_render_id"] = reset_render_id
         components.html(
             """
             <script>
-            const resetToken = __SCROLL_RESET_TOKEN__;
-            requestAnimationFrame(() => {
-                const doc = window.parent.document;
-                const heading = doc.querySelector('.blueprint-page-head');
-                if (heading) {
-                    heading.scrollIntoView({
-                        block: 'start',
-                        inline: 'nearest',
-                        behavior: 'smooth',
+            (() => {
+              const appWindow = window.parent;
+              const appDocument = appWindow.document;
+              const resetRenderId = __RESET_RENDER_ID__;
+              appDocument.documentElement.dataset.blueprintScrollReset =
+                String(resetRenderId);
+
+              const hasBlueprint = () =>
+                appDocument.querySelector('.st-key-blueprint_topbar') !== null;
+
+              const nodeLabel = (element) => {
+                if (!element) return String(element);
+                if (element === appDocument) return 'document';
+                const tag = element.tagName
+                  ? element.tagName.toLowerCase()
+                  : 'node';
+                const id = element.id ? '#' + element.id : '';
+                const testId = element.getAttribute
+                  ? element.getAttribute('data-testid')
+                  : '';
+                const classes = typeof element.className === 'string'
+                  ? element.className.trim().split(/\s+/).slice(0, 3).join('.')
+                  : '';
+                return tag + id + (classes ? '.' + classes : '') +
+                  (testId ? '[data-testid=' + testId + ']' : '');
+              };
+
+              const layoutState = () => {
+                const topbar = appDocument.querySelector(
+                  '.st-key-blueprint_topbar'
+                );
+                const fixedHeader = appDocument.querySelector(
+                  '.st-key-blueprint_workspace_top'
+                );
+                const topbarRect = topbar
+                  ? topbar.getBoundingClientRect()
+                  : null;
+                const fixedRect = fixedHeader
+                  ? fixedHeader.getBoundingClientRect()
+                  : null;
+                const scrollChain = [];
+                let node = topbar;
+
+                while (node) {
+                  if (
+                    node.scrollHeight > node.clientHeight + 1 ||
+                    node.scrollTop !== 0
+                  ) {
+                    scrollChain.push({
+                      node: nodeLabel(node),
+                      top: node.scrollTop,
+                      clientHeight: node.clientHeight,
+                      scrollHeight: node.scrollHeight,
                     });
+                  }
+                  node = node.parentElement;
                 }
-            });
+
+                return {
+                  windowY: appWindow.scrollY,
+                  documentTop: appDocument.scrollingElement
+                    ? appDocument.scrollingElement.scrollTop
+                    : null,
+                  topbarTop: topbarRect ? Math.round(topbarRect.top) : null,
+                  topbarBottom: topbarRect ? Math.round(topbarRect.bottom) : null,
+                  fixedHeaderBottom: fixedRect
+                    ? Math.round(fixedRect.bottom)
+                    : null,
+                  topbarCovered: Boolean(
+                    topbarRect &&
+                    fixedRect &&
+                    topbarRect.top < fixedRect.bottom
+                  ),
+                  activeElement: nodeLabel(appDocument.activeElement),
+                  scrollChain,
+                };
+              };
+
+              const trace = (eventName, details = {}) => {
+                if (!hasBlueprint()) return;
+
+                const entry = {
+                  at: new Date().toISOString(),
+                  event: eventName,
+                  details,
+                  layout: layoutState(),
+                };
+                const log = appWindow.__fableScrollTraceLog || [];
+                log.push(entry);
+                if (log.length > 250) log.splice(0, log.length - 250);
+                appWindow.__fableScrollTraceLog = log;
+                console.warn('[FABLE_SCROLL_TRACE]', entry);
+              };
+
+              if (!appWindow.__fableScrollTraceInstalled) {
+                appWindow.__fableScrollTraceInstalled = true;
+
+                const elementPrototype = appWindow.Element.prototype;
+                const originalScrollIntoView =
+                  elementPrototype.scrollIntoView;
+                if (typeof originalScrollIntoView === 'function') {
+                  elementPrototype.scrollIntoView = function (...args) {
+                    trace('Element.scrollIntoView', {
+                      target: nodeLabel(this),
+                      args,
+                      stack: new Error().stack,
+                    });
+                    return originalScrollIntoView.apply(this, args);
+                  };
+                }
+
+                const originalElementScrollTo = elementPrototype.scrollTo;
+                if (typeof originalElementScrollTo === 'function') {
+                  elementPrototype.scrollTo = function (...args) {
+                    trace('Element.scrollTo', {
+                      target: nodeLabel(this),
+                      args,
+                      stack: new Error().stack,
+                    });
+                    return originalElementScrollTo.apply(this, args);
+                  };
+                }
+
+                const originalWindowScrollTo = appWindow.scrollTo;
+                appWindow.scrollTo = function (...args) {
+                  trace('window.scrollTo', {
+                    args,
+                    stack: new Error().stack,
+                  });
+                  return originalWindowScrollTo.apply(this, args);
+                };
+
+                let scrollTopOwner = elementPrototype;
+                let scrollTopDescriptor;
+                while (scrollTopOwner && !scrollTopDescriptor) {
+                  scrollTopDescriptor = Object.getOwnPropertyDescriptor(
+                    scrollTopOwner,
+                    'scrollTop'
+                  );
+                  if (!scrollTopDescriptor) {
+                    scrollTopOwner = Object.getPrototypeOf(scrollTopOwner);
+                  }
+                }
+
+                if (
+                  scrollTopOwner &&
+                  scrollTopDescriptor &&
+                  scrollTopDescriptor.configurable &&
+                  scrollTopDescriptor.get &&
+                  scrollTopDescriptor.set
+                ) {
+                  const nativeScrollTop = scrollTopDescriptor;
+                  Object.defineProperty(scrollTopOwner, 'scrollTop', {
+                    configurable: true,
+                    enumerable: nativeScrollTop.enumerable,
+                    get() {
+                      return nativeScrollTop.get.call(this);
+                    },
+                    set(value) {
+                      const before = nativeScrollTop.get.call(this);
+                      if (before !== Number(value)) {
+                        trace('scrollTop assignment', {
+                          target: nodeLabel(this),
+                          from: before,
+                          to: Number(value),
+                          stack: new Error().stack,
+                        });
+                      }
+                      return nativeScrollTop.set.call(this, value);
+                    },
+                  });
+                }
+
+                let lastScrollLogAt = 0;
+                appDocument.addEventListener('scroll', (event) => {
+                  const now = Date.now();
+                  if (now - lastScrollLogAt < 80) return;
+                  lastScrollLogAt = now;
+                  trace('scroll event', {
+                    target: nodeLabel(event.target),
+                    scrollTop: event.target
+                      ? event.target.scrollTop
+                      : null,
+                  });
+                }, true);
+
+                appDocument.addEventListener('focusin', (event) => {
+                  trace('focusin', {
+                    target: nodeLabel(event.target),
+                  });
+                }, true);
+
+                ['wheel', 'touchmove', 'pointerdown', 'keydown'].forEach(
+                  (eventName) => {
+                    appWindow.addEventListener(eventName, (event) => {
+                      trace('user ' + eventName, {
+                        target: nodeLabel(event.target),
+                        key: event.key || null,
+                      });
+                    }, { passive: true, capture: true });
+                  }
+                );
+              }
+
+              trace('Blueprint entry', { resetRenderId });
+
+              let attempts = 0;
+              let userStartedScrolling = false;
+
+              try {
+                appWindow.history.scrollRestoration = 'manual';
+              } catch (error) {}
+
+              const resetBlueprintScroll = () => {
+                const topbar = appDocument.querySelector(
+                  '.st-key-blueprint_topbar'
+                );
+                const scrollTargets = new Set([
+                  appDocument.scrollingElement,
+                  appDocument.documentElement,
+                  appDocument.body,
+                  ...appDocument.querySelectorAll(
+                    '[data-testid="stAppViewContainer"], ' +
+                    '[data-testid="stMain"], ' +
+                    '[data-testid="stMainBlockContainer"]'
+                  ),
+                ]);
+
+                let ancestor = topbar;
+                while (ancestor) {
+                  scrollTargets.add(ancestor);
+                  ancestor = ancestor.parentElement;
+                }
+
+                scrollTargets.forEach((element) => {
+                  if (element && element.scrollTop !== 0) {
+                    element.scrollTop = 0;
+                  }
+                });
+                appWindow.scrollTo(0, 0);
+              };
+
+              const cancelOnUserScroll = (event) => {
+                if (event.type === 'keydown' && ![
+                  'ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', 'Home', 'End', ' '
+                ].includes(event.key)) {
+                  return;
+                }
+                userStartedScrolling = true;
+                removeScrollIntentListeners();
+              };
+
+              const removeScrollIntentListeners = () => {
+                appWindow.removeEventListener('wheel', cancelOnUserScroll);
+                appWindow.removeEventListener('touchmove', cancelOnUserScroll);
+                appWindow.removeEventListener('keydown', cancelOnUserScroll);
+              };
+
+              const revealBlueprintHeader = () => {
+                if (userStartedScrolling) return;
+
+                resetBlueprintScroll();
+
+                attempts += 1;
+                if (attempts < 50) {
+                  appWindow.setTimeout(revealBlueprintHeader, 50);
+                } else {
+                  removeScrollIntentListeners();
+                }
+              };
+
+              appWindow.addEventListener('wheel', cancelOnUserScroll, {
+                passive: true,
+              });
+              appWindow.addEventListener('touchmove', cancelOnUserScroll, {
+                passive: true,
+              });
+              appWindow.addEventListener('keydown', cancelOnUserScroll);
+
+              appWindow.requestAnimationFrame(() => {
+                appWindow.requestAnimationFrame(() => {
+                  resetBlueprintScroll();
+                  revealBlueprintHeader();
+                });
+              });
+            })();
             </script>
-            """.replace(
-                "__SCROLL_RESET_TOKEN__",
-                str(scroll_reset_token),
-            ),
+            """.replace("__RESET_RENDER_ID__", str(reset_render_id)),
             height=0,
             scrolling=False,
         )
@@ -502,3 +782,5 @@ elif current_page == "studio":
         on_click=navigate_to,
         args=("blueprint",),
     )
+
+st.session_state["_fable_last_rendered_page"] = current_page

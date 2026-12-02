@@ -9,6 +9,11 @@ def navigate_to(page):
     if page == "home":
         st.session_state["concept_workspace_active"] = False
 
+    if page == "blueprint":
+        st.session_state["blueprint_scroll_reset_token"] = (
+            st.session_state.get("blueprint_scroll_reset_token", 0) + 1
+        )
+
     st.session_state["current_page"] = page
 
 

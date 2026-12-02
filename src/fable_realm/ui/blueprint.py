@@ -53,39 +53,198 @@ def _select_blueprint_section(section_name):
     st.session_state["blueprint_scroll_to_editor"] = scroll_request
 
 
+def _signal_blueprint_render_ready():
+    components.html(
+        r"""
+        <script>
+        (() => {
+          let attempts = 0;
+          const appDocument = (() => {
+            try { return window.parent.document; }
+            catch (error) { return document; }
+          })();
+          const appWindow = appDocument.defaultView || window;
+
+          const releaseOverlay = () => {
+            const overlay = appDocument.getElementById(
+              "fable-blueprint-transition-overlay"
+            );
+            if (!overlay) return true;
+
+            const conceptStillMounted = Boolean(
+              appDocument.querySelector(".st-key-concept_workspace")
+            );
+            const blueprintMounted = Boolean(
+              appDocument.querySelector(".st-key-blueprint_workspace_top")
+            );
+            const errorVisible = Boolean(
+              appDocument.querySelector('[data-testid="stAlert"]') ||
+              appDocument.querySelector('[data-testid="stException"]')
+            );
+
+            if (conceptStillMounted || (!blueprintMounted && !errorVisible)) {
+              return false;
+            }
+
+            overlay.remove();
+            appDocument.body.classList.remove("fable-blueprint-transition");
+            return true;
+          };
+
+          const waitForPageSwap = () => {
+            if (releaseOverlay() || attempts++ >= 40) return;
+            appWindow.setTimeout(waitForPageSwap, 50);
+          };
+
+          appWindow.requestAnimationFrame(() =>
+            appWindow.requestAnimationFrame(waitForPageSwap)
+          );
+        })();
+        </script>
+        """,
+        height=0,
+        scrolling=False,
+    )
+
+
 def render_blueprint(services, user_id):
 
     project_id = st.session_state.get("concept_project_id")
 
     if project_id is None:
         st.error("No active project found.")
+        _signal_blueprint_render_ready()
         return
 
     blueprint_service = services["blueprint_service"]
     project_creation_service = services["project_creation_service"]
 
-    # LOAD OR GENERATE BLUEPRINT
+    # LOAD AN EXISTING BLUEPRINT FIRST; SHOW THE LOADER ONLY IF GENERATION IS NEEDED
 
-    blueprint = blueprint_service.get_blueprint(
-        project_id=project_id,
-        user_id=user_id,
-    )
+    try:
+        blueprint = blueprint_service.get_blueprint(
+            project_id=project_id,
+            user_id=user_id,
+        )
+    except Exception as error:
+        st.error(f"Could not load the Blueprint: {error}")
+        _signal_blueprint_render_ready()
+        return
 
     if blueprint is None:
 
+        st.html("""
+        <style>
+        [data-testid="stAppViewContainer"]:has([data-testid="stSpinner"])::before {
+            content: "";
+            position: fixed !important;
+            inset: 0 !important;
+            z-index: 999999 !important;
+            background: #080b11 !important;
+            pointer-events: auto !important;
+        }
+
+        body:has([data-testid="stSpinner"]) .st-key-app_nav_home,
+        body:has([data-testid="stSpinner"]) .st-key-app_nav_back {
+            display: none !important;
+        }
+
+        [data-testid="stSpinner"] {
+            position: fixed !important;
+            left: 50% !important;
+            top: 50% !important;
+            right: auto !important;
+            bottom: auto !important;
+            z-index: 1000003 !important;
+            display: flex !important;
+            flex-direction: row !important;
+            align-items: center !important;
+            justify-content: center !important;
+            gap: 9px !important;
+            box-sizing: border-box !important;
+            width: max-content !important;
+            max-width: calc(100vw - 32px) !important;
+            min-height: 0 !important;
+            padding: 8px 14px !important;
+            transform: translate(-50%, -50%) !important;
+            border: 1px solid rgba(214,183,126,.4) !important;
+            border-radius: 999px !important;
+            background: rgba(12,16,23,.96) !important;
+            box-shadow: 0 4px 15px rgba(0,0,0,.2) !important;
+            color: #E0D6C4 !important;
+        }
+
+        [data-testid="stSpinner"] > div {
+            display: flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            gap: 0 !important;
+            flex: 0 0 18px !important;
+            width: 18px !important;
+            height: 18px !important;
+        }
+
+        /* Keep Streamlit's accessible status text without a second visible label. */
+        [data-testid="stSpinner"] > div > div {
+            position: absolute !important;
+            width: 1px !important;
+            height: 1px !important;
+            padding: 0 !important;
+            margin: -1px !important;
+            overflow: hidden !important;
+            clip: rect(0, 0, 0, 0) !important;
+            clip-path: inset(50%) !important;
+            white-space: nowrap !important;
+        }
+
+        [data-testid="stSpinner"]::before {
+            content: none !important;
+            display: none !important;
+        }
+
+        [data-testid="stSpinner"]::after {
+            content: "Generating your Story Blueprint...";
+            display: block;
+            color: #F1E6D2;
+            font-family: Georgia, serif;
+            font-size: 12px;
+            line-height: 18px;
+            white-space: nowrap;
+        }
+
+        [data-testid="stSpinner"] > div > i {
+            box-sizing: content-box !important;
+            flex: 0 0 14px !important;
+            width: 14px !important;
+            height: 14px !important;
+            margin: 0 !important;
+            border-width: 2px !important;
+            border-color: rgba(214,183,126,.25) !important;
+            border-top-color: #D6B77E !important;
+            border-right-color: #D6B77E !important;
+            border-radius: 50% !important;
+        }
+        </style>
+        """)
+
         try:
-
             with st.spinner("Generating your Story Blueprint..."):
-
                 _, blueprint = project_creation_service.generate_project_blueprint(
                     project_id=project_id,
                     model=DEFAULT_MODEL,
                     user_id=user_id,
                 )
-
         except Exception as error:
             st.error(f"Could not generate the Blueprint: {error}")
+            _signal_blueprint_render_ready()
             return
+
+        if blueprint is None:
+            st.error("Blueprint generation finished without returning a result.")
+            _signal_blueprint_render_ready()
+            return
+
+    st.session_state["_blueprint_loaded_project_id"] = project_id
 
     # INITIALIZE SELECTED SECTION
 
@@ -364,7 +523,11 @@ def render_blueprint(services, user_id):
         </div>
       </div>
       """)
-    st.html('<div class="blueprint-top-spacer"></div>')
+    st.html(
+        '<div class="blueprint-top-spacer" '
+        'style="display:block; height:190px; min-height:190px; '
+        'flex:0 0 190px; box-sizing:border-box;"></div>'
+    )
 
     studio_locked = accepted_sections < total_sections
 
@@ -800,5 +963,7 @@ def render_blueprint(services, user_id):
                 height=1,
                 scrolling=False,
             )
+
+    _signal_blueprint_render_ready()
 
 
