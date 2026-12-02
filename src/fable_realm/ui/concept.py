@@ -309,6 +309,28 @@ def render_concept(services, user_id):
                 justify-content: space-between;
             }}
 
+            /*
+             * In a normal browser window, keep the map viewport in place but
+             * let the intro content scroll inside it. Fullscreen keeps the
+             * original fixed, non-scrolling composition.
+             */
+            @media screen and (min-width: 801px) {{
+                :root:not(:fullscreen) .st-key-concept_start_screen {{
+                    overflow-x: hidden !important;
+                    overflow-y: auto !important;
+                    overscroll-behavior-y: contain;
+                    scrollbar-width: thin;
+                    scrollbar-color: rgba(214,183,126,.45) transparent;
+                    padding-bottom: clamp(360px, 45vh, 440px) !important;
+                }}
+
+                :root:not(:fullscreen) .st-key-concept_start_screen > [data-testid="stVerticalBlock"] {{
+                    height: auto !important;
+                    min-height: 100vh !important;
+                    overflow: visible !important;
+                }}
+            }}
+
             .st-key-concept_map_overlay {{
                 position: fixed !important;
                 inset: 0 !important;
@@ -2889,6 +2911,57 @@ def render_concept(services, user_id):
             margin: 0 !important;
             padding: 0 !important;
             transform: translateY(6px) !important;
+        }
+
+        /*
+         * In windowed desktop mode the seven fixed-height rows need more
+         * vertical space than the sidebar can always provide. Constrain the
+         * list wrapper to the available space and scroll that wrapper instead
+         * of shrinking or clipping the rows. The heading and Blueprint action
+         * remain outside the scroll area.
+         */
+        @media screen and (min-width: 981px) {
+            :root:not(:fullscreen) .st-key-concept_sidebar > [data-testid="stElementContainer"]:nth-child(2) {
+                display: block !important;
+                flex: 1 1 0% !important;
+                width: 100% !important;
+                height: 0 !important;
+                min-height: 0 !important;
+                margin: 0 !important;
+                overflow-x: hidden !important;
+                overflow-y: auto !important;
+                scrollbar-width: thin;
+                scrollbar-color: rgba(214,183,126,.42) transparent;
+            }
+
+            :root:not(:fullscreen) .st-key-concept_sidebar > [data-testid="stElementContainer"]:nth-child(2) [data-testid="stHtml"] {
+                display: block !important;
+                width: 100% !important;
+                height: auto !important;
+                min-height: 0 !important;
+                overflow: visible !important;
+            }
+
+            :root:not(:fullscreen) .concept-section-list {
+                display: flex !important;
+                flex-direction: column !important;
+                flex: 0 0 auto !important;
+                justify-content: flex-start !important;
+                gap: 12px !important;
+                width: 100% !important;
+                height: auto !important;
+                min-height: 0 !important;
+                padding: 2px 6px 10px 0 !important;
+                box-sizing: border-box !important;
+                transform: none !important;
+                overflow: visible !important;
+            }
+
+            :root:not(:fullscreen) .concept-section-row {
+                flex: 0 0 42px !important;
+                height: 42px !important;
+                min-height: 42px !important;
+            }
         }
 
         @media (max-width: 980px) {
