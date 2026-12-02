@@ -281,7 +281,6 @@ def render_blueprint(services, user_id):
       .st-key-blueprint_workspace_top > [data-testid="stVerticalBlock"] { gap:0 !important; overflow:visible !important; }
       .st-key-blueprint_workspace_top [data-testid="stElementContainer"] { overflow:visible !important; }
       .st-key-blueprint_workspace_top .app-navigation-spacer { height:40px !important; }
-      .blueprint-top-spacer { height:190px; }
       .st-key-blueprint_topbar { scroll-margin-top:205px !important; }
       .blueprint-stage-flow { position:relative; width:100%; margin:12px 0 0; padding:0 10px; box-sizing:border-box; --stage-progress:66.6667%; }
       .blueprint-stage-direction { position:relative; height:10px; margin:0 16.5% 4px; }
@@ -295,7 +294,8 @@ def render_blueprint(services, user_id):
       .blueprint-stage-number { color:#D6B77E; font:700 10px/1.1 Arial,sans-serif; letter-spacing:1px; }
       .blueprint-stage-name { font:600 15px/1.1 Georgia,serif; letter-spacing:.4px; }
       .blueprint-stage-state { display:block; margin-top:5px; color:rgba(214,183,126,.8); font:700 9px Arial,sans-serif; letter-spacing:1.5px; }
-      .st-key-blueprint_topbar { position:relative; width:100%; min-height:0; box-sizing:border-box; margin:0; padding:22px 28px; overflow:hidden; border:1px solid rgba(184,154,98,.36); border-radius:13px; background:linear-gradient(110deg,rgba(214,183,126,.085) 0%,rgba(214,183,126,.035) 34%,transparent 68%),linear-gradient(180deg,rgba(214,183,126,.76) 0%,rgba(214,183,126,.72) 24%,rgba(214,183,126,.5) 52%,rgba(214,183,126,.28) 78%,rgba(214,183,126,.1) 94%,transparent 100%) left top / 2px 100% no-repeat,#0c1118; box-shadow:inset 0 0 38px rgba(214,183,126,.025); }
+      /* Use the persistent topbar container for the 190px header offset. */
+      .st-key-blueprint_topbar { position:relative; width:100%; min-height:0; box-sizing:border-box; margin:190px 0 0 !important; padding:22px 28px; overflow:hidden; border:1px solid rgba(184,154,98,.36); border-radius:13px; background:linear-gradient(110deg,rgba(214,183,126,.085) 0%,rgba(214,183,126,.035) 34%,transparent 68%),linear-gradient(180deg,rgba(214,183,126,.76) 0%,rgba(214,183,126,.72) 24%,rgba(214,183,126,.5) 52%,rgba(214,183,126,.28) 78%,rgba(214,183,126,.1) 94%,transparent 100%) left top / 2px 100% no-repeat,#0c1118; box-shadow:inset 0 0 38px rgba(214,183,126,.025); }
       .st-key-blueprint_topbar::before { content:""; position:absolute; top:0; left:0; width:12px; height:12px; box-sizing:border-box; border-top:2px solid rgba(214,183,126,.76); border-left:2px solid rgba(214,183,126,.76); border-radius:12px 0 0 0; pointer-events:none; }
       .st-key-blueprint_topbar::after { content:""; position:absolute; top:0; right:0; left:0; height:2px; background:linear-gradient(90deg,rgba(214,183,126,.76) 0%,rgba(214,183,126,.72) 24%,rgba(214,183,126,.5) 52%,rgba(214,183,126,.28) 78%,rgba(214,183,126,.1) 94%,transparent 100%); pointer-events:none; }
       .st-key-blueprint_topbar > [data-testid="stVerticalBlock"] { gap:0 !important; }
@@ -347,9 +347,10 @@ def render_blueprint(services, user_id):
       [class*="st-key-blueprint_item_title"] [data-testid="stButton"] button p, [class*="st-key-blueprint_item_synopsis"] [data-testid="stButton"] button p, [class*="st-key-blueprint_item_genre"] [data-testid="stButton"] button p, [class*="st-key-blueprint_item_world"] [data-testid="stButton"] button p, [class*="st-key-blueprint_item_main_characters"] [data-testid="stButton"] button p, [class*="st-key-blueprint_item_atmosphere"] [data-testid="stButton"] button p, [class*="st-key-blueprint_item_main_conflict"] [data-testid="stButton"] button p, [class*="st-key-blueprint_item_plot_outline"] [data-testid="stButton"] button p, [class*="st-key-blueprint_item_story_direction"] [data-testid="stButton"] button p { margin:0; text-align:left; }
       [class*="st-key-blueprint_item_title"] [data-testid="stButton"] button p:first-child, [class*="st-key-blueprint_item_synopsis"] [data-testid="stButton"] button p:first-child, [class*="st-key-blueprint_item_genre"] [data-testid="stButton"] button p:first-child, [class*="st-key-blueprint_item_world"] [data-testid="stButton"] button p:first-child, [class*="st-key-blueprint_item_main_characters"] [data-testid="stButton"] button p:first-child, [class*="st-key-blueprint_item_atmosphere"] [data-testid="stButton"] button p:first-child, [class*="st-key-blueprint_item_main_conflict"] [data-testid="stButton"] button p:first-child, [class*="st-key-blueprint_item_plot_outline"] [data-testid="stButton"] button p:first-child, [class*="st-key-blueprint_item_story_direction"] [data-testid="stButton"] button p:first-child { margin-bottom:12px; color:#E9D9BD; font:600 16px Georgia,serif; }
       [class*="st-key-blueprint_item_title"] [data-testid="stButton"] button p:nth-child(2), [class*="st-key-blueprint_item_synopsis"] [data-testid="stButton"] button p:nth-child(2), [class*="st-key-blueprint_item_genre"] [data-testid="stButton"] button p:nth-child(2), [class*="st-key-blueprint_item_world"] [data-testid="stButton"] button p:nth-child(2), [class*="st-key-blueprint_item_main_characters"] [data-testid="stButton"] button p:nth-child(2), [class*="st-key-blueprint_item_atmosphere"] [data-testid="stButton"] button p:nth-child(2), [class*="st-key-blueprint_item_main_conflict"] [data-testid="stButton"] button p:nth-child(2), [class*="st-key-blueprint_item_plot_outline"] [data-testid="stButton"] button p:nth-child(2), [class*="st-key-blueprint_item_story_direction"] [data-testid="stButton"] button p:nth-child(2) { color:rgba(214,183,126,.72); font:700 8px Arial,sans-serif; letter-spacing:1.15px; }
-      [class*="st-key-blueprint_item_"][class*="_accepted"] [data-testid="stButton"] button p:nth-child(2)::first-letter { color:#78C99A; }
-      [class*="st-key-blueprint_item_"][class*="_review"] [data-testid="stButton"] button p:nth-child(2)::first-letter { color:#E1BD79; }
-      [class*="st-key-blueprint_item_"][class*="_draft"] [data-testid="stButton"] button p:nth-child(2)::first-letter { color:#E47777; }
+      [class*="st-key-blueprint_item_"] [data-testid="stElementContainer"]:has(.blueprint-item-status-marker) { display:none !important; }
+      [class*="st-key-blueprint_item_"]:has(.blueprint-item-status-marker--accepted) [data-testid="stButton"] button p:nth-child(2)::first-letter { color:#78C99A; }
+      [class*="st-key-blueprint_item_"]:has(.blueprint-item-status-marker--review) [data-testid="stButton"] button p:nth-child(2)::first-letter { color:#E1BD79; }
+      [class*="st-key-blueprint_item_"]:has(.blueprint-item-status-marker--draft) [data-testid="stButton"] button p:nth-child(2)::first-letter { color:#E47777; }
       [class*="st-key-blueprint_item_title"] [data-testid="stButton"] button p:last-child, [class*="st-key-blueprint_item_synopsis"] [data-testid="stButton"] button p:last-child, [class*="st-key-blueprint_item_genre"] [data-testid="stButton"] button p:last-child, [class*="st-key-blueprint_item_world"] [data-testid="stButton"] button p:last-child, [class*="st-key-blueprint_item_main_characters"] [data-testid="stButton"] button p:last-child, [class*="st-key-blueprint_item_atmosphere"] [data-testid="stButton"] button p:last-child, [class*="st-key-blueprint_item_main_conflict"] [data-testid="stButton"] button p:last-child, [class*="st-key-blueprint_item_plot_outline"] [data-testid="stButton"] button p:last-child, [class*="st-key-blueprint_item_story_direction"] [data-testid="stButton"] button p:last-child { margin-top:auto; color:rgba(224,214,196,.68); font:12px/1.45 Georgia,serif; }
       [class*="st-key-blueprint_item_title"] [data-testid="stButton"] button:hover, [class*="st-key-blueprint_item_synopsis"] [data-testid="stButton"] button:hover, [class*="st-key-blueprint_item_genre"] [data-testid="stButton"] button:hover, [class*="st-key-blueprint_item_world"] [data-testid="stButton"] button:hover, [class*="st-key-blueprint_item_main_characters"] [data-testid="stButton"] button:hover, [class*="st-key-blueprint_item_atmosphere"] [data-testid="stButton"] button:hover, [class*="st-key-blueprint_item_main_conflict"] [data-testid="stButton"] button:hover, [class*="st-key-blueprint_item_plot_outline"] [data-testid="stButton"] button:hover, [class*="st-key-blueprint_item_story_direction"] [data-testid="stButton"] button:hover { border-color:rgba(214,183,126,.52); background:linear-gradient(145deg,rgba(39,37,32,.98),rgba(18,22,29,.98)); transform:translateY(-1px); }
       [class*="st-key-blueprint_item_"] [data-testid="stButton"] button:active:not(:disabled) { transform:translateY(0) scale(.98) !important; }
@@ -407,6 +408,22 @@ def render_blueprint(services, user_id):
       .st-key-blueprint_editor [data-testid="stButton"] button:not([kind="primary"]):focus, .st-key-blueprint_editor [data-testid="stButton"] button:not([kind="primary"]):focus-visible, .st-key-blueprint_context [data-testid="stButton"] button:focus, .st-key-blueprint_context [data-testid="stButton"] button:focus-visible { outline:none !important; border-color:rgba(214,183,126,.72) !important; box-shadow:none !important; color:#D6B77E !important; }
       .st-key-blueprint_editor [data-testid="stButton"] button[kind="primary"]:focus, .st-key-blueprint_editor [data-testid="stButton"] button[kind="primary"]:focus-visible { outline:none !important; border-color:#D6B77E !important; box-shadow:none !important; color:#101319 !important; }
       .st-key-blueprint_editor [data-testid="stButton"] button:disabled { border-color:rgba(142,138,131,.38) !important; background:rgba(8,11,17,.54) !important; color:#8E8A83 !important; box-shadow:none !important; transform:none !important; filter:none !important; opacity:1 !important; cursor:not-allowed !important; }
+      .st-key-blueprint_editor [data-testid="stElementContainer"]:has(.blueprint-accept-state-marker) { display:none !important; }
+      .st-key-blueprint_editor [class*="st-key-blueprint_accept_action_"]:has(.blueprint-accept-state-marker--locked) [data-testid="stButton"] button,
+      .st-key-blueprint_editor [class*="st-key-blueprint_accept_action_"]:has(.blueprint-accept-state-marker--locked) [data-testid="stButton"] button:hover,
+      .st-key-blueprint_editor [class*="st-key-blueprint_accept_action_"]:has(.blueprint-accept-state-marker--locked) [data-testid="stButton"] button:focus,
+      .st-key-blueprint_editor [class*="st-key-blueprint_accept_action_"]:has(.blueprint-accept-state-marker--locked) [data-testid="stButton"] button:focus-visible,
+      .st-key-blueprint_editor [class*="st-key-blueprint_accept_action_"]:has(.blueprint-accept-state-marker--locked) [data-testid="stButton"] button:active {
+          pointer-events:none !important;
+          cursor:not-allowed !important;
+          border:1px solid rgba(142,138,131,.38) !important;
+          background:rgba(8,11,17,.54) !important;
+          color:#8E8A83 !important;
+          box-shadow:none !important;
+          transform:none !important;
+          filter:none !important;
+          outline:none !important;
+      }
       .st-key-blueprint_editor [data-testid="stCaptionContainer"], .st-key-blueprint_editor [data-testid="stCaptionContainer"] p, .st-key-blueprint_editor [data-testid="stCaptionContainer"] p span { color:rgba(224,214,196,.68) !important; font:12px/1.45 Georgia,serif !important; opacity:1 !important; }
       .blueprint-context-head { position:relative; display:flex; flex-direction:column; justify-content:center; min-height:98px; box-sizing:border-box; margin:-22px -22px 0; padding:18px 20px 16px 24px; overflow:hidden; border-bottom:0; border-radius:12px 12px 0 0; background:none; box-shadow:none; }
       .blueprint-context-head::before { content:""; position:absolute; top:0; left:0; width:12px; height:12px; box-sizing:border-box; border-top:2px solid rgba(214,183,126,.76); border-left:2px solid rgba(214,183,126,.76); border-radius:12px 0 0 0; }
@@ -481,7 +498,7 @@ def render_blueprint(services, user_id):
         .blueprint-map-intro { align-items:flex-start; flex-direction:column; }
         div[data-testid="stHorizontalBlock"]:has(.st-key-blueprint_studio_action) { flex-direction:column; align-items:stretch !important; gap:18px !important; }
         div[data-testid="stHorizontalBlock"]:has(.st-key-blueprint_studio_action) > [data-testid="column"] { width:100% !important; flex:0 0 100% !important; }
-        .st-key-blueprint_topbar { margin:0; }
+        .st-key-blueprint_topbar { margin:190px 0 0 !important; }
         .st-key-blueprint_studio_action [data-testid="stButton"] button { width:100% !important; }
         .blueprint-summary { min-width:0; justify-content:flex-start; }
         .blueprint-summary strong { text-align:left; }
@@ -523,12 +540,6 @@ def render_blueprint(services, user_id):
         </div>
       </div>
       """)
-    st.html(
-        '<div class="blueprint-top-spacer" '
-        'style="display:block; height:190px; min-height:190px; '
-        'flex:0 0 190px; box-sizing:border-box;"></div>'
-    )
-
     studio_locked = accepted_sections < total_sections
 
     with st.container(key="blueprint_topbar"):
@@ -613,7 +624,12 @@ def render_blueprint(services, user_id):
                         excerpt = excerpt[:87].rsplit(" ", 1)[0] + "…"
                     if not excerpt:
                         excerpt = "A blank page, ready for your idea."
-                    with st.container(key=f"blueprint_item_{section_name}_{state_key}"):
+                    with st.container(key=f"blueprint_item_{section_name}"):
+                        st.html(
+                            f'<span class="blueprint-item-status-marker '
+                            f'blueprint-item-status-marker--{state_key}" '
+                            'aria-hidden="true"></span>'
+                        )
                         st.button(
                             f"**{index:02d} {BLUEPRINT_SECTIONS[section_name]}**\n\n{state}\n\n{excerpt}",
                             key=f"nav_{section_name}",
@@ -679,21 +695,14 @@ def render_blueprint(services, user_id):
                         st.error(f"Could not save changes: {error}")
 
             with accept_column:
-                accept_disabled = not section.value or has_changes or section.accepted
-                if accept_disabled:
-                    st.html(
-                        """
-                        <div class="blueprint-locked-action" aria-disabled="true">
-                            <span>ACCEPT THIS SECTION →</span>
-                        </div>
-                        """
-                    )
-                elif st.button(
-                    "ACCEPT THIS SECTION  →",
-                    key=f"accept_{active_section}",
-                    type="primary",
-                    use_container_width=True,
-                ):
+                can_accept = bool(section.value) and not has_changes and not section.accepted
+
+                def accept_active_section():
+                    # The callback can be invoked only for a section that is
+                    # still eligible for approval in the current render.
+                    if not can_accept:
+                        return
+
                     try:
                         blueprint_service.accept_section(
                             project_id=project_id,
@@ -702,9 +711,33 @@ def render_blueprint(services, user_id):
                         )
                         if accepted_sections + 1 >= total_sections:
                             st.session_state["blueprint_scroll_to_studio"] = True
-                        st.rerun()
+                        st.session_state.pop("_blueprint_accept_error", None)
                     except Exception as error:
-                        st.error(f"Could not accept section: {error}")
+                        st.session_state["_blueprint_accept_error"] = (
+                            f"Could not accept section: {error}"
+                        )
+
+                # Keep the accept widget's kind and DOM identity unchanged.
+                # A CSS marker controls the locked appearance without switching
+                # the Streamlit button from primary to secondary after approval.
+                with st.container(key=f"blueprint_accept_action_{active_section}"):
+                    accept_state = "ready" if can_accept else "locked"
+                    st.html(
+                        f'<span class="blueprint-accept-state-marker '
+                        f'blueprint-accept-state-marker--{accept_state}" '
+                        'aria-hidden="true"></span>'
+                    )
+                    st.button(
+                        "ACCEPT THIS SECTION  →",
+                        key=f"accept_{active_section}",
+                        type="primary",
+                        use_container_width=True,
+                        on_click=accept_active_section,
+                    )
+
+            accept_error = st.session_state.pop("_blueprint_accept_error", None)
+            if accept_error:
+                st.error(accept_error)
 
             if has_changes:
                 st.caption("Save this draft before accepting the section.")

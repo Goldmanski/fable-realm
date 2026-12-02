@@ -474,7 +474,7 @@ elif current_page == "blueprint":
         ) + 1
         st.session_state["_fable_blueprint_reset_render_id"] = reset_render_id
         components.html(
-            """
+            r"""
             <script>
             (() => {
               const appWindow = window.parent;
@@ -731,6 +731,11 @@ elif current_page == "blueprint":
               const removeScrollIntentListeners = () => {
                 appWindow.removeEventListener('wheel', cancelOnUserScroll);
                 appWindow.removeEventListener('touchmove', cancelOnUserScroll);
+                appWindow.removeEventListener(
+                  'pointerdown',
+                  cancelOnUserScroll,
+                  true
+                );
                 appWindow.removeEventListener('keydown', cancelOnUserScroll);
               };
 
@@ -752,6 +757,10 @@ elif current_page == "blueprint":
               });
               appWindow.addEventListener('touchmove', cancelOnUserScroll, {
                 passive: true,
+              });
+              appWindow.addEventListener('pointerdown', cancelOnUserScroll, {
+                passive: true,
+                capture: true,
               });
               appWindow.addEventListener('keydown', cancelOnUserScroll);
 
