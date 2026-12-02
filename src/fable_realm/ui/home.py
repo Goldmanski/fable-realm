@@ -4,7 +4,7 @@ import base64
 import streamlit as st
 import streamlit.components.v1 as components
 
-from src.fable_realm.ui.navigation import render_navigation
+from src.fable_realm.ui.navigation import navigate_to, render_navigation
 from src.fable_realm.ui.gold_button_border import build_gold_button_border_helper_html
 
 ASSETS_DIR = Path(__file__).parent / "assets"
@@ -343,14 +343,13 @@ def render_home():
         left, center, right = st.columns([1, 1.3, 1])
 
         with center:
-            if st.button(
+            st.button(
                 "GET STARTED  →",
                 key="landing_get_started",
                 use_container_width=True,
-            ):
-
-                st.session_state["current_page"] = "journey"
-                st.rerun()
+                on_click=navigate_to,
+                args=("journey",),
+            )
 
     # The effect is restricted to the GET STARTED transition button.
     with st.container(key="landing_button_border_helper"):

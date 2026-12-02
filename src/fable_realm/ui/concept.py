@@ -25,6 +25,26 @@ CONCEPT_SECTIONS = {
 }
 
 
+def _start_concept_workspace(services, user_id):
+    try:
+        if st.session_state.get("concept_project_id") is None:
+            create_concept_project(services=services, user_id=user_id)
+
+        st.session_state["concept_workspace_active"] = True
+        st.session_state.pop("concept_start_error", None)
+    except Exception as error:
+        st.session_state["concept_start_error"] = (
+            f"Could not create the project: {error}"
+        )
+
+
+def _continue_to_blueprint():
+    st.session_state["blueprint_scroll_reset_token"] = (
+        st.session_state.get("blueprint_scroll_reset_token", 0) + 1
+    )
+    st.session_state["current_page"] = "blueprint"
+
+
 def create_concept_project(services, user_id):
 
     project, concept = services["project_creation_service"].create_concept_project(
@@ -199,6 +219,10 @@ def show_concept_overview(concept):
 # ============================================================
 
 def render_concept(services, user_id):
+
+    start_error = st.session_state.pop("concept_start_error", None)
+    if start_error:
+        st.error(start_error)
 
     project_id = st.session_state.get("concept_project_id")
 
@@ -1550,27 +1574,13 @@ def render_concept(services, user_id):
 
             with center:
 
-                if st.button(
+                st.button(
                     "BEGIN YOUR STORY  →",
                     key="concept_start_button",
                     use_container_width=True,
-                ):
-
-                    try:
-
-                        if st.session_state.get("concept_project_id") is None:
-
-                            create_concept_project(
-                                services=services,
-                                user_id=user_id,
-                            )
-
-                        st.session_state["concept_workspace_active"] = True
-
-                        st.rerun()
-
-                    except Exception as error:
-                        st.error(f"Could not create the project: {error}")
+                    on_click=_start_concept_workspace,
+                    args=(services, user_id),
+                )
 
         return
 
@@ -2945,19 +2955,11 @@ def render_concept(services, user_id):
                             """
                         )
                     else:
-                        if st.button(
+                        st.button(
                             "CONTINUE TO BLUEPRINT  →",
                             use_container_width=True,
-                        ):
-
-                            st.session_state["blueprint_scroll_reset_token"] = (
-                                st.session_state.get(
-                                    "blueprint_scroll_reset_token",
-                                    0,
-                                ) + 1
-                            )
-                            st.session_state["current_page"] = "blueprint"
-                            st.rerun()
+                            on_click=_continue_to_blueprint,
+                        )
 
         with conversation_column:
 

@@ -1,16 +1,27 @@
 import streamlit as st
 
 
+def navigate_to(page):
+    if page == "intro":
+        st.session_state["concept_workspace_active"] = False
+        return
+
+    if page == "home":
+        st.session_state["concept_workspace_active"] = False
+
+    st.session_state["current_page"] = page
+
+
 def _button(label, key, page=None):
-    if st.button(label, key=key, use_container_width=True):
-        if page is not None:
-            if page == "intro":
-                st.session_state["concept_workspace_active"] = False
-            else:
-                if page == "home":
-                    st.session_state["concept_workspace_active"] = False
-                st.session_state["current_page"] = page
-            st.rerun()
+    if page is not None:
+        st.button(
+            label,
+            key=key,
+            use_container_width=True,
+            on_click=navigate_to,
+            args=(page,),
+        )
+    elif st.button(label, key=key, use_container_width=True):
         st.toast(f"{label.strip()} is coming soon.")
 
 
@@ -208,3 +219,4 @@ def render_navigation(
                 _button("SUBSCRIBE", "app_nav_subscribe")
 
     st.html('<div class="app-navigation-spacer"></div>')
+

@@ -3,7 +3,7 @@ from html import escape
 import streamlit as st
 import streamlit.components.v1 as components
 
-from src.fable_realm.ui.navigation import render_navigation
+from src.fable_realm.ui.navigation import navigate_to, render_navigation
 from src.fable_realm.ui.concept import build_gold_button_border_helper_html
 
 DEFAULT_MODEL = "gpt-4o"
@@ -408,13 +408,13 @@ def render_blueprint(services, user_id):
                         """
                     )
                 else:
-                    if st.button(
+                    st.button(
                         "CONTINUE TO STUDIO  →",
                         key="blueprint_go_studio",
                         use_container_width=True,
-                    ):
-                        st.session_state["current_page"] = "studio"
-                        st.rerun()
+                        on_click=navigate_to,
+                        args=("studio",),
+                    )
 
     groups = [
         ("seed", "✦", "THE SPARK", "The heart of the idea", ("title", "synopsis", "genre")),

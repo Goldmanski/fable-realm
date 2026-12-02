@@ -4,7 +4,7 @@ import mimetypes
 
 import streamlit as st
 
-from src.fable_realm.ui.navigation import render_navigation
+from src.fable_realm.ui.navigation import navigate_to, render_navigation
 from src.fable_realm.ui.gold_button_border import render_gold_button_border
 
 
@@ -115,6 +115,24 @@ def render_journey():
 
         [data-testid="stAppViewContainer"] {
             background: #080b11;
+        }
+
+        [data-testid="stElementContainer"]:has(.st-key-journey_button_border_helper) {
+            position: fixed !important;
+            top: 0 !important;
+            left: 0 !important;
+            width: 1px !important;
+            height: 1px !important;
+            min-width: 1px !important;
+            min-height: 0 !important;
+            max-width: 1px !important;
+            max-height: 1px !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            overflow: hidden !important;
+            opacity: 0 !important;
+            pointer-events: none !important;
+            z-index: -1 !important;
         }
 
         /* TOP BAR */
@@ -605,14 +623,13 @@ def render_journey():
 
                 if mode["available"]:
 
-                    if st.button(
+                    st.button(
                         "Create a Story  →",
                         key="journey_forge_button",
                         use_container_width=True,
-                    ):
-
-                        st.session_state["current_page"] = "concept"
-                        st.rerun()
+                        on_click=navigate_to,
+                        args=("concept",),
+                    )
 
                 else:
 

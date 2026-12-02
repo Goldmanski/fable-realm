@@ -7,6 +7,7 @@ from src.fable_realm.ui.home import render_home
 from src.fable_realm.ui.journey import render_journey
 from src.fable_realm.ui.concept import render_concept
 from src.fable_realm.ui.blueprint import render_blueprint
+from src.fable_realm.ui.navigation import navigate_to
 
 
 st.set_page_config(
@@ -40,6 +41,28 @@ footer {
 }
 
 /* GENERAL APP BACKGROUND */
+
+html,
+body {
+    overflow-anchor: none !important;
+    scrollbar-gutter: stable !important;
+}
+
+[data-testid="stAppViewContainer"],
+[data-testid="stMain"],
+[data-testid="stMainBlockContainer"] {
+    overflow-anchor: none !important;
+}
+
+/* Keep style-only st.html blocks out of Streamlit's vertical layout flow. */
+[data-testid="stElementContainer"]:has(.stHtml > style:only-child) {
+    display: none !important;
+}
+
+/* Hide a measurement panel left in the browser document by the temporary probe. */
+#fable-journey-scroll-probe {
+    display: none !important;
+}
 
 [data-testid="stAppViewContainer"] {
     background: #080b11;
@@ -415,26 +438,21 @@ if "current_page" not in st.session_state:
     st.session_state["current_page"] = "home"
 
 
-if st.session_state["current_page"] == "home":
+current_page = st.session_state["current_page"]
 
+if current_page == "home":
     render_home()
 
-
-elif st.session_state["current_page"] == "journey":
-
+elif current_page == "journey":
     render_journey()
 
-
-elif st.session_state["current_page"] == "concept":
-
+elif current_page == "concept":
     render_concept(
         services=services,
         user_id=LOCAL_USER_ID,
     )
 
-
-elif st.session_state["current_page"] == "blueprint":
-
+elif current_page == "blueprint":
     scroll_reset_token = st.session_state.pop(
         "blueprint_scroll_reset_token",
         None,
@@ -450,32 +468,17 @@ elif st.session_state["current_page"] == "blueprint":
             """
             <script>
             const resetToken = __SCROLL_RESET_TOKEN__;
-
-            const revealBlueprintHeading = () => {
+            requestAnimationFrame(() => {
                 const doc = window.parent.document;
                 const heading = doc.querySelector('.blueprint-page-head');
-
                 if (heading) {
                     heading.scrollIntoView({
                         block: 'start',
                         inline: 'nearest',
-                        behavior: 'auto',
+                        behavior: 'smooth',
                     });
                 }
-            };
-
-            let attempts = 0;
-            const keepHeaderInView = () => {
-                revealBlueprintHeading();
-                attempts += 1;
-                if (attempts < 12) {
-                    requestAnimationFrame(keepHeaderInView);
-                }
-            };
-
-            keepHeaderInView();
-            setTimeout(revealBlueprintHeading, 300);
-            setTimeout(revealBlueprintHeading, 700);
+            });
             </script>
             """.replace(
                 "__SCROLL_RESET_TOKEN__",
@@ -485,9 +488,7 @@ elif st.session_state["current_page"] == "blueprint":
             scrolling=False,
         )
 
-
-elif st.session_state["current_page"] == "studio":
-
+elif current_page == "studio":
     st.html("""
       <div style="max-width:760px; margin:15vh auto 0; padding:32px; text-align:center;">
         <div style="color:#E4BE7C; font:700 10px Arial,sans-serif; letter-spacing:2px;">STORY DEVELOPMENT · STEP THREE</div>
@@ -495,6 +496,9 @@ elif st.session_state["current_page"] == "studio":
         <p style="color:rgba(224,214,196,.68); font:14px/1.5 Georgia,serif;">Your blueprint is complete. The Studio workspace will be available here.</p>
       </div>
     """)
-    if st.button("← BACK TO BLUEPRINT", key="studio_back_to_blueprint"):
-        st.session_state["current_page"] = "blueprint"
-        st.rerun()
+    st.button(
+        "← BACK TO BLUEPRINT",
+        key="studio_back_to_blueprint",
+        on_click=navigate_to,
+        args=("blueprint",),
+    )
