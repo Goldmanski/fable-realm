@@ -2,15 +2,13 @@ from uuid import uuid4
 from html import escape
 from pathlib import Path
 import base64
+import json
 
 import streamlit as st
 import streamlit.components.v1 as components
 
 from src.fable_realm.ui.navigation import render_navigation
-from src.fable_realm.ui.gold_button_border import (
-    GOLD_BUTTON_BORDER_RUNTIME_JS,
-    build_gold_button_border_helper_html,
-)
+from src.fable_realm.ui.gold_button_border import build_gold_button_border_helper_html
 
 DEFAULT_MODEL = "gpt-4o"
 
@@ -38,32 +36,235 @@ def _start_concept_workspace(services, user_id):
         )
 
 
-def _continue_to_blueprint():
+def _return_to_home():
+    st.session_state["concept_workspace_active"] = False
+    st.session_state["current_page"] = "home"
+
+
+def _continue_to_blueprint(is_locked=False):
+    if is_locked:
+        return
     st.session_state["blueprint_scroll_reset_token"] = (
         st.session_state.get("blueprint_scroll_reset_token", 0) + 1
     )
     st.session_state["current_page"] = "blueprint"
 
 
-def _open_concept_intro_stage():
-    st.session_state["concept_workspace_active"] = True
-    st.session_state["current_page"] = "concept"
+def _open_concept_intro_stage(services, user_id, is_locked=False):
+    if is_locked:
+        return
+
+    # The Concept stage is the first step after the intro map. Create the
+    # project here when the user has not started one from Home yet.
+    _start_concept_workspace(services, user_id)
+
+    if st.session_state.get("concept_workspace_active"):
+        st.session_state["current_page"] = "concept"
 
 
-def _continue_to_studio():
+def _continue_to_studio(is_locked=False):
+    if is_locked:
+        return
     st.session_state["current_page"] = "studio"
+
+
+def _continue_to_final_story(is_locked=False):
+    if is_locked:
+        return
+    st.session_state["current_page"] = "final_story"
+
+
+def _signal_concept_render_ready():
+    """Release the intro-map transition after the Concept workspace is ready.
+
+    This follows the same page-swap and layout-stability handshake used by
+    Blueprint. The helper is also called on error returns so the loading layer
+    cannot hide a visible Streamlit error indefinitely.
+    """
+    with st.container(key="concept_render_ready_helper"):
+        components.html(
+            r"""
+            <script>
+            (() => {
+              const appDocument = (() => {
+                try { return window.parent.document; }
+                catch (error) { return document; }
+              })();
+              const appWindow = appDocument.defaultView || window;
+              const overlayId = "fable-concept-intro-transition-overlay";
+              const transitionClass = "fable-concept-intro-transition";
+
+              // There is nothing to release during an ordinary Concept render.
+              if (!appDocument.getElementById(overlayId)) return;
+
+              let attempts = 0;
+              let firstLayoutSeenAt = null;
+              let lastLayoutChangeAt = null;
+              let previousLayoutSignature = null;
+              let stableFrameCount = 0;
+              let fallbackTimeoutId = null;
+
+              const requiredSelectors = [
+                ".st-key-concept_workspace",
+                ".st-key-concept_workspace_top",
+                ".st-key-concept_workspace_top .concept-stage-flow",
+                ".st-key-concept_sidebar",
+                ".st-key-concept_sidebar .concept-section-list",
+                ".st-key-concept_conversation",
+                ".st-key-concept_chat_history",
+                '[data-testid="stMain"]',
+              ];
+
+              const removeOverlay = () => {
+                if (fallbackTimeoutId !== null) {
+                  appWindow.clearTimeout(fallbackTimeoutId);
+                  fallbackTimeoutId = null;
+                }
+                appDocument.getElementById(overlayId)?.remove();
+                appDocument.body.classList.remove(transitionClass);
+              };
+
+              const getLayoutSignature = () => {
+                const elements = requiredSelectors.map((selector) =>
+                  appDocument.querySelector(selector)
+                );
+                if (elements.some((element) => !element)) return null;
+
+                const measurements = elements.map((element) => {
+                  const rect = element.getBoundingClientRect();
+                  if (rect.width <= 0 || rect.height <= 0) return null;
+                  return [
+                    rect.top,
+                    rect.left,
+                    rect.width,
+                    rect.height,
+                    element.scrollHeight,
+                  ].map((value) => Math.round(value * 10) / 10);
+                });
+
+                if (measurements.some((measurement) => measurement === null)) {
+                  return null;
+                }
+
+                const main = appDocument.querySelector('[data-testid="stMain"]');
+                measurements.push([
+                  main ? main.scrollTop : null,
+                  main ? main.scrollHeight : null,
+                  main ? main.clientHeight : null,
+                ]);
+                return JSON.stringify(measurements);
+              };
+
+              const releaseOverlay = () => {
+                const overlay = appDocument.getElementById(overlayId);
+                if (!overlay) return true;
+
+                const conceptMounted = Boolean(
+                  appDocument.querySelector(".st-key-concept_workspace")
+                );
+                const errorVisible = Boolean(
+                  appDocument.querySelector('[data-testid="stAlert"]') ||
+                  appDocument.querySelector('[data-testid="stException"]')
+                );
+
+                // Show errors instead of leaving the user behind the overlay.
+                if (errorVisible && !conceptMounted) {
+                  removeOverlay();
+                  return true;
+                }
+                if (!conceptMounted) return false;
+
+                const signature = getLayoutSignature();
+                if (signature === null) {
+                  previousLayoutSignature = null;
+                  lastLayoutChangeAt = null;
+                  stableFrameCount = 0;
+                  return false;
+                }
+
+                const now = appWindow.performance.now();
+                if (firstLayoutSeenAt === null) firstLayoutSeenAt = now;
+                if (signature === previousLayoutSignature) {
+                  stableFrameCount += 1;
+                } else {
+                  previousLayoutSignature = signature;
+                  lastLayoutChangeAt = now;
+                  stableFrameCount = 0;
+                }
+
+                const layoutHasSettled =
+                  now - firstLayoutSeenAt >= 650 &&
+                  now - lastLayoutChangeAt >= 220 &&
+                  stableFrameCount >= 8;
+
+                if (!layoutHasSettled) return false;
+                removeOverlay();
+                return true;
+              };
+
+              const waitForPageSwap = () => {
+                if (releaseOverlay()) return;
+
+                attempts += 1;
+                if (attempts >= 900) {
+                  const conceptMounted = Boolean(
+                    appDocument.querySelector(".st-key-concept_workspace")
+                  );
+                  const errorVisible = Boolean(
+                    appDocument.querySelector('[data-testid="stAlert"]') ||
+                    appDocument.querySelector('[data-testid="stException"]')
+                  );
+                  if (conceptMounted || errorVisible) {
+                    removeOverlay();
+                  }
+                  return;
+                }
+                appWindow.requestAnimationFrame(waitForPageSwap);
+              };
+
+              // Same conditional 12-second safety release as Blueprint:
+              // remove the overlay as soon as the destination workspace
+              // (or a visible Streamlit error) exists, even if Streamlit
+              // keeps the outgoing intro container mounted temporarily.
+              fallbackTimeoutId = appWindow.setTimeout(() => {
+                const conceptMounted = Boolean(
+                  appDocument.querySelector(".st-key-concept_workspace")
+                );
+                const errorVisible = Boolean(
+                  appDocument.querySelector('[data-testid="stAlert"]') ||
+                  appDocument.querySelector('[data-testid="stException"]')
+                );
+                if (conceptMounted || errorVisible) {
+                  console.warn(
+                    "[FABLE_CONCEPT_TRANSITION] Releasing overlay via Blueprint-style safety timeout."
+                  );
+                  removeOverlay();
+                }
+              }, 12000);
+
+              appWindow.requestAnimationFrame(() =>
+                appWindow.requestAnimationFrame(waitForPageSwap)
+              );
+            })();
+            </script>
+            """,
+            height=0,
+            scrolling=False,
+        )
 
 
 def _get_intro_stage_states(services, user_id, project_id):
     """Return stage access based on the saved Concept and Blueprint progress."""
     states = {
         "get-started": "available",
-        "concept": "locked",
+        "concept": "available",
         "blueprint": "locked",
         "studio": "locked",
         "final-story": "locked",
     }
 
+    # Concept is always the first accessible stage, even before a project
+    # exists. Its action creates the project before opening the workspace.
     if project_id is None:
         return states
 
@@ -562,20 +763,6 @@ def render_concept(services, user_id):
                 }}
             }}
 
-            /* MOVE CARDS BELOW THE MAP ROUTE */
-
-            .concept-process-area {{
-                position: relative !important;
-                z-index: 3 !important;
-                transform: translateY(280px);
-            }}
-
-            .st-key-concept_start_button {{
-                position: relative !important;
-                z-index: 3 !important;
-                transform: translateY(280px);
-            }}
-
             /* GRID */
 
             .concept-process-steps {{
@@ -827,8 +1014,7 @@ def render_concept(services, user_id):
 
             @media (max-width: 800px) {{
 
-                .concept-process-area,
-                .st-key-concept_start_button {{
+                .concept-process-area {{
                     transform: none;
                 }}
 
@@ -896,50 +1082,6 @@ def render_concept(services, user_id):
                     0 0 15px rgba(214, 183, 126, 0.09) !important;
             }}
 
-            /* BEGIN YOUR STORY BUTTON - MATCHES HOME */
-
-            .st-key-concept_start_button button {{
-                background: linear-gradient(135deg, #D6B77E, #A7834A) !important;
-                color: #17130D !important;
-                border: 1px solid #D6B77E !important;
-                border-radius: 7px !important;
-                min-height: 52px;
-                font-size: 15px;
-                font-weight: 700;
-                letter-spacing: 1px;
-                transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease, filter 0.22s ease, background 0.22s ease !important;
-            }}
-
-            .st-key-concept_start_button button:hover {{
-                background: #E3C995 !important;
-                border-color: #E3C995 !important;
-                transform: translateY(-2px) !important;
-            }}
-
-            .st-key-concept_start_button button:active:not(:disabled) {{
-                transform: translateY(0) scale(0.98) !important;
-                filter: none !important;
-                box-shadow: none !important;
-            }}
-
-            .st-key-concept_start_button button:focus,
-            .st-key-concept_start_button button:focus-visible {{
-                outline: none !important;
-                box-shadow: none !important;
-                border-color: #D6B77E !important;
-                color: #17130D !important;
-                background: linear-gradient(135deg, #D6B77E, #A7834A) !important;
-            }}
-
-            /* Suppress obsolete pseudo-element glints from earlier versions.
-               The current reflection is an SVG child inside the target button. */
-            .st-key-concept_start_screen .st-key-concept_start_button button::before,
-            .st-key-concept_start_screen .st-key-concept_start_button button::after {{
-                content: none !important;
-                animation: none !important;
-                offset-path: none !important;
-            }}
-
             @media (max-width: 800px) {{
 
                 .st-key-concept_start_screen {{
@@ -956,10 +1098,6 @@ def render_concept(services, user_id):
                     gap: 28px;
                 }}
 
-                .st-key-concept_start_button {{
-                    width: 100%;
-                }}
-
             }}
 
             </style>
@@ -972,7 +1110,8 @@ def render_concept(services, user_id):
         .concept-process-area {
             position: fixed !important;
             left: 50% !important;
-            bottom: clamp(88px, 11vh, 112px) !important;
+            /* Center the 76px tiles on Home's 52px GET STARTED button. */
+            bottom: calc(clamp(48px, 8vh, 88px) - 12px) !important;
             transform: translateX(-50%) !important;
             width: min(1160px, calc(100vw - 64px)) !important;
             margin: 0 !important;
@@ -1094,9 +1233,11 @@ def render_concept(services, user_id):
         .st-key-concept_intro_info_panel {
             display: none !important;
             position: fixed !important;
-            top: 50% !important;
-            right: clamp(18px, 3vw, 48px) !important;
-            transform: translateY(-50%) !important;
+            top: 16px !important;
+            left: 16px !important;
+            right: auto !important;
+            bottom: auto !important;
+            transform: none !important;
             width: min(340px, calc(100vw - 32px)) !important;
             max-height: min(440px, 58vh) !important;
             box-sizing: border-box !important;
@@ -1115,6 +1256,13 @@ def render_concept(services, user_id):
 
         .st-key-concept_intro_info_panel.is-open {
             display: block !important;
+        }
+
+        /* Keep the panel invisible only while its first map-anchored position
+           is being calculated. This prevents a one-frame flash at top-left. */
+        .st-key-concept_intro_info_panel.is-open.is-positioning {
+            visibility: hidden !important;
+            pointer-events: none !important;
         }
 
         .st-key-concept_intro_info_panel > [data-testid="stVerticalBlock"] {
@@ -1188,7 +1336,8 @@ def render_concept(services, user_id):
         .st-key-concept_intro_action_get_started,
         .st-key-concept_intro_action_concept,
         .st-key-concept_intro_action_blueprint,
-        .st-key-concept_intro_action_studio {
+        .st-key-concept_intro_action_studio,
+        .st-key-concept_intro_action_final_story {
             display: none !important;
             margin-top: 16px !important;
         }
@@ -1196,51 +1345,211 @@ def render_concept(services, user_id):
         .st-key-concept_intro_action_get_started.is-visible,
         .st-key-concept_intro_action_concept.is-visible,
         .st-key-concept_intro_action_blueprint.is-visible,
-        .st-key-concept_intro_action_studio.is-visible {
+        .st-key-concept_intro_action_studio.is-visible,
+        .st-key-concept_intro_action_final_story.is-visible {
             display: block !important;
         }
 
-        .st-key-concept_intro_info_panel .stButton button {
-            min-height: 44px !important;
-            width: 100% !important;
-            background: linear-gradient(135deg, #D6B77E, #A7834A) !important;
-            color: #17130D !important;
-            border: 1px solid #D6B77E !important;
-            border-radius: 7px !important;
-            font: 700 12px Georgia, serif !important;
-            letter-spacing: .6px !important;
-            transition: transform .22s ease, background .22s ease, border-color .22s ease !important;
+        /* The state marker is present for CSS only, just like Blueprint's
+           Accept This Section marker. It must not consume panel space. */
+        .st-key-concept_intro_info_panel [data-testid="stElementContainer"]:has(.concept-intro-action-state-marker) {
+            display: none !important;
         }
 
-        .st-key-concept_intro_info_panel .stButton button:hover {
-            background: #E3C995 !important;
+        /* Match every available intro action to Blueprint's gold
+           CONTINUE TO STUDIO button, including its lift and press motion. */
+        .st-key-concept_intro_info_panel [class*="st-key-concept_intro_action_"] [data-testid="stButton"] button {
+            box-sizing: border-box !important;
+            width: 100% !important;
+            min-height: 52px !important;
+            padding: 0 18px !important;
+            white-space: nowrap !important;
+            border: 1px solid #D6B77E !important;
+            border-radius: 7px !important;
+            background: linear-gradient(135deg,#D6B77E,#A7834A) !important;
+            color: #17130D !important;
+            font-size: 12px !important;
+            font-weight: 800 !important;
+            letter-spacing: .7px !important;
+            box-shadow: 0 5px 20px rgba(193,143,65,.24),
+                        inset 0 1px rgba(255,255,255,.26) !important;
+            filter: none !important;
+            opacity: 1 !important;
+            transition: background .22s ease, border-color .22s ease,
+                        box-shadow .22s ease, transform .22s ease !important;
+        }
+
+        .st-key-concept_intro_info_panel [class*="st-key-concept_intro_action_"] [data-testid="stButton"] button:hover:not(:disabled) {
+            background: linear-gradient(135deg,#FFE3B0,#E3C995) !important;
             border-color: #E3C995 !important;
+            transform: translateY(-5px) !important;
+            filter: none !important;
+            box-shadow: 0 0 16px rgba(214,183,126,.18),
+                        0 7px 22px rgba(193,143,65,.25),
+                        inset 0 1px rgba(255,255,255,.32) !important;
+        }
+
+        .st-key-concept_intro_info_panel [class*="st-key-concept_intro_action_"] [data-testid="stButton"] button:active:not(:disabled) {
+            transform: translateY(0) scale(.98) !important;
+            filter: none !important;
+        }
+
+        .st-key-concept_intro_info_panel [class*="st-key-concept_intro_action_"] [data-testid="stButton"] button:focus,
+        .st-key-concept_intro_info_panel [class*="st-key-concept_intro_action_"] [data-testid="stButton"] button:focus-visible {
+            outline: none !important;
+            border-color: #D6B77E !important;
+            color: #17130D !important;
+        }
+
+        /* Locked actions use Blueprint's muted appearance and preserve the
+           lift/press motion. Pointer input is handled by the wrapper; callback
+           guards block keyboard activation while the stage remains locked. */
+        .st-key-concept_intro_info_panel [class*="st-key-concept_intro_action_"]:has(.concept-intro-action-state-marker--locked) {
+            cursor: pointer !important;
+        }
+
+        .st-key-concept_intro_info_panel [class*="st-key-concept_intro_action_"]:has(.concept-intro-action-state-marker--locked) [data-testid="stButton"] button {
+            box-sizing: border-box !important;
+            width: 100% !important;
+            min-height: 52px !important;
+            margin: 0 !important;
+            padding: 13px !important;
+            display: flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            gap: 8px !important;
+            border: 1px solid rgba(142,138,131,.38) !important;
+            border-radius: 7px !important;
+            background: rgba(8,11,17,.54) !important;
+            color: #8E8A83 !important;
+            font: 400 14px/16px Georgia, serif !important;
+            text-align: center !important;
+            box-shadow: none !important;
+            transform: translateY(0) !important;
+            filter: none !important;
+            opacity: 1 !important;
+            cursor: pointer !important;
+            user-select: none !important;
+            pointer-events: none !important;
+            transition: transform .22s ease !important;
+        }
+
+        .st-key-concept_intro_info_panel [class*="st-key-concept_intro_action_"]:has(.concept-intro-action-state-marker--locked) [data-testid="stButton"] button [data-testid="stMarkdownContainer"],
+        .st-key-concept_intro_info_panel [class*="st-key-concept_intro_action_"]:has(.concept-intro-action-state-marker--locked) [data-testid="stButton"] button [data-testid="stMarkdownContainer"] p {
+            margin: 0 !important;
+            color: #8E8A83 !important;
+            font: 400 14px/16px Georgia, serif !important;
+            text-align: center !important;
+        }
+
+        .st-key-concept_intro_info_panel [class*="st-key-concept_intro_action_"]:has(.concept-intro-action-state-marker--locked):hover [data-testid="stButton"] button {
             transform: translateY(-2px) !important;
         }
 
-        .st-key-concept_intro_info_panel .stButton button:active:not(:disabled) {
+        .st-key-concept_intro_info_panel [class*="st-key-concept_intro_action_"]:has(.concept-intro-action-state-marker--locked):active [data-testid="stButton"] button {
             transform: translateY(0) scale(.98) !important;
         }
 
-        /* Keep the main BEGIN button below the compact navigation row. */
-        .st-key-concept_start_button {
-            position: fixed !important;
-            left: 50% !important;
-            bottom: 18px !important;
-            transform: translateX(-50%) !important;
-            width: min(680px, calc(100vw - 48px)) !important;
-            margin: 0 !important;
-            z-index: 1000006 !important;
+        .st-key-concept_intro_info_panel [class*="st-key-concept_intro_action_"]:has(.concept-intro-action-state-marker--locked) [data-testid="stButton"] button:focus,
+        .st-key-concept_intro_info_panel [class*="st-key-concept_intro_action_"]:has(.concept-intro-action-state-marker--locked) [data-testid="stButton"] button:focus-visible {
+            outline: none !important;
+            box-shadow: none !important;
         }
 
-        .st-key-concept_start_button button {
-            width: 100% !important;
+        /* Locked stages use the same drawn padlock as Continue to Blueprint. */
+        .concept-intro-locked-action {
+            box-sizing: border-box;
+            width: 100%;
+            min-height: 52px;
+            margin: 0;
+            padding: 13px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            color: #8E8A83;
+            font: 400 14px/16px Georgia, serif;
+            text-align: center;
+            border: 1px solid rgba(142,138,131,.38);
+            border-radius: 7px;
+            background: rgba(8,11,17,.54);
+            user-select: none;
+            transition: transform .22s ease;
+        }
+
+        .concept-intro-locked-action:hover {
+            transform: translateY(-2px);
+        }
+
+        .concept-intro-locked-action:active {
+            transform: translateY(0) scale(.98);
+        }
+
+        .concept-intro-locked-action .journey-lock {
+            position: relative;
+            display: inline-block;
+            width: 14px;
+            height: 16px;
+            flex: 0 0 14px;
+            color: #8E8A83;
+        }
+
+        .concept-intro-locked-action .journey-lock::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 3px;
+            width: 8px;
+            height: 9px;
+            box-sizing: border-box;
+            border: 1.5px solid currentColor;
+            border-bottom: 0;
+            border-radius: 6px 6px 0 0;
+        }
+
+        .concept-intro-locked-action .journey-lock::after {
+            content: "";
+            position: absolute;
+            left: 1px;
+            bottom: 0;
+            width: 12px;
+            height: 9px;
+            box-sizing: border-box;
+            border: 1.5px solid currentColor;
+            border-radius: 2px;
+        }
+
+        /* Keep the tiny map button-reflection iframe outside the layout. */
+        .st-key-concept_intro_button_border_helper {
+            position: fixed !important;
+            top: 0 !important;
+            left: 0 !important;
+            width: 1px !important;
+            height: 1px !important;
+            min-width: 1px !important;
+            min-height: 1px !important;
+            max-width: 1px !important;
+            max-height: 1px !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            overflow: hidden !important;
+            opacity: 0 !important;
+            pointer-events: none !important;
+            z-index: -1 !important;
+        }
+
+        .st-key-concept_intro_button_border_helper iframe {
+            display: block !important;
+            width: 1px !important;
+            height: 1px !important;
+            border: 0 !important;
         }
 
         @media (max-width: 800px) {
             .concept-process-area {
                 width: calc(100vw - 20px) !important;
-                bottom: 78px !important;
+                /* Center the 66px mobile tiles on Home's 52px button (bottom: 36px). */
+                bottom: 29px !important;
                 overflow-x: auto !important;
                 scrollbar-width: none;
             }
@@ -1262,17 +1571,8 @@ def render_concept(services, user_id):
             .concept-process-status { font-size: 6px; letter-spacing: .5px; }
 
             .st-key-concept_intro_info_panel {
-                right: 10px !important;
-                top: auto !important;
-                bottom: 152px !important;
-                transform: none !important;
                 width: min(340px, calc(100vw - 20px)) !important;
                 max-height: 42vh !important;
-            }
-
-            .st-key-concept_start_button {
-                width: calc(100vw - 24px) !important;
-                bottom: 10px !important;
             }
         }
         </style>
@@ -1505,7 +1805,6 @@ def render_concept(services, user_id):
                             filter: drop-shadow(0 0 8px rgba(255,174,55,0.9));
                         }
 
-                        /* The final leg is revealed when BEGIN YOUR STORY is clicked. */
                         body.finishing-story #route-highlight-final {
                             opacity: 0.92;
                         }
@@ -1671,32 +1970,382 @@ def render_concept(services, user_id):
                         <text id="marker-final-story-label" class="map-label" x="1420" y="282">FINAL STORY</text>
                     </svg>
             """
+            stage_tiles = (
+                ("get-started", "⚑", "GET STARTED"),
+                ("concept", "✧", "CONCEPT"),
+                ("blueprint", "⊙", "BLUEPRINT"),
+                ("studio", "✒", "STUDIO"),
+                ("final-story", "▤", "FINAL STORY"),
+            )
+
+            tile_items = []
+            for stage_key, stage_icon, stage_label in stage_tiles:
+                stage_status = intro_stage_states.get(stage_key, "locked")
+                selected_class = " selected active" if stage_key == "concept" else ""
+                tile_items.append(
+                    f"""
+                    <button type="button"
+                        class="concept-process-card {stage_status}{selected_class}"
+                        data-step="{stage_key}"
+                        data-status="{stage_status}"
+                        aria-label="Open {stage_label.title()} information"
+                        aria-pressed="{'true' if stage_key == 'concept' else 'false'}">
+                        <span class="concept-process-icon">{stage_icon}</span>
+                        <span class="concept-process-title">{stage_label}</span>
+                        <span class="concept-process-status">{stage_status.replace('-', ' ')}</span>
+                    </button>
+                    """
+                )
+
+            cards_html = (
+                '<div class="concept-process-area">'
+                '<div class="concept-process-steps" aria-label="Story stages">'
+                + "".join(tile_items)
+                + "</div></div>"
+            )
+
+            stage_information = (
+                (
+                    "get-started",
+                    "Get Started",
+                    "Begin your creative journey. Create a story project and start shaping your world.",
+                ),
+                (
+                    "concept",
+                    "Concept",
+                    "Develop your story idea and discover its world, characters and central conflict through conversation.",
+                ),
+                (
+                    "blueprint",
+                    "Blueprint",
+                    "Shape your ideas into a structured story plan, refine the details and approve the direction.",
+                ),
+                (
+                    "studio",
+                    "Studio",
+                    "Bring the story to life with chapters, scenes, illustrations and creative editing tools.",
+                ),
+                (
+                    "final-story",
+                    "Final Story",
+                    "Your finished story will be collected here, ready to revisit and share.",
+                ),
+            )
+
+            status_labels = {
+                "completed": "COMPLETED · YOU CAN RETURN TO THIS STAGE",
+                "available": "AVAILABLE",
+                "locked": "LOCKED · COMPLETE PREVIOUS STAGES FIRST",
+            }
+
+            intro_stage_info = {}
+            for stage_key, stage_title, stage_description in stage_information:
+                stage_status = intro_stage_states.get(stage_key, "locked")
+                intro_stage_info[stage_key] = {
+                    "title": stage_title,
+                    "description": stage_description,
+                    "statusClass": stage_status,
+                    "status": status_labels[stage_status],
+                }
+            intro_stage_info_json = json.dumps(
+                intro_stage_info,
+                ensure_ascii=False,
+            ).replace("</", "<\\/")
+
+            # The map and its stage navigation must share one iframe lifecycle.
+            # This prevents Streamlit from dropping the external st.html tile row
+            # when returning from the Concept workspace to the intro map.
+            map_css += r"""
+                .concept-process-area {
+                    position: fixed !important;
+                    left: 50% !important;
+                    bottom: calc(clamp(48px, 8vh, 88px) - 12px) !important;
+                    transform: translateX(-50%) !important;
+                    width: min(1160px, calc(100vw - 64px)) !important;
+                    margin: 0 !important;
+                    padding: 0 !important;
+                    z-index: 20 !important;
+                    pointer-events: none !important;
+                }
+                .concept-process-steps {
+                    display: grid !important;
+                    grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+                    align-items: stretch !important;
+                    gap: clamp(7px, 1vw, 14px) !important;
+                    width: 100% !important;
+                    pointer-events: auto !important;
+                }
+                .concept-process-card {
+                    appearance: none !important;
+                    -webkit-appearance: none !important;
+                    box-sizing: border-box !important;
+                    width: 100% !important;
+                    min-width: 0 !important;
+                    height: 76px !important;
+                    min-height: 76px !important;
+                    max-height: 76px !important;
+                    padding: 8px 7px 7px !important;
+                    display: flex !important;
+                    flex-direction: column !important;
+                    align-items: center !important;
+                    justify-content: center !important;
+                    gap: 4px !important;
+                    overflow: hidden !important;
+                    cursor: pointer !important;
+                    color: #F1E6D2 !important;
+                    background: rgba(15, 16, 18, .88) !important;
+                    border: 1px solid rgba(184, 154, 98, .46) !important;
+                    border-radius: 8px !important;
+                    box-shadow: 0 5px 18px rgba(0,0,0,.24) !important;
+                    backdrop-filter: blur(7px);
+                    -webkit-backdrop-filter: blur(7px);
+                    font-family: Georgia, serif !important;
+                    transition: transform .22s ease, border-color .22s ease,
+                                background .22s ease, box-shadow .22s ease !important;
+                }
+                .concept-process-card:hover {
+                    transform: translateY(-3px) !important;
+                    border-color: rgba(214,183,126,.86) !important;
+                    background: rgba(36, 30, 21, .94) !important;
+                    box-shadow: 0 8px 22px rgba(0,0,0,.32),
+                                0 0 13px rgba(214,183,126,.10) !important;
+                }
+                .concept-process-card:active {
+                    transform: translateY(0) scale(.98) !important;
+                }
+                .concept-process-card:focus,
+                .concept-process-card:focus-visible {
+                    outline: none !important;
+                    border-color: rgba(238,198,126,.9) !important;
+                    box-shadow: 0 0 0 1px rgba(238,198,126,.18),
+                                0 0 15px rgba(214,183,126,.12) !important;
+                }
+                .concept-process-icon {
+                    color: #D6B77E;
+                    font-size: 20px;
+                    line-height: 1;
+                    text-shadow: 0 0 10px rgba(214,183,126,.18);
+                }
+                .concept-process-title {
+                    color: #F1E6D2;
+                    font: 500 clamp(10px, .95vw, 13px)/1.15 Georgia, serif;
+                    letter-spacing: .35px;
+                    text-align: center;
+                    white-space: nowrap;
+                }
+                .concept-process-status {
+                    color: rgba(214,183,126,.68);
+                    font: 700 7px/1 Arial, sans-serif;
+                    letter-spacing: 1px;
+                    text-transform: uppercase;
+                }
+                .concept-process-card.completed .concept-process-status {
+                    color: #B5C89A;
+                }
+                .concept-process-card.locked {
+                    color: #99938A !important;
+                    border-color: rgba(142,138,131,.32) !important;
+                    background: rgba(12,13,16,.82) !important;
+                }
+                .concept-process-card.locked .concept-process-icon,
+                .concept-process-card.locked .concept-process-title,
+                .concept-process-card.locked .concept-process-status {
+                    color: #938D84 !important;
+                    text-shadow: none !important;
+                }
+                .concept-process-card.selected,
+                .concept-process-card.active {
+                    border-color: #D6B77E !important;
+                    background: linear-gradient(145deg, rgba(68,48,22,.95), rgba(20,18,16,.96)) !important;
+                    box-shadow: 0 0 0 1px rgba(214,183,126,.2),
+                                0 0 17px rgba(214,183,126,.18) !important;
+                }
+                .concept-process-card.selected .concept-process-icon,
+                .concept-process-card.active .concept-process-icon {
+                    color: #FFE0A0;
+                    text-shadow: 0 0 12px rgba(255,190,76,.6);
+                }
+                @media (max-width: 800px) {
+                    .concept-process-area {
+                        width: calc(100vw - 20px) !important;
+                        bottom: 29px !important;
+                        overflow-x: auto !important;
+                        scrollbar-width: none;
+                    }
+                    .concept-process-steps {
+                        grid-template-columns: repeat(5, minmax(78px, 1fr)) !important;
+                        gap: 5px !important;
+                    }
+                    .concept-process-card {
+                        height: 66px !important;
+                        min-height: 66px !important;
+                        max-height: 66px !important;
+                        padding: 5px 3px !important;
+                    }
+                    .concept-process-icon { font-size: 17px; }
+                    .concept-process-title { font-size: 9px; white-space: normal; }
+                    .concept-process-status { font-size: 6px; letter-spacing: .5px; }
+                }
+            """
+
+            # Give every fresh return to the intro map a distinct iframe document.
+            # Streamlit can otherwise reuse the previous iframe and retain its old
+            # JavaScript selection (for example GET STARTED) and open panel state.
+            intro_map_render_token = uuid4().hex
             map_document = (
                 "<!DOCTYPE html><html><head><meta charset='utf-8'><style>"
                 "html,body{width:100%;height:100%;margin:0;overflow:hidden;background:transparent;}"
                 "svg{position:fixed;inset:0;display:block;width:100vw;height:100vh;overflow:visible;pointer-events:none;}"
                 + map_css
-                + "</style></head><body class='intro-initial' data-button-selector='.st-key-concept_start_screen .st-key-concept_start_button button'>"
+                + "</style></head><body class='intro-initial' data-intro-map-render='"
+                + intro_map_render_token
+                + "'>"
                 + map_svg
-                + "<script>" + GOLD_BUTTON_BORDER_RUNTIME_JS + "</script>"
+                + cards_html
                 + """
                     <script>
                     (() => {
                         const appWindow = window.parent;
+                        const appDocument = appWindow.document;
                         const validStages = ["get-started", "concept", "blueprint", "studio", "final-story"];
-                        let attachedCardArea = null;
-                        let selectedStage = "get-started";
-                        let finalJourneyStarted = false;
-                        let routeFinalRevealAnimation = null;
-                        let routeFinalTravelAnimation = null;
+                        const introStageInformation = __INTRO_STAGE_INFO_JSON__;
 
-                        // Each path starts exactly at the user's last selected point.
-                        // With no card selected, the journey starts at GET STARTED.
-                        const routeTailPaths = {
-                            "get-started": "M 330 374 C 356 374 374 356 397 359 C 421 362 425 393 449 389 C 475 385 489 331 526 302 C 551 322 565 353 590 360 C 613 367 631 351 650 337 C 670 323 682 341 700 361 C 721 385 742 394 765 386 C 790 378 800 352 820 340 C 843 328 860 297 890 295 C 917 293 928 322 950 337 C 973 352 988 354 1009 338 C 1030 322 1046 306 1067 317 C 1090 329 1095 358 1118 372 C 1140 385 1160 373 1181 383 C 1204 394 1220 425 1260 420 C 1273 416 1281 394 1300 385 C 1319 376 1332 397 1347 409 C 1362 421 1373 398 1372 378 C 1371 357 1387 341 1405 337 C 1420 333 1431 326 1420 316",
-                            concept: "M 526 302 C 551 322 565 353 590 360 C 613 367 631 351 650 337 C 670 323 682 341 700 361 C 721 385 742 394 765 386 C 790 378 800 352 820 340 C 843 328 860 297 890 295 C 917 293 928 322 950 337 C 973 352 988 354 1009 338 C 1030 322 1046 306 1067 317 C 1090 329 1095 358 1118 372 C 1140 385 1160 373 1181 383 C 1204 394 1220 425 1260 420 C 1273 416 1281 394 1300 385 C 1319 376 1332 397 1347 409 C 1362 421 1373 398 1372 378 C 1371 357 1387 341 1405 337 C 1420 333 1431 326 1420 316",
-                            blueprint: "M 890 295 C 917 293 928 322 950 337 C 973 352 988 354 1009 338 C 1030 322 1046 306 1067 317 C 1090 329 1095 358 1118 372 C 1140 385 1160 373 1181 383 C 1204 394 1220 425 1260 420 C 1273 416 1281 394 1300 385 C 1319 376 1332 397 1347 409 C 1362 421 1373 398 1372 378 C 1371 357 1387 341 1405 337 C 1420 333 1431 326 1420 316",
-                            studio: "M 1260 420 C 1273 416 1281 394 1300 385 C 1319 376 1332 397 1347 409 C 1362 421 1373 398 1372 378 C 1371 357 1387 341 1405 337 C 1420 333 1431 326 1420 316"
+                        // Keep one opaque transition layer across every Streamlit
+                        // rerun between OPEN CONCEPT and the finished workspace.
+                        const conceptTransitionOverlayId = "fable-concept-intro-transition-overlay";
+                        const conceptTransitionStyleId = "fable-concept-intro-transition-style";
+                        const conceptTransitionClass = "fable-concept-intro-transition";
+
+                        const ensureConceptTransitionStyle = () => {
+                            let style = appDocument.getElementById(conceptTransitionStyleId);
+                            if (!style) {
+                                style = appDocument.createElement("style");
+                                style.id = conceptTransitionStyleId;
+                                appDocument.head.appendChild(style);
+                            }
+
+                            style.textContent = `
+                                #${conceptTransitionOverlayId} {
+                                    position:fixed !important;
+                                    inset:0 !important;
+                                    z-index:2147483647 !important;
+                                    display:flex !important;
+                                    align-items:center !important;
+                                    justify-content:center !important;
+                                    width:100vw !important;
+                                    height:100vh !important;
+                                    height:100dvh !important;
+                                    box-sizing:border-box !important;
+                                    background:#080b11 !important;
+                                    opacity:1 !important;
+                                    visibility:visible !important;
+                                    pointer-events:all !important;
+                                    isolation:isolate !important;
+                                }
+                                #${conceptTransitionOverlayId} .concept-transition-pill {
+                                    display:flex;
+                                    align-items:center;
+                                    justify-content:center;
+                                    gap:9px;
+                                    box-sizing:border-box;
+                                    width:max-content;
+                                    max-width:calc(100vw - 32px);
+                                    padding:8px 14px;
+                                    border:1px solid rgba(214,183,126,.4);
+                                    border-radius:999px;
+                                    background:rgba(12,16,23,.96);
+                                    box-shadow:0 4px 15px rgba(0,0,0,.2);
+                                    color:#E0D6C4;
+                                }
+                                #${conceptTransitionOverlayId} .concept-transition-ring {
+                                    box-sizing:content-box;
+                                    flex:0 0 14px;
+                                    width:14px;
+                                    height:14px;
+                                    border:2px solid rgba(214,183,126,.25);
+                                    border-top-color:#D6B77E;
+                                    border-right-color:#D6B77E;
+                                    border-radius:50%;
+                                    animation:fable-concept-transition-spin .8s linear infinite;
+                                }
+                                #${conceptTransitionOverlayId} .concept-transition-label {
+                                    color:#F1E6D2;
+                                    font:12px/18px Georgia,serif;
+                                    white-space:nowrap;
+                                }
+                                @keyframes fable-concept-transition-spin {
+                                    to { transform:rotate(360deg); }
+                                }
+                                body.${conceptTransitionClass} {
+                                    overflow:hidden !important;
+                                }
+                                body.${conceptTransitionClass} .st-key-app_navigation,
+                                body.${conceptTransitionClass} .st-key-app_fullscreen_control,
+                                body.${conceptTransitionClass} .st-key-app_refresh_button,
+                                body.${conceptTransitionClass} [data-testid="stSpinner"] {
+                                    display:none !important;
+                                }
+                            `;
+                        };
+
+                        const beginConceptTransition = () => {
+                            if (appDocument.getElementById(conceptTransitionOverlayId)) return;
+
+                            ensureConceptTransitionStyle();
+                            const overlay = appDocument.createElement("div");
+                            overlay.id = conceptTransitionOverlayId;
+                            overlay.setAttribute("role", "status");
+                            overlay.setAttribute("aria-live", "polite");
+                            overlay.innerHTML = `
+                                <div class="concept-transition-pill">
+                                    <span class="concept-transition-ring" aria-hidden="true"></span>
+                                    <span class="concept-transition-label">Preparing your creative space..</span>
+                                </div>
+                            `;
+
+                            appDocument.body.classList.add(conceptTransitionClass);
+                            appDocument.body.appendChild(overlay);
+                        };
+
+                        const previousConceptTransitionHandler =
+                            appDocument.__fableConceptIntroTransitionClickHandler;
+                        if (previousConceptTransitionHandler) {
+                            appDocument.removeEventListener(
+                                "click",
+                                previousConceptTransitionHandler,
+                                true
+                            );
+                        }
+
+                        const conceptTransitionClickHandler = (event) => {
+                            const clicked = event.target?.closest?.(
+                                '.st-key-concept_intro_action_concept [data-testid="stButton"] button'
+                            );
+                            if (!clicked || clicked.disabled) return;
+                            beginConceptTransition();
+                        };
+
+                        appDocument.__fableConceptIntroTransitionClickHandler =
+                            conceptTransitionClickHandler;
+                        appDocument.addEventListener(
+                            "click",
+                            conceptTransitionClickHandler,
+                            true
+                        );
+
+                        let attachedCardArea = null;
+                        let openInfoStage = null;
+                        let selectedIntroStage = "concept";
+                        let observedInfoPanel = null;
+                        let infoPanelActionObserver = null;
+                        let infoPanelCloseHandler = null;
+
+                        const markerIds = {
+                            "get-started": ["marker-get-started-halo", "marker-get-started-core", "marker-get-started-label"],
+                            concept: ["marker-concept-halo", "marker-concept-core", "marker-concept-label"],
+                            blueprint: ["marker-blueprint-halo", "marker-blueprint-core", "marker-blueprint-label"],
+                            studio: ["marker-studio-halo", "marker-studio-core", "marker-studio-label"],
+                            "final-story": ["marker-final-story-halo", "marker-final-story-core", "marker-final-story-label"]
                         };
 
                         // The route reveal and the continuous dash movement are
@@ -1720,33 +2369,289 @@ def render_concept(services, user_id):
                         let routeTravelAnimation = null;
                         let routeSelectionToken = 0;
 
+                        const positionInfoPanel = (stage, panel) => {
+                            const markerId = markerIds[stage]?.[0];
+                            const marker = markerId ? document.getElementById(markerId) : null;
+                            if (!marker || !panel) return;
+
+                            // Each new request supersedes pending animation frames
+                            // from an earlier stage selection or DOM update.
+                            const positionRequest = Number(panel.dataset.positionRequest || 0) + 1;
+                            panel.dataset.positionRequest = String(positionRequest);
+
+                            const frame = window.frameElement;
+                            const frameRect = frame
+                                ? frame.getBoundingClientRect()
+                                : { left: 0, top: 0, width: appWindow.innerWidth, height: appWindow.innerHeight };
+                            const markerRect = marker.getBoundingClientRect();
+                            const childWidth = window.innerWidth || frameRect.width || 1;
+                            const childHeight = window.innerHeight || frameRect.height || 1;
+                            const scaleX = frameRect.width / childWidth;
+                            const scaleY = frameRect.height / childHeight;
+
+                            const anchorX = frameRect.left + (markerRect.left + markerRect.width / 2) * scaleX;
+                            const anchorY = frameRect.top + (markerRect.top + markerRect.height / 2) * scaleY;
+
+                            // The panel is already display:block but visibility:hidden
+                            // on its first opening, so dimensions can be measured without
+                            // moving it through a visible temporary top-left position.
+                            appWindow.requestAnimationFrame(() => {
+                                appWindow.requestAnimationFrame(() => {
+                                    if (
+                                        !panel.isConnected ||
+                                        Number(panel.dataset.positionRequest) !== positionRequest
+                                    ) {
+                                        return;
+                                    }
+                                    const panelRect = panel.getBoundingClientRect();
+                                    const panelWidth = panelRect.width || Math.min(340, appWindow.innerWidth - 32);
+                                    const panelHeight = panelRect.height || 260;
+                                    const viewportWidth = appWindow.innerWidth;
+                                    const viewportHeight = appWindow.innerHeight;
+                                    const isMobile = viewportWidth <= 800;
+                                    const edge = isMobile ? 10 : 16;
+                                    const gap = 18;
+
+                                    let left = anchorX + gap;
+                                    if (left + panelWidth > viewportWidth - edge) {
+                                        left = anchorX - panelWidth - gap;
+                                    }
+                                    left = Math.max(edge, Math.min(left, viewportWidth - panelWidth - edge));
+
+                                    const rowHeight = isMobile ? 66 : 76;
+                                    const rowBottom = isMobile
+                                        ? 29
+                                        : Math.max(48, Math.min(88, viewportHeight * 0.08)) - 12;
+                                    const bottomClearance = rowBottom + rowHeight + 18;
+                                    const minTop = 82;
+                                    const maxTop = Math.max(
+                                        minTop,
+                                        viewportHeight - bottomClearance - panelHeight
+                                    );
+                                    const top = Math.max(
+                                        minTop,
+                                        Math.min(anchorY - panelHeight / 2, maxTop)
+                                    );
+
+                                    panel.style.setProperty("left", `${left}px`, "important");
+                                    panel.style.setProperty("top", `${top}px`, "important");
+                                    panel.style.setProperty("right", "auto", "important");
+                                    panel.style.setProperty("bottom", "auto", "important");
+                                    panel.style.setProperty("transform", "none", "important");
+                                    panel.classList.remove("is-positioning");
+                                });
+                            });
+                        };
+
+                        const ensureStageInfoShell = (panel) => {
+                            let shell = panel.querySelector(".concept-stage-info-runtime");
+                            if (shell) {
+                                return shell;
+                            }
+
+                            // Streamlit can retain the outer keyed panel while replacing
+                            // its st.html child after returning from the Concept workspace.
+                            // Create one stable description node directly in the panel DOM
+                            // so the selected stage never depends on a stale HTML widget.
+                            panel.querySelectorAll(".concept-stage-info-shell").forEach((node) => {
+                                node.remove();
+                            });
+
+                            shell = appDocument.createElement("div");
+                            shell.className = "concept-stage-info-shell concept-stage-info-runtime";
+
+                            const closeButton = appDocument.createElement("button");
+                            closeButton.type = "button";
+                            closeButton.className = "concept-info-close";
+                            closeButton.setAttribute("aria-label", "Close stage information");
+                            closeButton.textContent = "×";
+
+                            const content = appDocument.createElement("section");
+                            content.className = "concept-stage-info-content is-active";
+
+                            const eyebrow = appDocument.createElement("div");
+                            eyebrow.className = "concept-info-eyebrow";
+                            eyebrow.textContent = "YOUR CREATIVE JOURNEY";
+
+                            const title = appDocument.createElement("h3");
+                            title.className = "concept-info-title";
+
+                            const description = appDocument.createElement("p");
+                            description.className = "concept-info-description";
+
+                            const status = appDocument.createElement("div");
+                            status.className = "concept-info-status";
+
+                            content.append(eyebrow, title, description, status);
+                            shell.append(closeButton, content);
+
+                            const panelContent = panel.querySelector(
+                                ':scope > [data-testid="stVerticalBlock"]'
+                            ) || panel;
+                            panelContent.insertBefore(shell, panelContent.firstChild);
+                            return shell;
+                        };
+
+                        const syncStageInfoVisibility = (stage, panel) => {
+                            if (!panel) return;
+                            const stageInfo = introStageInformation[stage];
+                            if (!stageInfo) return;
+
+                            const shell = ensureStageInfoShell(panel);
+                            const content = shell.querySelector(".concept-stage-info-content");
+                            if (!content) return;
+
+                            const writeText = (selector, value) => {
+                                const node = content.querySelector(selector);
+                                if (node && node.textContent !== value) {
+                                    node.textContent = value;
+                                }
+                            };
+
+                            writeText(".concept-info-eyebrow", "YOUR CREATIVE JOURNEY");
+                            writeText(".concept-info-title", stageInfo.title);
+                            writeText(".concept-info-description", stageInfo.description);
+                            writeText(".concept-info-status", stageInfo.status);
+
+                            const status = content.querySelector(".concept-info-status");
+                            if (status) {
+                                const statusClass = "concept-info-status " + stageInfo.statusClass;
+                                if (status.className !== statusClass) {
+                                    status.className = statusClass;
+                                }
+                            }
+
+                            content.classList.add("is-active");
+                            shell.dataset.stage = stage;
+                            panel.dataset.activeStage = stage;
+                        };
+
+                        const ensureLockedAction = (stage, action) => {
+                            const stageInfo = introStageInformation[stage];
+                            if (!action || !stageInfo || stageInfo.statusClass !== "locked") {
+                                return;
+                            }
+                            if (action.querySelector(".concept-intro-locked-action")) {
+                                return;
+                            }
+
+                            // Locked labels are static UI, not actions. Recreate them
+                            // in the stable keyed action container if Streamlit dropped
+                            // the original st.html child during a page return.
+                            const labels = {
+                                "get-started": "GO TO GET STARTED",
+                                concept: "OPEN CONCEPT",
+                                blueprint: "OPEN BLUEPRINT",
+                                studio: "OPEN STUDIO",
+                                "final-story": "OPEN FINAL STORY"
+                            };
+                            const lockedAction = appDocument.createElement("div");
+                            lockedAction.className = "concept-intro-locked-action";
+                            lockedAction.setAttribute("aria-disabled", "true");
+
+                            const label = appDocument.createElement("span");
+                            label.textContent = labels[stage] || stageInfo.title;
+
+                            const lock = appDocument.createElement("span");
+                            lock.className = "journey-lock";
+                            lock.setAttribute("aria-label", "Locked");
+
+                            lockedAction.append(label, lock);
+                            const actionContent = action.querySelector(
+                                ':scope > [data-testid="stVerticalBlock"]'
+                            ) || action;
+                            actionContent.appendChild(lockedAction);
+                        };
+
+                        const syncStageActionVisibility = (stage) => {
+                            ["get-started", "concept", "blueprint", "studio", "final-story"].forEach((key) => {
+                                const actionKey = key.replace(/-/g, "_");
+                                const action = appWindow.document.querySelector(
+                                    ".st-key-concept_intro_action_" + actionKey
+                                );
+                                if (!action) return;
+                                ensureLockedAction(key, action);
+
+                                const isVisible = key === stage;
+                                action.classList.toggle("is-visible", isVisible);
+
+                                // Keep the visibility state on the actual Streamlit
+                                // container as well as its class. This avoids the
+                                // first-click race when Streamlit inserts a widget
+                                // after the map panel has already been opened.
+                                const displayValue = isVisible ? "block" : "none";
+                                if (
+                                    action.style.getPropertyValue("display") !== displayValue ||
+                                    action.style.getPropertyPriority("display") !== "important"
+                                ) {
+                                    action.style.setProperty("display", displayValue, "important");
+                                }
+                            });
+                        };
+
+                        const scheduleStageActionSync = (stage, panel) => {
+                            const apply = () => {
+                                if (!panel?.isConnected || openInfoStage !== stage) return;
+                                syncStageActionVisibility(stage);
+                                positionInfoPanel(stage, panel);
+                            };
+
+                            // Apply immediately, then repeat after Streamlit has
+                            // completed the current DOM/layout pass. The panel's
+                            // observer below handles widgets inserted even later.
+                            syncStageActionVisibility(stage);
+                            appWindow.requestAnimationFrame(() => {
+                                appWindow.requestAnimationFrame(apply);
+                            });
+                            appWindow.setTimeout(apply, 80);
+                        };
+
                         const showStageInfo = (stage) => {
+                            selectedIntroStage = stage;
                             const panel = appWindow.document.querySelector(
                                 ".st-key-concept_intro_info_panel"
                             );
                             if (!panel) return;
 
+                            openInfoStage = stage;
+                            if (!panel.classList.contains("is-open")) {
+                                // Hide the panel until the marker-relative position
+                                // has been calculated. Do not hide it again when the
+                                // user switches stages while the panel is already open.
+                                panel.classList.add("is-positioning");
+                            }
                             panel.classList.add("is-open");
                             panel.setAttribute("aria-hidden", "false");
 
-                            panel.querySelectorAll("[data-stage-info]").forEach((item) => {
-                                item.classList.toggle("is-active", item.dataset.stageInfo === stage);
-                            });
-
-                            ["get-started", "concept", "blueprint", "studio"].forEach((key) => {
-                                const action = appWindow.document.querySelector(
-                                    ".st-key-concept_intro_action_" + key
-                                );
-                                if (action) {
-                                    action.classList.toggle("is-visible", key === stage);
-                                }
-                            });
+                            syncStageInfoVisibility(stage, panel);
+                            scheduleStageActionSync(stage, panel);
                         };
 
+                        const handleInfoPanelResize = () => {
+                            if (!openInfoStage) return;
+                            const panel = appWindow.document.querySelector(
+                                ".st-key-concept_intro_info_panel"
+                            );
+                            if (panel?.classList.contains("is-open")) {
+                                positionInfoPanel(openInfoStage, panel);
+                            }
+                        };
+
+                        if (appWindow.__fableIntroInfoPanelResizeHandler) {
+                            appWindow.removeEventListener(
+                                "resize",
+                                appWindow.__fableIntroInfoPanelResizeHandler
+                            );
+                        }
+                        appWindow.__fableIntroInfoPanelResizeHandler = handleInfoPanelResize;
+                        appWindow.addEventListener("resize", handleInfoPanelResize);
+
                         const updateSelection = (stage, cardArea) => {
-                            if (!validStages.includes(stage) || finalJourneyStarted || !cardArea) {
+                            if (!validStages.includes(stage) || !cardArea) {
                                 return;
                             }
+
+                            selectedIntroStage = stage;
 
                             const selectedCard = cardArea.querySelector(
                                 '.concept-process-card[data-step="' + stage + '"]'
@@ -1784,15 +2689,12 @@ def render_concept(services, user_id):
                                     "route-flowing"
                                 );
                                 if (stage === "get-started") {
-                                    selectedStage = "get-started";
                                     document.body.classList.add("intro-initial");
                                 } else {
                                     document.body.classList.add("selected-" + stage);
                                 }
                                 return;
                             }
-
-                            selectedStage = stage;
 
                             // Stop the previous route sequence before starting another.
                             const selectionToken = ++routeSelectionToken;
@@ -1854,129 +2756,79 @@ def render_concept(services, user_id):
                             }
                         };
 
-                        const startDashTravel = (path) => {
-                            if (!path) {
-                                return null;
-                            }
-                            return path.animate(
-                                [
-                                    { strokeDashoffset: "0" },
-                                    { strokeDashoffset: "-78" }
-                                ],
-                                {
-                                    duration: 1800,
-                                    iterations: Infinity,
-                                    easing: "linear"
-                                }
-                            );
-                        };
-
-                        const startFinalJourney = () => {
-                            if (finalJourneyStarted) {
-                                return;
-                            }
-                            finalJourneyStarted = true;
-                            ++routeSelectionToken;
-
-                            // If the user presses BEGIN while the selected route is
-                            // still being drawn, complete that prefix immediately so
-                            // the new segment starts from a connected road.
-                            if (routeRevealAnimation) {
-                                routeRevealAnimation.cancel();
-                                routeRevealAnimation = null;
-                            }
-                            if (selectedStage !== "get-started") {
-                                const prefixReveal = document.getElementById(
-                                    "route-reveal-" + selectedStage
-                                );
-                                const prefixHighlight = document.getElementById(
-                                    "route-highlight-" + selectedStage
-                                );
-                                if (prefixReveal) {
-                                    prefixReveal.style.strokeDashoffset = "0";
-                                }
-                                if (!routeTravelAnimation && prefixHighlight) {
-                                    routeTravelAnimation = startDashTravel(prefixHighlight);
-                                }
-                            }
-
-                            const finalPath = document.getElementById("route-highlight-final");
-                            const finalReveal = document.getElementById("route-reveal-final");
-                            const pathData = routeTailPaths[selectedStage] || routeTailPaths["get-started"];
-                            if (!finalPath || !finalReveal || !pathData) {
-                                return;
-                            }
-
-                            finalPath.setAttribute("d", pathData);
-                            finalReveal.setAttribute("d", pathData);
-                            finalReveal.style.strokeDashoffset = "1000";
-                            finalPath.style.strokeDashoffset = "0";
-                            document.body.classList.add("finishing-story");
-                            void finalPath.getBoundingClientRect();
-
-                            // Scale the final leg to its actual length: the departure
-                            // from Concept takes longer than the short Studio-to-Final leg.
-                            const finalLegLength = finalPath.getTotalLength();
-                            const finalLegDuration = Math.max(
-                                850,
-                                Math.min(2400, 550 + finalLegLength * 1.05)
-                            );
-
-                            routeFinalRevealAnimation = finalReveal.animate(
-                                [
-                                    { strokeDashoffset: "1000" },
-                                    { strokeDashoffset: "0" }
-                                ],
-                                {
-                                    duration: finalLegDuration,
-                                    easing: "cubic-bezier(0.35, 0.12, 0.65, 0.88)",
-                                    fill: "forwards"
-                                }
-                            );
-                            routeFinalRevealAnimation.onfinish = () => {
-                                routeFinalTravelAnimation = startDashTravel(finalPath);
-                                document.body.classList.add("final-story-reached");
-                            };
-                        };
-
-                        // Listen in the capture phase so the map starts moving as
-                        // soon as the real Streamlit button is clicked, before its
-                        // rerun begins. The button's normal Streamlit action is not
-                        // intercepted or delayed.
-                        appWindow.document.addEventListener("click", (event) => {
-                            const target = event.target instanceof appWindow.Element
-                                ? event.target
-                                : event.target?.parentElement;
-                            if (target?.closest(".st-key-concept_start_button button")) {
-                                startFinalJourney();
-                            }
-                        }, true);
-
+                        // The stage cards live beside the map markers in this
+                        // iframe, so their DOM and click handlers share one lifecycle.
+                        // Rebind only when Streamlit recreates the map iframe.
                         const attachCardClickHandler = () => {
-                            const cardArea = appWindow.document.querySelector(
+                            const cardArea = document.querySelector(
                                 ".concept-process-area"
                             );
 
-                            if (!cardArea) {
-                                return false;
-                            }
+                            if (!cardArea) return false;
+                            attachedCardArea = cardArea;
 
-                            if (cardArea !== attachedCardArea) {
-                                attachedCardArea = cardArea;
-                                cardArea.addEventListener("click", (event) => {
-                                    const card = event.target.closest(".concept-process-card");
-                                    if (!card || !cardArea.contains(card)) return;
-                                    updateSelection(card.dataset.step, cardArea);
-                                });
-                            }
+                            const cards = cardArea.querySelectorAll(
+                                ".concept-process-card"
+                            );
+                            if (!cards.length) return false;
 
-                            const markerIds = {
-                                "get-started": ["marker-get-started-halo", "marker-get-started-core", "marker-get-started-label"],
-                                concept: ["marker-concept-halo", "marker-concept-core", "marker-concept-label"],
-                                blueprint: ["marker-blueprint-halo", "marker-blueprint-core", "marker-blueprint-label"],
-                                studio: ["marker-studio-halo", "marker-studio-core", "marker-studio-label"],
-                                "final-story": ["marker-final-story-halo", "marker-final-story-core", "marker-final-story-label"]
-                            };
+                            cards.forEach((card) => {
+                                if (
+                                    card.__fableIntroCardClickHandler &&
+                                    card.__fableIntroCardClickArea === cardArea
+                                ) {
+                                    return;
+                                }
+
+                                if (card.__fableIntroCardClickHandler) {
+                                    card.removeEventListener(
+                                        "click",
+                                        card.__fableIntroCardClickHandler,
+                                        true
+                                    );
+                                }
+
+                                const cardClickHandler = (event) => {
+                                    const clickedCard = event.currentTarget;
+                                    if (!clickedCard || !cardArea.contains(clickedCard)) return;
+                                    event.preventDefault();
+                                    updateSelection(clickedCard.dataset.step, cardArea);
+                                };
+
+                                card.__fableIntroCardClickHandler = cardClickHandler;
+                                card.__fableIntroCardClickArea = cardArea;
+                                // Capture on the button itself so clicks on its
+                                // nested icon/title/status are handled consistently.
+                                card.addEventListener("click", cardClickHandler, true);
+                            });
+
+                            if (cardArea.dataset.fableIntroDefaultSelection !== "concept") {
+                                cardArea.dataset.fableIntroDefaultSelection = "concept";
+                                updateSelection("concept", cardArea);
+                            } else {
+                                // The map iframe can attach before Streamlit has
+                                // finished rendering the panel's action containers.
+                                // Reapply the selected stage whenever those later
+                                // DOM nodes arrive so the default Concept button is
+                                // visible on the first opening, not only after a click.
+                                const panel = appWindow.document.querySelector(
+                                    ".st-key-concept_intro_info_panel"
+                                );
+                                if (panel) {
+                                    if (openInfoStage !== selectedIntroStage) {
+                                        showStageInfo(selectedIntroStage);
+                                    } else {
+                                        // The shell can survive while Streamlit
+                                        // replaces its children. Restore both the
+                                        // selected description and its action.
+                                        syncStageInfoVisibility(selectedIntroStage, panel);
+                                        syncStageActionVisibility(selectedIntroStage);
+                                        if (panel.classList.contains("is-open")) {
+                                            positionInfoPanel(selectedIntroStage, panel);
+                                        }
+                                    }
+                                }
+                            }
 
                             Object.entries(markerIds).forEach(([stage, ids]) => {
                                 ids.forEach((id) => {
@@ -1988,7 +2840,7 @@ def render_concept(services, user_id):
                                     marker.style.cursor = "pointer";
                                     marker.addEventListener("click", (event) => {
                                         event.stopPropagation();
-                                        const targetCard = appWindow.document.querySelector(
+                                        const targetCard = document.querySelector(
                                             '.concept-process-card[data-step="' + stage + '"]'
                                         );
                                         if (targetCard) targetCard.click();
@@ -1999,43 +2851,132 @@ def render_concept(services, user_id):
                             const panel = appWindow.document.querySelector(
                                 ".st-key-concept_intro_info_panel"
                             );
-                            if (panel && panel.dataset.closeHandlerBound !== "true") {
-                                panel.dataset.closeHandlerBound = "true";
-                                panel.addEventListener("click", (event) => {
-                                    if (event.target.closest(".concept-info-close")) {
-                                        panel.classList.remove("is-open");
-                                        panel.setAttribute("aria-hidden", "true");
+                            if (panel) {
+                                // The map iframe can be recreated when returning
+                                // from the Concept workspace while Streamlit keeps
+                                // the outer panel container alive. Dataset flags on
+                                // that container would then incorrectly claim that
+                                // observers from the previous iframe are still bound.
+                                // Store the real observer/handler on the panel node,
+                                // disconnect the previous iframe's instances, and
+                                // bind fresh callbacks to the current map lifecycle.
+                                if (panel !== observedInfoPanel) {
+                                    if (infoPanelActionObserver) {
+                                        infoPanelActionObserver.disconnect();
+                                        infoPanelActionObserver = null;
                                     }
-                                });
+                                    if (observedInfoPanel && infoPanelCloseHandler) {
+                                        observedInfoPanel.removeEventListener(
+                                            "click",
+                                            infoPanelCloseHandler
+                                        );
+                                    }
+
+                                    const previousActionObserver =
+                                        panel.__fableIntroActionVisibilityObserver;
+                                    if (previousActionObserver &&
+                                        typeof previousActionObserver.disconnect === "function") {
+                                        previousActionObserver.disconnect();
+                                    }
+
+                                    const previousCloseHandler =
+                                        panel.__fableIntroCloseHandler;
+                                    if (previousCloseHandler) {
+                                        panel.removeEventListener(
+                                            "click",
+                                            previousCloseHandler
+                                        );
+                                    }
+
+                                    observedInfoPanel = panel;
+                                    infoPanelActionObserver = new appWindow.MutationObserver(() => {
+                                        if (!openInfoStage || !panel.isConnected) return;
+                                        // Reapply the active description and action
+                                        // whenever Streamlit replaces the panel's
+                                        // inner HTML or mounts a button after it.
+                                        syncStageInfoVisibility(openInfoStage, panel);
+                                        syncStageActionVisibility(openInfoStage);
+                                        if (panel.classList.contains("is-open")) {
+                                            positionInfoPanel(openInfoStage, panel);
+                                        }
+                                    });
+                                    panel.__fableIntroActionVisibilityObserver =
+                                        infoPanelActionObserver;
+                                    infoPanelActionObserver.observe(panel, {
+                                        childList: true,
+                                        subtree: true
+                                    });
+
+                                    infoPanelCloseHandler = (event) => {
+                                        const closeButton = event.target?.closest?.(
+                                            ".concept-info-close"
+                                        );
+                                        if (!closeButton || !panel.contains(closeButton)) return;
+                                        panel.classList.remove("is-open", "is-positioning");
+                                        panel.setAttribute("aria-hidden", "true");
+                                        openInfoStage = null;
+                                    };
+                                    panel.__fableIntroCloseHandler = infoPanelCloseHandler;
+                                    panel.addEventListener("click", infoPanelCloseHandler);
+                                }
+
+                                if (openInfoStage) {
+                                    syncStageInfoVisibility(openInfoStage, panel);
+                                    syncStageActionVisibility(openInfoStage);
+                                    if (panel.classList.contains("is-open")) {
+                                        positionInfoPanel(openInfoStage, panel);
+                                    }
+                                }
                             }
 
                             return true;
                         };
+
+                        // Only the current map iframe may observe the main app
+                        // document. Disconnect the previous iframe's observer and
+                        // retry timer before binding this map instance; otherwise a
+                        // stale callback can keep applying the previous panel stage
+                        // after the user returns from the Concept workspace.
+                        if (appWindow.__fableIntroCardAreaObserver) {
+                            appWindow.__fableIntroCardAreaObserver.disconnect();
+                            appWindow.__fableIntroCardAreaObserver = null;
+                        }
+                        if (appWindow.__fableIntroCardAreaRetryInterval) {
+                            appWindow.clearInterval(
+                                appWindow.__fableIntroCardAreaRetryInterval
+                            );
+                            appWindow.__fableIntroCardAreaRetryInterval = null;
+                        }
 
                         // The map iframe is rendered before the cards. Watch the
                         // main app document and attach as soon as the cards exist.
                         const observer = new appWindow.MutationObserver(() => {
                             attachCardClickHandler();
                         });
+                        appWindow.__fableIntroCardAreaObserver = observer;
                         observer.observe(appWindow.document.documentElement, {
                             childList: true,
                             subtree: true
                         });
 
                         let attempts = 0;
-                        const retry = window.setInterval(() => {
+                        const retry = appWindow.setInterval(() => {
                             attempts += 1;
                             if (attachCardClickHandler() || attempts >= 100) {
-                                window.clearInterval(retry);
+                                appWindow.clearInterval(retry);
+                                if (appWindow.__fableIntroCardAreaRetryInterval === retry) {
+                                    appWindow.__fableIntroCardAreaRetryInterval = null;
+                                }
                             }
                         }, 50);
+                        appWindow.__fableIntroCardAreaRetryInterval = retry;
 
                         attachCardClickHandler();
                     })();
                     </script>
                 </body></html>
                 """
-            )
+            ).replace("__INTRO_STAGE_INFO_JSON__", intro_stage_info_json, 1)
 
             with st.container(key="concept_map_overlay"):
                 components.html(
@@ -2046,124 +2987,38 @@ def render_concept(services, user_id):
 
             render_navigation("concept", back_page="journey")
 
-            # PROCESS CARDS
-
-            stage_tiles = (
-                ("get-started", "⚑", "GET STARTED"),
-                ("concept", "✧", "CONCEPT"),
-                ("blueprint", "⊙", "BLUEPRINT"),
-                ("studio", "✒", "STUDIO"),
-                ("final-story", "▤", "FINAL STORY"),
-            )
-
-            tile_items = []
-            for stage_key, stage_icon, stage_label in stage_tiles:
-                stage_status = intro_stage_states.get(stage_key, "locked")
-                selected_class = " selected active" if stage_key == "get-started" else ""
-                tile_items.append(
-                    f"""
-                    <button type="button"
-                        class="concept-process-card {stage_status}{selected_class}"
-                        data-step="{stage_key}"
-                        data-status="{stage_status}"
-                        aria-label="Open {stage_label.title()} information"
-                        aria-pressed="{'true' if stage_key == 'get-started' else 'false'}">
-                        <span class="concept-process-icon">{stage_icon}</span>
-                        <span class="concept-process-title">{stage_label}</span>
-                        <span class="concept-process-status">{stage_status.replace('-', ' ')}</span>
-                    </button>
-                    """
-                )
-
-            cards_html = (
-                '<div class="concept-process-area">'
-                '<div class="concept-process-steps" aria-label="Story stages">'
-                + "".join(tile_items)
-                + "</div></div>"
-            )
-            st.html(cards_html)
-
-            stage_information = (
-                (
-                    "get-started",
-                    "Get Started",
-                    "Begin your creative journey. Create a story project and start shaping your world.",
-                ),
-                (
-                    "concept",
-                    "Concept",
-                    "Develop your story idea and discover its world, characters and central conflict through conversation.",
-                ),
-                (
-                    "blueprint",
-                    "Blueprint",
-                    "Shape your ideas into a structured story plan, refine the details and approve the direction.",
-                ),
-                (
-                    "studio",
-                    "Studio",
-                    "Bring the story to life with chapters, scenes, illustrations and creative editing tools.",
-                ),
-                (
-                    "final-story",
-                    "Final Story",
-                    "Your finished story will be collected here, ready to revisit and share.",
-                ),
-            )
-
-            status_labels = {
-                "completed": "COMPLETED · YOU CAN RETURN TO THIS STAGE",
-                "available": "AVAILABLE",
-                "locked": "LOCKED · COMPLETE PREVIOUS STAGES FIRST",
-            }
-
-            info_items = []
-            for stage_key, stage_title, stage_description in stage_information:
-                stage_status = intro_stage_states.get(stage_key, "locked")
-                info_items.append(
-                    f"""
-                    <section class="concept-stage-info-content"
-                             data-stage-info="{stage_key}">
-                        <div class="concept-info-eyebrow">YOUR CREATIVE JOURNEY</div>
-                        <h3 class="concept-info-title">{escape(stage_title)}</h3>
-                        <p class="concept-info-description">{escape(stage_description)}</p>
-                        <div class="concept-info-status {stage_status}">
-                            {escape(status_labels[stage_status])}
-                        </div>
-                    </section>
-                    """
-                )
-
             with st.container(key="concept_intro_info_panel"):
-                st.html(
-                    '<div class="concept-stage-info-shell">'
-                    '<button type="button" class="concept-info-close" '
-                    'aria-label="Close stage information">×</button>'
-                    + "".join(info_items)
-                    + "</div>"
-                )
+                # The selected description is created by the map controller in
+                # this stable panel. This avoids Streamlit reusing an empty st.html
+                # child when the user returns from the Concept workspace.
+                pass
 
-                if intro_stage_states.get("get-started") != "locked":
-                    with st.container(key="concept_intro_action_get_started"):
-                        st.button(
-                            "BEGIN YOUR STORY  →" if project_id is None else "RETURN TO CONCEPT  →",
-                            key="concept_intro_action_button_get_started",
-                            use_container_width=True,
-                            on_click=_start_concept_workspace,
-                            args=(services, user_id),
-                        )
+                with st.container(key="concept_intro_action_get_started"):
+                    st.html(
+                        '<span class="concept-intro-action-state-marker '
+                        'concept-intro-action-state-marker--ready" aria-hidden="true"></span>'
+                    )
+                    st.button(
+                        "GO TO GET STARTED  →",
+                        key="concept_intro_action_button_get_started",
+                        use_container_width=True,
+                        on_click=_return_to_home,
+                    )
 
-                if intro_stage_states.get("concept") != "locked":
-                    with st.container(key="concept_intro_action_concept"):
+                with st.container(key="concept_intro_action_concept"):
+                    concept_action_state = intro_stage_states.get("concept", "locked")
+                    if concept_action_state != "locked":
                         st.button(
                             "OPEN CONCEPT  →",
                             key="concept_intro_action_button_concept",
                             use_container_width=True,
                             on_click=_open_concept_intro_stage,
+                            args=(services, user_id, False),
                         )
 
-                if intro_stage_states.get("blueprint") != "locked":
-                    with st.container(key="concept_intro_action_blueprint"):
+                with st.container(key="concept_intro_action_blueprint"):
+                    blueprint_action_state = intro_stage_states.get("blueprint", "locked")
+                    if blueprint_action_state != "locked":
                         st.button(
                             "OPEN BLUEPRINT  →",
                             key="concept_intro_action_button_blueprint",
@@ -2171,8 +3026,9 @@ def render_concept(services, user_id):
                             on_click=_continue_to_blueprint,
                         )
 
-                if intro_stage_states.get("studio") != "locked":
-                    with st.container(key="concept_intro_action_studio"):
+                with st.container(key="concept_intro_action_studio"):
+                    studio_action_state = intro_stage_states.get("studio", "locked")
+                    if studio_action_state != "locked":
                         st.button(
                             "OPEN STUDIO  →",
                             key="concept_intro_action_button_studio",
@@ -2180,20 +3036,32 @@ def render_concept(services, user_id):
                             on_click=_continue_to_studio,
                         )
 
-            # BEGIN YOUR STORY - SAME COLUMN LAYOUT AS HOME
+                with st.container(key="concept_intro_action_final_story"):
+                    final_story_action_state = intro_stage_states.get("final-story", "locked")
+                    if final_story_action_state != "locked":
+                        st.button(
+                            "OPEN FINAL STORY  →",
+                            key="concept_intro_action_button_final_story",
+                            use_container_width=True,
+                            on_click=_continue_to_final_story,
+                        )
 
-            left, center, right = st.columns([1, 1.9, 1])
-
-            with center:
-
-                st.button(
-                    "BEGIN YOUR STORY  →",
-                    key="concept_start_button",
-                    use_container_width=True,
-                    on_click=_start_concept_workspace,
-                    args=(services, user_id),
+            # Use the same animated SVG border reflection as Blueprint's
+            # CONTINUE TO STUDIO button. It tracks whichever unlocked stage
+            # action is currently visible in the map information panel.
+            with st.container(key="concept_intro_button_border_helper"):
+                components.html(
+                    build_gold_button_border_helper_html(
+                        ".st-key-concept_intro_info_panel "
+                        "[class*=st-key-concept_intro_action_].is-visible "
+                        "[data-testid=stButton] button"
+                    ),
+                    height=1,
+                    scrolling=False,
                 )
 
+        if start_error:
+            _signal_concept_render_ready()
         return
 
     # ========================================================
@@ -2207,6 +3075,7 @@ def render_concept(services, user_id):
 
     if concept is None:
         st.error("Concept could not be found.")
+        _signal_concept_render_ready()
         return
 
     # ========================================================
@@ -2217,13 +3086,30 @@ def render_concept(services, user_id):
 
         st.html("""
         <style>
+        /* Keep the legacy spinner cover for other ways of opening Concept.
+           When OPEN CONCEPT is used from the intro map, its persistent parent-
+           document layer takes ownership and this temporary cover is disabled. */
+        body:not(.fable-concept-intro-transition) [data-testid="stAppViewContainer"]:has([data-testid="stSpinner"])::before {
+            content: "";
+            position: fixed !important;
+            inset: 0 !important;
+            z-index: 2000000 !important;
+            background: #080b11 !important;
+            pointer-events: auto !important;
+        }
+
+        body:not(.fable-concept-intro-transition):has([data-testid="stSpinner"]) .st-key-app_navigation,
+        body:not(.fable-concept-intro-transition):has([data-testid="stSpinner"]) .st-key-app_fullscreen_control,
+        body:not(.fable-concept-intro-transition):has([data-testid="stSpinner"]) .st-key-app_refresh_button {
+            display: none !important;
+        }
         [data-testid="stSpinner"] {
             position: fixed !important;
             left: 50% !important;
             top: 50% !important;
             right: auto !important;
             bottom: auto !important;
-            z-index: 10000 !important;
+            z-index: 2000001 !important;
             display: flex !important;
             flex-direction: row !important;
             align-items: center !important;
@@ -2309,6 +3195,7 @@ def render_concept(services, user_id):
 
         except Exception as error:
             st.error(f"Could not start the conversation: {error}")
+            _signal_concept_render_ready()
             return
 
     # ========================================================
@@ -3851,3 +4738,6 @@ def render_concept(services, user_id):
             except Exception as error:
                 thinking_placeholder.empty()
                 st.error(f"Could not process your message: {error}")
+
+
+    _signal_concept_render_ready()
