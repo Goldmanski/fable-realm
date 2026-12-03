@@ -45,6 +45,81 @@ def _continue_to_blueprint():
     st.session_state["current_page"] = "blueprint"
 
 
+def _open_concept_intro_stage():
+    st.session_state["concept_workspace_active"] = True
+    st.session_state["current_page"] = "concept"
+
+
+def _continue_to_studio():
+    st.session_state["current_page"] = "studio"
+
+
+def _get_intro_stage_states(services, user_id, project_id):
+    """Return stage access based on the saved Concept and Blueprint progress."""
+    states = {
+        "get-started": "available",
+        "concept": "locked",
+        "blueprint": "locked",
+        "studio": "locked",
+        "final-story": "locked",
+    }
+
+    if project_id is None:
+        return states
+
+    states["get-started"] = "completed"
+    states["concept"] = "available"
+
+    try:
+        concept, _ = services["concept_service"].get_concept(
+            project_id=project_id,
+            user_id=user_id,
+        )
+    except Exception:
+        return states
+
+    if concept is None:
+        return states
+
+    if getattr(concept, "status", None) != "Ready":
+        return states
+
+    states["concept"] = "completed"
+    states["blueprint"] = "available"
+
+    try:
+        blueprint = services["blueprint_service"].get_blueprint(
+            project_id=project_id,
+            user_id=user_id,
+        )
+    except Exception:
+        return states
+
+    if blueprint is None:
+        return states
+
+    blueprint_sections = (
+        "title",
+        "synopsis",
+        "genre",
+        "world",
+        "main_characters",
+        "atmosphere",
+        "main_conflict",
+        "plot_outline",
+        "story_direction",
+    )
+
+    if all(
+        getattr(blueprint, section_name).accepted
+        for section_name in blueprint_sections
+    ):
+        states["blueprint"] = "completed"
+        states["studio"] = "available"
+
+    return states
+
+
 def create_concept_project(services, user_id):
 
     project, concept = services["project_creation_service"].create_concept_project(
@@ -231,6 +306,12 @@ def render_concept(services, user_id):
         False,
     )
 
+    intro_stage_states = (
+        _get_intro_stage_states(services, user_id, project_id)
+        if not workspace_active
+        else {}
+    )
+
     # ========================================================
     # CONCEPT INTRODUCTION
     # ========================================================
@@ -347,7 +428,7 @@ def render_concept(services, user_id):
                 width: 100vw !important;
                 height: 100vh !important;
                 border: 0 !important;
-                pointer-events: none !important;
+                pointer-events: auto !important;
             }}
 
             /* TOP BAR - SAME BRANDING AS HOME */
@@ -467,7 +548,6 @@ def render_concept(services, user_id):
                 fill: #FFE0A0;
                 font-weight: 700;
             }}
-
             @keyframes conceptMapMarkerPulse {{
                 0% {{ transform: scale(0.75); opacity: 0.9; }}
                 100% {{ transform: scale(2.3); opacity: 0; }}
@@ -886,6 +966,318 @@ def render_concept(services, user_id):
             """
         )
 
+        st.html("""
+        <style>
+        /* Compact stage navigation: preserve the dark-and-gold language used elsewhere. */
+        .concept-process-area {
+            position: fixed !important;
+            left: 50% !important;
+            bottom: clamp(88px, 11vh, 112px) !important;
+            transform: translateX(-50%) !important;
+            width: min(1160px, calc(100vw - 64px)) !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            z-index: 1000004 !important;
+        }
+
+        .concept-process-steps {
+            display: grid !important;
+            grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+            align-items: stretch !important;
+            gap: clamp(7px, 1vw, 14px) !important;
+            width: 100% !important;
+        }
+
+        .concept-process-card {
+            appearance: none !important;
+            -webkit-appearance: none !important;
+            box-sizing: border-box !important;
+            width: 100% !important;
+            min-width: 0 !important;
+            height: 76px !important;
+            min-height: 76px !important;
+            max-height: 76px !important;
+            padding: 8px 7px 7px !important;
+            display: flex !important;
+            flex-direction: column !important;
+            align-items: center !important;
+            justify-content: center !important;
+            gap: 4px !important;
+            overflow: hidden !important;
+            cursor: pointer !important;
+            color: #F1E6D2 !important;
+            background: rgba(15, 16, 18, .88) !important;
+            border: 1px solid rgba(184, 154, 98, .46) !important;
+            border-radius: 8px !important;
+            box-shadow: 0 5px 18px rgba(0,0,0,.24) !important;
+            backdrop-filter: blur(7px);
+            -webkit-backdrop-filter: blur(7px);
+            font-family: Georgia, serif !important;
+            transition: transform .22s ease, border-color .22s ease,
+                        background .22s ease, box-shadow .22s ease !important;
+        }
+
+        .concept-process-card:hover {
+            transform: translateY(-3px) !important;
+            border-color: rgba(214,183,126,.86) !important;
+            background: rgba(36, 30, 21, .94) !important;
+            box-shadow: 0 8px 22px rgba(0,0,0,.32),
+                        0 0 13px rgba(214,183,126,.10) !important;
+        }
+
+        .concept-process-card:active {
+            transform: translateY(0) scale(.98) !important;
+        }
+
+        .concept-process-card:focus,
+        .concept-process-card:focus-visible {
+            outline: none !important;
+            border-color: rgba(238,198,126,.9) !important;
+            box-shadow: 0 0 0 1px rgba(238,198,126,.18),
+                        0 0 15px rgba(214,183,126,.12) !important;
+        }
+
+        .concept-process-icon {
+            color: #D6B77E;
+            font-size: 20px;
+            line-height: 1;
+            text-shadow: 0 0 10px rgba(214,183,126,.18);
+        }
+
+        .concept-process-title {
+            color: #F1E6D2;
+            font: 500 clamp(10px, .95vw, 13px)/1.15 Georgia, serif;
+            letter-spacing: .35px;
+            text-align: center;
+            white-space: nowrap;
+        }
+
+        .concept-process-status {
+            color: rgba(214,183,126,.68);
+            font: 700 7px/1 Arial, sans-serif;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+        }
+
+        .concept-process-card.completed .concept-process-status {
+            color: #B5C89A;
+        }
+
+        .concept-process-card.locked {
+            color: #99938A !important;
+            border-color: rgba(142,138,131,.32) !important;
+            background: rgba(12,13,16,.82) !important;
+        }
+
+        .concept-process-card.locked .concept-process-icon,
+        .concept-process-card.locked .concept-process-title,
+        .concept-process-card.locked .concept-process-status {
+            color: #938D84 !important;
+            text-shadow: none !important;
+        }
+
+        .concept-process-card.selected,
+        .concept-process-card.active {
+            border-color: #D6B77E !important;
+            background: linear-gradient(145deg, rgba(68,48,22,.95), rgba(20,18,16,.96)) !important;
+            box-shadow: 0 0 0 1px rgba(214,183,126,.2),
+                        0 0 17px rgba(214,183,126,.18) !important;
+        }
+
+        .concept-process-card.selected .concept-process-icon,
+        .concept-process-card.active .concept-process-icon {
+            color: #FFE0A0;
+            text-shadow: 0 0 12px rgba(255,190,76,.6);
+        }
+
+        /* Small stage-information panel, opened from a map marker or bottom tile. */
+        .st-key-concept_intro_info_panel {
+            display: none !important;
+            position: fixed !important;
+            top: 50% !important;
+            right: clamp(18px, 3vw, 48px) !important;
+            transform: translateY(-50%) !important;
+            width: min(340px, calc(100vw - 32px)) !important;
+            max-height: min(440px, 58vh) !important;
+            box-sizing: border-box !important;
+            overflow-y: auto !important;
+            padding: 18px 20px 20px !important;
+            margin: 0 !important;
+            border: 1px solid rgba(214,183,126,.52) !important;
+            border-radius: 10px !important;
+            background: linear-gradient(145deg, rgba(24,22,18,.96), rgba(8,11,17,.95)) !important;
+            box-shadow: 0 14px 42px rgba(0,0,0,.48),
+                        0 0 22px rgba(214,183,126,.08) !important;
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            z-index: 1000010 !important;
+        }
+
+        .st-key-concept_intro_info_panel.is-open {
+            display: block !important;
+        }
+
+        .st-key-concept_intro_info_panel > [data-testid="stVerticalBlock"] {
+            gap: 0 !important;
+        }
+
+        .concept-stage-info-shell {
+            position: relative;
+            padding-right: 22px;
+        }
+
+        .concept-info-close {
+            position: absolute;
+            top: -4px;
+            right: -5px;
+            width: 28px;
+            height: 28px;
+            border: 1px solid rgba(214,183,126,.38);
+            border-radius: 6px;
+            color: #D6B77E;
+            background: rgba(8,10,15,.55);
+            font: 18px/1 Georgia, serif;
+            cursor: pointer;
+        }
+
+        .concept-info-close:hover {
+            border-color: #D6B77E;
+            color: #F1E6D2;
+        }
+
+        .concept-stage-info-content {
+            display: none;
+        }
+
+        .concept-stage-info-content.is-active {
+            display: block;
+        }
+
+        .concept-info-eyebrow {
+            color: #D6B77E;
+            font: 700 9px Arial, sans-serif;
+            letter-spacing: 1.7px;
+            text-transform: uppercase;
+            margin: 0 0 8px;
+        }
+
+        .concept-info-title {
+            color: #F1E6D2;
+            font: 500 25px/1.2 Georgia, serif;
+            margin: 0 28px 12px 0;
+        }
+
+        .concept-info-description {
+            color: #D0CBC2;
+            font: 14px/1.65 Georgia, serif;
+            margin: 0 0 17px;
+        }
+
+        .concept-info-status {
+            padding-top: 11px;
+            border-top: 1px solid rgba(214,183,126,.22);
+            color: #D6B77E;
+            font: 700 9px Arial, sans-serif;
+            letter-spacing: 1.2px;
+            text-transform: uppercase;
+        }
+
+        .concept-info-status.completed { color: #B5C89A; }
+        .concept-info-status.locked { color: #9B958B; }
+
+        .st-key-concept_intro_action_get_started,
+        .st-key-concept_intro_action_concept,
+        .st-key-concept_intro_action_blueprint,
+        .st-key-concept_intro_action_studio {
+            display: none !important;
+            margin-top: 16px !important;
+        }
+
+        .st-key-concept_intro_action_get_started.is-visible,
+        .st-key-concept_intro_action_concept.is-visible,
+        .st-key-concept_intro_action_blueprint.is-visible,
+        .st-key-concept_intro_action_studio.is-visible {
+            display: block !important;
+        }
+
+        .st-key-concept_intro_info_panel .stButton button {
+            min-height: 44px !important;
+            width: 100% !important;
+            background: linear-gradient(135deg, #D6B77E, #A7834A) !important;
+            color: #17130D !important;
+            border: 1px solid #D6B77E !important;
+            border-radius: 7px !important;
+            font: 700 12px Georgia, serif !important;
+            letter-spacing: .6px !important;
+            transition: transform .22s ease, background .22s ease, border-color .22s ease !important;
+        }
+
+        .st-key-concept_intro_info_panel .stButton button:hover {
+            background: #E3C995 !important;
+            border-color: #E3C995 !important;
+            transform: translateY(-2px) !important;
+        }
+
+        .st-key-concept_intro_info_panel .stButton button:active:not(:disabled) {
+            transform: translateY(0) scale(.98) !important;
+        }
+
+        /* Keep the main BEGIN button below the compact navigation row. */
+        .st-key-concept_start_button {
+            position: fixed !important;
+            left: 50% !important;
+            bottom: 18px !important;
+            transform: translateX(-50%) !important;
+            width: min(680px, calc(100vw - 48px)) !important;
+            margin: 0 !important;
+            z-index: 1000006 !important;
+        }
+
+        .st-key-concept_start_button button {
+            width: 100% !important;
+        }
+
+        @media (max-width: 800px) {
+            .concept-process-area {
+                width: calc(100vw - 20px) !important;
+                bottom: 78px !important;
+                overflow-x: auto !important;
+                scrollbar-width: none;
+            }
+
+            .concept-process-steps {
+                grid-template-columns: repeat(5, minmax(78px, 1fr)) !important;
+                gap: 5px !important;
+            }
+
+            .concept-process-card {
+                height: 66px !important;
+                min-height: 66px !important;
+                max-height: 66px !important;
+                padding: 5px 3px !important;
+            }
+
+            .concept-process-icon { font-size: 17px; }
+            .concept-process-title { font-size: 9px; white-space: normal; }
+            .concept-process-status { font-size: 6px; letter-spacing: .5px; }
+
+            .st-key-concept_intro_info_panel {
+                right: 10px !important;
+                top: auto !important;
+                bottom: 152px !important;
+                transform: none !important;
+                width: min(340px, calc(100vw - 20px)) !important;
+                max-height: 42vh !important;
+            }
+
+            .st-key-concept_start_button {
+                width: calc(100vw - 24px) !important;
+                bottom: 10px !important;
+            }
+        }
+        </style>
+        """)
+
         # INTRODUCTION SCREEN
 
         with st.container(key="concept_start_screen"):
@@ -1183,6 +1575,28 @@ def render_concept(services, user_id):
                         }
                     
             """
+            map_css += r"""
+                .marker-halo, .marker, .map-label {
+                    pointer-events: all !important;
+                    cursor: pointer;
+                }
+                body.selected-final-story #marker-final-story-halo {
+                    fill: rgba(255,190,76,0.38);
+                    stroke: #FFE0A0;
+                    stroke-width: 3;
+                    filter: drop-shadow(0 0 12px rgba(255,174,55,0.85));
+                }
+                body.selected-final-story #marker-final-story-core {
+                    fill: #FFF4D5;
+                    stroke: #FFE0A0;
+                    filter: drop-shadow(0 0 8px rgba(255,220,145,1))
+                            drop-shadow(0 0 16px rgba(255,168,55,0.9));
+                }
+                body.selected-final-story #marker-final-story-label {
+                    fill: #FFE0A0;
+                }
+            """
+
             map_svg = r"""
 <svg
                         id="concept-map-svg"
@@ -1269,7 +1683,7 @@ def render_concept(services, user_id):
                     <script>
                     (() => {
                         const appWindow = window.parent;
-                        const validStages = ["concept", "blueprint", "studio"];
+                        const validStages = ["get-started", "concept", "blueprint", "studio", "final-story"];
                         let attachedCardArea = null;
                         let selectedStage = "get-started";
                         let finalJourneyStarted = false;
@@ -1306,10 +1720,78 @@ def render_concept(services, user_id):
                         let routeTravelAnimation = null;
                         let routeSelectionToken = 0;
 
+                        const showStageInfo = (stage) => {
+                            const panel = appWindow.document.querySelector(
+                                ".st-key-concept_intro_info_panel"
+                            );
+                            if (!panel) return;
+
+                            panel.classList.add("is-open");
+                            panel.setAttribute("aria-hidden", "false");
+
+                            panel.querySelectorAll("[data-stage-info]").forEach((item) => {
+                                item.classList.toggle("is-active", item.dataset.stageInfo === stage);
+                            });
+
+                            ["get-started", "concept", "blueprint", "studio"].forEach((key) => {
+                                const action = appWindow.document.querySelector(
+                                    ".st-key-concept_intro_action_" + key
+                                );
+                                if (action) {
+                                    action.classList.toggle("is-visible", key === stage);
+                                }
+                            });
+                        };
+
                         const updateSelection = (stage, cardArea) => {
-                            if (!validStages.includes(stage) || finalJourneyStarted) {
+                            if (!validStages.includes(stage) || finalJourneyStarted || !cardArea) {
                                 return;
                             }
+
+                            const selectedCard = cardArea.querySelector(
+                                '.concept-process-card[data-step="' + stage + '"]'
+                            );
+                            if (!selectedCard) return;
+
+                            showStageInfo(stage);
+                            cardArea.querySelectorAll(".concept-process-card").forEach((card) => {
+                                const isSelected = card.dataset.step === stage;
+                                card.classList.toggle("selected", isSelected);
+                                card.classList.toggle("active", isSelected);
+                                card.setAttribute("aria-pressed", isSelected ? "true" : "false");
+                            });
+
+                            const isLocked = selectedCard.dataset.status === "locked";
+                            if (stage === "get-started" || stage === "final-story" || isLocked) {
+                                ++routeSelectionToken;
+                                if (routeRevealAnimation) {
+                                    routeRevealAnimation.cancel();
+                                    routeRevealAnimation = null;
+                                }
+                                if (routeTravelAnimation) {
+                                    routeTravelAnimation.cancel();
+                                    routeTravelAnimation = null;
+                                }
+                                document.querySelectorAll(".route-reveal-mask").forEach((path) => {
+                                    path.style.strokeDashoffset = "1000";
+                                });
+                                document.body.classList.remove(
+                                    "intro-initial",
+                                    "selected-concept",
+                                    "selected-blueprint",
+                                    "selected-studio",
+                                    "selected-final-story",
+                                    "route-flowing"
+                                );
+                                if (stage === "get-started") {
+                                    selectedStage = "get-started";
+                                    document.body.classList.add("intro-initial");
+                                } else {
+                                    document.body.classList.add("selected-" + stage);
+                                }
+                                return;
+                            }
+
                             selectedStage = stage;
 
                             // Stop the previous route sequence before starting another.
@@ -1323,8 +1805,7 @@ def render_concept(services, user_id):
                                 routeTravelAnimation = null;
                             }
 
-                            // Reset every reveal mask so changing cards always starts
-                            // from GET STARTED, including when the same card is clicked.
+                            // Reset every reveal mask so changing cards always starts from GET STARTED.
                             document.querySelectorAll(".route-reveal-mask").forEach((path) => {
                                 path.style.strokeDashoffset = "1000";
                             });
@@ -1334,6 +1815,7 @@ def render_concept(services, user_id):
                                 "selected-concept",
                                 "selected-blueprint",
                                 "selected-studio",
+                                "selected-final-story",
                                 "route-flowing"
                             );
                             void document.body.offsetWidth;
@@ -1343,7 +1825,6 @@ def render_concept(services, user_id):
                             const highlightPath = document.getElementById("route-highlight-" + stage);
 
                             if (revealPath && highlightPath) {
-                                // Phase 1: reveal the route with the established easing.
                                 routeRevealAnimation = revealPath.animate(
                                     [
                                         { strokeDashoffset: "1000" },
@@ -1356,14 +1837,8 @@ def render_concept(services, user_id):
                                     }
                                 );
 
-                                // Start dash movement directly on the reveal animation's
-                                // finish event. This avoids an additional promise/microtask
-                                // hand-off between the two visual phases.
                                 routeRevealAnimation.onfinish = () => {
-                                    if (selectionToken !== routeSelectionToken) {
-                                        return;
-                                    }
-
+                                    if (selectionToken !== routeSelectionToken) return;
                                     routeTravelAnimation = highlightPath.animate(
                                         [
                                             { strokeDashoffset: "0" },
@@ -1377,17 +1852,6 @@ def render_concept(services, user_id):
                                     );
                                 };
                             }
-
-                            // Keep the selected card border in sync with the map.
-                            cardArea.querySelectorAll(".concept-process-card").forEach((card) => {
-                                const isSelected = card.dataset.step === stage;
-                                card.classList.toggle("selected", isSelected);
-                                card.classList.toggle("active", isSelected);
-                                card.setAttribute("aria-pressed", isSelected ? "true" : "false");
-                                if (isSelected) {
-                                    card.focus({ preventScroll: true });
-                                }
-                            });
                         };
 
                         const startDashTravel = (path) => {
@@ -1493,21 +1957,58 @@ def render_concept(services, user_id):
                                 ".concept-process-area"
                             );
 
-                            if (!cardArea || cardArea === attachedCardArea) {
-                                return Boolean(cardArea);
+                            if (!cardArea) {
+                                return false;
                             }
 
-                            attachedCardArea = cardArea;
-                            cardArea.addEventListener("click", (event) => {
-                                const card = event.target.closest(".concept-process-card");
-                                if (!card || !cardArea.contains(card)) {
-                                    return;
-                                }
+                            if (cardArea !== attachedCardArea) {
+                                attachedCardArea = cardArea;
+                                cardArea.addEventListener("click", (event) => {
+                                    const card = event.target.closest(".concept-process-card");
+                                    if (!card || !cardArea.contains(card)) return;
+                                    updateSelection(card.dataset.step, cardArea);
+                                });
+                            }
 
-                                updateSelection(card.dataset.step, cardArea);
+                            const markerIds = {
+                                "get-started": ["marker-get-started-halo", "marker-get-started-core", "marker-get-started-label"],
+                                concept: ["marker-concept-halo", "marker-concept-core", "marker-concept-label"],
+                                blueprint: ["marker-blueprint-halo", "marker-blueprint-core", "marker-blueprint-label"],
+                                studio: ["marker-studio-halo", "marker-studio-core", "marker-studio-label"],
+                                "final-story": ["marker-final-story-halo", "marker-final-story-core", "marker-final-story-label"]
+                            };
+
+                            Object.entries(markerIds).forEach(([stage, ids]) => {
+                                ids.forEach((id) => {
+                                    const marker = document.getElementById(id);
+                                    if (!marker || marker.dataset.fableIntroClickBound === "true") return;
+
+                                    marker.dataset.fableIntroClickBound = "true";
+                                    marker.style.pointerEvents = "all";
+                                    marker.style.cursor = "pointer";
+                                    marker.addEventListener("click", (event) => {
+                                        event.stopPropagation();
+                                        const targetCard = appWindow.document.querySelector(
+                                            '.concept-process-card[data-step="' + stage + '"]'
+                                        );
+                                        if (targetCard) targetCard.click();
+                                    });
+                                });
                             });
 
-                            // No card is selected initially. The route appears only after a click.
+                            const panel = appWindow.document.querySelector(
+                                ".st-key-concept_intro_info_panel"
+                            );
+                            if (panel && panel.dataset.closeHandlerBound !== "true") {
+                                panel.dataset.closeHandlerBound = "true";
+                                panel.addEventListener("click", (event) => {
+                                    if (event.target.closest(".concept-info-close")) {
+                                        panel.classList.remove("is-open");
+                                        panel.setAttribute("aria-hidden", "true");
+                                    }
+                                });
+                            }
+
                             return true;
                         };
 
@@ -1547,48 +2048,137 @@ def render_concept(services, user_id):
 
             # PROCESS CARDS
 
-            cards_html = """
-            <div class="concept-process-area">
+            stage_tiles = (
+                ("get-started", "⚑", "GET STARTED"),
+                ("concept", "✧", "CONCEPT"),
+                ("blueprint", "⊙", "BLUEPRINT"),
+                ("studio", "✒", "STUDIO"),
+                ("final-story", "▤", "FINAL STORY"),
+            )
 
-                <div class="concept-process-steps">
-
-                    <button type="button" class="concept-process-card" data-step="concept" aria-label="Select Concept step" aria-pressed="false">
-                        <div class="concept-process-number">STEP 1</div>
-                        <div class="concept-process-title">CONCEPT</div>
-                        <div class="concept-process-rule"></div>
-                        <div class="concept-process-description">
-                            Develop your story idea and discover its world,
-                            characters and central conflict through conversation.
-                        </div>
+            tile_items = []
+            for stage_key, stage_icon, stage_label in stage_tiles:
+                stage_status = intro_stage_states.get(stage_key, "locked")
+                selected_class = " selected active" if stage_key == "get-started" else ""
+                tile_items.append(
+                    f"""
+                    <button type="button"
+                        class="concept-process-card {stage_status}{selected_class}"
+                        data-step="{stage_key}"
+                        data-status="{stage_status}"
+                        aria-label="Open {stage_label.title()} information"
+                        aria-pressed="{'true' if stage_key == 'get-started' else 'false'}">
+                        <span class="concept-process-icon">{stage_icon}</span>
+                        <span class="concept-process-title">{stage_label}</span>
+                        <span class="concept-process-status">{stage_status.replace('-', ' ')}</span>
                     </button>
+                    """
+                )
 
-                    <button type="button" class="concept-process-card" data-step="blueprint" aria-label="Select Blueprint step">
-                        <div class="concept-process-number">STEP 2</div>
-                        <div class="concept-process-title">BLUEPRINT</div>
-                        <div class="concept-process-rule"></div>
-                        <div class="concept-process-description">
-                            Shape your ideas into a structured story plan,
-                            refine the details and approve the direction.
-                        </div>
-                    </button>
-
-                    <button type="button" class="concept-process-card" data-step="studio" aria-label="Select Studio step">
-                        <div class="concept-process-number">STEP 3</div>
-                        <div class="concept-process-title">STUDIO</div>
-                        <div class="concept-process-rule"></div>
-                        <div class="concept-process-description">
-                            Bring the story to life with chapters, scenes,
-                            illustrations and creative editing tools.
-                        </div>
-                    </button>
-
-                </div>
-
-            </div>
-            """
-            # Keep card markup in the main Streamlit document; the helper below
-            # only adds the click listener and never renders or replaces the cards.
+            cards_html = (
+                '<div class="concept-process-area">'
+                '<div class="concept-process-steps" aria-label="Story stages">'
+                + "".join(tile_items)
+                + "</div></div>"
+            )
             st.html(cards_html)
+
+            stage_information = (
+                (
+                    "get-started",
+                    "Get Started",
+                    "Begin your creative journey. Create a story project and start shaping your world.",
+                ),
+                (
+                    "concept",
+                    "Concept",
+                    "Develop your story idea and discover its world, characters and central conflict through conversation.",
+                ),
+                (
+                    "blueprint",
+                    "Blueprint",
+                    "Shape your ideas into a structured story plan, refine the details and approve the direction.",
+                ),
+                (
+                    "studio",
+                    "Studio",
+                    "Bring the story to life with chapters, scenes, illustrations and creative editing tools.",
+                ),
+                (
+                    "final-story",
+                    "Final Story",
+                    "Your finished story will be collected here, ready to revisit and share.",
+                ),
+            )
+
+            status_labels = {
+                "completed": "COMPLETED · YOU CAN RETURN TO THIS STAGE",
+                "available": "AVAILABLE",
+                "locked": "LOCKED · COMPLETE PREVIOUS STAGES FIRST",
+            }
+
+            info_items = []
+            for stage_key, stage_title, stage_description in stage_information:
+                stage_status = intro_stage_states.get(stage_key, "locked")
+                info_items.append(
+                    f"""
+                    <section class="concept-stage-info-content"
+                             data-stage-info="{stage_key}">
+                        <div class="concept-info-eyebrow">YOUR CREATIVE JOURNEY</div>
+                        <h3 class="concept-info-title">{escape(stage_title)}</h3>
+                        <p class="concept-info-description">{escape(stage_description)}</p>
+                        <div class="concept-info-status {stage_status}">
+                            {escape(status_labels[stage_status])}
+                        </div>
+                    </section>
+                    """
+                )
+
+            with st.container(key="concept_intro_info_panel"):
+                st.html(
+                    '<div class="concept-stage-info-shell">'
+                    '<button type="button" class="concept-info-close" '
+                    'aria-label="Close stage information">×</button>'
+                    + "".join(info_items)
+                    + "</div>"
+                )
+
+                if intro_stage_states.get("get-started") != "locked":
+                    with st.container(key="concept_intro_action_get_started"):
+                        st.button(
+                            "BEGIN YOUR STORY  →" if project_id is None else "RETURN TO CONCEPT  →",
+                            key="concept_intro_action_button_get_started",
+                            use_container_width=True,
+                            on_click=_start_concept_workspace,
+                            args=(services, user_id),
+                        )
+
+                if intro_stage_states.get("concept") != "locked":
+                    with st.container(key="concept_intro_action_concept"):
+                        st.button(
+                            "OPEN CONCEPT  →",
+                            key="concept_intro_action_button_concept",
+                            use_container_width=True,
+                            on_click=_open_concept_intro_stage,
+                        )
+
+                if intro_stage_states.get("blueprint") != "locked":
+                    with st.container(key="concept_intro_action_blueprint"):
+                        st.button(
+                            "OPEN BLUEPRINT  →",
+                            key="concept_intro_action_button_blueprint",
+                            use_container_width=True,
+                            on_click=_continue_to_blueprint,
+                        )
+
+                if intro_stage_states.get("studio") != "locked":
+                    with st.container(key="concept_intro_action_studio"):
+                        st.button(
+                            "OPEN STUDIO  →",
+                            key="concept_intro_action_button_studio",
+                            use_container_width=True,
+                            on_click=_continue_to_studio,
+                        )
 
             # BEGIN YOUR STORY - SAME COLUMN LAYOUT AS HOME
 
@@ -1798,6 +2388,8 @@ def render_concept(services, user_id):
         padding: 28px clamp(24px, 4vw, 64px) 34px !important;
         overflow: hidden !important;
         background: #080b11;
+    }
+
         z-index: 1;
     }
 
