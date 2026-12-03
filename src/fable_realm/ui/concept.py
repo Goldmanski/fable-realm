@@ -1914,26 +1914,23 @@ def render_concept(services, user_id):
         white-space: nowrap;
     }
 
-    .concept-stage-name {
-        font-family: Georgia, serif;
-        font-size: 15px;
-        font-weight: 600;
+    .concept-stage-number {
+        color: #D6B77E;
+        font: 700 10px/1.1 Arial, sans-serif;
         letter-spacing: 1px;
-        line-height: 1.1;
-        white-space: nowrap;
+    }
+
+    .concept-stage-name {
+        font: 600 15px/1.1 Georgia, serif;
+        letter-spacing: .4px;
     }
 
     .concept-stage-state {
         display: block;
-        margin-top: 4px;
-        color: rgba(214,183,126,.76);
-        font-size: 8px;
-        font-weight: 700;
-        letter-spacing: 1.4px;
-    }
-
-    .concept-stage:not(.active) .concept-stage-state {
-        color: #8E8A83;
+        margin-top: 5px;
+        color: rgba(214,183,126,.8);
+        font: 700 9px Arial, sans-serif;
+        letter-spacing: 1.5px;
     }
 
     .st-key-concept_workspace > [data-testid="stVerticalBlock"] > [data-testid="stHorizontalBlock"] {

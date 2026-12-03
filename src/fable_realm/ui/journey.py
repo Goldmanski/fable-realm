@@ -135,6 +135,40 @@ def render_journey():
             z-index: -1 !important;
         }
 
+        /* CENTER THE PAGE CONTENT WITHOUT MODIFYING CARD STYLING */
+
+        .st-key-journey_content {
+            width: 100% !important;
+            max-width: 1500px !important;
+            margin-left: auto !important;
+            margin-right: auto !important;
+        }
+
+        .st-key-journey_content > [data-testid="stVerticalBlock"] {
+            min-height: calc(100svh - 150px);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            gap: 0;
+        }
+
+        /* FULLSCREEN DESKTOP: KEEP THE PAGE STILL AND LIFT THE LAYOUT */
+
+        @media (min-width: 901px) and (min-height: 850px) {
+
+            [data-testid="stMain"] {
+                overflow-y: hidden !important;
+            }
+
+            .st-key-journey_content {
+                transform: translateY(-22px);
+            }
+
+            .st-key-journey_content > [data-testid="stVerticalBlock"] {
+                min-height: calc(100svh - 150px);
+            }
+        }
+
         /* TOP BAR */
 
         .journey-brand {
@@ -203,7 +237,7 @@ def render_journey():
             margin-bottom: 30px;
         }
 
-        /* CARDS */
+        /* CARDS — ORIGINAL GITHUB STYLING */
 
         .st-key-journey_forge_card,
         .st-key-journey_dream_card,
@@ -252,7 +286,7 @@ def render_journey():
             justify-content: space-between;
         }
 
-        /* IMAGE AREA */
+        /* IMAGE AREA — ORIGINAL GITHUB STYLING */
 
         .journey-art {
             height: 100%;
@@ -269,7 +303,7 @@ def render_journey():
             box-sizing: border-box;
         }
 
-        /* CARD CONTENT */
+        /* CARD CONTENT — ORIGINAL GITHUB STYLING */
 
         .journey-card-copy {
             height: 170px;
@@ -488,6 +522,11 @@ def render_journey():
 
         @media (max-width: 900px) {
 
+            .st-key-journey_content > [data-testid="stVerticalBlock"] {
+                min-height: auto;
+                justify-content: flex-start;
+            }
+
             .st-key-journey_forge_card,
             .st-key-journey_dream_card,
             .st-key-journey_surprise_card {
@@ -565,82 +604,86 @@ def render_journey():
 
     render_navigation("journey", home_only=True)
 
-    # PAGE HEADING
+    # CENTERED PAGE CONTENT
 
-    st.html(
-        """
-        <h1 class="journey-title">
-            Choose Your Creative Journey
-        </h1>
+    with st.container(key="journey_content"):
 
-        <div class="journey-subtitle">
-            Three ways to bring your imagination to life
-        </div>
-        """
-    )
+        # PAGE HEADING
 
-    # JOURNEY CARDS
+        st.html(
+            """
+            <h1 class="journey-title">
+                Choose Your Creative Journey
+            </h1>
 
-    columns = st.columns(3, gap="medium")
+            <div class="journey-subtitle">
+                Three ways to bring your imagination to life
+            </div>
+            """
+        )
 
-    for column, mode in zip(columns, modes):
+        # JOURNEY CARDS
 
-        with column:
+        columns = st.columns(3, gap="medium")
 
-            with st.container(key=f"journey_{mode['key']}_card"):
+        for column, mode in zip(columns, modes):
 
-                st.html(
-                    f"""
-                    <div class="journey-card-inner">
+            with column:
 
-                        <div
-                            class="journey-art"
-                            style="background-image: {mode['background']};"
-                        >
-                        </div>
-
-                        <div class="journey-card-copy">
-
-                            <div class="journey-card-heading">
-
-                                <div class="journey-card-title">
-                                    {mode['title']}
-                                </div>
-
-                                <div class="journey-card-rule"></div>
-
-                            </div>
-
-                            <div class="journey-description">
-                                {mode['description']}
-                            </div>
-
-                        </div>
-
-                    </div>
-                    """
-                )
-
-                if mode["available"]:
-
-                    st.button(
-                        "Create a Story  →",
-                        key="journey_forge_button",
-                        use_container_width=True,
-                        on_click=navigate_to,
-                        args=("concept",),
-                    )
-
-                else:
+                with st.container(key=f"journey_{mode['key']}_card"):
 
                     st.html(
-                        """
-                        <div class="journey-coming-soon">
-                            <span>Coming Soon</span>
-                            <span class="journey-lock" aria-label="Locked"></span>
+                        f"""
+                        <div class="journey-card-inner">
+
+                            <div
+                                class="journey-art"
+                                style="background-image: {mode['background']};"
+                            >
+                            </div>
+
+                            <div class="journey-card-copy">
+
+                                <div class="journey-card-heading">
+
+                                    <div class="journey-card-title">
+                                        {mode['title']}
+                                    </div>
+
+                                    <div class="journey-card-rule"></div>
+
+                                </div>
+
+                                <div class="journey-description">
+                                    {mode['description']}
+                                </div>
+
+                            </div>
+
                         </div>
                         """
                     )
+
+                    if mode["available"]:
+
+                        st.button(
+                            "Create a Story  →",
+                            key="journey_forge_button",
+                            use_container_width=True,
+                            on_click=navigate_to,
+                            args=("concept",),
+                        )
+
+                    else:
+
+                        st.html(
+                            """
+                            <div class="journey-coming-soon">
+                                <span>Coming Soon</span>
+                                <span class="journey-lock" aria-label="Locked"></span>
+                            </div>
+                            """
+                        )
 
     # Attach the shared gold reflection only to CREATE A STORY.
     render_gold_button_border(
