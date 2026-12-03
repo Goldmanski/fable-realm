@@ -2510,7 +2510,7 @@ def render_concept(services, user_id):
                                                     { opacity: 1, clipPath: `circle(${revealRadius}px at ${origin})` }
                                                 ],
                                                 {
-                                                    duration: 280,
+                                                    duration: 340,
                                                     easing: "cubic-bezier(.2,.75,.25,1)",
                                                     fill: "both"
                                                 }
@@ -3110,6 +3110,129 @@ def render_concept(services, user_id):
                         "[class*=st-key-concept_intro_action_].is-visible "
                         "[data-testid=stButton] button"
                     ),
+                    height=1,
+                    scrolling=False,
+                )
+
+                # The Blueprint action on the intro map uses the same server-side
+                # callback as Concept's CONTINUE TO BLUEPRINT button, but it is
+                # outside the Concept workspace click handler. Install the same
+                # pre-rerun cover for this route so the intro map cannot flash
+                # while Streamlit mounts the Blueprint page.
+                components.html(
+                    r"""
+                    <script>
+                    (() => {
+                      const appDocument = (() => {
+                        try { return window.parent.document; }
+                        catch (error) { return document; }
+                      })();
+                      const appWindow = appDocument.defaultView || window;
+                      const styleId = "fable-blueprint-transition-style";
+                      const overlayId = "fable-blueprint-transition-overlay";
+                      const buttonSelector = (
+                        ".st-key-concept_intro_info_panel " +
+                        ".st-key-concept_intro_action_blueprint.is-visible " +
+                        "[data-testid=\"stButton\"] button"
+                      );
+                      const handlerKey = "__fableIntroBlueprintTransitionClickHandler";
+
+                      let transitionStyle = appDocument.getElementById(styleId);
+                      if (!transitionStyle) {
+                        transitionStyle = appDocument.createElement("style");
+                        transitionStyle.id = styleId;
+                        appDocument.head.appendChild(transitionStyle);
+                      }
+                      transitionStyle.textContent = `
+                        #${overlayId} {
+                          position: fixed;
+                          inset: 0;
+                          z-index: 1000002;
+                          display: flex;
+                          align-items: center;
+                          justify-content: center;
+                          box-sizing: border-box;
+                          background: #080b11;
+                          pointer-events: auto;
+                        }
+                        #${overlayId} .blueprint-transition-pill {
+                          display: flex;
+                          align-items: center;
+                          justify-content: center;
+                          gap: 9px;
+                          box-sizing: border-box;
+                          width: max-content;
+                          max-width: calc(100vw - 32px);
+                          padding: 8px 14px;
+                          border: 1px solid rgba(214,183,126,.4);
+                          border-radius: 999px;
+                          background: rgba(12,16,23,.96);
+                          box-shadow: 0 4px 15px rgba(0,0,0,.2);
+                          color: #E0D6C4;
+                        }
+                        #${overlayId} .blueprint-transition-ring {
+                          box-sizing: content-box;
+                          flex: 0 0 14px;
+                          width: 14px;
+                          height: 14px;
+                          border: 2px solid rgba(214,183,126,.25);
+                          border-top-color: #D6B77E;
+                          border-right-color: #D6B77E;
+                          border-radius: 50%;
+                          animation: fable-blueprint-transition-spin .8s linear infinite;
+                        }
+                        #${overlayId} .blueprint-transition-label {
+                          color: #F1E6D2;
+                          font: 12px/18px Georgia, serif;
+                          white-space: nowrap;
+                        }
+                        @keyframes fable-blueprint-transition-spin {
+                          to { transform: rotate(360deg); }
+                        }
+                        body.fable-blueprint-transition .st-key-app_nav_home,
+                        body.fable-blueprint-transition .st-key-app_nav_back {
+                          display: none !important;
+                        }
+                        body.fable-blueprint-transition [data-testid=\"stSpinner\"] {
+                          display: none !important;
+                        }
+                        body.fable-blueprint-transition .st-key-app_fullscreen_control,
+                        body.fable-blueprint-transition .st-key-app_refresh_button {
+                          position: fixed !important;
+                          z-index: 1000003 !important;
+                        }
+                      `;
+
+                      const previousHandler = appDocument[handlerKey];
+                      if (previousHandler) {
+                        appDocument.removeEventListener("click", previousHandler, true);
+                      }
+
+                      const transitionClickHandler = (event) => {
+                        const clicked = event.target?.closest?.(buttonSelector);
+                        if (!clicked || clicked.disabled) return;
+                        if (appDocument.getElementById(overlayId)) return;
+
+                        const overlay = appDocument.createElement("div");
+                        overlay.id = overlayId;
+                        overlay.setAttribute("role", "status");
+                        overlay.setAttribute("aria-live", "polite");
+                        overlay.innerHTML = `
+                          <div class="blueprint-transition-pill">
+                            <span class="blueprint-transition-ring" aria-hidden="true"></span>
+                            <span class="blueprint-transition-label">Generating your Story Blueprint...</span>
+                          </div>
+                        `;
+                        appDocument.body.classList.add("fable-blueprint-transition");
+                        appDocument.body.appendChild(overlay);
+                      };
+
+                      appDocument[handlerKey] = transitionClickHandler;
+                      appDocument.addEventListener("click", transitionClickHandler, true);
+                    })();
+                    </script>
+                    """,
+                    width=1,
                     height=1,
                     scrolling=False,
                 )
