@@ -256,7 +256,9 @@ def _signal_concept_render_ready():
 def _get_intro_stage_states(services, user_id, project_id):
     """Return stage access based on the saved Concept and Blueprint progress."""
     states = {
-        "get-started": "available",
+        # Reaching the intro map means the Get Started step is complete.
+        # This is independent of whether the user has completed Concept.
+        "get-started": "completed",
         "concept": "available",
         "blueprint": "locked",
         "studio": "locked",
@@ -267,9 +269,6 @@ def _get_intro_stage_states(services, user_id, project_id):
     # exists. Its action creates the project before opening the workspace.
     if project_id is None:
         return states
-
-    states["get-started"] = "completed"
-    states["concept"] = "available"
 
     try:
         concept, _ = services["concept_service"].get_concept(
@@ -1192,14 +1191,15 @@ def render_concept(services, user_id):
         }
 
         .concept-process-status {
-            color: rgba(214,183,126,.68);
+            color: #D6B77E;
             font: 700 7px/1 Arial, sans-serif;
             letter-spacing: 1px;
             text-transform: uppercase;
         }
 
         .concept-process-card.completed .concept-process-status {
-            color: #B5C89A;
+            color: #A8C98D;
+            text-shadow: 0 0 7px rgba(168, 201, 141, 0.22);
         }
 
         .concept-process-card.locked {
@@ -1246,11 +1246,12 @@ def render_concept(services, user_id):
             margin: 0 !important;
             border: 1px solid rgba(214,183,126,.52) !important;
             border-radius: 10px !important;
-            background: linear-gradient(145deg, rgba(24,22,18,.96), rgba(8,11,17,.95)) !important;
-            box-shadow: 0 14px 42px rgba(0,0,0,.48),
-                        0 0 22px rgba(214,183,126,.08) !important;
-            backdrop-filter: blur(12px);
-            -webkit-backdrop-filter: blur(12px);
+            /* Let the illustrated map remain visible beneath the stage panel. */
+            background: linear-gradient(145deg, rgba(24,22,18,.76), rgba(8,11,17,.70)) !important;
+            box-shadow: 0 14px 36px rgba(0,0,0,.34),
+                        0 0 20px rgba(214,183,126,.07) !important;
+            backdrop-filter: blur(5px) saturate(1.05);
+            -webkit-backdrop-filter: blur(5px) saturate(1.05);
             z-index: 1000010 !important;
         }
 
@@ -1330,7 +1331,10 @@ def render_concept(services, user_id):
             text-transform: uppercase;
         }
 
-        .concept-info-status.completed { color: #B5C89A; }
+        .concept-info-status.completed {
+            color: #A8C98D;
+            text-shadow: 0 0 7px rgba(168, 201, 141, 0.22);
+        }
         .concept-info-status.locked { color: #9B958B; }
 
         .st-key-concept_intro_action_get_started,
@@ -1784,6 +1788,9 @@ def render_concept(services, user_id):
                         body.selected-studio #route-highlight-studio {
                             opacity: 0.92;
                         }
+                        body.selected-final-story #route-highlight-final {
+                            opacity: 0.92;
+                        }
                         body.selected-studio #marker-studio-halo {
                             fill: rgba(255,190,76,0.38);
                             stroke: #FFE0A0;
@@ -1850,15 +1857,18 @@ def render_concept(services, user_id):
                         body.selected-blueprint #pulse-blueprint-3,
                         body.selected-studio #pulse-studio-1,
                         body.selected-studio #pulse-studio-2,
-                        body.selected-studio #pulse-studio-3 {
+                        body.selected-studio #pulse-studio-3,
+                        body.selected-final-story #pulse-final-story-1,
+                        body.selected-final-story #pulse-final-story-2,
+                        body.selected-final-story #pulse-final-story-3 {
                             animation: selectedMarkerPulse 3.2s ease-out infinite;
                         }
 
-#pulse-concept-2, #pulse-blueprint-2, #pulse-studio-2 {
+#pulse-concept-2, #pulse-blueprint-2, #pulse-studio-2, #pulse-final-story-2 {
                             animation-delay: 0.8s !important;
                         }
 
-                        #pulse-concept-3, #pulse-blueprint-3, #pulse-studio-3 {
+                        #pulse-concept-3, #pulse-blueprint-3, #pulse-studio-3, #pulse-final-story-3 {
                             animation-delay: 1.6s !important;
                         }
 
@@ -1890,6 +1900,9 @@ def render_concept(services, user_id):
                     stroke: #FFE0A0;
                     filter: drop-shadow(0 0 8px rgba(255,220,145,1))
                             drop-shadow(0 0 16px rgba(255,168,55,0.9));
+                    animation: markerFlash 0.65s ease-out 1;
+                    transform-box: fill-box;
+                    transform-origin: center;
                 }
                 body.selected-final-story #marker-final-story-label {
                     fill: #FFE0A0;
@@ -1919,7 +1932,7 @@ def render_concept(services, user_id):
                             </mask>
                             <mask id="route-mask-final" maskUnits="userSpaceOnUse" x="0" y="0" width="1675" height="939">
                                 <path id="route-reveal-final" class="route-reveal-mask" pathLength="1000"
-                                    d="M 1260 420 C 1273 416 1281 394 1300 385 C 1319 376 1332 397 1347 409 C 1362 421 1373 398 1372 378 C 1371 357 1387 341 1405 337 C 1420 333 1431 326 1420 316" />
+                                    d="M 330 374 C 356 374 374 356 397 359 C 421 362 425 393 449 389 C 475 385 489 331 526 302 C 551 322 565 353 590 360 C 613 367 631 351 650 337 C 670 323 682 341 700 361 C 721 385 742 394 765 386 C 790 378 800 352 820 340 C 843 328 860 297 890 295 C 917 293 928 322 950 337 C 973 352 988 354 1009 338 C 1030 322 1046 306 1067 317 C 1090 329 1095 358 1118 372 C 1140 385 1160 373 1181 383 C 1204 394 1220 425 1260 420 C 1273 416 1281 394 1300 385 C 1319 376 1332 397 1347 409 C 1362 421 1373 398 1372 378 C 1371 357 1387 341 1405 337 C 1420 333 1431 326 1420 316" />
                             </mask>
                         </defs>
 
@@ -1932,7 +1945,7 @@ def render_concept(services, user_id):
 
 
                         <path id="route-highlight-final" class="route-highlight" mask="url(#route-mask-final)"
-                            d="M 1260 420 C 1273 416 1281 394 1300 385 C 1319 376 1332 397 1347 409 C 1362 421 1373 398 1372 378 C 1371 357 1387 341 1405 337 C 1420 333 1431 326 1420 316" />
+                            d="M 330 374 C 356 374 374 356 397 359 C 421 362 425 393 449 389 C 475 385 489 331 526 302 C 551 322 565 353 590 360 C 613 367 631 351 650 337 C 670 323 682 341 700 361 C 721 385 742 394 765 386 C 790 378 800 352 820 340 C 843 328 860 297 890 295 C 917 293 928 322 950 337 C 973 352 988 354 1009 338 C 1030 322 1046 306 1067 317 C 1090 329 1095 358 1118 372 C 1140 385 1160 373 1181 383 C 1204 394 1220 425 1260 420 C 1273 416 1281 394 1300 385 C 1319 376 1332 397 1347 409 C 1362 421 1373 398 1372 378 C 1371 357 1387 341 1405 337 C 1420 333 1431 326 1420 316" />
 
                         <circle id="pulse-get-started-1" class="marker-pulse-interactive" cx="330" cy="374" r="9" />
                         <circle id="pulse-get-started-2" class="marker-pulse-interactive" cx="330" cy="374" r="9" />
@@ -2134,13 +2147,14 @@ def render_concept(services, user_id):
                     white-space: nowrap;
                 }
                 .concept-process-status {
-                    color: rgba(214,183,126,.68);
+                    color: #D6B77E;
                     font: 700 7px/1 Arial, sans-serif;
                     letter-spacing: 1px;
                     text-transform: uppercase;
                 }
                 .concept-process-card.completed .concept-process-status {
-                    color: #B5C89A;
+                    color: #A8C98D;
+                    text-shadow: 0 0 7px rgba(168, 201, 141, 0.22);
                 }
                 .concept-process-card.locked {
                     color: #99938A !important;
@@ -2353,24 +2367,29 @@ def render_concept(services, user_id):
                         // This starts the second phase on the first frame after the
                         // reveal ends, without a separate CSS delay or timer.
                         const routeDurations = {
-                        concept: 1400,
-                        blueprint: 2800,
-                        studio: 3500
-                    };
+                            concept: 1400,
+                            blueprint: 2800,
+                            studio: 3500,
+                            "final-story": 4700
+                        };
                         // Keep Blueprint's timing curve unchanged: it already feels right.
                         // Concept and Studio receive a firmer final approach so their
                         // last part does not appear to slow down before the destination.
                         const routeEasings = {
                             concept: "cubic-bezier(0.4, 0.14, 0.68, 0.58)",
                             blueprint: "cubic-bezier(0.4, 0.14, 0.68, 0.64)",
-                            studio: "cubic-bezier(0.4, 0.14, 0.68, 0.54)"
+                            studio: "cubic-bezier(0.4, 0.14, 0.68, 0.54)",
+                            "final-story": "cubic-bezier(0.4, 0.14, 0.68, 0.58)"
                         };
                         let routeRevealAnimation = null;
                         let routeTravelAnimation = null;
                         let routeSelectionToken = 0;
 
                         const positionInfoPanel = (stage, panel) => {
-                            const markerId = markerIds[stage]?.[0];
+                            // Attach one of the panel's upper corners directly to
+                            // the selected map marker. The panel then expands away
+                            // from that point, rather than touching it with a side wall.
+                            const markerId = markerIds[stage]?.[1] || markerIds[stage]?.[0];
                             const marker = markerId ? document.getElementById(markerId) : null;
                             if (!marker || !panel) return;
 
@@ -2392,9 +2411,8 @@ def render_concept(services, user_id):
                             const anchorX = frameRect.left + (markerRect.left + markerRect.width / 2) * scaleX;
                             const anchorY = frameRect.top + (markerRect.top + markerRect.height / 2) * scaleY;
 
-                            // The panel is already display:block but visibility:hidden
-                            // on its first opening, so dimensions can be measured without
-                            // moving it through a visible temporary top-left position.
+                            // The panel is display:block but temporarily invisible while
+                            // measuring. It never flashes at the default top-left position.
                             appWindow.requestAnimationFrame(() => {
                                 appWindow.requestAnimationFrame(() => {
                                     if (
@@ -2403,41 +2421,104 @@ def render_concept(services, user_id):
                                     ) {
                                         return;
                                     }
-                                    const panelRect = panel.getBoundingClientRect();
-                                    const panelWidth = panelRect.width || Math.min(340, appWindow.innerWidth - 32);
-                                    const panelHeight = panelRect.height || 260;
+
+                                    const initialRect = panel.getBoundingClientRect();
                                     const viewportWidth = appWindow.innerWidth;
                                     const viewportHeight = appWindow.innerHeight;
                                     const isMobile = viewportWidth <= 800;
                                     const edge = isMobile ? 10 : 16;
-                                    const gap = 18;
+                                    const preferredWidth = initialRect.width || Math.min(340, viewportWidth - edge * 2);
 
-                                    let left = anchorX + gap;
-                                    if (left + panelWidth > viewportWidth - edge) {
-                                        left = anchorX - panelWidth - gap;
+                                    const roomLeft = Math.max(0, anchorX - edge);
+                                    const roomRight = Math.max(0, viewportWidth - edge - anchorX);
+                                    const canOpenLeft = roomLeft >= preferredWidth;
+                                    const canOpenRight = roomRight >= preferredWidth;
+
+                                    // Choose the side with more usable space. If both fit,
+                                    // this also keeps the panel over the less important part
+                                    // of the map. The selected marker remains at its corner.
+                                    let opensRight;
+                                    if (canOpenRight && canOpenLeft) {
+                                        opensRight = roomRight >= roomLeft;
+                                    } else if (canOpenRight) {
+                                        opensRight = true;
+                                    } else if (canOpenLeft) {
+                                        opensRight = false;
+                                    } else {
+                                        opensRight = roomRight >= roomLeft;
                                     }
-                                    left = Math.max(edge, Math.min(left, viewportWidth - panelWidth - edge));
 
+                                    const availableWidth = opensRight ? roomRight : roomLeft;
+                                    const panelWidth = Math.max(
+                                        Math.min(220, viewportWidth - edge * 2),
+                                        Math.min(preferredWidth, availableWidth)
+                                    );
+                                    panel.style.setProperty("width", `${panelWidth}px`, "important");
+                                    panel.style.setProperty("max-width", `${panelWidth}px`, "important");
+
+                                    // Keep the entire panel above the bottom navigation.
+                                    // Its top edge starts exactly at the marker; if needed,
+                                    // reduce its scrollable height rather than moving the anchor.
                                     const rowHeight = isMobile ? 66 : 76;
                                     const rowBottom = isMobile
                                         ? 29
                                         : Math.max(48, Math.min(88, viewportHeight * 0.08)) - 12;
                                     const bottomClearance = rowBottom + rowHeight + 18;
-                                    const minTop = 82;
-                                    const maxTop = Math.max(
-                                        minTop,
-                                        viewportHeight - bottomClearance - panelHeight
+                                    const maxAvailableHeight = Math.max(
+                                        120,
+                                        viewportHeight - bottomClearance - anchorY - edge
                                     );
-                                    const top = Math.max(
-                                        minTop,
-                                        Math.min(anchorY - panelHeight / 2, maxTop)
+                                    const maxPanelHeight = Math.min(
+                                        440,
+                                        viewportHeight * 0.58,
+                                        maxAvailableHeight
                                     );
+                                    panel.style.setProperty("max-height", `${maxPanelHeight}px`, "important");
+
+                                    const measuredRect = panel.getBoundingClientRect();
+                                    const panelHeight = measuredRect.height || Math.min(260, maxPanelHeight);
+                                    const left = opensRight
+                                        ? anchorX
+                                        : anchorX - panelWidth;
+                                    const top = Math.max(edge, Math.min(anchorY, viewportHeight - edge - panelHeight));
 
                                     panel.style.setProperty("left", `${left}px`, "important");
                                     panel.style.setProperty("top", `${top}px`, "important");
                                     panel.style.setProperty("right", "auto", "important");
                                     panel.style.setProperty("bottom", "auto", "important");
                                     panel.style.setProperty("transform", "none", "important");
+
+                                    // The marker is the actual upper corner of the panel:
+                                    // top-left when it opens right, top-right when it opens left.
+                                    const originX = opensRight ? 0 : panelWidth;
+                                    const originY = 0;
+                                    panel.style.setProperty(
+                                        "transform-origin",
+                                        `${originX}px ${originY}px`,
+                                        "important"
+                                    );
+
+                                    // Reveal the translucent panel diagonally from the
+                                    // marker-connected upper corner.
+                                    if (panel.dataset.lastAnimatedStage !== stage) {
+                                        if (typeof panel.animate === "function") {
+                                            const revealRadius = Math.ceil(Math.hypot(panelWidth, panelHeight));
+                                            const origin = `${originX}px ${originY}px`;
+                                            panel.animate(
+                                                [
+                                                    { opacity: 0, clipPath: `circle(0px at ${origin})` },
+                                                    { opacity: 1, clipPath: `circle(${revealRadius}px at ${origin})` }
+                                                ],
+                                                {
+                                                    duration: 280,
+                                                    easing: "cubic-bezier(.2,.75,.25,1)",
+                                                    fill: "both"
+                                                }
+                                            );
+                                        }
+                                        panel.dataset.lastAnimatedStage = stage;
+                                    }
+
                                     panel.classList.remove("is-positioning");
                                 });
                             });
@@ -2471,7 +2552,7 @@ def render_concept(services, user_id):
 
                             const eyebrow = appDocument.createElement("div");
                             eyebrow.className = "concept-info-eyebrow";
-                            eyebrow.textContent = "YOUR CREATIVE JOURNEY";
+                            eyebrow.textContent = "FORGE A FABLE";
 
                             const title = appDocument.createElement("h3");
                             title.className = "concept-info-title";
@@ -2508,7 +2589,7 @@ def render_concept(services, user_id):
                                 }
                             };
 
-                            writeText(".concept-info-eyebrow", "YOUR CREATIVE JOURNEY");
+                            writeText(".concept-info-eyebrow", "FORGE A FABLE");
                             writeText(".concept-info-title", stageInfo.title);
                             writeText(".concept-info-description", stageInfo.description);
                             writeText(".concept-info-status", stageInfo.status);
@@ -2526,43 +2607,6 @@ def render_concept(services, user_id):
                             panel.dataset.activeStage = stage;
                         };
 
-                        const ensureLockedAction = (stage, action) => {
-                            const stageInfo = introStageInformation[stage];
-                            if (!action || !stageInfo || stageInfo.statusClass !== "locked") {
-                                return;
-                            }
-                            if (action.querySelector(".concept-intro-locked-action")) {
-                                return;
-                            }
-
-                            // Locked labels are static UI, not actions. Recreate them
-                            // in the stable keyed action container if Streamlit dropped
-                            // the original st.html child during a page return.
-                            const labels = {
-                                "get-started": "GO TO GET STARTED",
-                                concept: "OPEN CONCEPT",
-                                blueprint: "OPEN BLUEPRINT",
-                                studio: "OPEN STUDIO",
-                                "final-story": "OPEN FINAL STORY"
-                            };
-                            const lockedAction = appDocument.createElement("div");
-                            lockedAction.className = "concept-intro-locked-action";
-                            lockedAction.setAttribute("aria-disabled", "true");
-
-                            const label = appDocument.createElement("span");
-                            label.textContent = labels[stage] || stageInfo.title;
-
-                            const lock = appDocument.createElement("span");
-                            lock.className = "journey-lock";
-                            lock.setAttribute("aria-label", "Locked");
-
-                            lockedAction.append(label, lock);
-                            const actionContent = action.querySelector(
-                                ':scope > [data-testid="stVerticalBlock"]'
-                            ) || action;
-                            actionContent.appendChild(lockedAction);
-                        };
-
                         const syncStageActionVisibility = (stage) => {
                             ["get-started", "concept", "blueprint", "studio", "final-story"].forEach((key) => {
                                 const actionKey = key.replace(/-/g, "_");
@@ -2570,9 +2614,13 @@ def render_concept(services, user_id):
                                     ".st-key-concept_intro_action_" + actionKey
                                 );
                                 if (!action) return;
-                                ensureLockedAction(key, action);
-
-                                const isVisible = key === stage;
+                                // A navigation button exists only for a stage that
+                                // is already available/completed. Locked stages keep
+                                // their information panel, but have no action control.
+                                const hasAvailableAction = Boolean(
+                                    action.querySelector('[data-testid="stButton"] button')
+                                );
+                                const isVisible = key === stage && hasAvailableAction;
                                 action.classList.toggle("is-visible", isVisible);
 
                                 // Keep the visibility state on the actual Streamlit
@@ -2666,8 +2714,10 @@ def render_concept(services, user_id):
                                 card.setAttribute("aria-pressed", isSelected ? "true" : "false");
                             });
 
-                            const isLocked = selectedCard.dataset.status === "locked";
-                            if (stage === "get-started" || stage === "final-story" || isLocked) {
+                            // GET STARTED is the route origin. Every other stage,
+                            // including locked stages, should still reveal and animate
+                            // its route to the selected destination.
+                            if (stage === "get-started") {
                                 ++routeSelectionToken;
                                 if (routeRevealAnimation) {
                                     routeRevealAnimation.cancel();
@@ -2723,8 +2773,11 @@ def render_concept(services, user_id):
                             void document.body.offsetWidth;
                             document.body.classList.add("selected-" + stage);
 
-                            const revealPath = document.getElementById("route-reveal-" + stage);
-                            const highlightPath = document.getElementById("route-highlight-" + stage);
+                            // Final Story uses the final route segment's SVG key,
+                            // while its stage key remains "final-story" in the UI.
+                            const routeKey = stage === "final-story" ? "final" : stage;
+                            const revealPath = document.getElementById("route-reveal-" + routeKey);
+                            const highlightPath = document.getElementById("route-highlight-" + routeKey);
 
                             if (revealPath && highlightPath) {
                                 routeRevealAnimation = revealPath.animate(
@@ -2914,6 +2967,7 @@ def render_concept(services, user_id):
                                         if (!closeButton || !panel.contains(closeButton)) return;
                                         panel.classList.remove("is-open", "is-positioning");
                                         panel.setAttribute("aria-hidden", "true");
+                                        delete panel.dataset.lastAnimatedStage;
                                         openInfoStage = null;
                                     };
                                     panel.__fableIntroCloseHandler = infoPanelCloseHandler;
