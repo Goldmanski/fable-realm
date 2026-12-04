@@ -524,8 +524,8 @@ def render_concept(services, user_id):
 
             background = (
                 "linear-gradient("
-                "rgba(8, 10, 15, 0.35), "
-                "rgba(8, 10, 15, 0.45)"
+                "rgba(8, 10, 15, 0.18), "
+                "rgba(8, 10, 15, 0.24)"
                 f"), url('{background_image}')"
             )
 
@@ -1920,67 +1920,67 @@ def render_concept(services, user_id):
                         <defs>
                             <mask id="route-mask-concept" maskUnits="userSpaceOnUse" x="0" y="0" width="1675" height="939">
                                 <path id="route-reveal-concept" class="route-reveal-mask" pathLength="1000"
-                                    d="M 330 374 C 356 374 374 356 397 359 C 421 362 425 393 449 389 C 475 385 489 331 526 302" />
+                                    d="M 462 581 C 442 578 424 563 423 542 C 422 521 434 499 449 479 C 466 457 488 437 507 415 C 522 398 535 378 546 360" />
                             </mask>
                             <mask id="route-mask-blueprint" maskUnits="userSpaceOnUse" x="0" y="0" width="1675" height="939">
                                 <path id="route-reveal-blueprint" class="route-reveal-mask" pathLength="1000"
-                                    d="M 330 374 C 356 374 374 356 397 359 C 421 362 425 393 449 389 C 475 385 489 331 526 302 C 551 322 565 353 590 360 C 613 367 631 351 650 337 C 670 323 682 341 700 361 C 721 385 742 394 765 386 C 790 378 800 352 820 340 C 843 328 860 297 890 295" />
+                                    d="M 462 581 C 442 578 424 563 423 542 C 422 521 434 499 449 479 C 466 457 488 437 507 415 C 522 398 535 378 546 360 C 577 374 601 390 625 390 C 648 390 665 370 687 361 C 708 352 729 355 750 365 C 774 376 800 381 820 380 C 830 380 832 380 834 380" />
                             </mask>
                             <mask id="route-mask-studio" maskUnits="userSpaceOnUse" x="0" y="0" width="1675" height="939">
                                 <path id="route-reveal-studio" class="route-reveal-mask" pathLength="1000"
-                                    d="M 330 374 C 356 374 374 356 397 359 C 421 362 425 393 449 389 C 475 385 489 331 526 302 C 551 322 565 353 590 360 C 613 367 631 351 650 337 C 670 323 682 341 700 361 C 721 385 742 394 765 386 C 790 378 800 352 820 340 C 843 328 860 297 890 295 C 917 293 928 322 950 337 C 973 352 988 354 1009 338 C 1030 322 1046 306 1067 317 C 1090 329 1095 358 1118 372 C 1140 385 1160 373 1181 383 C 1204 394 1220 425 1260 420" />
+                                    d="M 462 581 C 442 578 424 563 423 542 C 422 521 434 499 449 479 C 466 457 488 437 507 415 C 522 398 535 378 546 360 C 577 374 601 390 625 390 C 648 390 665 370 687 361 C 708 352 729 355 750 365 C 774 376 800 381 820 380 C 830 380 832 380 834 380 C 850 366 865 345 886 331 C 908 317 933 309 956 310 C 972 311 979 327 970 345 C 962 363 954 378 967 392 C 989 412 1034 414 1085 405" />
                             </mask>
                             <mask id="route-mask-final" maskUnits="userSpaceOnUse" x="0" y="0" width="1675" height="939">
                                 <path id="route-reveal-final" class="route-reveal-mask" pathLength="1000"
-                                    d="M 330 374 C 356 374 374 356 397 359 C 421 362 425 393 449 389 C 475 385 489 331 526 302 C 551 322 565 353 590 360 C 613 367 631 351 650 337 C 670 323 682 341 700 361 C 721 385 742 394 765 386 C 790 378 800 352 820 340 C 843 328 860 297 890 295 C 917 293 928 322 950 337 C 973 352 988 354 1009 338 C 1030 322 1046 306 1067 317 C 1090 329 1095 358 1118 372 C 1140 385 1160 373 1181 383 C 1204 394 1220 425 1260 420 C 1273 416 1281 394 1300 385 C 1319 376 1332 397 1347 409 C 1362 421 1373 398 1372 378 C 1371 357 1387 341 1405 337 C 1420 333 1431 326 1420 316" />
+                                    d="M 462 581 C 442 578 424 563 423 542 C 422 521 434 499 449 479 C 466 457 488 437 507 415 C 522 398 535 378 546 360 C 577 374 601 390 625 390 C 648 390 665 370 687 361 C 708 352 729 355 750 365 C 774 376 800 381 820 380 C 830 380 832 380 834 380 C 850 366 865 345 886 331 C 908 317 933 309 956 310 C 972 311 979 327 970 345 C 962 363 954 378 967 392 C 989 412 1034 414 1085 405 C 1098 405 1138 414 1153 432 C 1163 451 1139 468 1105 479 C 1072 489 1040 487 1005 495 C 971 503 942 514 916 527 C 887 541 863 563 844 593" />
                             </mask>
                         </defs>
 
                         <path id="route-highlight-concept" class="route-highlight" mask="url(#route-mask-concept)"
-                            d="M 330 374 C 356 374 374 356 397 359 C 421 362 425 393 449 389 C 475 385 489 331 526 302" />
+                            d="M 462 581 C 442 578 424 563 423 542 C 422 521 434 499 449 479 C 466 457 488 437 507 415 C 522 398 535 378 546 360" />
                         <path id="route-highlight-blueprint" class="route-highlight" mask="url(#route-mask-blueprint)"
-                            d="M 330 374 C 356 374 374 356 397 359 C 421 362 425 393 449 389 C 475 385 489 331 526 302 C 551 322 565 353 590 360 C 613 367 631 351 650 337 C 670 323 682 341 700 361 C 721 385 742 394 765 386 C 790 378 800 352 820 340 C 843 328 860 297 890 295" />
+                            d="M 462 581 C 442 578 424 563 423 542 C 422 521 434 499 449 479 C 466 457 488 437 507 415 C 522 398 535 378 546 360 C 577 374 601 390 625 390 C 648 390 665 370 687 361 C 708 352 729 355 750 365 C 774 376 800 381 820 380 C 830 380 832 380 834 380" />
                         <path id="route-highlight-studio" class="route-highlight" mask="url(#route-mask-studio)"
-                            d="M 330 374 C 356 374 374 356 397 359 C 421 362 425 393 449 389 C 475 385 489 331 526 302 C 551 322 565 353 590 360 C 613 367 631 351 650 337 C 670 323 682 341 700 361 C 721 385 742 394 765 386 C 790 378 800 352 820 340 C 843 328 860 297 890 295 C 917 293 928 322 950 337 C 973 352 988 354 1009 338 C 1030 322 1046 306 1067 317 C 1090 329 1095 358 1118 372 C 1140 385 1160 373 1181 383 C 1204 394 1220 425 1260 420" />
+                            d="M 462 581 C 442 578 424 563 423 542 C 422 521 434 499 449 479 C 466 457 488 437 507 415 C 522 398 535 378 546 360 C 577 374 601 390 625 390 C 648 390 665 370 687 361 C 708 352 729 355 750 365 C 774 376 800 381 820 380 C 830 380 832 380 834 380 C 850 366 865 345 886 331 C 908 317 933 309 956 310 C 972 311 979 327 970 345 C 962 363 954 378 967 392 C 989 412 1034 414 1085 405" />
 
 
                         <path id="route-highlight-final" class="route-highlight" mask="url(#route-mask-final)"
-                            d="M 330 374 C 356 374 374 356 397 359 C 421 362 425 393 449 389 C 475 385 489 331 526 302 C 551 322 565 353 590 360 C 613 367 631 351 650 337 C 670 323 682 341 700 361 C 721 385 742 394 765 386 C 790 378 800 352 820 340 C 843 328 860 297 890 295 C 917 293 928 322 950 337 C 973 352 988 354 1009 338 C 1030 322 1046 306 1067 317 C 1090 329 1095 358 1118 372 C 1140 385 1160 373 1181 383 C 1204 394 1220 425 1260 420 C 1273 416 1281 394 1300 385 C 1319 376 1332 397 1347 409 C 1362 421 1373 398 1372 378 C 1371 357 1387 341 1405 337 C 1420 333 1431 326 1420 316" />
+                            d="M 462 581 C 442 578 424 563 423 542 C 422 521 434 499 449 479 C 466 457 488 437 507 415 C 522 398 535 378 546 360 C 577 374 601 390 625 390 C 648 390 665 370 687 361 C 708 352 729 355 750 365 C 774 376 800 381 820 380 C 830 380 832 380 834 380 C 850 366 865 345 886 331 C 908 317 933 309 956 310 C 972 311 979 327 970 345 C 962 363 954 378 967 392 C 989 412 1034 414 1085 405 C 1098 405 1138 414 1153 432 C 1163 451 1139 468 1105 479 C 1072 489 1040 487 1005 495 C 971 503 942 514 916 527 C 887 541 863 563 844 593" />
 
-                        <circle id="pulse-get-started-1" class="marker-pulse-interactive" cx="330" cy="374" r="9" />
-                        <circle id="pulse-get-started-2" class="marker-pulse-interactive" cx="330" cy="374" r="9" />
-                        <circle id="pulse-get-started-3" class="marker-pulse-interactive" cx="330" cy="374" r="9" />
-                        <circle id="marker-get-started-halo" class="marker-halo" cx="330" cy="374" r="13" />
-                        <circle id="marker-get-started-core" class="marker completed" cx="330" cy="374" r="7" />
-                        <text id="marker-get-started-label" class="map-label" x="330" y="412">GET STARTED</text>
+                        <circle id="pulse-get-started-1" class="marker-pulse-interactive" cx="462" cy="581" r="9" />
+                        <circle id="pulse-get-started-2" class="marker-pulse-interactive" cx="462" cy="581" r="9" />
+                        <circle id="pulse-get-started-3" class="marker-pulse-interactive" cx="462" cy="581" r="9" />
+                        <circle id="marker-get-started-halo" class="marker-halo" cx="462" cy="581" r="13" />
+                        <circle id="marker-get-started-core" class="marker completed" cx="462" cy="581" r="7" />
+                        <text id="marker-get-started-label" class="map-label" x="462" y="619">GET STARTED</text>
 
-                        <circle id="pulse-concept-1" class="marker-pulse-interactive" cx="526" cy="302" r="9" />
-                        <circle id="pulse-concept-2" class="marker-pulse-interactive" cx="526" cy="302" r="9" />
-                        <circle id="pulse-concept-3" class="marker-pulse-interactive" cx="526" cy="302" r="9" />
-                        <circle id="marker-concept-halo" class="marker-halo" cx="526" cy="302" r="15" />
-                        <circle id="marker-concept-core" class="marker" cx="526" cy="302" r="7" />
-                        <text id="marker-concept-label" class="map-label" x="526" y="274">CONCEPT</text>
+                        <circle id="pulse-concept-1" class="marker-pulse-interactive" cx="546" cy="360" r="9" />
+                        <circle id="pulse-concept-2" class="marker-pulse-interactive" cx="546" cy="360" r="9" />
+                        <circle id="pulse-concept-3" class="marker-pulse-interactive" cx="546" cy="360" r="9" />
+                        <circle id="marker-concept-halo" class="marker-halo" cx="546" cy="360" r="15" />
+                        <circle id="marker-concept-core" class="marker" cx="546" cy="360" r="7" />
+                        <text id="marker-concept-label" class="map-label" x="546" y="332">CONCEPT</text>
 
-                        <circle id="pulse-blueprint-1" class="marker-pulse-interactive" cx="890" cy="295" r="9" />
-                        <circle id="pulse-blueprint-2" class="marker-pulse-interactive" cx="890" cy="295" r="9" />
-                        <circle id="pulse-blueprint-3" class="marker-pulse-interactive" cx="890" cy="295" r="9" />
-                        <circle id="marker-blueprint-halo" class="marker-halo" cx="890" cy="295" r="13" />
-                        <circle id="marker-blueprint-core" class="marker" cx="890" cy="295" r="7" />
-                        <text id="marker-blueprint-label" class="map-label" x="890" y="337">BLUEPRINT</text>
+                        <circle id="pulse-blueprint-1" class="marker-pulse-interactive" cx="834" cy="380" r="9" />
+                        <circle id="pulse-blueprint-2" class="marker-pulse-interactive" cx="834" cy="380" r="9" />
+                        <circle id="pulse-blueprint-3" class="marker-pulse-interactive" cx="834" cy="380" r="9" />
+                        <circle id="marker-blueprint-halo" class="marker-halo" cx="834" cy="380" r="13" />
+                        <circle id="marker-blueprint-core" class="marker" cx="834" cy="380" r="7" />
+                        <text id="marker-blueprint-label" class="map-label" x="834" y="422">BLUEPRINT</text>
 
-                        <circle id="pulse-studio-1" class="marker-pulse-interactive" cx="1260" cy="420" r="9" />
-                        <circle id="pulse-studio-2" class="marker-pulse-interactive" cx="1260" cy="420" r="9" />
-                        <circle id="pulse-studio-3" class="marker-pulse-interactive" cx="1260" cy="420" r="9" />
-                        <circle id="marker-studio-halo" class="marker-halo" cx="1260" cy="420" r="13" />
-                        <circle id="marker-studio-core" class="marker" cx="1260" cy="420" r="7" />
-                        <text id="marker-studio-label" class="map-label" x="1260" y="390">STUDIO</text>
+                        <circle id="pulse-studio-1" class="marker-pulse-interactive" cx="1085" cy="405" r="9" />
+                        <circle id="pulse-studio-2" class="marker-pulse-interactive" cx="1085" cy="405" r="9" />
+                        <circle id="pulse-studio-3" class="marker-pulse-interactive" cx="1085" cy="405" r="9" />
+                        <circle id="marker-studio-halo" class="marker-halo" cx="1085" cy="405" r="13" />
+                        <circle id="marker-studio-core" class="marker" cx="1085" cy="405" r="7" />
+                        <text id="marker-studio-label" class="map-label" x="1085" y="375">STUDIO</text>
 
-                        <circle id="pulse-final-story-1" class="marker-pulse-interactive" cx="1420" cy="316" r="9" />
-                        <circle id="pulse-final-story-2" class="marker-pulse-interactive" cx="1420" cy="316" r="9" />
-                        <circle id="pulse-final-story-3" class="marker-pulse-interactive" cx="1420" cy="316" r="9" />
-                        <circle id="marker-final-story-halo" class="marker-halo" cx="1420" cy="316" r="13" />
-                        <circle id="marker-final-story-core" class="marker" cx="1420" cy="316" r="7" />
-                        <text id="marker-final-story-label" class="map-label" x="1420" y="282">FINAL STORY</text>
+                        <circle id="pulse-final-story-1" class="marker-pulse-interactive" cx="844" cy="593" r="9" />
+                        <circle id="pulse-final-story-2" class="marker-pulse-interactive" cx="844" cy="593" r="9" />
+                        <circle id="pulse-final-story-3" class="marker-pulse-interactive" cx="844" cy="593" r="9" />
+                        <circle id="marker-final-story-halo" class="marker-halo" cx="844" cy="593" r="13" />
+                        <circle id="marker-final-story-core" class="marker" cx="844" cy="593" r="7" />
+                        <text id="marker-final-story-label" class="map-label" x="844" y="559">FINAL STORY</text>
                     </svg>
             """
             stage_tiles = (
@@ -2026,7 +2026,7 @@ def render_concept(services, user_id):
                 (
                     "concept",
                     "Concept",
-                    "Develop your story idea and discover its world, characters and central conflict through conversation.",
+                    "Develop your story idea and discover its world through conversation.",
                 ),
                 (
                     "blueprint",
@@ -2434,11 +2434,29 @@ def render_concept(services, user_id):
                                     const canOpenLeft = roomLeft >= preferredWidth;
                                     const canOpenRight = roomRight >= preferredWidth;
 
-                                    // Choose the side with more usable space. If both fit,
-                                    // this also keeps the panel over the less important part
-                                    // of the map. The selected marker remains at its corner.
+                                    // GET STARTED retains its existing bottom-right
+                                    // anchor when there is enough room to the left.
+                                    const opensFromBottomRight =
+                                        ["get-started", "concept"].includes(stage) &&
+                                        roomLeft >= Math.min(280, preferredWidth) &&
+                                        anchorY >= 180;
+
+                                    // BLUEPRINT, STUDIO and FINAL STORY are anchored
+                                    // by their bottom-left corners and unfold upward.
+                                    const opensFromBottomLeft =
+                                        ["blueprint", "studio", "final-story"].includes(stage);
+                                    const opensFromTopLeft = false;
+                                    const opensUpward =
+                                        opensFromBottomRight || opensFromBottomLeft;
+
+                                    // Bottom-left anchored stages grow to the right of
+                                    // their marker so the requested corner stays attached.
                                     let opensRight;
-                                    if (canOpenRight && canOpenLeft) {
+                                    if (opensFromBottomLeft || opensFromTopLeft) {
+                                        opensRight = true;
+                                    } else if (opensFromBottomRight) {
+                                        opensRight = false;
+                                    } else if (canOpenRight && canOpenLeft) {
                                         opensRight = roomRight >= roomLeft;
                                     } else if (canOpenRight) {
                                         opensRight = true;
@@ -2456,18 +2474,17 @@ def render_concept(services, user_id):
                                     panel.style.setProperty("width", `${panelWidth}px`, "important");
                                     panel.style.setProperty("max-width", `${panelWidth}px`, "important");
 
-                                    // Keep the entire panel above the bottom navigation.
-                                    // Its top edge starts exactly at the marker; if needed,
-                                    // reduce its scrollable height rather than moving the anchor.
+                                    // Downward-opening panels must stay clear of the
+                                    // bottom navigation. Upward-opening panels reserve
+                                    // the available space above their marker.
                                     const rowHeight = isMobile ? 66 : 76;
                                     const rowBottom = isMobile
                                         ? 29
                                         : Math.max(48, Math.min(88, viewportHeight * 0.08)) - 12;
                                     const bottomClearance = rowBottom + rowHeight + 18;
-                                    const maxAvailableHeight = Math.max(
-                                        120,
-                                        viewportHeight - bottomClearance - anchorY - edge
-                                    );
+                                    const maxAvailableHeight = opensUpward
+                                        ? Math.max(120, anchorY - edge)
+                                        : Math.max(120, viewportHeight - bottomClearance - anchorY - edge);
                                     const maxPanelHeight = Math.min(
                                         440,
                                         viewportHeight * 0.58,
@@ -2480,7 +2497,9 @@ def render_concept(services, user_id):
                                     const left = opensRight
                                         ? anchorX
                                         : anchorX - panelWidth;
-                                    const top = Math.max(edge, Math.min(anchorY, viewportHeight - edge - panelHeight));
+                                    const top = opensUpward
+                                        ? anchorY - panelHeight
+                                        : Math.max(edge, Math.min(anchorY, viewportHeight - edge - panelHeight));
 
                                     panel.style.setProperty("left", `${left}px`, "important");
                                     panel.style.setProperty("top", `${top}px`, "important");
@@ -2488,10 +2507,12 @@ def render_concept(services, user_id):
                                     panel.style.setProperty("bottom", "auto", "important");
                                     panel.style.setProperty("transform", "none", "important");
 
-                                    // The marker is the actual upper corner of the panel:
-                                    // top-left when it opens right, top-right when it opens left.
+                                    // The marker is the animation origin:
+                                    // - Get Started / Concept: bottom-right
+                                    // - Blueprint / Studio / Final Story: bottom-left
+                                    // Other stages retain their existing upper-corner origin.
                                     const originX = opensRight ? 0 : panelWidth;
-                                    const originY = 0;
+                                    const originY = opensUpward ? panelHeight : 0;
                                     panel.style.setProperty(
                                         "transform-origin",
                                         `${originX}px ${originY}px`,
