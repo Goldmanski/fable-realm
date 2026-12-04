@@ -511,6 +511,14 @@ def render_concept(services, user_id):
         if not workspace_active
         else {}
     )
+    default_intro_stage = next(
+        (
+            stage_key
+            for stage_key in ("concept", "blueprint", "studio", "final-story")
+            if intro_stage_states.get(stage_key) == "available"
+        ),
+        "concept",
+    )
 
     # ========================================================
     # CONCEPT INTRODUCTION
@@ -1144,12 +1152,12 @@ def render_concept(services, user_id):
             overflow: hidden !important;
             cursor: pointer !important;
             color: #F1E6D2 !important;
-            background: rgba(15, 16, 18, .88) !important;
+            background: rgba(15, 16, 18, .34) !important;
             border: 1px solid rgba(184, 154, 98, .46) !important;
             border-radius: 8px !important;
             box-shadow: 0 5px 18px rgba(0,0,0,.24) !important;
-            backdrop-filter: blur(7px);
-            -webkit-backdrop-filter: blur(7px);
+            backdrop-filter: blur(3px) saturate(1.08);
+            -webkit-backdrop-filter: blur(3px) saturate(1.08);
             font-family: Georgia, serif !important;
             transition: transform .22s ease, border-color .22s ease,
                         background .22s ease, box-shadow .22s ease !important;
@@ -1158,7 +1166,7 @@ def render_concept(services, user_id):
         .concept-process-card:hover {
             transform: translateY(-3px) !important;
             border-color: rgba(214,183,126,.86) !important;
-            background: rgba(36, 30, 21, .94) !important;
+            background: rgba(36, 30, 21, .46) !important;
             box-shadow: 0 8px 22px rgba(0,0,0,.32),
                         0 0 13px rgba(214,183,126,.10) !important;
         }
@@ -1191,34 +1199,34 @@ def render_concept(services, user_id):
         }
 
         .concept-process-status {
-            color: #D6B77E;
+            color: #E5C98F;
             font: 700 7px/1 Arial, sans-serif;
             letter-spacing: 1px;
             text-transform: uppercase;
         }
 
         .concept-process-card.completed .concept-process-status {
-            color: #A8C98D;
-            text-shadow: 0 0 7px rgba(168, 201, 141, 0.22);
+            color: #E5C98F;
+            text-shadow: 0 0 7px rgba(229, 201, 143, 0.22);
         }
 
         .concept-process-card.locked {
             color: #99938A !important;
             border-color: rgba(142,138,131,.32) !important;
-            background: rgba(12,13,16,.82) !important;
+            background: rgba(12,13,16,.32) !important;
         }
 
         .concept-process-card.locked .concept-process-icon,
         .concept-process-card.locked .concept-process-title,
         .concept-process-card.locked .concept-process-status {
-            color: #938D84 !important;
+            color: #9B958B !important;
             text-shadow: none !important;
         }
 
         .concept-process-card.selected,
         .concept-process-card.active {
             border-color: #D6B77E !important;
-            background: linear-gradient(145deg, rgba(68,48,22,.95), rgba(20,18,16,.96)) !important;
+            background: linear-gradient(145deg, rgba(68,48,22,.52), rgba(20,18,16,.48)) !important;
             box-shadow: 0 0 0 1px rgba(214,183,126,.2),
                         0 0 17px rgba(214,183,126,.18) !important;
         }
@@ -1247,11 +1255,11 @@ def render_concept(services, user_id):
             border: 1px solid rgba(214,183,126,.52) !important;
             border-radius: 10px !important;
             /* Let the illustrated map remain visible beneath the stage panel. */
-            background: linear-gradient(145deg, rgba(24,22,18,.76), rgba(8,11,17,.70)) !important;
-            box-shadow: 0 14px 36px rgba(0,0,0,.34),
+            background: linear-gradient(145deg, rgba(24,22,18,.70), rgba(8,11,17,.64)) !important;
+            box-shadow: 0 14px 36px rgba(0,0,0,.24),
                         0 0 20px rgba(214,183,126,.07) !important;
-            backdrop-filter: blur(5px) saturate(1.05);
-            -webkit-backdrop-filter: blur(5px) saturate(1.05);
+            backdrop-filter: blur(3px) saturate(1.05);
+            -webkit-backdrop-filter: blur(3px) saturate(1.05);
             z-index: 1000010 !important;
         }
 
@@ -1303,7 +1311,7 @@ def render_concept(services, user_id):
         }
 
         .concept-info-eyebrow {
-            color: #D6B77E;
+            color: #E5C98F;
             font: 700 9px Arial, sans-serif;
             letter-spacing: 1.7px;
             text-transform: uppercase;
@@ -1311,29 +1319,33 @@ def render_concept(services, user_id):
         }
 
         .concept-info-title {
-            color: #F1E6D2;
+            color: #FFF4E2;
+            text-shadow: 0 1px 3px rgba(0,0,0,.55);
             font: 500 25px/1.2 Georgia, serif;
             margin: 0 28px 12px 0;
         }
 
         .concept-info-description {
-            color: #D0CBC2;
+            color: #E6E0D6;
+            text-shadow: 0 1px 3px rgba(0,0,0,.65);
             font: 14px/1.65 Georgia, serif;
             margin: 0 0 17px;
         }
 
         .concept-info-status {
             padding-top: 11px;
-            border-top: 1px solid rgba(214,183,126,.22);
-            color: #D6B77E;
+            border-top: 1px solid rgba(214,183,126,.30);
+            color: #E5C98F;
+            text-shadow: 0 1px 3px rgba(0,0,0,.65);
             font: 700 9px Arial, sans-serif;
             letter-spacing: 1.2px;
             text-transform: uppercase;
         }
 
+        .concept-info-status.available,
         .concept-info-status.completed {
-            color: #A8C98D;
-            text-shadow: 0 0 7px rgba(168, 201, 141, 0.22);
+            color: #E5C98F;
+            text-shadow: 0 0 7px rgba(229, 201, 143, 0.22);
         }
         .concept-info-status.locked { color: #9B958B; }
 
@@ -1992,9 +2004,11 @@ def render_concept(services, user_id):
             )
 
             tile_items = []
-            for stage_key, stage_icon, stage_label in stage_tiles:
+            for index, (stage_key, stage_icon, stage_label) in enumerate(stage_tiles):
                 stage_status = intro_stage_states.get(stage_key, "locked")
-                selected_class = " selected active" if stage_key == "concept" else ""
+                selected_class = (
+                    " selected active" if stage_key == default_intro_stage else ""
+                )
                 tile_items.append(
                     f"""
                     <button type="button"
@@ -2002,13 +2016,17 @@ def render_concept(services, user_id):
                         data-step="{stage_key}"
                         data-status="{stage_status}"
                         aria-label="Open {stage_label.title()} information"
-                        aria-pressed="{'true' if stage_key == 'concept' else 'false'}">
+                        aria-pressed="{'true' if stage_key == default_intro_stage else 'false'}">
                         <span class="concept-process-icon">{stage_icon}</span>
                         <span class="concept-process-title">{stage_label}</span>
                         <span class="concept-process-status">{stage_status.replace('-', ' ')}</span>
                     </button>
                     """
                 )
+                if index < len(stage_tiles) - 1:
+                    tile_items.append(
+                        '<span class="concept-process-arrow" aria-hidden="true"><span class="concept-process-arrow-glyph">➜</span></span>'
+                    )
 
             cards_html = (
                 '<div class="concept-process-area">'
@@ -2064,6 +2082,7 @@ def render_concept(services, user_id):
                 intro_stage_info,
                 ensure_ascii=False,
             ).replace("</", "<\\/")
+            default_intro_stage_json = json.dumps(default_intro_stage)
 
             # The map and its stage navigation must share one iframe lifecycle.
             # This prevents Streamlit from dropping the external st.html tile row
@@ -2081,18 +2100,106 @@ def render_concept(services, user_id):
                     pointer-events: none !important;
                 }
                 .concept-process-steps {
-                    display: grid !important;
-                    grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+                    display: flex !important;
                     align-items: stretch !important;
-                    gap: clamp(7px, 1vw, 14px) !important;
+                    gap: clamp(6px, .8vw, 12px) !important;
                     width: 100% !important;
                     pointer-events: auto !important;
+                }
+                .concept-process-arrow {
+                    display: flex !important;
+                    flex: 0 0 clamp(24px, 2.1vw, 30px) !important;
+                    align-self: center !important;
+                    height: clamp(24px, 2.1vw, 30px) !important;
+                    align-items: center !important;
+                    justify-content: center !important;
+                    box-sizing: border-box !important;
+                    border: 1px solid rgba(214,183,126,.68) !important;
+                    border-radius: 50% !important;
+                    background: rgba(8,11,17,.88) !important;
+                    color: #E5C98F !important;
+                    font: 700 clamp(16px, 1.45vw, 20px)/1 Arial, sans-serif !important;
+                    opacity: 1 !important;
+                    text-shadow: 0 0 7px rgba(229,201,143,.42) !important;
+                    box-shadow: 0 2px 9px rgba(0,0,0,.42),
+                                0 0 9px rgba(214,183,126,.16) !important;
+                    pointer-events: none !important;
+                    user-select: none !important;
+                }
+                /* A quiet travelling highlight guides the eye toward the next
+                   available stage without competing with the selected tile. */
+                @keyframes introArrowFlow {
+                    0%, 2%, 13%, 100% {
+                        color: #E5C98F;
+                        border-color: rgba(214,183,126,.68);
+                        background: rgba(8,11,17,.88);
+                        text-shadow: 0 0 7px rgba(229,201,143,.42);
+                        box-shadow: 0 2px 9px rgba(0,0,0,.42),
+                                    0 0 9px rgba(214,183,126,.16);
+                        filter: drop-shadow(0 0 0 rgba(255,214,130,0));
+                        transform: scale(1);
+                    }
+                    5%, 9% {
+                        color: #FFF4DC;
+                        border-color: rgba(255,232,184,.94);
+                        background: rgba(132,94,39,.91);
+                        text-shadow: 0 0 4px rgba(255,248,225,.88),
+                                     0 0 10px rgba(255,218,139,.82),
+                                     0 0 18px rgba(255,181,63,.68);
+                        box-shadow: 0 2px 10px rgba(0,0,0,.48),
+                                    0 0 11px rgba(255,232,177,.78),
+                                    0 0 23px rgba(255,185,65,.68),
+                                    0 0 32px rgba(255,164,45,.34),
+                                    inset 0 0 8px rgba(255,246,218,.34);
+                        filter: drop-shadow(0 0 5px rgba(255,224,153,.78));
+                        transform: scale(1.08);
+                    }
+                }
+                .concept-process-arrow-glyph {
+                    display: inline-block;
+                    line-height: 1;
+                    color: inherit;
+                    text-shadow: inherit;
+                    transform: scale(1);
+                }
+                @keyframes introArrowGlyphGlow {
+                    0%, 2%, 13%, 100% {
+                        color: #E5C98F;
+                        text-shadow: 0 0 3px rgba(229,201,143,.55);
+                        filter: brightness(1);
+                        transform: scale(1);
+                    }
+                    5%, 9% {
+                        color: #FFF4DC;
+                        text-shadow: 0 0 2px rgba(255,250,235,.9),
+                                     0 0 6px rgba(255,241,201,.88),
+                                     0 0 11px rgba(255,218,139,.78),
+                                     0 0 17px rgba(255,177,54,.68);
+                        filter: brightness(1.35) drop-shadow(0 0 3px rgba(255,236,190,.82));
+                        transform: scale(1.13);
+                    }
+                }
+                .concept-process-arrow.is-flowing {
+                    animation: introArrowFlow 5.6s linear infinite !important;
+                    animation-delay: var(--arrow-flow-delay, 0s) !important;
+                    will-change: color, background, border-color, box-shadow, filter, transform;
+                }
+                .concept-process-arrow.is-flowing .concept-process-arrow-glyph {
+                    animation: introArrowGlyphGlow 5.6s linear infinite !important;
+                    animation-delay: var(--arrow-flow-delay, 0s) !important;
+                    will-change: color, text-shadow, filter, transform;
+                }
+                @media (prefers-reduced-motion: reduce) {
+                    .concept-process-arrow.is-flowing {
+                        animation: none !important;
+                    }
                 }
                 .concept-process-card {
                     appearance: none !important;
                     -webkit-appearance: none !important;
                     box-sizing: border-box !important;
-                    width: 100% !important;
+                    flex: 1 1 0 !important;
+                    width: auto !important;
                     min-width: 0 !important;
                     height: 76px !important;
                     min-height: 76px !important;
@@ -2106,12 +2213,12 @@ def render_concept(services, user_id):
                     overflow: hidden !important;
                     cursor: pointer !important;
                     color: #F1E6D2 !important;
-                    background: rgba(15, 16, 18, .88) !important;
+                    background: rgba(15, 16, 18, .62) !important;
                     border: 1px solid rgba(184, 154, 98, .46) !important;
                     border-radius: 8px !important;
                     box-shadow: 0 5px 18px rgba(0,0,0,.24) !important;
-                    backdrop-filter: blur(7px);
-                    -webkit-backdrop-filter: blur(7px);
+                    backdrop-filter: blur(3px) saturate(1.08);
+                    -webkit-backdrop-filter: blur(3px) saturate(1.08);
                     font-family: Georgia, serif !important;
                     transition: transform .22s ease, border-color .22s ease,
                                 background .22s ease, box-shadow .22s ease !important;
@@ -2119,7 +2226,7 @@ def render_concept(services, user_id):
                 .concept-process-card:hover {
                     transform: translateY(-3px) !important;
                     border-color: rgba(214,183,126,.86) !important;
-                    background: rgba(36, 30, 21, .94) !important;
+                    background: rgba(36, 30, 21, .70) !important;
                     box-shadow: 0 8px 22px rgba(0,0,0,.32),
                                 0 0 13px rgba(214,183,126,.10) !important;
                 }
@@ -2147,32 +2254,39 @@ def render_concept(services, user_id):
                     white-space: nowrap;
                 }
                 .concept-process-status {
-                    color: #D6B77E;
+                    color: #E5C98F;
                     font: 700 7px/1 Arial, sans-serif;
                     letter-spacing: 1px;
                     text-transform: uppercase;
                 }
                 .concept-process-card.completed .concept-process-status {
-                    color: #A8C98D;
-                    text-shadow: 0 0 7px rgba(168, 201, 141, 0.22);
+                    color: #E5C98F;
+                    text-shadow: 0 0 7px rgba(229, 201, 143, 0.22);
                 }
                 .concept-process-card.locked {
                     color: #99938A !important;
                     border-color: rgba(142,138,131,.32) !important;
-                    background: rgba(12,13,16,.82) !important;
+                    background: rgba(12,13,16,.56) !important;
                 }
                 .concept-process-card.locked .concept-process-icon,
                 .concept-process-card.locked .concept-process-title,
                 .concept-process-card.locked .concept-process-status {
-                    color: #938D84 !important;
+                    color: #9B958B !important;
                     text-shadow: none !important;
                 }
+                /* Match Blueprint's selected-tile treatment: a warm gold edge,
+                   a restrained left accent and a subtle inset highlight. */
                 .concept-process-card.selected,
                 .concept-process-card.active {
-                    border-color: #D6B77E !important;
-                    background: linear-gradient(145deg, rgba(68,48,22,.95), rgba(20,18,16,.96)) !important;
-                    box-shadow: 0 0 0 1px rgba(214,183,126,.2),
-                                0 0 17px rgba(214,183,126,.18) !important;
+                    border-color: rgba(214,183,126,.78) !important;
+                    background: linear-gradient(
+                        125deg,
+                        rgba(184,154,98,.20),
+                        rgba(15,20,28,.72)
+                    ) !important;
+                    box-shadow:
+                        inset 3px 0 #D6B77E,
+                        0 4px 18px rgba(0,0,0,.18) !important;
                 }
                 .concept-process-card.selected .concept-process-icon,
                 .concept-process-card.active .concept-process-icon {
@@ -2187,10 +2301,18 @@ def render_concept(services, user_id):
                         scrollbar-width: none;
                     }
                     .concept-process-steps {
-                        grid-template-columns: repeat(5, minmax(78px, 1fr)) !important;
+                        width: max-content !important;
+                        min-width: 100% !important;
                         gap: 5px !important;
                     }
+                    .concept-process-arrow {
+                        flex-basis: 22px !important;
+                        width: 22px !important;
+                        height: 22px !important;
+                        font-size: 15px !important;
+                    }
                     .concept-process-card {
+                        flex: 1 0 78px !important;
                         height: 66px !important;
                         min-height: 66px !important;
                         max-height: 66px !important;
@@ -2221,6 +2343,7 @@ def render_concept(services, user_id):
                     (() => {
                         const appWindow = window.parent;
                         const appDocument = appWindow.document;
+
                         const validStages = ["get-started", "concept", "blueprint", "studio", "final-story"];
                         const introStageInformation = __INTRO_STAGE_INFO_JSON__;
 
@@ -2349,7 +2472,7 @@ def render_concept(services, user_id):
 
                         let attachedCardArea = null;
                         let openInfoStage = null;
-                        let selectedIntroStage = "concept";
+                        let selectedIntroStage = __INTRO_DEFAULT_STAGE__;
                         let observedInfoPanel = null;
                         let infoPanelActionObserver = null;
                         let infoPanelCloseHandler = null;
@@ -2448,6 +2571,21 @@ def render_concept(services, user_id):
                                     const opensFromTopLeft = false;
                                     const opensUpward =
                                         opensFromBottomRight || opensFromBottomLeft;
+
+                                    // Keep each map label on the side opposite to the
+                                    // panel's opening direction: below the marker when
+                                    // the panel expands upward, and above it when the
+                                    // panel expands downward.
+                                    const markerLabel = document.getElementById(
+                                        `marker-${stage}-label`
+                                    );
+                                    const markerY = Number(marker.getAttribute("cy"));
+                                    if (markerLabel && Number.isFinite(markerY)) {
+                                        markerLabel.setAttribute(
+                                            "y",
+                                            String(markerY + (opensUpward ? 36 : -28))
+                                        );
+                                    }
 
                                     // Bottom-left anchored stages grow to the right of
                                     // their marker so the requested corner stays attached.
@@ -2833,6 +2971,35 @@ def render_concept(services, user_id):
                         // The stage cards live beside the map markers in this
                         // iframe, so their DOM and click handlers share one lifecycle.
                         // Rebind only when Streamlit recreates the map iframe.
+                        const syncArrowFlow = (cardArea) => {
+                            const cards = Array.from(
+                                cardArea.querySelectorAll(".concept-process-card")
+                            );
+                            const arrows = Array.from(
+                                cardArea.querySelectorAll(".concept-process-arrow")
+                            );
+                            const availableIndex = cards.findIndex(
+                                (card) => card.dataset.status === "available"
+                            );
+                            const reducedMotion = appWindow.matchMedia(
+                                "(prefers-reduced-motion: reduce)"
+                            ).matches;
+
+                            arrows.forEach((arrow, index) => {
+                                const shouldFlow = !reducedMotion &&
+                                    availableIndex > 0 && index < availableIndex;
+                                arrow.classList.toggle("is-flowing", shouldFlow);
+                                if (shouldFlow) {
+                                    arrow.style.setProperty(
+                                        "--arrow-flow-delay",
+                                        `${index * 0.38}s`
+                                    );
+                                } else {
+                                    arrow.style.removeProperty("--arrow-flow-delay");
+                                }
+                            });
+                        };
+
                         const attachCardClickHandler = () => {
                             const cardArea = document.querySelector(
                                 ".concept-process-area"
@@ -2840,6 +3007,7 @@ def render_concept(services, user_id):
 
                             if (!cardArea) return false;
                             attachedCardArea = cardArea;
+                            syncArrowFlow(cardArea);
 
                             const cards = cardArea.querySelectorAll(
                                 ".concept-process-card"
@@ -2876,9 +3044,11 @@ def render_concept(services, user_id):
                                 card.addEventListener("click", cardClickHandler, true);
                             });
 
-                            if (cardArea.dataset.fableIntroDefaultSelection !== "concept") {
-                                cardArea.dataset.fableIntroDefaultSelection = "concept";
-                                updateSelection("concept", cardArea);
+                            if (
+                                cardArea.dataset.fableIntroDefaultSelection !== selectedIntroStage
+                            ) {
+                                cardArea.dataset.fableIntroDefaultSelection = selectedIntroStage;
+                                updateSelection(selectedIntroStage, cardArea);
                             } else {
                                 // The map iframe can attach before Streamlit has
                                 // finished rendering the panel's action containers.
@@ -3052,6 +3222,11 @@ def render_concept(services, user_id):
                 </body></html>
                 """
             ).replace("__INTRO_STAGE_INFO_JSON__", intro_stage_info_json, 1)
+            map_document = map_document.replace(
+                "__INTRO_DEFAULT_STAGE__",
+                default_intro_stage_json,
+                1,
+            )
 
             with st.container(key="concept_map_overlay"):
                 components.html(
@@ -3074,7 +3249,7 @@ def render_concept(services, user_id):
                         'concept-intro-action-state-marker--ready" aria-hidden="true"></span>'
                     )
                     st.button(
-                        "GO TO GET STARTED  →",
+                        "BACK TO HOME PAGE  →",
                         key="concept_intro_action_button_get_started",
                         use_container_width=True,
                         on_click=_return_to_home,
@@ -3083,8 +3258,13 @@ def render_concept(services, user_id):
                 with st.container(key="concept_intro_action_concept"):
                     concept_action_state = intro_stage_states.get("concept", "locked")
                     if concept_action_state != "locked":
+                        concept_action_label = (
+                            "BACK TO CONCEPT  →"
+                            if project_id is not None
+                            else "START WITH A CONCEPT  →"
+                        )
                         st.button(
-                            "OPEN CONCEPT  →",
+                            concept_action_label,
                             key="concept_intro_action_button_concept",
                             use_container_width=True,
                             on_click=_open_concept_intro_stage,
@@ -3094,8 +3274,13 @@ def render_concept(services, user_id):
                 with st.container(key="concept_intro_action_blueprint"):
                     blueprint_action_state = intro_stage_states.get("blueprint", "locked")
                     if blueprint_action_state != "locked":
+                        blueprint_action_label = (
+                            "BACK TO BLUEPRINT  →"
+                            if blueprint_action_state == "completed"
+                            else "CONTINUE TO BLUEPRINT  →"
+                        )
                         st.button(
-                            "OPEN BLUEPRINT  →",
+                            blueprint_action_label,
                             key="concept_intro_action_button_blueprint",
                             use_container_width=True,
                             on_click=_continue_to_blueprint,
@@ -3104,8 +3289,13 @@ def render_concept(services, user_id):
                 with st.container(key="concept_intro_action_studio"):
                     studio_action_state = intro_stage_states.get("studio", "locked")
                     if studio_action_state != "locked":
+                        studio_action_label = (
+                            "BACK TO STUDIO  →"
+                            if studio_action_state == "completed"
+                            else "CONTINUE TO STUDIO  →"
+                        )
                         st.button(
-                            "OPEN STUDIO  →",
+                            studio_action_label,
                             key="concept_intro_action_button_studio",
                             use_container_width=True,
                             on_click=_continue_to_studio,
@@ -3114,8 +3304,13 @@ def render_concept(services, user_id):
                 with st.container(key="concept_intro_action_final_story"):
                     final_story_action_state = intro_stage_states.get("final-story", "locked")
                     if final_story_action_state != "locked":
+                        final_story_action_label = (
+                            "BACK TO FINAL STORY  →"
+                            if final_story_action_state == "completed"
+                            else "CONTINUE TO FINAL STORY  →"
+                        )
                         st.button(
-                            "OPEN FINAL STORY  →",
+                            final_story_action_label,
                             key="concept_intro_action_button_final_story",
                             use_container_width=True,
                             on_click=_continue_to_final_story,

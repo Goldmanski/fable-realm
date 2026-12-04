@@ -4,6 +4,7 @@ import streamlit as st
 def navigate_to(page):
     if page == "intro":
         st.session_state["concept_workspace_active"] = False
+        st.session_state["current_page"] = "concept"
         return
 
     if page == "home":
@@ -60,7 +61,7 @@ def render_navigation(
         gap: 10px;
     }
 
-    .st-key-app_navigation [data-testid="stHorizontalBlock"] > [data-testid="column"]:not(:has(.st-key-app_nav_home)):not(:has(.st-key-app_nav_back)):not(:has(.st-key-app_nav_language)):not(:has(.st-key-app_nav_sign_in)):not(:has(.st-key-app_nav_tokens)):not(:has(.st-key-app_nav_get_tokens)):not(:has(.st-key-app_nav_subscribe)) {
+    .st-key-app_navigation [data-testid="stHorizontalBlock"] > [data-testid="column"]:not(:has(.st-key-app_nav_home)):not(:has(.st-key-app_nav_world_map)):not(:has(.st-key-app_nav_back)):not(:has(.st-key-app_nav_language)):not(:has(.st-key-app_nav_sign_in)):not(:has(.st-key-app_nav_tokens)):not(:has(.st-key-app_nav_get_tokens)):not(:has(.st-key-app_nav_subscribe)) {
         flex: 1 1 auto !important;
         width: auto !important;
     }
@@ -75,6 +76,7 @@ def render_navigation(
     }
 
     .st-key-app_navigation .st-key-app_nav_home button,
+    .st-key-app_navigation .st-key-app_nav_world_map button,
     .st-key-app_navigation .st-key-app_nav_back button,
     .st-key-app_navigation .st-key-app_nav_language button,
     .st-key-app_navigation .st-key-app_nav_sign_in button,
@@ -99,6 +101,7 @@ def render_navigation(
     }
 
     .st-key-app_navigation .st-key-app_nav_home button:hover,
+    .st-key-app_navigation .st-key-app_nav_world_map button:hover,
     .st-key-app_navigation .st-key-app_nav_back button:hover,
     .st-key-app_navigation .st-key-app_nav_language button:hover,
     .st-key-app_navigation .st-key-app_nav_sign_in button:hover,
@@ -128,6 +131,7 @@ def render_navigation(
     }
 
     .st-key-app_navigation .st-key-app_nav_home button:focus,
+    .st-key-app_navigation .st-key-app_nav_world_map button:focus,
     .st-key-app_navigation .st-key-app_nav_back button:focus {
         border-color: rgba(214, 183, 126, 0.72);
     }
@@ -148,6 +152,7 @@ def render_navigation(
         }
 
         .st-key-app_navigation .st-key-app_nav_home button,
+        .st-key-app_navigation .st-key-app_nav_world_map button,
         .st-key-app_navigation .st-key-app_nav_back button,
         .st-key-app_navigation .st-key-app_nav_language button,
         .st-key-app_navigation .st-key-app_nav_sign_in button,
@@ -172,6 +177,7 @@ def render_navigation(
         }
 
         .st-key-app_navigation .st-key-app_nav_home button,
+        .st-key-app_navigation .st-key-app_nav_world_map button,
         .st-key-app_navigation .st-key-app_nav_back button,
         .st-key-app_navigation .st-key-app_nav_language button,
         .st-key-app_navigation .st-key-app_nav_sign_in button,
@@ -200,12 +206,25 @@ def render_navigation(
                 _button("⌂ HOME", "app_nav_home", "home")
 
         elif back_page is not None:
-            home, back, _ = st.columns([1.2, 1.2, 10.0])
-            with home:
-                _button("⌂ HOME", "app_nav_home", "home")
-            with back:
-                target = "intro" if back_page == "intro" else back_page
-                _button("← BACK", "app_nav_back", target)
+            show_world_map = (
+                active_page in ("concept", "blueprint")
+                and back_page in ("intro", "concept")
+            )
+
+            if show_world_map:
+                home, world_map, back, _ = st.columns([1.2, 1.2, 1.2, 8.8])
+                with home:
+                    _button("⌂ HOME", "app_nav_home", "home")
+                with world_map:
+                    _button("🗺 MAP", "app_nav_world_map", "intro")
+                with back:
+                    _button("← BACK", "app_nav_back", back_page)
+            else:
+                home, back, _ = st.columns([1.2, 1.2, 10.0])
+                with home:
+                    _button("⌂ HOME", "app_nav_home", "home")
+                with back:
+                    _button("← BACK", "app_nav_back", back_page)
 
         elif studio:
             spacer, tokens, get_tokens, subscribe, language, sign_in = st.columns(
@@ -224,4 +243,3 @@ def render_navigation(
                 _button("SUBSCRIBE", "app_nav_subscribe")
 
     st.html('<div class="app-navigation-spacer"></div>')
-
