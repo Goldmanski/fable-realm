@@ -1,5 +1,6 @@
-from pathlib import Path
+
 import base64
+from pathlib import Path
 
 import streamlit as st
 import streamlit.components.v1 as components
@@ -21,6 +22,34 @@ def load_background(filename):
 
     image_data = base64.b64encode(image_path.read_bytes()).decode("utf-8")
     return f"data:image/png;base64,{image_data}"
+
+
+def load_video(filename):
+    # Check the UI assets folder first, then project-level assets folders.
+    # This keeps the video working if home.py is run from its package location.
+    module_dir = Path(__file__).resolve().parent
+    asset_dirs = [parent / "assets" for parent in (module_dir, *module_dir.parents)]
+
+    candidates = []
+    for asset_dir in asset_dirs:
+        candidates.extend([
+            asset_dir / filename,
+            asset_dir / "hero(1).mp4",
+            asset_dir / "hero_video.mp4",
+        ])
+
+    for video_path in candidates:
+        if video_path.is_file():
+            return video_path.read_bytes()
+
+    # Also accept a differently suffixed hero MP4 without requiring a rename.
+    for asset_dir in asset_dirs:
+        if asset_dir.is_dir():
+            matches = sorted(asset_dir.glob("hero*.mp4"))
+            if matches:
+                return matches[0].read_bytes()
+
+    return None
 
 
 def open_settings():
@@ -50,17 +79,9 @@ def render_home():
         render_about()
         return
 
-    hero_image = load_background("hero.png")
+    hero_video = load_video("hero.mp4")
 
-    if hero_image:
-        background = (
-            "linear-gradient("
-            "rgba(8, 10, 15, 0.18), "
-            "rgba(8, 10, 15, 0.24)"
-            f"), url('{hero_image}')"
-        )
-    else:
-        background = "linear-gradient(135deg, #10141d, #27231d, #0b0e14)"
+    background = "linear-gradient(135deg, #10141d, #27231d, #0b0e14)"
 
     st.html(
         f"""
@@ -112,10 +133,61 @@ def render_home():
             min-height: 0;
         }}
 
+        /* HERO VIDEO BACKGROUND */
+        .st-key-landing_hero_video {{
+            position: fixed !important;
+            inset: 0 !important;
+            width: 100vw !important;
+            height: 100vh !important;
+            min-height: 100vh !important;
+            max-height: 100vh !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            overflow: hidden !important;
+            z-index: 0 !important;
+            pointer-events: none !important;
+        }}
+
+        .st-key-landing_hero_video > [data-testid="stVerticalBlock"] {{
+            width: 100% !important;
+            height: 100% !important;
+            min-height: 100% !important;
+            gap: 0 !important;
+        }}
+
+        .st-key-landing_hero_video [data-testid="stVideo"] {{
+            position: fixed !important;
+            inset: 0 !important;
+            width: 100vw !important;
+            height: 100vh !important;
+            max-width: none !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            overflow: hidden !important;
+            z-index: 0 !important;
+            pointer-events: none !important;
+            background: #080b11 !important;
+        }}
+
+        .st-key-landing_hero_video [data-testid="stVideo"] iframe {{
+            position: absolute !important;
+            inset: 0 !important;
+            width: 100% !important;
+            height: 100% !important;
+            border: 0 !important;
+        }}
+
+        .st-key-landing_hero_video video {{
+            width: 100% !important;
+            height: 100% !important;
+            object-fit: cover !important;
+            object-position: center !important;
+        }}
+
         /* Keep the established top-right language and sign-in controls intact. */
         .st-key-landing_content {{
             position: absolute !important;
-            top: calc(44% + clamp(20px, 2vh, 30px)) !important;
+            top: 27% !important;
             left: 67% !important;
             transform: translate(-50%, -50%);
             width: min(760px, 58vw) !important;
@@ -123,6 +195,8 @@ def render_home():
         }}
 
         .landing-content {{
+            position: relative;
+            isolation: isolate;
             text-align: center;
             width: 100%;
             margin: 0 auto;
@@ -130,38 +204,54 @@ def render_home():
             box-sizing: border-box;
         }}
 
+        /* Keep the artwork fully visible behind the standalone brand mark. */
+
+        /* FABLE REALM is the standalone brand mark. */
         .landing-title {{
             display: flex;
             align-items: center;
             justify-content: center;
             gap: clamp(10px, 1.1vw, 20px);
-            color: #F1E6D2;
+            color: #FFF0D0;
             font-family: Georgia, serif;
-            font-size: clamp(42px, 5.3vw, 78px);
-            font-weight: 500;
-            letter-spacing: 3px;
-            line-height: 1.1;
+            font-size: clamp(48px, 6.1vw, 92px);
+            font-weight: 600;
+            letter-spacing: clamp(3px, .42vw, 7px);
+            line-height: 1.08;
             margin: 0;
             white-space: nowrap;
-            text-shadow: 0 3px 20px rgba(0, 0, 0, 0.4);
+            -webkit-text-stroke: 1px rgba(8, 6, 4, .58);
+            paint-order: stroke fill;
+            text-shadow:
+                0 2px 2px rgba(0, 0, 0, .96),
+                0 5px 10px rgba(0, 0, 0, .96),
+                0 10px 28px rgba(0, 0, 0, .9),
+                0 0 34px rgba(0, 0, 0, .48);
         }}
 
         .landing-title-star {{
-            color: #D6B77E;
+            color: #D9B66F;
             display: inline-block;
-            font-size: .48em;
+            font-size: .42em;
             line-height: 1;
-            text-shadow: 0 0 18px rgba(214, 183, 126, .28);
+            text-shadow:
+                0 0 9px rgba(217, 182, 111, .55),
+                0 2px 12px rgba(0, 0, 0, .7);
         }}
 
-        .landing-description {{
-            color: #E0DBD2;
-            font-family: Georgia, serif;
-            font-size: clamp(18px, 1.8vw, 24px);
-            line-height: 1.5;
-            margin: 18px auto 0;
-            max-width: 700px;
-            text-shadow: 0 2px 12px rgba(0, 0, 0, 0.45);
+        .landing-title-rule {{
+            width: min(360px, 54%);
+            height: 1px;
+            margin: clamp(13px, 1.6vw, 23px) auto 0;
+            background: linear-gradient(
+                90deg,
+                transparent 0%,
+                rgba(217, 182, 111, .16) 12%,
+                rgba(239, 211, 157, .82) 50%,
+                rgba(217, 182, 111, .16) 88%,
+                transparent 100%
+            );
+            box-shadow: 0 0 10px rgba(217, 182, 111, .2);
         }}
 
         /* WELCOME MESSAGE ABOVE THE MAIN MENU */
@@ -178,17 +268,33 @@ def render_home():
             font-weight: 500;
             line-height: 1.18;
             letter-spacing: 0;
-            text-shadow: 0 2px 14px rgba(0, 0, 0, .5);
+            text-shadow:
+                0 2px 3px rgba(10, 6, 3, .8),
+                0 3px 15px rgba(0, 0, 0, .72);
+        }}
+
+        .landing-welcome-title span {{
+            display: block;
+        }}
+
+        .landing-welcome-title .landing-welcome-highlight {{
+            color: #D9B66F;
+            text-shadow:
+                0 1px 3px rgba(10, 6, 3, .9),
+                0 0 13px rgba(217, 182, 111, .2),
+                0 3px 15px rgba(0, 0, 0, .72);
         }}
 
         .landing-welcome-description {{
             margin: 9px 0 0;
-            color: rgba(224, 214, 196, .76);
+            color: #F0E4CF;
             font-family: Georgia, serif;
             font-size: 14px;
             font-weight: 400;
             line-height: 1.5;
-            text-shadow: 0 2px 10px rgba(0, 0, 0, .45);
+            text-shadow:
+                0 2px 3px rgba(10, 6, 3, .9),
+                0 3px 12px rgba(0, 0, 0, .8);
         }}
 
         /* GAME-STYLE MAIN MENU */
@@ -199,6 +305,52 @@ def render_home():
             transform: translateY(-50%);
             width: min(290px, 27vw) !important;
             z-index: 3;
+            isolation: isolate;
+        }}
+
+        /* Irregular, feathered shadow around the welcome area and the full menu. */
+        .st-key-landing_menu::before {{
+            content: "";
+            position: absolute;
+            z-index: -1;
+            pointer-events: none;
+            /* Expand beyond the menu on every side, with a little extra room horizontally. */
+            inset: -58px -82px -52px -68px;
+            background:
+                radial-gradient(
+                    ellipse 43% 35% at 12% 13%,
+                    rgba(4, 6, 9, .70) 0%,
+                    rgba(4, 6, 9, .34) 58%,
+                    transparent 100%
+                ),
+                radial-gradient(
+                    ellipse 58% 42% at 38% 44%,
+                    rgba(4, 6, 9, .66) 0%,
+                    rgba(4, 6, 9, .38) 62%,
+                    transparent 100%
+                ),
+                radial-gradient(
+                    ellipse 46% 35% at 8% 82%,
+                    rgba(4, 6, 9, .62) 0%,
+                    rgba(4, 6, 9, .30) 64%,
+                    transparent 100%
+                ),
+                radial-gradient(
+                    ellipse 52% 32% at 88% 55%,
+                    rgba(4, 6, 9, .38) 0%,
+                    rgba(4, 6, 9, .18) 58%,
+                    transparent 100%
+                ),
+                linear-gradient(
+                    90deg,
+                    rgba(4, 6, 9, .46) 0%,
+                    rgba(4, 6, 9, .38) 48%,
+                    rgba(4, 6, 9, .17) 76%,
+                    transparent 100%
+                );
+            filter: blur(24px);
+            opacity: .98;
+            transform: scale(1.02);
         }}
 
         .st-key-landing_menu > [data-testid="stVerticalBlock"] {{
@@ -262,25 +414,27 @@ def render_home():
             box-shadow: 0 8px 24px rgba(0,0,0,.28), 0 0 16px rgba(214,183,126,.14) !important;
         }}
 
+        /* Match the shared navigation button appearance (NEW STORY stays gold). */
         .st-key-landing_continue button,
         .st-key-landing_load_project button,
         .st-key-landing_options button,
         .st-key-landing_about button {{
-            background: rgba(8, 10, 15, .55) !important;
-            color: #E0D6C4 !important;
-            border: 1px solid rgba(184,154,98,.48) !important;
-            box-shadow: inset 2px 0 rgba(214,183,126,.35) !important;
+            background: rgba(8, 10, 15, .42) !important;
+            color: #D6B77E !important;
+            border: 1px solid rgba(184, 154, 98, .42) !important;
+            box-shadow: none !important;
         }}
 
         .st-key-landing_continue button:hover,
         .st-key-landing_load_project button:hover,
         .st-key-landing_options button:hover,
         .st-key-landing_about button:hover {{
-            background: rgba(184,154,98,.17) !important;
-            color: #F1E6D2 !important;
+            background: rgba(184, 154, 98, .16) !important;
+            color: #E3C995 !important;
             border-color: #D6B77E !important;
-            transform: translateY(-4px) !important;
-            box-shadow: 0 8px 22px rgba(0,0,0,.25), inset 3px 0 #D6B77E !important;
+            transform: translateY(-2px) !important;
+            box-shadow: none !important;
+            filter: none !important;
         }}
 
         .st-key-landing_new_story button:active:not(:disabled),
@@ -309,8 +463,10 @@ def render_home():
         .st-key-landing_about button:focus,
         .st-key-landing_about button:focus-visible {{
             outline: none !important;
-            box-shadow: inset 2px 0 #D6B77E !important;
-            border-color: #D6B77E !important;
+            box-shadow: none !important;
+            border-color: rgba(214, 183, 126, .72) !important;
+            color: #D6B77E !important;
+            background: rgba(8, 10, 15, .42) !important;
         }}
 
         /* Hidden helper does not affect the page layout. */
@@ -355,11 +511,6 @@ def render_home():
                 gap: 7px;
                 font-size: clamp(28px, 5.5vw, 46px);
                 letter-spacing: 1px;
-            }}
-
-            .landing-description {{
-                margin-top: 12px;
-                font-size: clamp(14px, 2.2vw, 18px);
             }}
 
             .st-key-landing_menu {{
@@ -413,6 +564,16 @@ def render_home():
     )
 
     with st.container(key="landing_screen"):
+        if hero_video:
+            with st.container(key="landing_hero_video"):
+                st.video(
+                    hero_video,
+                    format="video/mp4",
+                    autoplay=True,
+                    loop=True,
+                    muted=True,
+                )
+
         # Do not alter the established top-right language and sign-in controls.
         render_navigation("home", hero=True)
 
@@ -423,9 +584,7 @@ def render_home():
                     <h1 class="landing-title">
                         <span>FABLE</span><span class="landing-title-star">✦</span><span>REALM</span>
                     </h1>
-                    <p class="landing-description">
-                        Where ideas unfold into fables.
-                    </p>
+                    <div class="landing-title-rule"></div>
                 </div>
                 """
             )
@@ -434,7 +593,10 @@ def render_home():
             st.html(
                 """
                 <div class="landing-welcome">
-                    <h2 class="landing-welcome-title">Welcome back, Storyteller.</h2>
+                    <h2 class="landing-welcome-title">
+                        <span>Welcome back,</span>
+                        <span class="landing-welcome-highlight">Storyteller.</span>
+                    </h2>
                     <p class="landing-welcome-description">
                         Every great story deserves another chapter.
                     </p>

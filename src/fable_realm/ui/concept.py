@@ -1919,6 +1919,180 @@ def render_concept(services, user_id):
                 body.selected-final-story #marker-final-story-label {
                     fill: #FFE0A0;
                 }
+
+                /* ---------------------------------------------------------
+                   LIVE CSS CANDLE FLAME
+                   Positioned over the candle in the intro-map background.
+                   Coordinates are viewport-relative so the flame scales
+                   with the map without changing the map artwork.
+                   --------------------------------------------------------- */
+
+                .candle-flame {
+                    position: fixed;
+                    left: 16.1vw;
+                    top: 10.1vh;
+                    width: clamp(20px, 3.0vw, 48px);
+                    height: clamp(76px, 13.0vh, 132px);
+                    z-index: 4;
+                    pointer-events: none;
+                    transform: translateX(-50%);
+                    transform-origin: 50% 100%;
+                    animation: candle-flame-drift 2.6s ease-in-out infinite;
+                    filter:
+                        drop-shadow(0 0 5px rgba(255, 153, 35, .9))
+                        drop-shadow(0 0 13px rgba(255, 105, 10, .48));
+                }
+
+                .candle-flame__shape {
+                    position: absolute;
+                    left: 50%;
+                    bottom: 0;
+                    transform: translateX(-50%);
+                    transform-origin: 50% 100%;
+                    border-radius: 50% 50% 45% 45% / 72% 72% 28% 28%;
+                    will-change: transform, border-radius, opacity;
+                }
+
+                .candle-flame__outer {
+                    width: 100%;
+                    height: 100%;
+                    background:
+                        radial-gradient(
+                            ellipse at 50% 76%,
+                            rgba(255, 247, 185, .98) 0%,
+                            rgba(255, 194, 66, .98) 24%,
+                            rgba(255, 112, 17, .96) 58%,
+                            rgba(220, 54, 5, .82) 78%,
+                            rgba(220, 54, 5, 0) 100%
+                        );
+                    animation: candle-flame-outer 1.35s ease-in-out infinite;
+                }
+
+                .candle-flame__middle {
+                    width: 69%;
+                    height: 78%;
+                    background:
+                        radial-gradient(
+                            ellipse at 50% 78%,
+                            #fff9d1 0%,
+                            #ffe98a 35%,
+                            #ffb52e 68%,
+                            rgba(255, 133, 18, 0) 100%
+                        );
+                    animation: candle-flame-middle 1.05s ease-in-out infinite;
+                }
+
+                .candle-flame__inner {
+                    width: 39%;
+                    height: 57%;
+                    background:
+                        linear-gradient(
+                            to top,
+                            rgba(255, 255, 226, .98) 0%,
+                            rgba(255, 249, 190, .98) 45%,
+                            rgba(255, 220, 112, .9) 78%,
+                            rgba(255, 190, 65, 0) 100%
+                        );
+                    filter: blur(.45px);
+                    animation: candle-flame-inner .85s ease-in-out infinite;
+                }
+
+                .candle-flame__core {
+                    position: absolute;
+                    left: 50%;
+                    bottom: 0;
+                    width: 17%;
+                    height: 31%;
+                    transform: translateX(-50%);
+                    border-radius: 50% 50% 42% 42%;
+                    background: #fffde8;
+                    filter: blur(1px);
+                    box-shadow:
+                        0 0 5px rgba(255, 255, 220, .95),
+                        0 0 11px rgba(255, 221, 130, .72);
+                }
+
+                .candle-flame__glow {
+                    position: absolute;
+                    left: 50%;
+                    bottom: -7%;
+                    width: 190%;
+                    height: 48%;
+                    transform: translateX(-50%);
+                    border-radius: 50%;
+                    background: rgba(255, 143, 28, .22);
+                    filter: blur(13px);
+                    animation: candle-flame-glow 2.1s ease-in-out infinite;
+                }
+
+                @keyframes candle-flame-drift {
+                    0%, 100% {
+                        transform: translateX(-50%) rotate(-.7deg) scale(.99, 1);
+                        filter: brightness(1);
+                    }
+                    30% {
+                        transform: translateX(calc(-50% + 1px)) rotate(.9deg) scale(1.01, 1.025);
+                        filter: brightness(1.04);
+                    }
+                    62% {
+                        transform: translateX(calc(-50% - 1px)) rotate(-1deg) scale(.985, .99);
+                        filter: brightness(.99);
+                    }
+                    82% {
+                        transform: translateX(-50%) rotate(.5deg) scale(1.005, 1.015);
+                        filter: brightness(1.02);
+                    }
+                }
+
+                @keyframes candle-flame-outer {
+                    0%, 100% {
+                        border-radius: 48% 52% 45% 45% / 70% 76% 24% 30%;
+                        transform: translateX(-50%) skewX(-1.5deg) scaleX(.98) scaleY(.99);
+                    }
+                    50% {
+                        border-radius: 52% 48% 45% 45% / 73% 72% 28% 27%;
+                        transform: translateX(-50%) skewX(2deg) scaleX(1.015) scaleY(1.025);
+                    }
+                }
+
+                @keyframes candle-flame-middle {
+                    0%, 100% {
+                        transform: translateX(-50%) skewX(1deg) scaleX(.985) scaleY(.99);
+                    }
+                    50% {
+                        transform: translateX(-50%) skewX(-2deg) scaleX(1.02) scaleY(1.02);
+                    }
+                }
+
+                @keyframes candle-flame-inner {
+                    0%, 100% {
+                        transform: translateX(-50%) scaleX(.97) scaleY(.985);
+                        opacity: .94;
+                    }
+                    50% {
+                        transform: translateX(-50%) scaleX(1.025) scaleY(1.02);
+                        opacity: 1;
+                    }
+                }
+
+                @keyframes candle-flame-glow {
+                    0%, 100% {
+                        opacity: .62;
+                        transform: translateX(-50%) scale(.98);
+                    }
+                    50% {
+                        opacity: .82;
+                        transform: translateX(-50%) scale(1.035);
+                    }
+                }
+
+                @media (prefers-reduced-motion: reduce) {
+                    .candle-flame,
+                    .candle-flame__shape,
+                    .candle-flame__glow {
+                        animation: none !important;
+                    }
+                }
             """
 
             map_svg = r"""
@@ -2337,6 +2511,15 @@ def render_concept(services, user_id):
                 + intro_map_render_token
                 + "'>"
                 + map_svg
+                + """
+                <div class="candle-flame" aria-hidden="true">
+                    <div class="candle-flame__glow"></div>
+                    <div class="candle-flame__shape candle-flame__outer"></div>
+                    <div class="candle-flame__shape candle-flame__middle"></div>
+                    <div class="candle-flame__shape candle-flame__inner"></div>
+                    <div class="candle-flame__core"></div>
+                </div>
+                """
                 + cards_html
                 + """
                     <script>
