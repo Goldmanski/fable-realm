@@ -3,9 +3,10 @@ import base64
 import mimetypes
 
 import streamlit as st
+import streamlit.components.v1 as components
 
 from src.fable_realm.ui.navigation import navigate_to, render_navigation
-from src.fable_realm.ui.gold_button_border import render_gold_button_border
+from src.fable_realm.ui.gold_button_border import build_gold_button_border_helper_html
 
 
 ASSETS_DIR = Path(__file__).parent / "assets"
@@ -390,46 +391,70 @@ def render_journey():
             transform: translateY(0);
         }
 
-        /* BUTTONS */
+        /* BUTTONS — same fill/glow/animation system as Blueprint actions. */
 
         .st-key-journey_forge_button button {
             width: calc(100% - 44px) !important;
             margin: 0 22px 22px !important;
+            min-height: 48px !important;
+            box-sizing: border-box !important;
+            position: relative !important;
+            isolation: isolate !important;
+            overflow: visible !important;
 
-            min-height: 48px;
-
-            background: linear-gradient(
-                135deg, #E3C184, #B98745
-            ) !important;
-
-            color: #17130D !important;
-            border: 1px solid #D6B77E !important;
+            /* The shared helper owns the fill surface and hover light. */
+            background: transparent !important;
+            background-image: none !important;
+            color: #D6B77E !important;
+            -webkit-text-fill-color: #D6B77E !important;
+            border: 1px solid rgba(214,183,126,.42) !important;
             border-radius: 7px !important;
+            box-shadow: none !important;
 
-            font-family: Georgia, serif;
-            font-size: 15px;
-            font-weight: 600 !important;
-            transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease, filter 0.22s ease, background 0.22s ease !important;
+            font-family: Georgia, serif !important;
+            font-size: 14px !important;
+            font-weight: 400 !important;
+            letter-spacing: 0 !important;
+            line-height: 1.5 !important;
+
+            transition:
+                color .22s ease,
+                border-color .22s ease,
+                transform .22s ease !important;
         }
 
-        .st-key-journey_forge_button button:hover {
-            background: #EBD09A !important;
+        .st-key-journey_forge_button button:hover:not(:disabled) {
+            background: transparent !important;
+            background-image: none !important;
+            color: #F0D39A !important;
+            -webkit-text-fill-color: #F0D39A !important;
+            border-color: #D6B77E !important;
             transform: translateY(-2px) !important;
         }
 
         .st-key-journey_forge_button button:active:not(:disabled) {
-            transform: translateY(0) scale(0.98) !important;
-            filter: none !important;
-            box-shadow: none !important;
+            transform: translateY(0) scale(.98) !important;
         }
 
         .st-key-journey_forge_button button:focus,
         .st-key-journey_forge_button button:focus-visible {
             outline: none !important;
+            background: transparent !important;
+            background-image: none !important;
+            color: #D6B77E !important;
+            -webkit-text-fill-color: #D6B77E !important;
+            border-color: rgba(214,183,126,.42) !important;
             box-shadow: none !important;
-            border-color: #D6B77E !important;
-            color: #17130D !important;
-            background: linear-gradient(135deg, #E3C184, #B98745) !important;
+        }
+
+        .st-key-journey_forge_button button > div:first-child {
+            position: relative !important;
+            z-index: 2 !important;
+            background: transparent !important;
+        }
+
+        .st-key-journey_forge_button button > svg.fable-button-border-reflection {
+            z-index: 3 !important;
         }
 
         /* COMING SOON */
@@ -449,14 +474,20 @@ def render_journey():
             color: var(--journey-inactive-gray);
             font-family: Georgia, serif;
             font-size: 14px;
+            font-weight: 400;
+            letter-spacing: 0;
+            line-height: 1.5;
             text-align: center;
+            text-transform: uppercase;
 
             border: 1px solid var(--journey-inactive-gray-border);
             border-radius: 7px;
             background: rgba(8, 11, 17, 0.54);
 
+            /* Keep the original subtle lift/press feedback while remaining locked. */
             transition: transform .22s ease;
             user-select: none;
+            cursor: default;
         }
 
         .journey-coming-soon:hover {
@@ -667,7 +698,7 @@ def render_journey():
                     if mode["available"]:
 
                         st.button(
-                            "Create a Story  →",
+                            "CREATE A STORY  →",
                             key="journey_forge_button",
                             use_container_width=True,
                             on_click=navigate_to,
@@ -679,14 +710,25 @@ def render_journey():
                         st.html(
                             """
                             <div class="journey-coming-soon">
-                                <span>Coming Soon</span>
+                                <span>COMING SOON</span>
                                 <span class="journey-lock" aria-label="Locked"></span>
                             </div>
                             """
                         )
 
-    # Attach the shared gold reflection only to CREATE A STORY.
-    render_gold_button_border(
-        ".st-key-journey_forge_button button",
-        "journey_button_border_helper",
-    )
+    # Use the same configured fill, inner/outer glow and animated SVG
+    # reflection as the active Concept popup actions. This target is limited
+    # to the available Create a Story button.
+    with st.container(key="journey_button_border_helper"):
+        components.html(
+            build_gold_button_border_helper_html([
+                {
+                    "selector": ".st-key-journey_forge_button button",
+                    "background": "#11151d",
+                    "hoverBackground": "#383326",
+                    "activeBackground": "#11151d",
+                }
+            ]),
+            height=1,
+            scrolling=False,
+        )

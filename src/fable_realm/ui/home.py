@@ -374,6 +374,7 @@ def render_home():
             background: linear-gradient(90deg, rgba(214,183,126,.78), rgba(214,183,126,.08));
         }}
 
+        /* Preserve the original full-width menu widget containers. */
         .st-key-landing_new_story,
         .st-key-landing_continue,
         .st-key-landing_load_project,
@@ -382,59 +383,49 @@ def render_home():
             width: 100% !important;
         }}
 
+        /* MAIN MENU BUTTONS — same finish and interaction as map popup actions. */
         .st-key-landing_new_story button,
         .st-key-landing_continue button,
         .st-key-landing_load_project button,
         .st-key-landing_options button,
         .st-key-landing_about button {{
             width: 100% !important;
-            min-height: 50px !important;
+            min-height: 52px !important;
             box-sizing: border-box !important;
-            border-radius: 6px !important;
+            padding: 0 19px !important;
+            white-space: nowrap !important;
+            text-align: left !important;
+            position: relative !important;
+            isolation: isolate !important;
+            border: 1px solid rgba(214,183,126,.42) !important;
+            border-radius: 7px !important;
+            background: transparent !important;
+            background-image: none !important;
+            color: #D6B77E !important;
+            -webkit-text-fill-color: #D6B77E !important;
             font-family: Georgia, serif !important;
             font-size: 14px !important;
-            font-weight: 600 !important;
-            letter-spacing: 1.15px !important;
-            text-align: left !important;
-            padding: 0 19px !important;
-            transition: transform .22s ease, box-shadow .22s ease, border-color .22s ease, background .22s ease, color .22s ease !important;
-        }}
-
-        .st-key-landing_new_story button {{
-            background: linear-gradient(135deg, #D6B77E, #A7834A) !important;
-            color: #17130D !important;
-            border: 1px solid #D6B77E !important;
-            box-shadow: 0 5px 20px rgba(193,143,65,.2), inset 0 1px rgba(255,255,255,.2) !important;
-        }}
-
-        .st-key-landing_new_story button:hover {{
-            background: #E3C995 !important;
-            border-color: #E3C995 !important;
-            transform: translateY(-4px) !important;
-            box-shadow: 0 8px 24px rgba(0,0,0,.28), 0 0 16px rgba(214,183,126,.14) !important;
-        }}
-
-        /* Match the shared navigation button appearance (NEW STORY stays gold). */
-        .st-key-landing_continue button,
-        .st-key-landing_load_project button,
-        .st-key-landing_options button,
-        .st-key-landing_about button {{
-            background: rgba(8, 10, 15, .42) !important;
-            color: #D6B77E !important;
-            border: 1px solid rgba(184, 154, 98, .42) !important;
-            box-shadow: none !important;
-        }}
-
-        .st-key-landing_continue button:hover,
-        .st-key-landing_load_project button:hover,
-        .st-key-landing_options button:hover,
-        .st-key-landing_about button:hover {{
-            background: rgba(184, 154, 98, .16) !important;
-            color: #E3C995 !important;
-            border-color: #D6B77E !important;
-            transform: translateY(-2px) !important;
+            font-weight: 400 !important;
+            letter-spacing: 0 !important;
             box-shadow: none !important;
             filter: none !important;
+            opacity: 1 !important;
+            cursor: pointer !important;
+            transition:
+                color .22s ease,
+                border-color .22s ease,
+                transform .22s ease !important;
+        }}
+
+        .st-key-landing_new_story button:hover:not(:disabled),
+        .st-key-landing_continue button:hover:not(:disabled),
+        .st-key-landing_load_project button:hover:not(:disabled),
+        .st-key-landing_options button:hover:not(:disabled),
+        .st-key-landing_about button:hover:not(:disabled) {{
+            color: #F0D39A !important;
+            -webkit-text-fill-color: #F0D39A !important;
+            border-color: #D6B77E !important;
+            transform: translateY(-2px) !important;
         }}
 
         .st-key-landing_new_story button:active:not(:disabled),
@@ -442,31 +433,37 @@ def render_home():
         .st-key-landing_load_project button:active:not(:disabled),
         .st-key-landing_options button:active:not(:disabled),
         .st-key-landing_about button:active:not(:disabled) {{
+            color: #F0D39A !important;
+            -webkit-text-fill-color: #F0D39A !important;
             transform: translateY(0) scale(.98) !important;
-            filter: none !important;
-            box-shadow: none !important;
         }}
 
-        .st-key-landing_new_story button:focus,
-        .st-key-landing_new_story button:focus-visible {{
+        .st-key-landing_new_story button:focus:not(:active),
+        .st-key-landing_new_story button:focus-visible:not(:active),
+        .st-key-landing_continue button:focus:not(:active),
+        .st-key-landing_continue button:focus-visible:not(:active),
+        .st-key-landing_load_project button:focus:not(:active),
+        .st-key-landing_load_project button:focus-visible:not(:active),
+        .st-key-landing_options button:focus:not(:active),
+        .st-key-landing_options button:focus-visible:not(:active),
+        .st-key-landing_about button:focus:not(:active),
+        .st-key-landing_about button:focus-visible:not(:active) {{
             outline: none !important;
-            box-shadow: none !important;
-            border-color: #D6B77E !important;
-        }}
-
-        .st-key-landing_continue button:focus,
-        .st-key-landing_continue button:focus-visible,
-        .st-key-landing_load_project button:focus,
-        .st-key-landing_load_project button:focus-visible,
-        .st-key-landing_options button:focus,
-        .st-key-landing_options button:focus-visible,
-        .st-key-landing_about button:focus,
-        .st-key-landing_about button:focus-visible {{
-            outline: none !important;
-            box-shadow: none !important;
-            border-color: rgba(214, 183, 126, .72) !important;
             color: #D6B77E !important;
-            background: rgba(8, 10, 15, .42) !important;
+            -webkit-text-fill-color: #D6B77E !important;
+            border-color: rgba(214,183,126,.42) !important;
+        }}
+
+        /* Match the map popup's glass treatment. Its parent panel uses
+           blur(3px) saturate(1.05); Homepage needs the same treatment on each
+           button fill because the buttons sit directly over the illustration. */
+        .st-key-landing_new_story button::before,
+        .st-key-landing_continue button::before,
+        .st-key-landing_load_project button::before,
+        .st-key-landing_options button::before,
+        .st-key-landing_about button::before {{
+            -webkit-backdrop-filter: blur(3px) saturate(1.05) !important;
+            backdrop-filter: blur(3px) saturate(1.05) !important;
         }}
 
         /* Hidden helper does not affect the page layout. */
@@ -529,7 +526,6 @@ def render_home():
             .st-key-landing_about button {{
                 min-height: 44px !important;
                 padding: 0 13px !important;
-                font-size: 11px !important;
             }}
         }}
 
@@ -638,12 +634,121 @@ def render_home():
                 on_click=open_about,
             )
 
-    # Keep the animated gold reflection, now attached only to NEW STORY.
+    # All five actions share the popup fill and glow. Only NEW STORY gets
+    # the moving SVG reflection; the other four keep a static gold outline.
     with st.container(key="landing_button_border_helper"):
         components.html(
-            build_gold_button_border_helper_html(
-                ".st-key-landing_new_story button"
-            ),
+            build_gold_button_border_helper_html([
+                {
+                    "selector": ".st-key-landing_new_story button",
+                    "background": (
+                        "linear-gradient(135deg, "
+                        "rgba(4, 7, 12, .40) 0%, "
+                        "rgba(4, 7, 12, .44) 46%, "
+                        "rgba(4, 7, 12, .48) 100%)"
+                    ),
+                    "hoverBackground": (
+                        "linear-gradient(135deg, "
+                        "rgba(56, 51, 38, .78) 0%, "
+                        "rgba(56, 51, 38, .78) 46%, "
+                        "rgba(56, 51, 38, .78) 100%)"
+                    ),
+                    "activeBackground": (
+                        "linear-gradient(135deg, "
+                        "rgba(4, 7, 12, .48) 0%, "
+                        "rgba(4, 7, 12, .52) 46%, "
+                        "rgba(4, 7, 12, .56) 100%)"
+                    ),
+                },
+                {
+                    "selector": ".st-key-landing_continue button",
+                    "activeSelector": "#fable-home-action-without-moving-reflection",
+                    "background": (
+                        "linear-gradient(135deg, "
+                        "rgba(4, 7, 12, .40) 0%, "
+                        "rgba(4, 7, 12, .44) 46%, "
+                        "rgba(4, 7, 12, .48) 100%)"
+                    ),
+                    "hoverBackground": (
+                        "linear-gradient(135deg, "
+                        "rgba(56, 51, 38, .78) 0%, "
+                        "rgba(56, 51, 38, .78) 46%, "
+                        "rgba(56, 51, 38, .78) 100%)"
+                    ),
+                    "activeBackground": (
+                        "linear-gradient(135deg, "
+                        "rgba(4, 7, 12, .48) 0%, "
+                        "rgba(4, 7, 12, .52) 46%, "
+                        "rgba(4, 7, 12, .56) 100%)"
+                    ),
+                },
+                {
+                    "selector": ".st-key-landing_load_project button",
+                    "activeSelector": "#fable-home-action-without-moving-reflection",
+                    "background": (
+                        "linear-gradient(135deg, "
+                        "rgba(4, 7, 12, .40) 0%, "
+                        "rgba(4, 7, 12, .44) 46%, "
+                        "rgba(4, 7, 12, .48) 100%)"
+                    ),
+                    "hoverBackground": (
+                        "linear-gradient(135deg, "
+                        "rgba(56, 51, 38, .78) 0%, "
+                        "rgba(56, 51, 38, .78) 46%, "
+                        "rgba(56, 51, 38, .78) 100%)"
+                    ),
+                    "activeBackground": (
+                        "linear-gradient(135deg, "
+                        "rgba(4, 7, 12, .48) 0%, "
+                        "rgba(4, 7, 12, .52) 46%, "
+                        "rgba(4, 7, 12, .56) 100%)"
+                    ),
+                },
+                {
+                    "selector": ".st-key-landing_options button",
+                    "activeSelector": "#fable-home-action-without-moving-reflection",
+                    "background": (
+                        "linear-gradient(135deg, "
+                        "rgba(4, 7, 12, .40) 0%, "
+                        "rgba(4, 7, 12, .44) 46%, "
+                        "rgba(4, 7, 12, .48) 100%)"
+                    ),
+                    "hoverBackground": (
+                        "linear-gradient(135deg, "
+                        "rgba(56, 51, 38, .78) 0%, "
+                        "rgba(56, 51, 38, .78) 46%, "
+                        "rgba(56, 51, 38, .78) 100%)"
+                    ),
+                    "activeBackground": (
+                        "linear-gradient(135deg, "
+                        "rgba(4, 7, 12, .48) 0%, "
+                        "rgba(4, 7, 12, .52) 46%, "
+                        "rgba(4, 7, 12, .56) 100%)"
+                    ),
+                },
+                {
+                    "selector": ".st-key-landing_about button",
+                    "activeSelector": "#fable-home-action-without-moving-reflection",
+                    "background": (
+                        "linear-gradient(135deg, "
+                        "rgba(4, 7, 12, .40) 0%, "
+                        "rgba(4, 7, 12, .44) 46%, "
+                        "rgba(4, 7, 12, .48) 100%)"
+                    ),
+                    "hoverBackground": (
+                        "linear-gradient(135deg, "
+                        "rgba(56, 51, 38, .78) 0%, "
+                        "rgba(56, 51, 38, .78) 46%, "
+                        "rgba(56, 51, 38, .78) 100%)"
+                    ),
+                    "activeBackground": (
+                        "linear-gradient(135deg, "
+                        "rgba(4, 7, 12, .48) 0%, "
+                        "rgba(4, 7, 12, .52) 46%, "
+                        "rgba(4, 7, 12, .56) 100%)"
+                    ),
+                },
+            ]),
             height=1,
             scrolling=False,
         )

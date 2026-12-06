@@ -1265,6 +1265,7 @@ def render_concept(services, user_id):
 
         .st-key-concept_intro_info_panel.is-open {
             display: block !important;
+            pointer-events: auto !important;
         }
 
         /* Keep the panel invisible only while its first map-anchored position
@@ -1281,20 +1282,24 @@ def render_concept(services, user_id):
         .concept-stage-info-shell {
             position: relative;
             padding-right: 22px;
+            pointer-events: auto !important;
         }
 
         .concept-info-close {
             position: absolute;
+            z-index: 5;
             top: -4px;
             right: -5px;
             width: 28px;
             height: 28px;
+            padding: 0;
             border: 1px solid rgba(214,183,126,.38);
             border-radius: 6px;
             color: #D6B77E;
-            background: rgba(8,10,15,.55);
+            background: rgba(8,10,15,.82);
             font: 18px/1 Georgia, serif;
             cursor: pointer;
+            pointer-events: auto !important;
         }
 
         .concept-info-close:hover {
@@ -1308,6 +1313,8 @@ def render_concept(services, user_id):
 
         .concept-stage-info-content.is-active {
             display: block;
+            position: relative;
+            z-index: 1;
         }
 
         .concept-info-eyebrow {
@@ -1372,49 +1379,59 @@ def render_concept(services, user_id):
             display: none !important;
         }
 
-        /* Match every available intro action to Blueprint's gold
-           CONTINUE TO STUDIO button, including its lift and press motion. */
+        /* Map popup action buttons: typography and outline live here.
+           The shared helper owns the translucent fill and its INNER glow.
+           Keep the button surface free of outer shadows. */
         .st-key-concept_intro_info_panel [class*="st-key-concept_intro_action_"] [data-testid="stButton"] button {
+            position: relative !important;
+            isolation: isolate !important;
             box-sizing: border-box !important;
             width: 100% !important;
             min-height: 52px !important;
             padding: 0 18px !important;
             white-space: nowrap !important;
-            border: 1px solid #D6B77E !important;
+            color: #D6B77E !important;
+            -webkit-text-fill-color: #D6B77E !important;
+            border: 1px solid rgba(214,183,126,.42) !important;
             border-radius: 7px !important;
-            background: linear-gradient(135deg,#D6B77E,#A7834A) !important;
-            color: #17130D !important;
-            font-size: 12px !important;
-            font-weight: 800 !important;
-            letter-spacing: .7px !important;
-            box-shadow: 0 5px 20px rgba(193,143,65,.24),
-                        inset 0 1px rgba(255,255,255,.26) !important;
+            box-shadow: none !important;
+            font-family: Georgia, serif !important;
+            font-size: 14px !important;
+            font-weight: 400 !important;
+            letter-spacing: 0 !important;
             filter: none !important;
             opacity: 1 !important;
-            transition: background .22s ease, border-color .22s ease,
-                        box-shadow .22s ease, transform .22s ease !important;
+            cursor: pointer !important;
+            transition:
+                background .22s ease,
+                color .22s ease,
+                border-color .22s ease,
+                box-shadow .22s ease,
+                transform .22s ease !important;
         }
 
         .st-key-concept_intro_info_panel [class*="st-key-concept_intro_action_"] [data-testid="stButton"] button:hover:not(:disabled) {
-            background: linear-gradient(135deg,#FFE3B0,#E3C995) !important;
-            border-color: #E3C995 !important;
-            transform: translateY(-5px) !important;
-            filter: none !important;
-            box-shadow: 0 0 16px rgba(214,183,126,.18),
-                        0 7px 22px rgba(193,143,65,.25),
-                        inset 0 1px rgba(255,255,255,.32) !important;
+            color: #F0D39A !important;
+            -webkit-text-fill-color: #F0D39A !important;
+            border-color: #D6B77E !important;
+            /* The shared helper applies Blueprint's complete four-part glow
+               to the actual button together with its #383326 hover surface. */
+            transform: translateY(-2px) !important;
         }
 
         .st-key-concept_intro_info_panel [class*="st-key-concept_intro_action_"] [data-testid="stButton"] button:active:not(:disabled) {
+            color: #F0D39A !important;
+            -webkit-text-fill-color: #F0D39A !important;
             transform: translateY(0) scale(.98) !important;
-            filter: none !important;
         }
 
-        .st-key-concept_intro_info_panel [class*="st-key-concept_intro_action_"] [data-testid="stButton"] button:focus,
-        .st-key-concept_intro_info_panel [class*="st-key-concept_intro_action_"] [data-testid="stButton"] button:focus-visible {
+        .st-key-concept_intro_info_panel [class*="st-key-concept_intro_action_"] [data-testid="stButton"] button:focus:not(:active),
+        .st-key-concept_intro_info_panel [class*="st-key-concept_intro_action_"] [data-testid="stButton"] button:focus-visible:not(:active) {
             outline: none !important;
-            border-color: #D6B77E !important;
-            color: #17130D !important;
+            color: #D6B77E !important;
+            -webkit-text-fill-color: #D6B77E !important;
+            border-color: rgba(214,183,126,.42) !important;
+            box-shadow: none !important;
         }
 
         /* Locked actions use Blueprint's muted appearance and preserve the
@@ -1922,20 +1939,24 @@ def render_concept(services, user_id):
 
                 /* ---------------------------------------------------------
                    LIVE CSS CANDLE FLAME
-                   Positioned over the candle in the intro-map background.
-                   Coordinates are viewport-relative so the flame scales
-                   with the map without changing the map artwork.
+                   Its wrapper is placed in the map SVG viewBox so it follows
+                   the exact same preserveAspectRatio crop as the candle art.
                    --------------------------------------------------------- */
 
                 .candle-flame {
-                    position: fixed;
-                    left: 16.1vw;
-                    top: 10.1vh;
-                    width: clamp(20px, 3.0vw, 48px);
-                    height: clamp(76px, 13.0vh, 132px);
-                    z-index: 4;
+                    /*
+                     * The flame lives inside the map SVG's viewBox through a
+                     * foreignObject. Its position and dimensions therefore
+                     * use the same preserveAspectRatio="xMidYMid slice"
+                     * transform as the candle artwork, including in a wide
+                     * normal browser window.
+                     */
+                    position: relative;
+                    display: block;
+                    width: 100%;
+                    height: 100%;
+                    overflow: visible;
                     pointer-events: none;
-                    transform: translateX(-50%);
                     transform-origin: 50% 100%;
                     animation: candle-flame-drift 2.6s ease-in-out infinite;
                     filter:
@@ -2027,19 +2048,19 @@ def render_concept(services, user_id):
 
                 @keyframes candle-flame-drift {
                     0%, 100% {
-                        transform: translateX(-50%) rotate(-.7deg) scale(.99, 1);
+                        transform: rotate(-.7deg) scale(.99, 1);
                         filter: brightness(1);
                     }
                     30% {
-                        transform: translateX(calc(-50% + 1px)) rotate(.9deg) scale(1.01, 1.025);
+                        transform: translateX(1px) rotate(.9deg) scale(1.01, 1.025);
                         filter: brightness(1.04);
                     }
                     62% {
-                        transform: translateX(calc(-50% - 1px)) rotate(-1deg) scale(.985, .99);
+                        transform: translateX(-1px) rotate(-1deg) scale(.985, .99);
                         filter: brightness(.99);
                     }
                     82% {
-                        transform: translateX(-50%) rotate(.5deg) scale(1.005, 1.015);
+                        transform: rotate(.5deg) scale(1.005, 1.015);
                         filter: brightness(1.02);
                     }
                 }
@@ -2169,6 +2190,29 @@ def render_concept(services, user_id):
                         <text id="marker-final-story-label" class="map-label" x="844" y="559">FINAL STORY</text>
                     </svg>
             """
+            # Keep the animated flame in the same SVG viewBox coordinate system
+            # as the candle artwork. This prevents vertical drift when
+            # background-size: cover / preserveAspectRatio: slice crops the map
+            # in a wide, non-fullscreen browser window.
+            candle_flame_svg = r"""
+                    <foreignObject
+                        id="concept-map-candle-flame"
+                        x="249"
+                        y="95"
+                        width="42"
+                        height="115"
+                        overflow="visible"
+                    >
+                        <div xmlns="http://www.w3.org/1999/xhtml" class="candle-flame" aria-hidden="true">
+                            <div class="candle-flame__glow"></div>
+                            <div class="candle-flame__shape candle-flame__outer"></div>
+                            <div class="candle-flame__shape candle-flame__middle"></div>
+                            <div class="candle-flame__shape candle-flame__inner"></div>
+                            <div class="candle-flame__core"></div>
+                        </div>
+                    </foreignObject>
+            """
+            map_svg = map_svg.replace("</svg>", candle_flame_svg + "\n</svg>", 1)
             stage_tiles = (
                 ("get-started", "⚑", "GET STARTED"),
                 ("concept", "✧", "CONCEPT"),
@@ -2511,15 +2555,6 @@ def render_concept(services, user_id):
                 + intro_map_render_token
                 + "'>"
                 + map_svg
-                + """
-                <div class="candle-flame" aria-hidden="true">
-                    <div class="candle-flame__glow"></div>
-                    <div class="candle-flame__shape candle-flame__outer"></div>
-                    <div class="candle-flame__shape candle-flame__middle"></div>
-                    <div class="candle-flame__shape candle-flame__inner"></div>
-                    <div class="candle-flame__core"></div>
-                </div>
-                """
                 + cards_html
                 + """
                     <script>
@@ -2656,6 +2691,10 @@ def render_concept(services, user_id):
                         let attachedCardArea = null;
                         let openInfoStage = null;
                         let selectedIntroStage = __INTRO_DEFAULT_STAGE__;
+                        // Remember an explicit close so DOM mutations (for example,
+                        // mounting the active action button's animated border) do not
+                        // automatically reopen the same stage panel.
+                        let dismissedInfoStage = null;
                         let observedInfoPanel = null;
                         let infoPanelActionObserver = null;
                         let infoPanelCloseHandler = null;
@@ -2998,6 +3037,7 @@ def render_concept(services, user_id):
 
                         const showStageInfo = (stage) => {
                             selectedIntroStage = stage;
+                            dismissedInfoStage = null;
                             const panel = appWindow.document.querySelector(
                                 ".st-key-concept_intro_info_panel"
                             );
@@ -3243,7 +3283,9 @@ def render_concept(services, user_id):
                                 );
                                 if (panel) {
                                     if (openInfoStage !== selectedIntroStage) {
-                                        showStageInfo(selectedIntroStage);
+                                        if (dismissedInfoStage !== selectedIntroStage) {
+                                            showStageInfo(selectedIntroStage);
+                                        }
                                     } else {
                                         // The shell can survive while Streamlit
                                         // replaces its children. Restore both the
@@ -3342,6 +3384,7 @@ def render_concept(services, user_id):
                                         panel.classList.remove("is-open", "is-positioning");
                                         panel.setAttribute("aria-hidden", "true");
                                         delete panel.dataset.lastAnimatedStage;
+                                        dismissedInfoStage = openInfoStage || selectedIntroStage;
                                         openInfoStage = null;
                                     };
                                     panel.__fableIntroCloseHandler = infoPanelCloseHandler;
@@ -3433,7 +3476,8 @@ def render_concept(services, user_id):
                     )
                     st.button(
                         "BACK TO HOME PAGE  →",
-                        key="concept_intro_action_button_get_started",
+                        type="secondary",
+key="concept_intro_action_button_get_started",
                         use_container_width=True,
                         on_click=_return_to_home,
                     )
@@ -3448,7 +3492,8 @@ def render_concept(services, user_id):
                         )
                         st.button(
                             concept_action_label,
-                            key="concept_intro_action_button_concept",
+                            type="secondary",
+key="concept_intro_action_button_concept",
                             use_container_width=True,
                             on_click=_open_concept_intro_stage,
                             args=(services, user_id, False),
@@ -3464,7 +3509,8 @@ def render_concept(services, user_id):
                         )
                         st.button(
                             blueprint_action_label,
-                            key="concept_intro_action_button_blueprint",
+                            type="secondary",
+key="concept_intro_action_button_blueprint",
                             use_container_width=True,
                             on_click=_continue_to_blueprint,
                         )
@@ -3479,7 +3525,8 @@ def render_concept(services, user_id):
                         )
                         st.button(
                             studio_action_label,
-                            key="concept_intro_action_button_studio",
+                            type="secondary",
+key="concept_intro_action_button_studio",
                             use_container_width=True,
                             on_click=_continue_to_studio,
                         )
@@ -3494,7 +3541,8 @@ def render_concept(services, user_id):
                         )
                         st.button(
                             final_story_action_label,
-                            key="concept_intro_action_button_final_story",
+                            type="secondary",
+key="concept_intro_action_button_final_story",
                             use_container_width=True,
                             on_click=_continue_to_final_story,
                         )
@@ -3504,11 +3552,37 @@ def render_concept(services, user_id):
             # action is currently visible in the map information panel.
             with st.container(key="concept_intro_button_border_helper"):
                 components.html(
-                    build_gold_button_border_helper_html(
-                        ".st-key-concept_intro_info_panel "
-                        "[class*=st-key-concept_intro_action_].is-visible "
-                        "[data-testid=stButton] button"
-                    ),
+                    build_gold_button_border_helper_html([
+                        {
+                            "selector": (
+                                ".st-key-concept_intro_info_panel "
+                                "[class*=st-key-concept_intro_action_].is-visible "
+                                "[data-testid=stButton] button"
+                            ),
+                            # Keep normal and hover fills as the SAME gradient
+                            # type and geometry. This avoids Chromium cross-fading
+                            # a gradient into a flat color, which briefly makes
+                            # the inset fill look like a translucent mask.
+                            "background": (
+                                "linear-gradient(135deg, "
+                                "rgba(4, 7, 12, .40) 0%, "
+                                "rgba(4, 7, 12, .44) 46%, "
+                                "rgba(4, 7, 12, .48) 100%)"
+                            ),
+                            "hoverBackground": (
+                                "linear-gradient(135deg, "
+                                "rgba(56, 51, 38, .78) 0%, "
+                                "rgba(56, 51, 38, .78) 46%, "
+                                "rgba(56, 51, 38, .78) 100%)"
+                            ),
+                            "activeBackground": (
+                                "linear-gradient(135deg, "
+                                "rgba(4, 7, 12, .48) 0%, "
+                                "rgba(4, 7, 12, .52) 46%, "
+                                "rgba(4, 7, 12, .56) 100%)"
+                            ),
+                        }
+                    ]),
                     height=1,
                     scrolling=False,
                 )
@@ -4277,39 +4351,61 @@ def render_concept(services, user_id):
         padding: 0 !important;
     }
 
-    .st-key-concept_blueprint_action button {
+    /* Match the Blueprint transition button surface and interaction states.
+       Keep the nested Streamlit Markdown label on the same native typography
+       as the other workflow buttons; do not force a separate font on its p. */
+    .st-key-concept_workspace .st-key-concept_blueprint_action [data-testid="stButton"] button,
+    .st-key-concept_workspace .st-key-concept_blueprint_action button {
         width: 100% !important;
         min-height: 44px !important;
         padding: 9px 12px !important;
-        background: linear-gradient(135deg, #D6B77E, #A7834A) !important;
-        color: #17130D !important;
-        border: 1px solid #D6B77E !important;
+        background: #11151d !important;
+        background-image: none !important;
+        color: #D6B77E !important;
+        -webkit-text-fill-color: #D6B77E !important;
+        border: 1px solid rgba(214,183,126,.42) !important;
         border-radius: 7px !important;
-        font-size: 11px !important;
-        font-weight: 700 !important;
-        letter-spacing: .4px !important;
+        box-shadow: inset 0 0 12px rgba(214,183,126,.035) !important;
+        font-family: Georgia, serif !important;
+        font-size: 14px !important;
+        font-weight: 400 !important;
+        letter-spacing: 0 !important;
         white-space: nowrap !important;
-        transition: transform .22s ease, background .2s ease, border-color .2s ease !important;
+        transition: background .22s ease, color .22s ease,
+                    border-color .22s ease, box-shadow .22s ease !important;
     }
 
-    /* Match GET STARTED: lift on hover, press inward while the mouse is down. */
+    .st-key-concept_workspace .st-key-concept_blueprint_action [data-testid="stButton"] button:hover:not(:disabled),
     .st-key-concept_workspace .st-key-concept_blueprint_action button:hover:not(:disabled) {
-        background: #E3C995 !important;
-        border-color: #E3C995 !important;
-        transform: translateY(-2px) !important;
-    }
-
-    .st-key-concept_workspace .st-key-concept_blueprint_action button:active:not(:disabled) {
-        transform: translateY(0) scale(0.98) !important;
-    }
-
-    .st-key-concept_workspace .st-key-concept_blueprint_action button:focus,
-    .st-key-concept_workspace .st-key-concept_blueprint_action button:focus-visible {
-        outline: none !important;
-        box-shadow: none !important;
+        background: #383326 !important;
+        background-image: none !important;
+        color: #F0D39A !important;
+        -webkit-text-fill-color: #F0D39A !important;
         border-color: #D6B77E !important;
-        color: #17130D !important;
-        background: linear-gradient(135deg, #D6B77E, #A7834A) !important;
+        box-shadow:
+            inset 0 0 24px rgba(214,183,126,.20),
+            inset 0 1px rgba(255,244,218,.12),
+            0 0 16px rgba(214,183,126,.18),
+            0 0 28px rgba(193,143,65,.12) !important;
+    }
+
+    .st-key-concept_workspace .st-key-concept_blueprint_action [data-testid="stButton"] button:active:not(:disabled),
+    .st-key-concept_workspace .st-key-concept_blueprint_action button:active:not(:disabled) {
+        transform: scale(0.98) !important;
+    }
+
+    .st-key-concept_workspace .st-key-concept_blueprint_action [data-testid="stButton"] button:focus:not(:active),
+    .st-key-concept_workspace .st-key-concept_blueprint_action [data-testid="stButton"] button:focus-visible:not(:active),
+    .st-key-concept_workspace .st-key-concept_blueprint_action button:focus:not(:active),
+    .st-key-concept_workspace .st-key-concept_blueprint_action button:focus-visible:not(:active) {
+        outline: none !important;
+        background: #11151d !important;
+        background-image: none !important;
+        color: #D6B77E !important;
+        -webkit-text-fill-color: #D6B77E !important;
+        border-color: rgba(214,183,126,.42) !important;
+        box-shadow: inset 0 0 12px rgba(214,183,126,.035),
+                    0 0 0 1px rgba(214,183,126,.18) !important;
     }
 
     /* Locked Concept action: same visual component as Journey Coming Soon,
@@ -5123,6 +5219,7 @@ def render_concept(services, user_id):
                     else:
                         st.button(
                             "CONTINUE TO BLUEPRINT  →",
+                            type="secondary",
                             use_container_width=True,
                             on_click=_continue_to_blueprint,
                         )

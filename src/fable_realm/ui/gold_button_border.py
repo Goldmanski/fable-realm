@@ -1,4 +1,4 @@
-"""Shared animated gold reflections for active Fable Realm buttons."""
+"""Shared animated button reflections and optional pseudo-element gradient fills."""
 
 from html import escape
 import json
@@ -34,8 +34,188 @@ GOLD_BUTTON_BORDER_RUNTIME_JS = r"""
       return !config.activeSelector || Boolean(parentDocument.querySelector(config.activeSelector));
     }
 
+    function normalizeStyleValue(property, value) {
+      const probe = parentDocument.createElement("span");
+      probe.style.setProperty(property, value);
+      return probe.style.getPropertyValue(property);
+    }
+
+    function setImportantStyle(element, property, value) {
+      if (!value) return;
+      const normalizedValue = normalizeStyleValue(property, value);
+      if (
+        element.style.getPropertyValue(property) !== normalizedValue ||
+        element.style.getPropertyPriority(property) !== "important"
+      ) {
+        element.style.setProperty(property, normalizedValue, "important");
+      }
+    }
+
+    function ensureGradientFillStyles(selector) {
+      // Remove the pre-synchronization stylesheet left by earlier helper
+      // versions. It could keep an older hover transition active after a
+      // Streamlit rerun, even when this helper had already been updated.
+      parentDocument.getElementById("fable-button-gradient-fill-runtime")?.remove();
+      parentDocument.getElementById("fable-button-gradient-fill-runtime-v2")?.remove();
+
+      const styleId = "fable-button-gradient-fill-runtime-v3";
+      let style = parentDocument.getElementById(styleId);
+      if (!style) {
+        style = parentDocument.createElement("style");
+        style.id = styleId;
+        style.dataset.rules = "{}";
+        parentDocument.head.appendChild(style);
+      }
+
+      // Keep only current rules created by this version. Never carry forward
+      // legacy CSS text: stale declarations can reintroduce the two-step hover.
+      let ruleMap = {};
+      try {
+        ruleMap = JSON.parse(style.dataset.rules || "{}");
+      } catch (error) {
+        ruleMap = {};
+      }
+
+      ruleMap[selector] = `
+        /* One persistent fill surface in every state. The real button stays
+           transparent; this prevents a second background from cross-fading
+           against the translucent mask when the pointer first enters. */
+        ${selector} {
+          background: transparent !important;
+          background-image: none !important;
+          box-shadow: none !important;
+          /* Only lift and label/border changes animate. The outer glow is
+             switched in the same frame as the inset fill, not faded in later. */
+          transition:
+            color .22s ease,
+            border-color .22s ease,
+            transform .22s ease !important;
+        }
+
+        ${selector}::before {
+          content: "" !important;
+          position: absolute !important;
+          inset: 1px !important;
+          border-radius: 6px !important;
+          background: var(--fable-button-fill, transparent) !important;
+          box-shadow: inset 0 0 12px rgba(214,183,126,.035) !important;
+          z-index: 1 !important;
+          pointer-events: none !important;
+          /* Fill and inner light must switch together. Transitioning them
+             separately created the brief translucent-mask frame. */
+          transition: none !important;
+        }
+
+        /* Hover changes the fill on that SAME ::before layer. The button's
+           surface does not fade in separately, so there is no intermediate
+           translucent-mask frame. Outer aura remains on the button. */
+        ${selector}:hover:not(:disabled) {
+          background: transparent !important;
+          background-image: none !important;
+          box-shadow:
+            0 0 16px rgba(214,183,126,.18),
+            0 0 28px rgba(193,143,65,.12) !important;
+        }
+
+        ${selector}:hover:not(:disabled)::before {
+          background: var(--fable-button-hover-fill, var(--fable-button-fill, transparent)) !important;
+          box-shadow:
+            inset 0 0 24px rgba(214,183,126,.20),
+            inset 0 1px rgba(255,244,218,.12) !important;
+        }
+
+        ${selector}:focus-visible:not(:hover):not(:active):not(:disabled) {
+          background: transparent !important;
+          box-shadow: none !important;
+        }
+
+        ${selector}:focus-visible:not(:hover):not(:active):not(:disabled)::before {
+          box-shadow: inset 0 0 12px rgba(214,183,126,.035) !important;
+        }
+
+        ${selector}:active:not(:disabled) {
+          background: transparent !important;
+          background-image: none !important;
+          box-shadow: none !important;
+        }
+
+        ${selector}:active:not(:disabled)::before {
+          background: var(--fable-button-active-fill, var(--fable-button-fill, transparent)) !important;
+          box-shadow:
+            inset 0 0 12px rgba(214,183,126,.10),
+            inset 0 1px rgba(255,244,218,.08) !important;
+        }
+
+        ${selector} > div:first-child {
+          position: relative !important;
+          z-index: 2 !important;
+          background: transparent !important;
+        }
+
+        ${selector} > svg.fable-button-border-reflection {
+          z-index: 3 !important;
+        }
+      `;
+
+      style.dataset.rules = JSON.stringify(ruleMap);
+      style.textContent = Object.values(ruleMap).join("\n");
+    }
+
+    function syncButtonBackground(entry) {
+      const config = entry.config || {};
+      if (!config.background) return;
+
+      // Store all three visual states up front. CSS :hover and :active select
+      // the matching fill synchronously, avoiding a JS pointer-event race.
+      setImportantStyle(entry.button, "--fable-button-fill", config.background);
+      const hoverFill = config.hoverBackground || config.background;
+      setImportantStyle(
+        entry.button,
+        "--fable-button-hover-fill",
+        hoverFill
+      );
+      setImportantStyle(
+        entry.button,
+        "--fable-button-active-fill",
+        config.activeBackground || hoverFill
+      );
+      // Keep the real button transparent in every state. The same ::before
+      // surface handles normal, hover and active fills, so there is no second
+      // background layer to cross-fade or reveal underneath it.
+      entry.button.style.removeProperty("background");
+      entry.button.style.removeProperty("background-image");
+    }
+
+    function restoreButtonBackground(entry) {
+      const original = entry.originalBackground;
+      if (!original || !entry.button.isConnected) return;
+
+      [
+        "background",
+        "background-image",
+        "--fable-button-fill",
+        "--fable-button-hover-fill",
+        "--fable-button-active-fill"
+      ].forEach((property) => {
+        const saved = original[property];
+        if (saved.value) {
+          entry.button.style.setProperty(property, saved.value, saved.priority);
+        } else {
+          entry.button.style.removeProperty(property);
+        }
+      });
+
+      if (!original.hadGradientFillClass) {
+        entry.button.classList.remove("fable-button-gradient-fill");
+      }
+    }
+
     function makeEntry(button, config) {
       button.querySelectorAll(":scope > svg.fable-button-border-reflection").forEach(node => node.remove());
+      const hadGradientFillClass = button.classList.contains("fable-button-gradient-fill");
+      if (config.background) {
+        ensureGradientFillStyles(config.selector);
+      }
       button.style.position = "relative";
       button.style.isolation = "isolate";
       const svg = parentDocument.createElementNS(svgNS, "svg");
@@ -52,7 +232,50 @@ GOLD_BUTTON_BORDER_RUNTIME_JS = r"""
       ];
       const useCustomColor = Boolean(config.color);
       const palette = useCustomColor ? redPalette : null;
-      return { button, svg, animations: [], resizeObserver: null, width: 0, height: 0, active: false, palette };
+
+      const entry = {
+        button,
+        svg,
+        config,
+        animations: [],
+        resizeObserver: null,
+        width: 0,
+        height: 0,
+        active: false,
+        palette,
+        originalBackground: {
+          background: {
+            value: button.style.getPropertyValue("background"),
+            priority: button.style.getPropertyPriority("background")
+          },
+          "background-image": {
+            value: button.style.getPropertyValue("background-image"),
+            priority: button.style.getPropertyPriority("background-image")
+          },
+          "--fable-button-fill": {
+            value: button.style.getPropertyValue("--fable-button-fill"),
+            priority: button.style.getPropertyPriority("--fable-button-fill")
+          },
+          "--fable-button-hover-fill": {
+            value: button.style.getPropertyValue("--fable-button-hover-fill"),
+            priority: button.style.getPropertyPriority("--fable-button-hover-fill")
+          },
+          "--fable-button-active-fill": {
+            value: button.style.getPropertyValue("--fable-button-active-fill"),
+            priority: button.style.getPropertyPriority("--fable-button-active-fill")
+          },
+          hadGradientFillClass
+        }
+      };
+
+      if (config.background) {
+        // Install every fill value before marking the button as managed.
+        // CSS then applies one complete hover state without a setup-frame flash.
+        syncButtonBackground(entry);
+        button.classList.add("fable-button-gradient-fill");
+      }
+
+      return entry;
     }
 
     function stop(entry) {
@@ -115,7 +338,13 @@ GOLD_BUTTON_BORDER_RUNTIME_JS = r"""
         entry.paths = [];
         entry.resizeObserver = new parentWindow.ResizeObserver(() => updateGeometry(entry));
         entry.resizeObserver.observe(button);
+      } else if (entry.config !== config) {
+        entry.config = config;
       }
+      // Reassert configured fill if Streamlit has rewritten the button's
+      // inline style during a rerender. setImportantStyle is idempotent, so
+      // this does not create a MutationObserver loop.
+      syncButtonBackground(entry);
       const active = isActive(button, config);
       entry.active = active;
       entry.svg.style.opacity = active ? "1" : "0";
@@ -136,6 +365,7 @@ GOLD_BUTTON_BORDER_RUNTIME_JS = r"""
         if (!button.isConnected || !seen.has(button)) {
           stop(entry);
           entry.resizeObserver?.disconnect();
+          restoreButtonBackground(entry);
           entry.svg.remove();
           attached.delete(button);
         }
@@ -150,7 +380,12 @@ GOLD_BUTTON_BORDER_RUNTIME_JS = r"""
     attachAll();
     parentWindow.addEventListener("beforeunload", () => {
       observer.disconnect();
-      attached.forEach(entry => { stop(entry); entry.resizeObserver?.disconnect(); entry.svg.remove(); });
+      attached.forEach(entry => {
+        stop(entry);
+        entry.resizeObserver?.disconnect();
+        restoreButtonBackground(entry);
+        entry.svg.remove();
+      });
       attached.clear();
     }, {once:true});
   } catch (error) {
