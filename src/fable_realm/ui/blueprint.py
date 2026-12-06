@@ -4,7 +4,6 @@ import streamlit as st
 import streamlit.components.v1 as components
 
 from src.fable_realm.ui.navigation import navigate_to, render_navigation
-from src.fable_realm.ui.gold_button_border import build_gold_button_border_helper_html
 
 DEFAULT_MODEL = "gpt-4o"
 
@@ -477,51 +476,13 @@ def render_blueprint(services, user_id):
             """)
 
         with header_action_column:
-            # Style the actual keyed Streamlit widget, not its surrounding
-            # layout container. This overrides the theme's gold secondary style.
-            st.html("""
-              <style>
-              .st-key-blueprint_go_studio [data-testid="stButton"] button,
-              .st-key-blueprint_go_studio button {
-                  background: #11151d !important;
-                  background-image: none !important;
-                  color: #D6B77E !important;
-                  border: 1px solid rgba(214,183,126,.42) !important;
-                  box-shadow: inset 0 0 12px rgba(214,183,126,.035) !important;
-                  font-family: Georgia, serif !important;
-                  font-weight: 400 !important;
-              }
-              .st-key-blueprint_go_studio [data-testid="stButton"] button:hover:not(:disabled),
-              .st-key-blueprint_go_studio button:hover:not(:disabled) {
-                  background: #383326 !important;
-                  background-image: none !important;
-                  color: #F0D39A !important;
-                  border-color: #D6B77E !important;
-                  box-shadow:
-                      inset 0 0 24px rgba(214,183,126,.20),
-                      inset 0 1px  rgba(255,244,218,.12),
-                      0 0 16px rgba(214,183,126,.18),
-                      0 0 28px rgba(193,143,65,.12) !important;
-                  transition: background .22s ease, color .22s ease,
-                              border-color .22s ease, box-shadow .22s ease !important;
-              }
-              .st-key-blueprint_go_studio [data-testid="stButton"] button:focus:not(:active),
-              .st-key-blueprint_go_studio button:focus:not(:active) {
-                  background: #11151d !important;
-                  background-image: none !important;
-                  color: #D6B77E !important;
-                  box-shadow: inset 0 0 12px rgba(214,183,126,.035),
-                              0 0 0 1px rgba(214,183,126,.18) !important;
-              }
-              </style>
-            """)
             with st.container(key="blueprint_studio_action"):
                 if studio_locked:
                     st.html(
                         """
                         <div class="blueprint-locked-action" aria-disabled="true">
                             <span>CONTINUE TO STUDIO</span>
-                            <span class="blueprint-locked-lock" aria-label="Locked"></span>
+                            <span class="fable-button__lock" aria-label="Locked"></span>
                         </div>
                         """
                     )
@@ -555,10 +516,10 @@ def render_blueprint(services, user_id):
                     current = getattr(blueprint, section_name)
                     index = list(BLUEPRINT_SECTIONS).index(section_name) + 1
                     if current.accepted:
-                        state = "✓  ACCEPTED"
+                        state = "ACCEPTED"
                         state_key = "accepted"
                     elif current.value:
-                        state = "↻  READY FOR REVIEW"
+                        state = "READY FOR REVIEW"
                         state_key = "review"
                     else:
                         state = "＋  NEEDS A FIRST DRAFT"
@@ -679,6 +640,7 @@ def render_blueprint(services, user_id):
                         key=f"accept_{active_section}",
                         type="primary",
                         use_container_width=True,
+                        disabled=not can_accept,
                         on_click=accept_active_section,
                     )
 
@@ -777,68 +739,6 @@ def render_blueprint(services, user_id):
             """)
 
         with approval_action_column:
-            # The final approval action uses one consistent red treatment:
-            # red label and outline at rest, with a red inner fill and glow on hover.
-            st.html("""
-              <style>
-              .st-key-blueprint_approve_all [data-testid="stButton"] button,
-              .st-key-blueprint_approve_all button {
-                  background: #0D1118 !important;
-                  background-image: none !important;
-                  color: #D85A5E !important;
-                  border: 1px solid rgba(216,90,94,.58) !important;
-                  box-shadow: inset 0 0 10px rgba(216,90,94,.035) !important;
-                  transition: background .22s ease, color .22s ease,
-                              border-color .22s ease, box-shadow .22s ease !important;
-              }
-              .st-key-blueprint_approve_all [data-testid="stButton"] button:hover:not(:disabled),
-              .st-key-blueprint_approve_all button:hover:not(:disabled) {
-                  background: #351D23 !important;
-                  background-image: none !important;
-                  color: #F05A62 !important;
-                  -webkit-text-fill-color: #F05A62 !important;
-                  border-color: #F05A62 !important;
-                  box-shadow:
-                      inset 0 0 24px rgba(216,90,94,.24),
-                      inset 0 1px rgba(255,220,220,.10),
-                      0 0 16px rgba(216,90,94,.22),
-                      0 0 28px rgba(180,55,65,.14) !important;
-              }
-              .st-key-blueprint_approve_all [data-testid="stButton"] button:hover:not(:disabled) *,
-              .st-key-blueprint_approve_all button:hover:not(:disabled) * {
-                  color: #F05A62 !important;
-                  -webkit-text-fill-color: #F05A62 !important;
-              }
-              .st-key-blueprint_approve_all [data-testid="stButton"] button:focus:not(:active),
-              .st-key-blueprint_approve_all button:focus:not(:active) {
-                  background: #0D1118 !important;
-                  background-image: none !important;
-                  color: #D85A5E !important;
-                  border-color: rgba(216,90,94,.58) !important;
-                  box-shadow: inset 0 0 10px rgba(216,90,94,.035),
-                              0 0 0 1px rgba(216,90,94,.18) !important;
-              }
-              /* The disabled HTML version mirrors the active button's resting
-                 appearance, but deliberately has no hover or moving-light effect. */
-              .blueprint-approval-inactive-action {
-                  box-sizing: border-box !important;
-                  background: #0D1118 !important;
-                  background-image: none !important;
-                  color: #D85A5E !important;
-                  border: 1px solid rgba(216,90,94,.58) !important;
-                  box-shadow: inset 0 0 10px rgba(216,90,94,.035) !important;
-                  opacity: .74 !important;
-                  filter: saturate(.78) !important;
-                  cursor: pointer !important;
-              }
-              .blueprint-approval-inactive-action,
-              .blueprint-approval-inactive-action span {
-                  color: #D85A5E !important;
-                  -webkit-text-fill-color: #D85A5E !important;
-              }
-              </style>
-            """)
-
             if accepted_sections == total_sections:
                 approval_button_label = "BLUEPRINT APPROVED  ✓"
                 approval_button_disabled = True
@@ -992,26 +892,6 @@ def render_blueprint(services, user_id):
             st.html(source_size_script, unsafe_allow_javascript=True)
         except TypeError:
             components.html(source_size_script, height=0)
-
-    # One shared helper manages all three workflow buttons independently.
-    # The accept button animates only while its section is ready for approval.
-    with st.container(key="blueprint_button_border_helper"):
-        components.html(
-            build_gold_button_border_helper_html([
-                {"selector": ".st-key-blueprint_save_action button"},
-                {
-                    "selector": f".st-key-blueprint_accept_action_{active_section} button",
-                    "activeSelector": f".st-key-blueprint_accept_action_{active_section} .blueprint-accept-state-marker--ready",
-                },
-                {"selector": ".st-key-blueprint_studio_action button"},
-                {
-                    "selector": ".st-key-blueprint_approve_all button",
-                    "color": "#F05A62",
-                },
-            ]),
-            height=1,
-            scrolling=False,
-        )
 
     _signal_blueprint_render_ready()
 

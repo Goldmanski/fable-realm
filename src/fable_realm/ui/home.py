@@ -3,10 +3,13 @@ import base64
 from pathlib import Path
 
 import streamlit as st
-import streamlit.components.v1 as components
 
 from src.fable_realm.ui.navigation import navigate_to, render_navigation
-from src.fable_realm.ui.gold_button_border import build_gold_button_border_helper_html
+from src.fable_realm.ui.buttons import (
+    BUTTON_GOLD,
+    BUTTON_GOLD_MOVING,
+    render_button_system,
+)
 from src.fable_realm.ui.settings import render_settings
 from src.fable_realm.ui.about import render_about
 
@@ -256,7 +259,7 @@ def render_home():
 
         /* WELCOME MESSAGE ABOVE THE MAIN MENU */
         .landing-welcome {{
-            margin: 0 0 13px 2px;
+            margin: 0 0 4px 2px;
             text-align: left;
         }}
 
@@ -354,27 +357,9 @@ def render_home():
         }}
 
         .st-key-landing_menu > [data-testid="stVerticalBlock"] {{
-            gap: 11px !important;
+            gap: 14px !important;
         }}
 
-        .landing-menu-heading {{
-            color: #D6B77E;
-            font-family: Georgia, serif;
-            font-size: 13px;
-            font-weight: 600;
-            letter-spacing: 3px;
-            margin: 0 0 7px 2px;
-            text-shadow: 0 2px 12px rgba(0,0,0,.5);
-        }}
-
-        .landing-menu-rule {{
-            width: 100%;
-            height: 1px;
-            margin: 0 0 5px;
-            background: linear-gradient(90deg, rgba(214,183,126,.78), rgba(214,183,126,.08));
-        }}
-
-        /* Preserve the original full-width menu widget containers. */
         .st-key-landing_new_story,
         .st-key-landing_continue,
         .st-key-landing_load_project,
@@ -383,116 +368,7 @@ def render_home():
             width: 100% !important;
         }}
 
-        /* MAIN MENU BUTTONS — same finish and interaction as map popup actions. */
-        .st-key-landing_new_story button,
-        .st-key-landing_continue button,
-        .st-key-landing_load_project button,
-        .st-key-landing_options button,
-        .st-key-landing_about button {{
-            width: 100% !important;
-            min-height: 52px !important;
-            box-sizing: border-box !important;
-            padding: 0 19px !important;
-            white-space: nowrap !important;
-            text-align: left !important;
-            position: relative !important;
-            isolation: isolate !important;
-            border: 1px solid rgba(214,183,126,.42) !important;
-            border-radius: 7px !important;
-            background: transparent !important;
-            background-image: none !important;
-            color: #D6B77E !important;
-            -webkit-text-fill-color: #D6B77E !important;
-            font-family: Georgia, serif !important;
-            font-size: 14px !important;
-            font-weight: 400 !important;
-            letter-spacing: 0 !important;
-            box-shadow: none !important;
-            filter: none !important;
-            opacity: 1 !important;
-            cursor: pointer !important;
-            transition:
-                color .22s ease,
-                border-color .22s ease,
-                transform .22s ease !important;
-        }}
-
-        .st-key-landing_new_story button:hover:not(:disabled),
-        .st-key-landing_continue button:hover:not(:disabled),
-        .st-key-landing_load_project button:hover:not(:disabled),
-        .st-key-landing_options button:hover:not(:disabled),
-        .st-key-landing_about button:hover:not(:disabled) {{
-            color: #F0D39A !important;
-            -webkit-text-fill-color: #F0D39A !important;
-            border-color: #D6B77E !important;
-            transform: translateY(-2px) !important;
-        }}
-
-        .st-key-landing_new_story button:active:not(:disabled),
-        .st-key-landing_continue button:active:not(:disabled),
-        .st-key-landing_load_project button:active:not(:disabled),
-        .st-key-landing_options button:active:not(:disabled),
-        .st-key-landing_about button:active:not(:disabled) {{
-            color: #F0D39A !important;
-            -webkit-text-fill-color: #F0D39A !important;
-            transform: translateY(0) scale(.98) !important;
-        }}
-
-        .st-key-landing_new_story button:focus:not(:active),
-        .st-key-landing_new_story button:focus-visible:not(:active),
-        .st-key-landing_continue button:focus:not(:active),
-        .st-key-landing_continue button:focus-visible:not(:active),
-        .st-key-landing_load_project button:focus:not(:active),
-        .st-key-landing_load_project button:focus-visible:not(:active),
-        .st-key-landing_options button:focus:not(:active),
-        .st-key-landing_options button:focus-visible:not(:active),
-        .st-key-landing_about button:focus:not(:active),
-        .st-key-landing_about button:focus-visible:not(:active) {{
-            outline: none !important;
-            color: #D6B77E !important;
-            -webkit-text-fill-color: #D6B77E !important;
-            border-color: rgba(214,183,126,.42) !important;
-        }}
-
-        /* Match the map popup's glass treatment. Its parent panel uses
-           blur(3px) saturate(1.05); Homepage needs the same treatment on each
-           button fill because the buttons sit directly over the illustration. */
-        .st-key-landing_new_story button::before,
-        .st-key-landing_continue button::before,
-        .st-key-landing_load_project button::before,
-        .st-key-landing_options button::before,
-        .st-key-landing_about button::before {{
-            -webkit-backdrop-filter: blur(3px) saturate(1.05) !important;
-            backdrop-filter: blur(3px) saturate(1.05) !important;
-        }}
-
-        /* Hidden helper does not affect the page layout. */
-        .st-key-landing_button_border_helper {{
-            position: fixed !important;
-            top: 0 !important;
-            left: 0 !important;
-            width: 1px !important;
-            height: 1px !important;
-            min-width: 1px !important;
-            min-height: 1px !important;
-            max-width: 1px !important;
-            max-height: 1px !important;
-            margin: 0 !important;
-            padding: 0 !important;
-            overflow: hidden !important;
-            opacity: 0 !important;
-            pointer-events: none !important;
-            z-index: -1 !important;
-        }}
-
-        .st-key-landing_button_border_helper iframe {{
-            display: block !important;
-            width: 1px !important;
-            height: 1px !important;
-            border: 0 !important;
-        }}
-
-        @media (max-width: 850px) {{
+        /* Button appearance and typography are owned by buttons.py. */\n\n        @media (max-width: 850px) {{
             .st-key-landing_screen {{
                 padding: 20px 18px;
                 background-size: auto 108%;
@@ -516,7 +392,7 @@ def render_home():
             }}
 
             .st-key-landing_menu > [data-testid="stVerticalBlock"] {{
-                gap: 8px !important;
+                gap: 12px !important;
             }}
 
             .st-key-landing_new_story button,
@@ -544,7 +420,7 @@ def render_home():
             }}
 
             .st-key-landing_menu > [data-testid="stVerticalBlock"] {{
-                gap: 7px !important;
+                gap: 10px !important;
             }}
 
             .landing-menu-heading {{
@@ -597,158 +473,69 @@ def render_home():
                         Every great story deserves another chapter.
                     </p>
                 </div>
-                <div class="landing-menu-heading">MAIN MENU</div>
-                <div class="landing-menu-rule"></div>
                 """
             )
 
             st.button(
-                "✦  NEW STORY",
+                "CONTINUE",
+                key="landing_continue",
+                icon=":material/play_arrow:",
+                use_container_width=True,
+                on_click=show_continue_placeholder,
+            )
+            st.button(
+                "NEW STORY",
                 key="landing_new_story",
+                icon=":material/auto_awesome:",
                 use_container_width=True,
                 on_click=navigate_to,
                 args=("journey",),
             )
             st.button(
-                "▶  CONTINUE",
-                key="landing_continue",
-                use_container_width=True,
-                on_click=show_continue_placeholder,
-            )
-            st.button(
-                "▣  LOAD PROJECT",
+                "LOAD PROJECT",
                 key="landing_load_project",
+                icon=":material/folder_open:",
                 use_container_width=True,
                 on_click=show_library_placeholder,
             )
             st.button(
-                "⚙  OPTIONS",
+                "OPTIONS",
                 key="landing_options",
+                icon=":material/settings:",
                 use_container_width=True,
                 on_click=open_settings,
             )
             st.button(
-                "ⓘ  ABOUT",
+                "ABOUT",
                 key="landing_about",
+                icon=":material/info:",
                 use_container_width=True,
                 on_click=open_about,
             )
 
-    # All five actions share the popup fill and glow. Only NEW STORY gets
-    # the moving SVG reflection; the other four keep a static gold outline.
-    with st.container(key="landing_button_border_helper"):
-        components.html(
-            build_gold_button_border_helper_html([
-                {
-                    "selector": ".st-key-landing_new_story button",
-                    "background": (
-                        "linear-gradient(135deg, "
-                        "rgba(4, 7, 12, .40) 0%, "
-                        "rgba(4, 7, 12, .44) 46%, "
-                        "rgba(4, 7, 12, .48) 100%)"
-                    ),
-                    "hoverBackground": (
-                        "linear-gradient(135deg, "
-                        "rgba(56, 51, 38, .78) 0%, "
-                        "rgba(56, 51, 38, .78) 46%, "
-                        "rgba(56, 51, 38, .78) 100%)"
-                    ),
-                    "activeBackground": (
-                        "linear-gradient(135deg, "
-                        "rgba(4, 7, 12, .48) 0%, "
-                        "rgba(4, 7, 12, .52) 46%, "
-                        "rgba(4, 7, 12, .56) 100%)"
-                    ),
-                },
-                {
-                    "selector": ".st-key-landing_continue button",
-                    "activeSelector": "#fable-home-action-without-moving-reflection",
-                    "background": (
-                        "linear-gradient(135deg, "
-                        "rgba(4, 7, 12, .40) 0%, "
-                        "rgba(4, 7, 12, .44) 46%, "
-                        "rgba(4, 7, 12, .48) 100%)"
-                    ),
-                    "hoverBackground": (
-                        "linear-gradient(135deg, "
-                        "rgba(56, 51, 38, .78) 0%, "
-                        "rgba(56, 51, 38, .78) 46%, "
-                        "rgba(56, 51, 38, .78) 100%)"
-                    ),
-                    "activeBackground": (
-                        "linear-gradient(135deg, "
-                        "rgba(4, 7, 12, .48) 0%, "
-                        "rgba(4, 7, 12, .52) 46%, "
-                        "rgba(4, 7, 12, .56) 100%)"
-                    ),
-                },
-                {
-                    "selector": ".st-key-landing_load_project button",
-                    "activeSelector": "#fable-home-action-without-moving-reflection",
-                    "background": (
-                        "linear-gradient(135deg, "
-                        "rgba(4, 7, 12, .40) 0%, "
-                        "rgba(4, 7, 12, .44) 46%, "
-                        "rgba(4, 7, 12, .48) 100%)"
-                    ),
-                    "hoverBackground": (
-                        "linear-gradient(135deg, "
-                        "rgba(56, 51, 38, .78) 0%, "
-                        "rgba(56, 51, 38, .78) 46%, "
-                        "rgba(56, 51, 38, .78) 100%)"
-                    ),
-                    "activeBackground": (
-                        "linear-gradient(135deg, "
-                        "rgba(4, 7, 12, .48) 0%, "
-                        "rgba(4, 7, 12, .52) 46%, "
-                        "rgba(4, 7, 12, .56) 100%)"
-                    ),
-                },
-                {
-                    "selector": ".st-key-landing_options button",
-                    "activeSelector": "#fable-home-action-without-moving-reflection",
-                    "background": (
-                        "linear-gradient(135deg, "
-                        "rgba(4, 7, 12, .40) 0%, "
-                        "rgba(4, 7, 12, .44) 46%, "
-                        "rgba(4, 7, 12, .48) 100%)"
-                    ),
-                    "hoverBackground": (
-                        "linear-gradient(135deg, "
-                        "rgba(56, 51, 38, .78) 0%, "
-                        "rgba(56, 51, 38, .78) 46%, "
-                        "rgba(56, 51, 38, .78) 100%)"
-                    ),
-                    "activeBackground": (
-                        "linear-gradient(135deg, "
-                        "rgba(4, 7, 12, .48) 0%, "
-                        "rgba(4, 7, 12, .52) 46%, "
-                        "rgba(4, 7, 12, .56) 100%)"
-                    ),
-                },
-                {
-                    "selector": ".st-key-landing_about button",
-                    "activeSelector": "#fable-home-action-without-moving-reflection",
-                    "background": (
-                        "linear-gradient(135deg, "
-                        "rgba(4, 7, 12, .40) 0%, "
-                        "rgba(4, 7, 12, .44) 46%, "
-                        "rgba(4, 7, 12, .48) 100%)"
-                    ),
-                    "hoverBackground": (
-                        "linear-gradient(135deg, "
-                        "rgba(56, 51, 38, .78) 0%, "
-                        "rgba(56, 51, 38, .78) 46%, "
-                        "rgba(56, 51, 38, .78) 100%)"
-                    ),
-                    "activeBackground": (
-                        "linear-gradient(135deg, "
-                        "rgba(4, 7, 12, .48) 0%, "
-                        "rgba(4, 7, 12, .52) 46%, "
-                        "rgba(4, 7, 12, .56) 100%)"
-                    ),
-                },
-            ]),
-            height=1,
-            scrolling=False,
-        )
+    # All homepage actions use the shared button design system.
+    render_button_system(
+        [
+            {
+                "selector": ".st-key-landing_continue button",
+                "variant": BUTTON_GOLD_MOVING,
+            },
+            {
+                "selector": ".st-key-landing_new_story button",
+                "variant": BUTTON_GOLD,
+            },
+            {
+                "selector": ".st-key-landing_load_project button",
+                "variant": BUTTON_GOLD,
+            },
+            {
+                "selector": ".st-key-landing_options button",
+                "variant": BUTTON_GOLD,
+            },
+            {
+                "selector": ".st-key-landing_about button",
+                "variant": BUTTON_GOLD,
+            },
+        ],
+        helper_key="landing_button_system",
+    )

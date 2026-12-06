@@ -3,10 +3,12 @@ import base64
 import mimetypes
 
 import streamlit as st
-import streamlit.components.v1 as components
-
 from src.fable_realm.ui.navigation import navigate_to, render_navigation
-from src.fable_realm.ui.gold_button_border import build_gold_button_border_helper_html
+from src.fable_realm.ui.buttons import (
+    BUTTON_GOLD_MOVING,
+    BUTTON_INACTIVE,
+    render_button_system,
+)
 
 
 ASSETS_DIR = Path(__file__).parent / "assets"
@@ -118,24 +120,6 @@ def render_journey():
             background: #080b11;
         }
 
-        [data-testid="stElementContainer"]:has(.st-key-journey_button_border_helper) {
-            position: fixed !important;
-            top: 0 !important;
-            left: 0 !important;
-            width: 1px !important;
-            height: 1px !important;
-            min-width: 1px !important;
-            min-height: 0 !important;
-            max-width: 1px !important;
-            max-height: 1px !important;
-            margin: 0 !important;
-            padding: 0 !important;
-            overflow: hidden !important;
-            opacity: 0 !important;
-            pointer-events: none !important;
-            z-index: -1 !important;
-        }
-
         /* CENTER THE PAGE CONTENT WITHOUT MODIFYING CARD STYLING */
 
         .st-key-journey_content {
@@ -162,7 +146,7 @@ def render_journey():
             }
 
             .st-key-journey_content {
-                transform: translateY(-22px);
+                transform: translateY(-82px);
             }
 
             .st-key-journey_content > [data-testid="stVerticalBlock"] {
@@ -391,147 +375,19 @@ def render_journey():
             transform: translateY(0);
         }
 
-        /* BUTTONS — same fill/glow/animation system as Blueprint actions. */
+        /* BUTTON PLACEMENT — appearance and interaction are owned by buttons.py. */
 
         .st-key-journey_forge_button button {
             width: calc(100% - 44px) !important;
             margin: 0 22px 22px !important;
-            min-height: 48px !important;
-            box-sizing: border-box !important;
-            position: relative !important;
-            isolation: isolate !important;
-            overflow: visible !important;
-
-            /* The shared helper owns the fill surface and hover light. */
-            background: transparent !important;
-            background-image: none !important;
-            color: #D6B77E !important;
-            -webkit-text-fill-color: #D6B77E !important;
-            border: 1px solid rgba(214,183,126,.42) !important;
-            border-radius: 7px !important;
-            box-shadow: none !important;
-
-            font-family: Georgia, serif !important;
-            font-size: 14px !important;
-            font-weight: 400 !important;
-            letter-spacing: 0 !important;
-            line-height: 1.5 !important;
-
-            transition:
-                color .22s ease,
-                border-color .22s ease,
-                transform .22s ease !important;
         }
 
-        .st-key-journey_forge_button button:hover:not(:disabled) {
-            background: transparent !important;
-            background-image: none !important;
-            color: #F0D39A !important;
-            -webkit-text-fill-color: #F0D39A !important;
-            border-color: #D6B77E !important;
-            transform: translateY(-2px) !important;
-        }
-
-        .st-key-journey_forge_button button:active:not(:disabled) {
-            transform: translateY(0) scale(.98) !important;
-        }
-
-        .st-key-journey_forge_button button:focus,
-        .st-key-journey_forge_button button:focus-visible {
-            outline: none !important;
-            background: transparent !important;
-            background-image: none !important;
-            color: #D6B77E !important;
-            -webkit-text-fill-color: #D6B77E !important;
-            border-color: rgba(214,183,126,.42) !important;
-            box-shadow: none !important;
-        }
-
-        .st-key-journey_forge_button button > div:first-child {
-            position: relative !important;
-            z-index: 2 !important;
-            background: transparent !important;
-        }
-
-        .st-key-journey_forge_button button > svg.fable-button-border-reflection {
-            z-index: 3 !important;
-        }
-
-        /* COMING SOON */
+        /* INACTIVE BUTTON PLACEMENT — visual style comes from buttons.py. */
 
         .journey-coming-soon {
             box-sizing: border-box;
             width: calc(100% - 44px);
-
             margin: 0 22px 22px;
-            padding: 13px;
-
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 8px;
-
-            color: var(--journey-inactive-gray);
-            font-family: Georgia, serif;
-            font-size: 14px;
-            font-weight: 400;
-            letter-spacing: 0;
-            line-height: 1.5;
-            text-align: center;
-            text-transform: uppercase;
-
-            border: 1px solid var(--journey-inactive-gray-border);
-            border-radius: 7px;
-            background: rgba(8, 11, 17, 0.54);
-
-            /* Keep the original subtle lift/press feedback while remaining locked. */
-            transition: transform .22s ease;
-            user-select: none;
-            cursor: default;
-        }
-
-        .journey-coming-soon:hover {
-            transform: translateY(-2px);
-        }
-
-        .journey-coming-soon:active {
-            transform: translateY(0) scale(.98);
-        }
-
-        /* CSS LOCK ICON */
-
-        .journey-lock {
-            position: relative;
-            display: inline-block;
-            width: 14px;
-            height: 16px;
-            flex: 0 0 14px;
-            color: var(--journey-inactive-gray);
-        }
-
-        .journey-lock::before {
-            content: "";
-            position: absolute;
-            top: 0;
-            left: 3px;
-            width: 8px;
-            height: 9px;
-            box-sizing: border-box;
-            border: 1.5px solid currentColor;
-            border-bottom: 0;
-            border-radius: 6px 6px 0 0;
-        }
-
-        .journey-lock::after {
-            content: "";
-            position: absolute;
-            left: 1px;
-            bottom: 0;
-            width: 12px;
-            height: 9px;
-            box-sizing: border-box;
-            border: 1.5px solid currentColor;
-            border-radius: 2px;
         }
 
         /* TOUCH DEVICES */
@@ -615,17 +471,6 @@ def render_journey():
             color: var(--journey-inactive-gray);
         }
 
-        .st-key-journey_dream_card .journey-coming-soon,
-        .st-key-journey_surprise_card .journey-coming-soon {
-            color: var(--journey-inactive-gray);
-            border-color: var(--journey-inactive-gray-border);
-            background: rgba(8, 11, 17, 0.54);
-        }
-
-        .st-key-journey_dream_card .journey-lock,
-        .st-key-journey_surprise_card .journey-lock {
-            color: var(--journey-inactive-gray);
-        }
 
         </style>
         """
@@ -710,25 +555,31 @@ def render_journey():
                         st.html(
                             """
                             <div class="journey-coming-soon">
-                                <span>COMING SOON</span>
-                                <span class="journey-lock" aria-label="Locked"></span>
+                                <span class="fable-button__label">COMING SOON</span>
+                                <span class="fable-button__lock" aria-label="Locked"></span>
                             </div>
                             """
                         )
 
-    # Use the same configured fill, inner/outer glow and animated SVG
-    # reflection as the active Concept popup actions. This target is limited
-    # to the available Create a Story button.
-    with st.container(key="journey_button_border_helper"):
-        components.html(
-            build_gold_button_border_helper_html([
-                {
-                    "selector": ".st-key-journey_forge_button button",
-                    "background": "#11151d",
-                    "hoverBackground": "#383326",
-                    "activeBackground": "#11151d",
-                }
-            ]),
-            height=1,
-            scrolling=False,
-        )
+    # Register all Journey actions with the global button design system.
+    # The locked options remain non-interactive HTML controls; the shared
+    # runtime applies BUTTON_INACTIVE without adding click/navigation behavior.
+    render_button_system(
+        [
+            {
+                "selector": ".st-key-journey_forge_button button",
+                "variant": BUTTON_GOLD_MOVING,
+            },
+            {
+                "selector": ".st-key-journey_dream_card .journey-coming-soon",
+                "variant": BUTTON_INACTIVE,
+                "moving_light": False,
+            },
+            {
+                "selector": ".st-key-journey_surprise_card .journey-coming-soon",
+                "variant": BUTTON_INACTIVE,
+                "moving_light": False,
+            },
+        ],
+        helper_key="journey_button_system",
+    )

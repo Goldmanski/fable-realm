@@ -8,6 +8,16 @@ from src.fable_realm.ui.journey import render_journey
 from src.fable_realm.ui.concept import render_concept
 from src.fable_realm.ui.blueprint import render_blueprint
 from src.fable_realm.ui.navigation import navigate_to
+from src.fable_realm.ui.buttons import (
+    BUTTON_GOLD,
+    BUTTON_GOLD_MOVING,
+    BUTTON_BLUEPRINT_RED,
+    BUTTON_BLUEPRINT_RED_INACTIVE,
+    BUTTON_INACTIVE,
+    BUTTON_TILE,
+    BUTTON_STYLES,
+    render_button_system,
+)
 
 
 st.set_page_config(
@@ -73,26 +83,7 @@ body {
     background: #080b11;
 }
 
-/* GLOBAL BUTTON ANIMATION */
-
-div[data-testid="stButton"] button {
-    transition:
-        transform 0.22s ease,
-        box-shadow 0.22s ease,
-        border-color 0.22s ease,
-        filter 0.22s ease !important;
-}
-
-div[data-testid="stButton"] button:hover {
-    transform: translateY(-2px);
-    filter: brightness(1.12);
-    border-color: #D6B77E !important;
-    box-shadow: 0 0 14px rgba(214,183,126,0.25);
-}
-
-div[data-testid="stButton"] button:active {
-    transform: translateY(0) scale(0.98);
-}
+/* Button visual states are owned by src.fable_realm.ui.buttons. */
 
 /* GLOBAL TAB ANIMATION */
 
@@ -194,45 +185,7 @@ div[data-testid="stButton"] button:active {
     width: 48px;
 }
 
-.st-key-app_refresh_button button {
-    width: 42px;
-    height: 42px;
-    min-height: 42px;
 
-    background: rgba(18, 20, 26, 0.85) !important;
-    color: #D6B77E !important;
-
-    border: 1px solid rgba(184, 154, 98, 0.4) !important;
-    border-radius: 8px !important;
-
-    font-size: 22px !important;
-    padding: 0 !important;
-}
-
-.st-key-app_refresh_button button:hover {
-    background: rgba(184, 154, 98, 0.2) !important;
-    border-color: #D6B77E !important;
-
-    transform: translateY(-2px) !important;
-    filter: brightness(1.12);
-    box-shadow: 0 0 14px rgba(214,183,126,0.25);
-}
-
-/* The hover lift returns to the shared pressed position while clicking. */
-.st-key-app_refresh_button button:active:not(:disabled) {
-    transform: translateY(0) scale(0.98) !important;
-    filter: none !important;
-    box-shadow: none !important;
-}
-
-.st-key-app_refresh_button button:focus,
-.st-key-app_refresh_button button:focus-visible {
-    outline: none !important;
-    box-shadow: none !important;
-    border-color: rgba(214, 183, 126, 0.72) !important;
-    color: #D6B77E !important;
-    background: rgba(18, 20, 26, 0.85) !important;
-}
 
 /* FULLSCREEN BUTTON */
 
@@ -297,9 +250,6 @@ div[data-testid="stButton"] button:active {
       .blueprint-top-progress .blueprint-approval-ready { margin-right:0; }
       .blueprint-top-progress .blueprint-approval-progress { width:100%; margin-right:0; }
       .st-key-blueprint_studio_action, .st-key-blueprint_studio_action [data-testid="stButton"] { width:100%; }
-      [data-testid="stElementContainer"]:has(.st-key-blueprint_button_border_helper) { position:fixed !important; top:0 !important; left:0 !important; width:1px !important; height:1px !important; min-width:1px !important; min-height:0 !important; max-width:1px !important; max-height:1px !important; margin:0 !important; padding:0 !important; overflow:hidden !important; opacity:0 !important; pointer-events:none !important; z-index:-1 !important; }
-      .st-key-blueprint_button_border_helper { position:fixed !important; top:0 !important; left:0 !important; width:1px !important; height:1px !important; min-width:1px !important; min-height:1px !important; max-width:1px !important; max-height:1px !important; margin:0 !important; padding:0 !important; overflow:hidden !important; opacity:0 !important; pointer-events:none !important; z-index:-1 !important; }
-      .st-key-blueprint_button_border_helper iframe { display:block !important; width:1px !important; height:1px !important; border:0 !important; }
       /* Keep nonvisual Blueprint scripts out of the page's vertical flow. */
       [data-testid="stElementContainer"]:has(.st-key-blueprint_render_ready_helper),
       [data-testid="stElementContainer"]:has(.st-key-blueprint_source_height_helper) { position:fixed !important; top:0 !important; left:0 !important; width:1px !important; height:1px !important; min-width:1px !important; min-height:0 !important; max-width:1px !important; max-height:1px !important; margin:0 !important; padding:0 !important; overflow:hidden !important; opacity:0 !important; pointer-events:none !important; z-index:-1 !important; }
@@ -307,18 +257,8 @@ div[data-testid="stButton"] button:active {
       .st-key-blueprint_source_height_helper { position:fixed !important; top:0 !important; left:0 !important; width:1px !important; height:1px !important; min-width:1px !important; min-height:0 !important; max-width:1px !important; max-height:1px !important; margin:0 !important; padding:0 !important; overflow:hidden !important; opacity:0 !important; pointer-events:none !important; z-index:-1 !important; }
       .st-key-blueprint_render_ready_helper iframe,
       .st-key-blueprint_source_height_helper iframe { display:block !important; width:1px !important; height:1px !important; border:0 !important; }
-      .st-key-blueprint_studio_action [data-testid="stButton"] button { width:100% !important; min-height:52px; padding:0 18px !important; white-space:nowrap !important; border:1px solid #D6B77E !important; border-radius:7px !important; background:linear-gradient(135deg,#D6B77E,#A7834A) !important; color:#17130D !important; font-size:12px !important; font-weight:800 !important; letter-spacing:.7px !important; box-shadow:0 5px 20px rgba(193,143,65,.24),inset 0 1px rgba(255,255,255,.26) !important; transition:background .22s ease,border-color .22s ease,box-shadow .22s ease,transform .22s ease !important; }
-      .st-key-blueprint_studio_action [data-testid="stButton"] button:hover:not(:disabled) { background:linear-gradient(135deg,#FFE3B0,#E3C995) !important; border-color:#E3C995 !important; transform:translateY(-5px) !important; filter:none !important; box-shadow:0 0 16px rgba(214,183,126,.18),0 7px 22px rgba(193,143,65,.25),inset 0 1px rgba(255,255,255,.32) !important; }
-      .st-key-blueprint_studio_action [data-testid="stButton"] button:active:not(:disabled) { transform:translateY(0) scale(.98) !important; filter:none !important; }
-      .st-key-blueprint_studio_action [data-testid="stButton"] button:focus, .st-key-blueprint_studio_action [data-testid="stButton"] button:focus-visible { outline:none !important; border-color:#D6B77E !important; color:#17130D !important; }
-      .st-key-blueprint_studio_action [data-testid="stButton"] button:disabled { border-color:rgba(142,138,131,.38) !important; background:rgba(8,11,17,.54) !important; color:#8E8A83 !important; box-shadow:none !important; transform:none !important; filter:none !important; opacity:1 !important; cursor:not-allowed !important; }
-      .blueprint-locked-action { box-sizing:border-box; width:100%; min-height:52px; margin:0; padding:13px; display:flex; align-items:center; justify-content:center; gap:8px; color:#8E8A83; font:400 14px/16px Georgia,serif; text-align:center; border:1px solid rgba(142,138,131,.38); border-radius:7px; background:rgba(8,11,17,.54); user-select:none; transition:transform .22s ease; }
-      .blueprint-locked-action:hover { transform:translateY(-2px); }
-      .blueprint-locked-action:active { transform:translateY(0) scale(.98); }
-      .blueprint-locked-lock { position:relative; display:inline-block; width:14px; height:16px; flex:0 0 14px; color:#8E8A83; }
-      .blueprint-locked-lock::before { content:""; position:absolute; top:0; left:3px; width:8px; height:9px; box-sizing:border-box; border:1.5px solid currentColor; border-bottom:0; border-radius:6px 6px 0 0; }
-      .blueprint-locked-lock::after { content:""; position:absolute; left:1px; bottom:0; width:12px; height:9px; box-sizing:border-box; border:1.5px solid currentColor; border-radius:2px; }
-      .blueprint-approval-inactive-action { color:#B76670; border-color:rgba(183,102,112,.48); }
+      .st-key-blueprint_studio_action [data-testid="stButton"] button { width:100% !important; white-space:nowrap !important; }
+      .blueprint-locked-action { box-sizing:border-box; width:100%; margin:0; }
       .blueprint-map-copy { max-width:700px; margin:8px 0 0; color:rgba(224,214,196,.68); font:12px/1.45 Georgia,serif; }
       .blueprint-map-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px; margin-bottom:16px; }
       div[data-testid="stHorizontalBlock"]:has(.st-key-blueprint_group_seed) { align-items:stretch; gap:16px !important; }
@@ -333,21 +273,27 @@ div[data-testid="stButton"] button:active {
       .blueprint-group-note { margin-top:4px; color:rgba(224,214,196,.68); font:12px/1.45 Georgia,serif; }
       [class*="st-key-blueprint_item_title"], [class*="st-key-blueprint_item_synopsis"], [class*="st-key-blueprint_item_genre"], [class*="st-key-blueprint_item_world"], [class*="st-key-blueprint_item_main_characters"], [class*="st-key-blueprint_item_atmosphere"], [class*="st-key-blueprint_item_main_conflict"], [class*="st-key-blueprint_item_plot_outline"], [class*="st-key-blueprint_item_story_direction"] { height:158px; margin:0; }
       [class*="st-key-blueprint_item_title"] [data-testid="stButton"], [class*="st-key-blueprint_item_synopsis"] [data-testid="stButton"], [class*="st-key-blueprint_item_genre"] [data-testid="stButton"], [class*="st-key-blueprint_item_world"] [data-testid="stButton"], [class*="st-key-blueprint_item_main_characters"] [data-testid="stButton"], [class*="st-key-blueprint_item_atmosphere"] [data-testid="stButton"], [class*="st-key-blueprint_item_main_conflict"] [data-testid="stButton"], [class*="st-key-blueprint_item_plot_outline"] [data-testid="stButton"], [class*="st-key-blueprint_item_story_direction"] [data-testid="stButton"] { height:100%; margin:0; }
-      [class*="st-key-blueprint_item_title"] [data-testid="stButton"] button, [class*="st-key-blueprint_item_synopsis"] [data-testid="stButton"] button, [class*="st-key-blueprint_item_genre"] [data-testid="stButton"] button, [class*="st-key-blueprint_item_world"] [data-testid="stButton"] button, [class*="st-key-blueprint_item_main_characters"] [data-testid="stButton"] button, [class*="st-key-blueprint_item_atmosphere"] [data-testid="stButton"] button, [class*="st-key-blueprint_item_main_conflict"] [data-testid="stButton"] button, [class*="st-key-blueprint_item_plot_outline"] [data-testid="stButton"] button, [class*="st-key-blueprint_item_story_direction"] [data-testid="stButton"] button { display:block; width:100%; height:158px; min-height:158px; padding:14px 13px; border:1px solid rgba(224,214,196,.1); border-radius:9px; background:linear-gradient(145deg,rgba(24,29,38,.96),rgba(15,20,28,.98)); color:#D8C9AE; text-align:left; white-space:pre-wrap; transition:border-color .2s ease,background .2s ease,transform .2s ease; }
+      [class*="st-key-blueprint_item_title"] [data-testid="stButton"] button, [class*="st-key-blueprint_item_synopsis"] [data-testid="stButton"] button, [class*="st-key-blueprint_item_genre"] [data-testid="stButton"] button, [class*="st-key-blueprint_item_world"] [data-testid="stButton"] button, [class*="st-key-blueprint_item_main_characters"] [data-testid="stButton"] button, [class*="st-key-blueprint_item_atmosphere"] [data-testid="stButton"] button, [class*="st-key-blueprint_item_main_conflict"] [data-testid="stButton"] button, [class*="st-key-blueprint_item_plot_outline"] [data-testid="stButton"] button, [class*="st-key-blueprint_item_story_direction"] [data-testid="stButton"] button { display:block; width:100%; height:158px; min-height:158px; padding:14px 13px; color:#D8C9AE; text-align:left; white-space:pre-wrap; }
       [class*="st-key-blueprint_item_title"] [data-testid="stButton"] button [data-testid="stMarkdownContainer"], [class*="st-key-blueprint_item_synopsis"] [data-testid="stButton"] button [data-testid="stMarkdownContainer"], [class*="st-key-blueprint_item_genre"] [data-testid="stButton"] button [data-testid="stMarkdownContainer"], [class*="st-key-blueprint_item_world"] [data-testid="stButton"] button [data-testid="stMarkdownContainer"], [class*="st-key-blueprint_item_main_characters"] [data-testid="stButton"] button [data-testid="stMarkdownContainer"], [class*="st-key-blueprint_item_atmosphere"] [data-testid="stButton"] button [data-testid="stMarkdownContainer"], [class*="st-key-blueprint_item_main_conflict"] [data-testid="stButton"] button [data-testid="stMarkdownContainer"], [class*="st-key-blueprint_item_plot_outline"] [data-testid="stButton"] button [data-testid="stMarkdownContainer"], [class*="st-key-blueprint_item_story_direction"] [data-testid="stButton"] button [data-testid="stMarkdownContainer"] { width:100%; height:100%; display:flex; flex-direction:column; align-items:flex-start; text-align:left; }
       [class*="st-key-blueprint_item_title"] [data-testid="stButton"] button p, [class*="st-key-blueprint_item_synopsis"] [data-testid="stButton"] button p, [class*="st-key-blueprint_item_genre"] [data-testid="stButton"] button p, [class*="st-key-blueprint_item_world"] [data-testid="stButton"] button p, [class*="st-key-blueprint_item_main_characters"] [data-testid="stButton"] button p, [class*="st-key-blueprint_item_atmosphere"] [data-testid="stButton"] button p, [class*="st-key-blueprint_item_main_conflict"] [data-testid="stButton"] button p, [class*="st-key-blueprint_item_plot_outline"] [data-testid="stButton"] button p, [class*="st-key-blueprint_item_story_direction"] [data-testid="stButton"] button p { margin:0; text-align:left; }
       [class*="st-key-blueprint_item_title"] [data-testid="stButton"] button p:first-child, [class*="st-key-blueprint_item_synopsis"] [data-testid="stButton"] button p:first-child, [class*="st-key-blueprint_item_genre"] [data-testid="stButton"] button p:first-child, [class*="st-key-blueprint_item_world"] [data-testid="stButton"] button p:first-child, [class*="st-key-blueprint_item_main_characters"] [data-testid="stButton"] button p:first-child, [class*="st-key-blueprint_item_atmosphere"] [data-testid="stButton"] button p:first-child, [class*="st-key-blueprint_item_main_conflict"] [data-testid="stButton"] button p:first-child, [class*="st-key-blueprint_item_plot_outline"] [data-testid="stButton"] button p:first-child, [class*="st-key-blueprint_item_story_direction"] [data-testid="stButton"] button p:first-child { margin-bottom:12px; color:#E9D9BD; font:600 16px Georgia,serif; }
       [class*="st-key-blueprint_item_title"] [data-testid="stButton"] button p:nth-child(2), [class*="st-key-blueprint_item_synopsis"] [data-testid="stButton"] button p:nth-child(2), [class*="st-key-blueprint_item_genre"] [data-testid="stButton"] button p:nth-child(2), [class*="st-key-blueprint_item_world"] [data-testid="stButton"] button p:nth-child(2), [class*="st-key-blueprint_item_main_characters"] [data-testid="stButton"] button p:nth-child(2), [class*="st-key-blueprint_item_atmosphere"] [data-testid="stButton"] button p:nth-child(2), [class*="st-key-blueprint_item_main_conflict"] [data-testid="stButton"] button p:nth-child(2), [class*="st-key-blueprint_item_plot_outline"] [data-testid="stButton"] button p:nth-child(2), [class*="st-key-blueprint_item_story_direction"] [data-testid="stButton"] button p:nth-child(2) { color:rgba(214,183,126,.72); font:700 8px Arial,sans-serif; letter-spacing:1.15px; }
       [class*="st-key-blueprint_item_"] [data-testid="stElementContainer"]:has(.blueprint-item-status-marker) { display:none !important; }
-      [class*="st-key-blueprint_item_"]:has(.blueprint-item-status-marker--accepted) [data-testid="stButton"] button p:nth-child(2)::first-letter { color:#78C99A; }
-      [class*="st-key-blueprint_item_"]:has(.blueprint-item-status-marker--review) [data-testid="stButton"] button p:nth-child(2)::first-letter { color:#E1BD79; }
+      /* Match the exact status glyphs used in the Concept sidebar:
+         the green check mark and the gold circular review arrow. */
+      [class*="st-key-blueprint_item_"]:has(.blueprint-item-status-marker--accepted) [data-testid="stButton"] button p:nth-child(2)::before {
+          content:"✓"; display:inline-flex; align-items:center; justify-content:center;
+          width:10px; height:10px; margin-right:5px; vertical-align:-1px;
+          color:#78C99A; font:700 10px/1 Arial,sans-serif; text-align:center;
+      }
+      [class*="st-key-blueprint_item_"]:has(.blueprint-item-status-marker--review) [data-testid="stButton"] button p:nth-child(2)::before {
+          content:""; display:inline-block; width:9px; height:9px;
+          margin-right:5px; vertical-align:-1px; background-repeat:no-repeat;
+          background-position:center; background-size:contain;
+          background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2012%2012%22%3E%3Cpath%20d%3D%22M9.6%204.1A4.1%204.1%200%201%200%2010%207%22%20fill%3D%22none%22%20stroke%3D%22%23E5C98F%22%20stroke-width%3D%221.45%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3Cpath%20d%3D%22M9.6%201.5v2.8H6.8%22%20fill%3D%22none%22%20stroke%3D%22%23E5C98F%22%20stroke-width%3D%221.45%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3C%2Fsvg%3E");
+      }
       [class*="st-key-blueprint_item_"]:has(.blueprint-item-status-marker--draft) [data-testid="stButton"] button p:nth-child(2)::first-letter { color:#E47777; }
       [class*="st-key-blueprint_item_title"] [data-testid="stButton"] button p:last-child, [class*="st-key-blueprint_item_synopsis"] [data-testid="stButton"] button p:last-child, [class*="st-key-blueprint_item_genre"] [data-testid="stButton"] button p:last-child, [class*="st-key-blueprint_item_world"] [data-testid="stButton"] button p:last-child, [class*="st-key-blueprint_item_main_characters"] [data-testid="stButton"] button p:last-child, [class*="st-key-blueprint_item_atmosphere"] [data-testid="stButton"] button p:last-child, [class*="st-key-blueprint_item_main_conflict"] [data-testid="stButton"] button p:last-child, [class*="st-key-blueprint_item_plot_outline"] [data-testid="stButton"] button p:last-child, [class*="st-key-blueprint_item_story_direction"] [data-testid="stButton"] button p:last-child { margin-top:auto; color:rgba(224,214,196,.68); font:12px/1.45 Georgia,serif; }
-      [class*="st-key-blueprint_item_title"] [data-testid="stButton"] button:hover, [class*="st-key-blueprint_item_synopsis"] [data-testid="stButton"] button:hover, [class*="st-key-blueprint_item_genre"] [data-testid="stButton"] button:hover, [class*="st-key-blueprint_item_world"] [data-testid="stButton"] button:hover, [class*="st-key-blueprint_item_main_characters"] [data-testid="stButton"] button:hover, [class*="st-key-blueprint_item_atmosphere"] [data-testid="stButton"] button:hover, [class*="st-key-blueprint_item_main_conflict"] [data-testid="stButton"] button:hover, [class*="st-key-blueprint_item_plot_outline"] [data-testid="stButton"] button:hover, [class*="st-key-blueprint_item_story_direction"] [data-testid="stButton"] button:hover { border-color:rgba(214,183,126,.52); background:linear-gradient(145deg,rgba(39,37,32,.98),rgba(18,22,29,.98)); transform:translateY(-1px); }
-      [class*="st-key-blueprint_item_"] [data-testid="stButton"] button:active:not(:disabled) { transform:translateY(0) scale(.98) !important; }
-      [class*="st-key-blueprint_item_"] [data-testid="stButton"] button:focus, [class*="st-key-blueprint_item_"] [data-testid="stButton"] button:focus-visible { outline:none !important; border-color:rgba(214,183,126,.58) !important; box-shadow:0 0 0 1px rgba(214,183,126,.16) !important; }
-      [class*="st-key-blueprint_item_"]:has(button[kind="primary"]) [data-testid="stButton"] button:focus, [class*="st-key-blueprint_item_"]:has(button[kind="primary"]) [data-testid="stButton"] button:focus-visible { border-color:rgba(214,183,126,.78) !important; box-shadow:inset 3px 0 #D6B77E,0 0 0 1px rgba(214,183,126,.2) !important; }
-      [class*="st-key-blueprint_item_title"]:has(button[kind="primary"]) button, [class*="st-key-blueprint_item_synopsis"]:has(button[kind="primary"]) button, [class*="st-key-blueprint_item_genre"]:has(button[kind="primary"]) button, [class*="st-key-blueprint_item_world"]:has(button[kind="primary"]) button, [class*="st-key-blueprint_item_main_characters"]:has(button[kind="primary"]) button, [class*="st-key-blueprint_item_atmosphere"]:has(button[kind="primary"]) button, [class*="st-key-blueprint_item_main_conflict"]:has(button[kind="primary"]) button, [class*="st-key-blueprint_item_plot_outline"]:has(button[kind="primary"]) button, [class*="st-key-blueprint_item_story_direction"]:has(button[kind="primary"]) button { border-color:rgba(214,183,126,.78); background:linear-gradient(125deg,rgba(184,154,98,.12),rgba(15,20,28,.98)); box-shadow:inset 3px 0 #D6B77E,0 4px 18px rgba(0,0,0,.12); }
       .blueprint-workbench { display:grid; grid-template-columns:minmax(0,2.07fr) minmax(260px,1fr); gap:14px; align-items:stretch; }
       .st-key-blueprint_editor, .st-key-blueprint_context { position:relative; min-width:0; padding:22px; border:1px solid rgba(184,154,98,.28); border-radius:13px; background:linear-gradient(180deg,rgba(214,183,126,.9) 0%,rgba(214,183,126,.72) 24%,rgba(214,183,126,.5) 52%,rgba(214,183,126,.28) 78%,rgba(214,183,126,.1) 94%,transparent 100%) left top / 2px 100% no-repeat,#0c1118; }
       .st-key-blueprint_editor { position:relative; display:flex; flex-direction:column; height:100% !important; min-height:540px !important; max-height:none !important; box-sizing:border-box; overflow:visible !important; scroll-margin-top:195px; }
@@ -391,64 +337,13 @@ div[data-testid="stButton"] button:active {
       .st-key-blueprint_context [data-testid="stChatInput"] button:focus, .st-key-blueprint_context [data-testid="stChatInput"] button:focus-visible { outline:none !important; box-shadow:none !important; color:#D6B77E !important; background:transparent !important; }
       .st-key-blueprint_editor [data-testid="stTextArea"] textarea { flex:1 1 auto; height:100% !important; min-height:280px; box-sizing:border-box; resize:none !important; border:0; border-radius:8px !important; background:#252630; color:#E0D6C4; font:15px/1.65 Georgia,serif; }
       .st-key-blueprint_editor [data-testid="stTextArea"] textarea:focus { border:0; box-shadow:none; }
-      .st-key-blueprint_editor button[kind="primary"] { border:1px solid rgba(214,183,126,.72) !important; border-radius:8px !important; background:linear-gradient(100deg,#D6B77E,#A7834A) !important; color:#101319 !important; transition:filter .2s ease,transform .2s ease !important; }
-      .st-key-blueprint_editor button[kind="primary"]:hover:not(:disabled) { filter:brightness(1.08); transform:translateY(-1px); }
-      .st-key-blueprint_editor [data-testid="stButton"] button, .st-key-blueprint_context [data-testid="stButton"] button { min-height:50px; border:1px solid rgba(184,154,98,.4) !important; border-radius:8px !important; background:rgba(18,20,26,.85) !important; color:#D6B77E !important; font-size:13px !important; font-weight:700 !important; letter-spacing:.5px !important; box-shadow:none !important; transition:transform .22s ease,box-shadow .22s ease,border-color .22s ease,filter .22s ease,background .22s ease !important; }
-      .st-key-blueprint_editor [data-testid="stButton"] button:hover:not(:disabled), .st-key-blueprint_context [data-testid="stButton"] button:hover:not(:disabled) { background:rgba(184,154,98,.2) !important; border-color:#D6B77E !important; transform:translateY(-2px) !important; filter:brightness(1.12); box-shadow:0 0 14px rgba(214,183,126,.25) !important; }
-      .st-key-blueprint_editor [data-testid="stButton"] button:active:not(:disabled), .st-key-blueprint_context [data-testid="stButton"] button:active:not(:disabled) { transform:translateY(0) scale(.98) !important; }
-      .st-key-blueprint_editor [data-testid="stButton"] button:not([kind="primary"]):focus, .st-key-blueprint_editor [data-testid="stButton"] button:not([kind="primary"]):focus-visible, .st-key-blueprint_context [data-testid="stButton"] button:focus, .st-key-blueprint_context [data-testid="stButton"] button:focus-visible { outline:none !important; border-color:rgba(214,183,126,.72) !important; box-shadow:none !important; color:#D6B77E !important; }
-      .st-key-blueprint_editor [data-testid="stButton"] button[kind="primary"]:focus, .st-key-blueprint_editor [data-testid="stButton"] button[kind="primary"]:focus-visible { outline:none !important; border-color:#D6B77E !important; box-shadow:none !important; color:#101319 !important; }
-      .st-key-blueprint_editor [data-testid="stButton"] button:disabled { border-color:rgba(142,138,131,.38) !important; background:rgba(8,11,17,.54) !important; color:#8E8A83 !important; box-shadow:none !important; transform:none !important; filter:none !important; opacity:1 !important; cursor:not-allowed !important; }
+      /* The Blueprint action buttons use buttons.py. Keep only the chat-input
+         submit styling here; the four workflow actions have no local skin. */
+      .st-key-blueprint_context [data-testid="stButton"] button { min-height:50px; border:1px solid rgba(184,154,98,.4) !important; border-radius:8px !important; background:rgba(18,20,26,.85) !important; color:#D6B77E !important; font-size:13px !important; font-weight:700 !important; letter-spacing:.5px !important; box-shadow:none !important; transition:transform .22s ease,box-shadow .22s ease,border-color .22s ease,filter .22s ease,background .22s ease !important; }
+      .st-key-blueprint_context [data-testid="stButton"] button:hover:not(:disabled) { background:rgba(184,154,98,.2) !important; border-color:#D6B77E !important; transform:translateY(-2px) !important; filter:brightness(1.12); box-shadow:0 0 14px rgba(214,183,126,.25) !important; }
+      .st-key-blueprint_context [data-testid="stButton"] button:active:not(:disabled) { transform:translateY(0) scale(.98) !important; }
+      .st-key-blueprint_context [data-testid="stButton"] button:focus, .st-key-blueprint_context [data-testid="stButton"] button:focus-visible { outline:none !important; border-color:rgba(214,183,126,.72) !important; box-shadow:none !important; color:#D6B77E !important; }
       .st-key-blueprint_editor [data-testid="stElementContainer"]:has(.blueprint-accept-state-marker) { display:none !important; }
-      /* Match the accepted button to the adjacent static SAVE DRAFT action. */
-      .st-key-blueprint_editor [class*="st-key-blueprint_accept_action_"]:has(.blueprint-accept-state-marker--locked) {
-          cursor:pointer !important;
-      }
-      .st-key-blueprint_editor [class*="st-key-blueprint_accept_action_"]:has(.blueprint-accept-state-marker--locked) [data-testid="stButton"] button {
-          box-sizing:border-box !important;
-          width:100% !important;
-          min-height:52px !important;
-          margin:0 !important;
-          padding:13px !important;
-          display:flex !important;
-          align-items:center !important;
-          justify-content:center !important;
-          gap:8px !important;
-          pointer-events:none !important;
-          cursor:pointer !important;
-          border:1px solid rgba(142,138,131,.38) !important;
-          border-radius:7px !important;
-          background:rgba(8,11,17,.54) !important;
-          color:#8E8A83 !important;
-          font:400 14px/16px Georgia,serif !important;
-          text-align:center !important;
-          box-shadow:none !important;
-          transform:translateY(0) !important;
-          filter:none !important;
-          opacity:1 !important;
-          outline:none !important;
-          user-select:none !important;
-          transition:transform .22s ease !important;
-      }
-      .st-key-blueprint_editor [class*="st-key-blueprint_accept_action_"]:has(.blueprint-accept-state-marker--locked) [data-testid="stButton"] button [data-testid="stMarkdownContainer"],
-      .st-key-blueprint_editor [class*="st-key-blueprint_accept_action_"]:has(.blueprint-accept-state-marker--locked) [data-testid="stButton"] button [data-testid="stMarkdownContainer"] p {
-          margin:0 !important;
-          color:#8E8A83 !important;
-          font:400 14px/16px Georgia,serif !important;
-          text-align:center !important;
-      }
-      /* Same motion as .blueprint-locked-action: lift only, with no color change. */
-      .st-key-blueprint_editor [class*="st-key-blueprint_accept_action_"]:has(.blueprint-accept-state-marker--locked):hover [data-testid="stButton"] button {
-          transform:translateY(-2px) !important;
-      }
-      .st-key-blueprint_editor [class*="st-key-blueprint_accept_action_"]:has(.blueprint-accept-state-marker--locked):active [data-testid="stButton"] button {
-          transform:translateY(0) scale(.98) !important;
-      }
-      .st-key-blueprint_editor [class*="st-key-blueprint_accept_action_"]:has(.blueprint-accept-state-marker--locked) [data-testid="stButton"] button:focus,
-      .st-key-blueprint_editor [class*="st-key-blueprint_accept_action_"]:has(.blueprint-accept-state-marker--locked) [data-testid="stButton"] button:focus-visible {
-          outline:none !important;
-          box-shadow:none !important;
-      }
       .st-key-blueprint_editor [data-testid="stCaptionContainer"], .st-key-blueprint_editor [data-testid="stCaptionContainer"] p, .st-key-blueprint_editor [data-testid="stCaptionContainer"] p span { color:rgba(224,214,196,.68) !important; font:12px/1.45 Georgia,serif !important; opacity:1 !important; }
       .blueprint-context-head { position:relative; display:flex; flex-direction:column; justify-content:center; min-height:98px; box-sizing:border-box; margin:-22px -22px 0; padding:18px 20px 16px 24px; overflow:hidden; border-bottom:0; border-radius:12px 12px 0 0; background:none; box-shadow:none; }
       .blueprint-context-head::before { content:""; position:absolute; top:0; left:0; width:12px; height:12px; box-sizing:border-box; border-top:2px solid rgba(214,183,126,.76); border-left:2px solid rgba(214,183,126,.76); border-radius:12px 0 0 0; }
@@ -495,11 +390,7 @@ div[data-testid="stButton"] button:active {
       .st-key-blueprint_approval [data-testid="column"]:last-child [data-testid="stVerticalBlock"] { align-items:stretch; }
       .st-key-blueprint_approval [data-testid="stElementContainer"]:has([data-testid="stButton"], .blueprint-approval-inactive-action) { width:100%; }
       .st-key-blueprint_approval [data-testid="stButton"] { display:flex; justify-content:flex-end; }
-      .st-key-blueprint_approval [data-testid="stButton"] button { width:100% !important; max-width:100% !important; min-width:0 !important; min-height:52px; padding:0 20px !important; white-space:nowrap !important; overflow-wrap:normal; word-break:keep-all; border:1px solid rgba(184,154,98,.42) !important; border-radius:6px !important; background:rgba(8,10,15,.42) !important; color:#F04B5A !important; font-size:11px !important; font-weight:600 !important; letter-spacing:1px !important; box-shadow:none !important; transition:color .2s ease,border-color .2s ease,background .2s ease,transform .2s ease !important; }
-      .st-key-blueprint_approval [data-testid="stButton"] button:hover:not(:disabled) { background:rgba(184,154,98,.16) !important; border-color:#F04B5A !important; color:#F04B5A !important; transform:translateY(-2px) !important; box-shadow:none !important; }
-      .st-key-blueprint_approval [data-testid="stButton"] button:active:not(:disabled) { transform:translateY(0) scale(.98) !important; }
-      .st-key-blueprint_approval [data-testid="stButton"] button:focus, .st-key-blueprint_approval [data-testid="stButton"] button:focus-visible { outline:none !important; box-shadow:none !important; border-color:rgba(184,154,98,.42) !important; color:#F04B5A !important; }
-      .st-key-blueprint_approval [data-testid="stButton"] button:disabled { border-color:rgba(183,102,112,.48) !important; background:rgba(8,11,17,.54) !important; color:#B76670 !important; box-shadow:none !important; transform:none !important; filter:none !important; opacity:1 !important; cursor:not-allowed !important; }
+      .st-key-blueprint_approval [data-testid="stButton"] button { width:100% !important; max-width:100% !important; min-width:0 !important; white-space:nowrap !important; overflow-wrap:normal; word-break:keep-all; }
       @media(max-width:980px) {
         .blueprint-approval-subtitle { white-space:normal; }
         .blueprint-approval-ready { margin-right:0; }
@@ -551,9 +442,7 @@ div[data-testid="stButton"] button:active {
       }
 
 
-/* Use the normal hand cursor on the static button-like controls. */
-.blueprint-locked-action,
-.blueprint-locked-action *,
+/* Journey's Coming Soon card remains clickable for its explanatory popup. */
 .journey-coming-soon,
 .journey-coming-soon * {
     cursor: pointer !important;
@@ -1048,49 +937,7 @@ body {
     padding-top: 2px;
 }
 
-button {
-    display: block;
-    box-sizing: border-box;
-    width: 42px;
-    height: 42px;
-
-    background: rgba(18, 20, 26, 0.85);
-    color: #D6B77E;
-
-    border: 1px solid rgba(184, 154, 98, 0.4);
-    border-radius: 8px;
-
-    font-size: 23px;
-    cursor: pointer;
-
-    transition:
-        transform 0.22s ease,
-        box-shadow 0.22s ease,
-        border-color 0.22s ease,
-        filter 0.22s ease;
-}
-
-button:hover {
-    background: rgba(184,154,98,0.2);
-    border-color: #D6B77E;
-
-    transform: translateY(-2px);
-    filter: brightness(1.12);
-    box-shadow: 0 0 14px rgba(214,183,126,0.25);
-}
-
-button:active {
-    transform: translateY(0) scale(0.98);
-}
-
-button:focus,
-button:focus-visible {
-    outline: none;
-    box-shadow: none;
-    border-color: rgba(214, 183, 126, 0.72);
-    color: #D6B77E;
-    background: rgba(18, 20, 26, 0.85);
-}
+/* Shared Fable button styles are injected into this iframe. */
 
 </style>
 
@@ -1098,9 +945,8 @@ button:focus-visible {
 
 <body>
 
-<button id="fullscreen_button"
-        aria-label="Enter full screen">
-    ⛶
+<button id="fullscreen_button" class="fable-button fable-button--gold fable-button--icon" aria-label="Enter full screen">
+    <span class="fable-button__label">⛶</span>
 </button>
 
 <script>
@@ -1121,14 +967,14 @@ function updateButton() {
 
     if (fullscreenActive) {
 
-        button.textContent = "×";
+        button.querySelector(".fable-button__label").textContent = "×";
         button.setAttribute("aria-label", "Exit full screen");
 
         fullscreenControl.dataset.tooltip = "Exit full screen";
 
     } else {
 
-        button.textContent = "⛶";
+        button.querySelector(".fable-button__label").textContent = "⛶";
         button.setAttribute("aria-label", "Enter full screen");
 
         fullscreenControl.dataset.tooltip = "Enter full screen";
@@ -1176,6 +1022,14 @@ updateButton();
 </html>
 """
 
+FULLSCREEN_HTML = FULLSCREEN_HTML.replace(
+    "<style>",
+    "<style>\n" + BUTTON_STYLES,
+    1,
+)
+
+
+
 
 with st.container(key="app_fullscreen_control"):
 
@@ -1192,6 +1046,99 @@ with st.container(key="app_fullscreen_control"):
 st.button(
     "↻",
     key="app_refresh_button",
+)
+
+BLUEPRINT_TILE_KEYS = (
+    "title",
+    "synopsis",
+    "genre",
+    "world",
+    "main_characters",
+    "atmosphere",
+    "main_conflict",
+    "plot_outline",
+    "story_direction",
+)
+
+blueprint_tile_targets = [
+    {
+        "selector": (
+            f".st-key-blueprint_item_{section_name} "
+            '[data-testid="stButton"] button'
+        ),
+        "variant": BUTTON_TILE,
+        "moving_light": False,
+        "selected_when": (
+            f'.st-key-blueprint_item_{section_name}:has('
+            'button[kind="primary"])'
+        ),
+    }
+    for section_name in BLUEPRINT_TILE_KEYS
+]
+
+# The four Blueprint workflow actions share the global button system.
+# The final approval action keeps its dedicated red active/inactive palette.
+blueprint_action_targets = [
+    {
+        "selector": ".st-key-blueprint_studio_action [data-testid='stButton'] button",
+        "variant": BUTTON_GOLD_MOVING,
+    },
+    {
+        "selector": ".st-key-blueprint_studio_action .blueprint-locked-action",
+        "variant": BUTTON_INACTIVE,
+        "moving_light": False,
+    },
+    {
+        "selector": ".st-key-blueprint_save_action [data-testid='stButton'] button",
+        "variant": BUTTON_GOLD_MOVING,
+    },
+    {
+        "selector": ".st-key-blueprint_save_action .blueprint-locked-action",
+        "variant": BUTTON_INACTIVE,
+        "moving_light": False,
+    },
+    {
+        "selector": ".st-key-blueprint_editor [class*='st-key-blueprint_accept_action_'] [data-testid='stButton'] button",
+        "variant": BUTTON_GOLD_MOVING,
+        "inactive_when": (
+            ".st-key-blueprint_editor [class*='st-key-blueprint_accept_action_'] "
+            ".blueprint-accept-state-marker--locked"
+        ),
+        "active_selector": (
+            ".st-key-blueprint_editor [class*='st-key-blueprint_accept_action_'] "
+            ".blueprint-accept-state-marker--ready"
+        ),
+        "inactive_style_selector": (
+            ".st-key-blueprint_editor "
+            "[class*='st-key-blueprint_accept_action_']:has("
+            ".blueprint-accept-state-marker--locked) "
+            "[data-testid='stButton'] button"
+        ),
+    },
+    {
+        "selector": ".st-key-blueprint_approve_all [data-testid='stButton'] button",
+        "variant": BUTTON_BLUEPRINT_RED,
+        "moving_light": True,
+    },
+    {
+        "selector": ".st-key-blueprint_approval .blueprint-approval-inactive-action",
+        "variant": BUTTON_BLUEPRINT_RED_INACTIVE,
+        "moving_light": False,
+    },
+]
+
+render_button_system(
+    [
+        {
+            "selector": ".st-key-app_refresh_button button",
+            "variant": BUTTON_GOLD,
+            "icon": True,
+            "moving_light": False,
+        },
+        *blueprint_tile_targets,
+        *blueprint_action_targets,
+    ],
+    helper_key="app_refresh_button_system",
 )
 
 

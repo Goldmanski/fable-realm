@@ -8,7 +8,18 @@ import streamlit as st
 import streamlit.components.v1 as components
 
 from src.fable_realm.ui.navigation import render_navigation
-from src.fable_realm.ui.gold_button_border import build_gold_button_border_helper_html
+from src.fable_realm.ui.buttons import (
+    BUTTON_GOLD_MOVING,
+    BUTTON_INACTIVE,
+    BUTTON_ICON_CLOSE,
+    BUTTON_TILE,
+    BUTTON_TILE_ACTIVE_CLASS,
+    BUTTON_TILE_INACTIVE_CLASS,
+    BUTTON_RUNTIME_JS,
+    BUTTON_STYLES,
+    button_class,
+    render_button_system,
+)
 
 DEFAULT_MODEL = "gpt-4o"
 
@@ -1281,31 +1292,14 @@ def render_concept(services, user_id):
 
         .concept-stage-info-shell {
             position: relative;
+            width: 100% !important;
+            box-sizing: border-box !important;
             padding-right: 22px;
             pointer-events: auto !important;
         }
 
-        .concept-info-close {
-            position: absolute;
-            z-index: 5;
-            top: -4px;
-            right: -5px;
-            width: 28px;
-            height: 28px;
-            padding: 0;
-            border: 1px solid rgba(214,183,126,.38);
-            border-radius: 6px;
-            color: #D6B77E;
-            background: rgba(8,10,15,.82);
-            font: 18px/1 Georgia, serif;
-            cursor: pointer;
-            pointer-events: auto !important;
-        }
-
-        .concept-info-close:hover {
-            border-color: #D6B77E;
-            color: #F1E6D2;
-        }
+        /* BUTTON_ICON_CLOSE in buttons.py owns the original compact close
+           button appearance and top-right placement. */
 
         .concept-stage-info-content {
             display: none;
@@ -1379,203 +1373,14 @@ def render_concept(services, user_id):
             display: none !important;
         }
 
-        /* Map popup action buttons: typography and outline live here.
-           The shared helper owns the translucent fill and its INNER glow.
-           Keep the button surface free of outer shadows. */
+        /* Popup button layout only. Appearance and interaction are owned by buttons.py. */
         .st-key-concept_intro_info_panel [class*="st-key-concept_intro_action_"] [data-testid="stButton"] button {
-            position: relative !important;
-            isolation: isolate !important;
             box-sizing: border-box !important;
             width: 100% !important;
             min-height: 52px !important;
+            margin: 0 !important;
             padding: 0 18px !important;
             white-space: nowrap !important;
-            color: #D6B77E !important;
-            -webkit-text-fill-color: #D6B77E !important;
-            border: 1px solid rgba(214,183,126,.42) !important;
-            border-radius: 7px !important;
-            box-shadow: none !important;
-            font-family: Georgia, serif !important;
-            font-size: 14px !important;
-            font-weight: 400 !important;
-            letter-spacing: 0 !important;
-            filter: none !important;
-            opacity: 1 !important;
-            cursor: pointer !important;
-            transition:
-                background .22s ease,
-                color .22s ease,
-                border-color .22s ease,
-                box-shadow .22s ease,
-                transform .22s ease !important;
-        }
-
-        .st-key-concept_intro_info_panel [class*="st-key-concept_intro_action_"] [data-testid="stButton"] button:hover:not(:disabled) {
-            color: #F0D39A !important;
-            -webkit-text-fill-color: #F0D39A !important;
-            border-color: #D6B77E !important;
-            /* The shared helper applies Blueprint's complete four-part glow
-               to the actual button together with its #383326 hover surface. */
-            transform: translateY(-2px) !important;
-        }
-
-        .st-key-concept_intro_info_panel [class*="st-key-concept_intro_action_"] [data-testid="stButton"] button:active:not(:disabled) {
-            color: #F0D39A !important;
-            -webkit-text-fill-color: #F0D39A !important;
-            transform: translateY(0) scale(.98) !important;
-        }
-
-        .st-key-concept_intro_info_panel [class*="st-key-concept_intro_action_"] [data-testid="stButton"] button:focus:not(:active),
-        .st-key-concept_intro_info_panel [class*="st-key-concept_intro_action_"] [data-testid="stButton"] button:focus-visible:not(:active) {
-            outline: none !important;
-            color: #D6B77E !important;
-            -webkit-text-fill-color: #D6B77E !important;
-            border-color: rgba(214,183,126,.42) !important;
-            box-shadow: none !important;
-        }
-
-        /* Locked actions use Blueprint's muted appearance and preserve the
-           lift/press motion. Pointer input is handled by the wrapper; callback
-           guards block keyboard activation while the stage remains locked. */
-        .st-key-concept_intro_info_panel [class*="st-key-concept_intro_action_"]:has(.concept-intro-action-state-marker--locked) {
-            cursor: pointer !important;
-        }
-
-        .st-key-concept_intro_info_panel [class*="st-key-concept_intro_action_"]:has(.concept-intro-action-state-marker--locked) [data-testid="stButton"] button {
-            box-sizing: border-box !important;
-            width: 100% !important;
-            min-height: 52px !important;
-            margin: 0 !important;
-            padding: 13px !important;
-            display: flex !important;
-            align-items: center !important;
-            justify-content: center !important;
-            gap: 8px !important;
-            border: 1px solid rgba(142,138,131,.38) !important;
-            border-radius: 7px !important;
-            background: rgba(8,11,17,.54) !important;
-            color: #8E8A83 !important;
-            font: 400 14px/16px Georgia, serif !important;
-            text-align: center !important;
-            box-shadow: none !important;
-            transform: translateY(0) !important;
-            filter: none !important;
-            opacity: 1 !important;
-            cursor: pointer !important;
-            user-select: none !important;
-            pointer-events: none !important;
-            transition: transform .22s ease !important;
-        }
-
-        .st-key-concept_intro_info_panel [class*="st-key-concept_intro_action_"]:has(.concept-intro-action-state-marker--locked) [data-testid="stButton"] button [data-testid="stMarkdownContainer"],
-        .st-key-concept_intro_info_panel [class*="st-key-concept_intro_action_"]:has(.concept-intro-action-state-marker--locked) [data-testid="stButton"] button [data-testid="stMarkdownContainer"] p {
-            margin: 0 !important;
-            color: #8E8A83 !important;
-            font: 400 14px/16px Georgia, serif !important;
-            text-align: center !important;
-        }
-
-        .st-key-concept_intro_info_panel [class*="st-key-concept_intro_action_"]:has(.concept-intro-action-state-marker--locked):hover [data-testid="stButton"] button {
-            transform: translateY(-2px) !important;
-        }
-
-        .st-key-concept_intro_info_panel [class*="st-key-concept_intro_action_"]:has(.concept-intro-action-state-marker--locked):active [data-testid="stButton"] button {
-            transform: translateY(0) scale(.98) !important;
-        }
-
-        .st-key-concept_intro_info_panel [class*="st-key-concept_intro_action_"]:has(.concept-intro-action-state-marker--locked) [data-testid="stButton"] button:focus,
-        .st-key-concept_intro_info_panel [class*="st-key-concept_intro_action_"]:has(.concept-intro-action-state-marker--locked) [data-testid="stButton"] button:focus-visible {
-            outline: none !important;
-            box-shadow: none !important;
-        }
-
-        /* Locked stages use the same drawn padlock as Continue to Blueprint. */
-        .concept-intro-locked-action {
-            box-sizing: border-box;
-            width: 100%;
-            min-height: 52px;
-            margin: 0;
-            padding: 13px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 8px;
-            color: #8E8A83;
-            font: 400 14px/16px Georgia, serif;
-            text-align: center;
-            border: 1px solid rgba(142,138,131,.38);
-            border-radius: 7px;
-            background: rgba(8,11,17,.54);
-            user-select: none;
-            transition: transform .22s ease;
-        }
-
-        .concept-intro-locked-action:hover {
-            transform: translateY(-2px);
-        }
-
-        .concept-intro-locked-action:active {
-            transform: translateY(0) scale(.98);
-        }
-
-        .concept-intro-locked-action .journey-lock {
-            position: relative;
-            display: inline-block;
-            width: 14px;
-            height: 16px;
-            flex: 0 0 14px;
-            color: #8E8A83;
-        }
-
-        .concept-intro-locked-action .journey-lock::before {
-            content: "";
-            position: absolute;
-            top: 0;
-            left: 3px;
-            width: 8px;
-            height: 9px;
-            box-sizing: border-box;
-            border: 1.5px solid currentColor;
-            border-bottom: 0;
-            border-radius: 6px 6px 0 0;
-        }
-
-        .concept-intro-locked-action .journey-lock::after {
-            content: "";
-            position: absolute;
-            left: 1px;
-            bottom: 0;
-            width: 12px;
-            height: 9px;
-            box-sizing: border-box;
-            border: 1.5px solid currentColor;
-            border-radius: 2px;
-        }
-
-        /* Keep the tiny map button-reflection iframe outside the layout. */
-        .st-key-concept_intro_button_border_helper {
-            position: fixed !important;
-            top: 0 !important;
-            left: 0 !important;
-            width: 1px !important;
-            height: 1px !important;
-            min-width: 1px !important;
-            min-height: 1px !important;
-            max-width: 1px !important;
-            max-height: 1px !important;
-            margin: 0 !important;
-            padding: 0 !important;
-            overflow: hidden !important;
-            opacity: 0 !important;
-            pointer-events: none !important;
-            z-index: -1 !important;
-        }
-
-        .st-key-concept_intro_button_border_helper iframe {
-            display: block !important;
-            width: 1px !important;
-            height: 1px !important;
-            border: 0 !important;
         }
 
         @media (max-width: 800px) {
@@ -1629,7 +1434,7 @@ def render_concept(services, user_id):
 
                         .route-highlight {
                             fill: none;
-                            stroke: #D8C6A3;
+                            stroke: #F1E6D2;
                             stroke-width: 8;
                             stroke-linecap: butt;
                             stroke-linejoin: miter;
@@ -2221,23 +2026,55 @@ def render_concept(services, user_id):
                 ("final-story", "▤", "FINAL STORY"),
             )
 
+            status_icon_svg = {
+                "completed": (
+                    '<span class="concept-process-status-check" '
+                    'aria-hidden="true">✓</span>'
+                ),
+                "available": (
+                    '<svg viewBox="0 0 12 12" aria-hidden="true" focusable="false">'
+                    '<path d="M9.6 4.1A4.1 4.1 0 1 0 10 7" />'
+                    '<path d="M9.6 1.5v2.8H6.8" /></svg>'
+                ),
+                "locked": (
+                    '<svg viewBox="0 0 12 12" aria-hidden="true" focusable="false">'
+                    '<path d="M3.3 5V3.7a2.7 2.7 0 0 1 5.4 0V5" />'
+                    '<rect x="2.1" y="5" width="7.8" height="5.6" rx="1" />'
+                    '</svg>'
+                ),
+            }
+
             tile_items = []
             for index, (stage_key, stage_icon, stage_label) in enumerate(stage_tiles):
                 stage_status = intro_stage_states.get(stage_key, "locked")
                 selected_class = (
                     " selected active" if stage_key == default_intro_stage else ""
                 )
+                status_icon = status_icon_svg.get(stage_status, "")
+                status_label = stage_status.replace("-", " ")
+                # Map stages use the shared tile variant: same gold edge
+                # reflection, hover lift and press feedback as GOLD MOVING.
+                stage_button_class = button_class(BUTTON_TILE)
+                tile_selection_class = (
+                    BUTTON_TILE_ACTIVE_CLASS
+                    if stage_key == default_intro_stage
+                    else BUTTON_TILE_INACTIVE_CLASS
+                )
                 tile_items.append(
                     f"""
                     <button type="button"
-                        class="concept-process-card {stage_status}{selected_class}"
+                        class="concept-process-card {stage_status}{selected_class} {stage_button_class} {tile_selection_class}"
                         data-step="{stage_key}"
                         data-status="{stage_status}"
+                        data-selected="{'true' if stage_key == default_intro_stage else 'false'}"
                         aria-label="Open {stage_label.title()} information"
                         aria-pressed="{'true' if stage_key == default_intro_stage else 'false'}">
                         <span class="concept-process-icon">{stage_icon}</span>
                         <span class="concept-process-title">{stage_label}</span>
-                        <span class="concept-process-status">{stage_status.replace('-', ' ')}</span>
+                        <span class="concept-process-status">
+                            <span class="concept-process-status-icon" aria-hidden="true">{status_icon}</span>
+                            <span class="concept-process-status-label">{status_label}</span>
+                        </span>
                     </button>
                     """
                 )
@@ -2412,135 +2249,245 @@ def render_concept(services, user_id):
                         animation: none !important;
                     }
                 }
-                .concept-process-card {
-                    appearance: none !important;
-                    -webkit-appearance: none !important;
-                    box-sizing: border-box !important;
-                    flex: 1 1 0 !important;
-                    width: auto !important;
-                    min-width: 0 !important;
-                    height: 76px !important;
-                    min-height: 76px !important;
-                    max-height: 76px !important;
-                    padding: 8px 7px 7px !important;
-                    display: flex !important;
-                    flex-direction: column !important;
-                    align-items: center !important;
-                    justify-content: center !important;
-                    gap: 4px !important;
-                    overflow: hidden !important;
-                    cursor: pointer !important;
-                    color: #F1E6D2 !important;
-                    background: rgba(15, 16, 18, .62) !important;
-                    border: 1px solid rgba(184, 154, 98, .46) !important;
-                    border-radius: 8px !important;
-                    box-shadow: 0 5px 18px rgba(0,0,0,.24) !important;
-                    backdrop-filter: blur(3px) saturate(1.08);
-                    -webkit-backdrop-filter: blur(3px) saturate(1.08);
-                    font-family: Georgia, serif !important;
-                    transition: transform .22s ease, border-color .22s ease,
-                                background .22s ease, box-shadow .22s ease !important;
-                }
-                .concept-process-card:hover {
-                    transform: translateY(-3px) !important;
-                    border-color: rgba(214,183,126,.86) !important;
-                    background: rgba(36, 30, 21, .70) !important;
-                    box-shadow: 0 8px 22px rgba(0,0,0,.32),
-                                0 0 13px rgba(214,183,126,.10) !important;
-                }
-                .concept-process-card:active {
-                    transform: translateY(0) scale(.98) !important;
-                }
-                .concept-process-card:focus,
-                .concept-process-card:focus-visible {
-                    outline: none !important;
-                    border-color: rgba(238,198,126,.9) !important;
-                    box-shadow: 0 0 0 1px rgba(238,198,126,.18),
-                                0 0 15px rgba(214,183,126,.12) !important;
-                }
-                .concept-process-icon {
-                    color: #D6B77E;
-                    font-size: 20px;
-                    line-height: 1;
-                    text-shadow: 0 0 10px rgba(214,183,126,.18);
-                }
-                .concept-process-title {
-                    color: #F1E6D2;
-                    font: 500 clamp(10px, .95vw, 13px)/1.15 Georgia, serif;
-                    letter-spacing: .35px;
-                    text-align: center;
-                    white-space: nowrap;
-                }
-                .concept-process-status {
-                    color: #E5C98F;
-                    font: 700 7px/1 Arial, sans-serif;
-                    letter-spacing: 1px;
-                    text-transform: uppercase;
-                }
-                .concept-process-card.completed .concept-process-status {
-                    color: #E5C98F;
-                    text-shadow: 0 0 7px rgba(229, 201, 143, 0.22);
-                }
-                .concept-process-card.locked {
-                    color: #99938A !important;
-                    border-color: rgba(142,138,131,.32) !important;
-                    background: rgba(12,13,16,.56) !important;
-                }
-                .concept-process-card.locked .concept-process-icon,
-                .concept-process-card.locked .concept-process-title,
-                .concept-process-card.locked .concept-process-status {
-                    color: #9B958B !important;
-                    text-shadow: none !important;
-                }
-                /* Match Blueprint's selected-tile treatment: a warm gold edge,
-                   a restrained left accent and a subtle inset highlight. */
-                .concept-process-card.selected,
-                .concept-process-card.active {
-                    border-color: rgba(214,183,126,.78) !important;
-                    background: linear-gradient(
-                        125deg,
-                        rgba(184,154,98,.20),
-                        rgba(15,20,28,.72)
-                    ) !important;
-                    box-shadow:
-                        inset 3px 0 #D6B77E,
-                        0 4px 18px rgba(0,0,0,.18) !important;
-                }
-                .concept-process-card.selected .concept-process-icon,
-                .concept-process-card.active .concept-process-icon {
-                    color: #FFE0A0;
-                    text-shadow: 0 0 12px rgba(255,190,76,.6);
-                }
-                @media (max-width: 800px) {
-                    .concept-process-area {
-                        width: calc(100vw - 20px) !important;
-                        bottom: 29px !important;
-                        overflow-x: auto !important;
-                        scrollbar-width: none;
-                    }
-                    .concept-process-steps {
-                        width: max-content !important;
-                        min-width: 100% !important;
-                        gap: 5px !important;
-                    }
-                    .concept-process-arrow {
-                        flex-basis: 22px !important;
-                        width: 22px !important;
-                        height: 22px !important;
-                        font-size: 15px !important;
-                    }
-                    .concept-process-card {
-                        flex: 1 0 78px !important;
-                        height: 66px !important;
-                        min-height: 66px !important;
-                        max-height: 66px !important;
-                        padding: 5px 3px !important;
-                    }
-                    .concept-process-icon { font-size: 17px; }
-                    .concept-process-title { font-size: 9px; white-space: normal; }
-                    .concept-process-status { font-size: 6px; letter-spacing: .5px; }
-                }
+                /* Tile surface and active/inactive interaction states are
+                   supplied by BUTTON_TILE in buttons.py. */
             """
+
+            map_button_targets = [
+                {
+                    "selector": ".concept-process-card",
+                    "variant": BUTTON_TILE,
+                    "moving_light": True,
+                },
+            ]
+            map_button_targets_json = escape(
+                json.dumps(map_button_targets, ensure_ascii=True),
+                quote=True,
+            )
+
+            # Scope the shared runtime to this iframe. Its stylesheet and
+            # controls remain the same; only its document/window target changes.
+            map_button_runtime = BUTTON_RUNTIME_JS.replace(
+                "const parentWindow = window.parent;",
+                "const parentWindow = window;",
+                1,
+            ).replace(
+                "const parentDocument = parentWindow.document;",
+                "const parentDocument = document;",
+                1,
+            )
+            if map_button_runtime == BUTTON_RUNTIME_JS:
+                raise RuntimeError("Could not scope the global button runtime to the map iframe.")
+
+            map_button_css = r"""
+/* Map-specific geometry only. The reusable card surface and interaction
+   states come from BUTTON_TILE in buttons.py. */
+button.concept-process-card.fable-button--tile {
+    display: flex !important;
+    flex: 1 1 0 !important;
+    width: auto !important;
+    min-width: 0 !important;
+    height: 76px !important;
+    min-height: 76px !important;
+    max-height: 76px !important;
+    padding: 8px 7px 7px !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 4px !important;
+    overflow: hidden !important;
+    font-family: Georgia, serif !important;
+    text-align: center !important;
+    white-space: normal !important;
+}
+
+button.concept-process-card.fable-button--tile > span {
+    position: relative !important;
+    z-index: 2 !important;
+    -webkit-text-fill-color: currentColor !important;
+}
+
+button.concept-process-card.fable-button--tile .concept-process-icon {
+    color: #D6B77E;
+    font-size: 20px;
+    line-height: 1;
+    text-shadow: 0 0 10px rgba(214,183,126,.18);
+}
+
+button.concept-process-card.fable-button--tile .concept-process-title {
+    color: #F1E6D2;
+    font-family: Georgia, serif !important;
+    font-size: clamp(10px, .95vw, 13px) !important;
+    font-weight: 500 !important;
+    line-height: 1.15 !important;
+    letter-spacing: .4px !important;
+    text-align: center;
+    white-space: nowrap;
+}
+
+button.concept-process-card.fable-button--tile .concept-process-status {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    align-self: stretch !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    gap: 5px !important;
+    margin-inline: auto !important;
+    color: #E5C98F;
+    font: 700 7px/1 Arial, sans-serif;
+    letter-spacing: 1px;
+    text-align: center !important;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+button.concept-process-card.fable-button--tile .concept-process-status-icon {
+    display: inline-flex !important;
+    position: relative !important;
+    align-items: center !important;
+    justify-content: center !important;
+    flex: 0 0 9px !important;
+    width: 9px !important;
+    height: 9px !important;
+    margin: 0 !important;
+    line-height: 0 !important;
+}
+
+/* Use the same Arial checkmark glyph as Blueprint's ACCEPTED status. */
+button.concept-process-card.fable-button--tile .concept-process-status-check {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    flex: 0 0 9px !important;
+    width: 9px !important;
+    height: 9px !important;
+    margin: 0 !important;
+    color: #78C99A !important;
+    font: 700 10px/1 Arial, sans-serif !important;
+    line-height: 1 !important;
+    text-shadow: none !important;
+}
+
+/* The map's route SVG is viewport-fixed globally. Explicitly reset that
+   positioning for these inline status symbols so they sit beside the label. */
+button.concept-process-card.fable-button--tile .concept-process-status-icon svg {
+    display: block !important;
+    position: static !important;
+    inset: auto !important;
+    top: auto !important;
+    right: auto !important;
+    bottom: auto !important;
+    left: auto !important;
+    flex: 0 0 9px !important;
+    width: 9px !important;
+    height: 9px !important;
+    overflow: visible !important;
+    fill: none !important;
+    stroke: currentColor !important;
+    stroke-width: 1.45 !important;
+    stroke-linecap: round !important;
+    stroke-linejoin: round !important;
+    pointer-events: none !important;
+}
+
+/* Status labels stay neutral; only their accompanying icons carry state color. */
+button.concept-process-card.fable-button--tile.completed .concept-process-status,
+button.concept-process-card.fable-button--tile.available .concept-process-status {
+    color: #E5C98F !important;
+    text-shadow: 0 0 7px rgba(229,201,143,.16) !important;
+}
+
+button.concept-process-card.fable-button--tile.completed .concept-process-status-icon {
+    color: #78C99A !important;
+    text-shadow: none !important;
+}
+
+button.concept-process-card.fable-button--tile.available .concept-process-status-icon {
+    color: #E5C98F !important;
+    text-shadow: none !important;
+}
+
+button.concept-process-card.fable-button--tile.locked .concept-process-status {
+    color: #9B958B !important;
+    text-shadow: none !important;
+}
+
+button.concept-process-card.fable-button--tile.locked .concept-process-status-icon {
+    color: #9B958B !important;
+    text-shadow: none !important;
+}
+
+button.concept-process-card.fable-button--tile.locked .concept-process-icon,
+button.concept-process-card.fable-button--tile.locked .concept-process-title {
+    color: #9B958B !important;
+    -webkit-text-fill-color: #9B958B !important;
+    text-shadow: none !important;
+}
+
+@media (max-width: 800px) {
+    button.concept-process-card.fable-button--tile {
+        flex: 1 0 78px !important;
+        height: 66px !important;
+        min-height: 66px !important;
+        max-height: 66px !important;
+        padding: 5px 3px !important;
+    }
+
+    button.concept-process-card.fable-button--tile .concept-process-icon {
+        font-size: 17px !important;
+    }
+
+    button.concept-process-card.fable-button--tile .concept-process-title {
+        font-size: 9px !important;
+        white-space: normal !important;
+    }
+
+    button.concept-process-card.fable-button--tile .concept-process-status {
+        font-size: 6px !important;
+        letter-spacing: .5px !important;
+    }
+}
+
+/* Persistent Blueprint-style selection. This is driven by data-selected,
+   not :hover or :focus, so the stronger frame remains after the pointer leaves. */
+button.concept-process-card.fable-button--tile[data-selected="true"] {
+    border: 1.5px solid #D6B77E !important;
+    border-color: #D6B77E !important;
+    box-shadow:
+        inset 2px 0 #D6B77E,
+        0 0 0 1px rgba(214,183,126,.20),
+        0 0 12px rgba(214,183,126,.09) !important;
+}
+
+button.concept-process-card.fable-button--tile[data-selected="true"]:hover:not(:disabled) {
+    border: 1.5px solid var(--fable-button-gold-border-hover) !important;
+    box-shadow:
+        inset 2px 0 #D6B77E,
+        var(--fable-button-gold-hover-outer-glow) !important;
+}
+
+button.concept-process-card.fable-button--tile[data-selected="true"]:active:not(:disabled) {
+    border: 1.5px solid #D6B77E !important;
+    box-shadow: inset 2px 0 #D6B77E !important;
+}
+
+/* A selected tile often keeps keyboard/mouse focus after it is clicked.
+   BUTTON_TILE has a generic focus rule that intentionally removes the
+   hover/focus glow; that rule must not hide the persistent Blueprint-style
+   selected frame or its left accent. Keep selection visible until another
+   tile becomes selected, regardless of whether this tile still has focus. */
+button.concept-process-card.fable-button--tile[data-selected="true"]:focus:not(:active):not(:hover),
+button.concept-process-card.fable-button--tile[data-selected="true"]:focus-visible:not(:active):not(:hover) {
+    outline: none !important;
+    border: 1.5px solid #D6B77E !important;
+    border-color: #D6B77E !important;
+    box-shadow:
+        inset 2px 0 #D6B77E,
+        0 0 0 1px rgba(214,183,126,.20),
+        0 0 12px rgba(214,183,126,.09) !important;
+}
+"""
 
             # Give every fresh return to the intro map a distinct iframe document.
             # Streamlit can otherwise reuse the previous iframe and retain its old
@@ -2551,11 +2498,16 @@ def render_concept(services, user_id):
                 "html,body{width:100%;height:100%;margin:0;overflow:hidden;background:transparent;}"
                 "svg{position:fixed;inset:0;display:block;width:100vw;height:100vh;overflow:visible;pointer-events:none;}"
                 + map_css
+                + BUTTON_STYLES
+                + map_button_css
                 + "</style></head><body class='intro-initial' data-intro-map-render='"
                 + intro_map_render_token
+                + "' data-button-targets='"
+                + map_button_targets_json
                 + "'>"
                 + map_svg
                 + cards_html
+                + "<script>" + map_button_runtime + "</script>"
                 + """
                     <script>
                     (() => {
@@ -3093,6 +3045,9 @@ def render_concept(services, user_id):
                                 const isSelected = card.dataset.step === stage;
                                 card.classList.toggle("selected", isSelected);
                                 card.classList.toggle("active", isSelected);
+                                card.classList.toggle("fable-button--tile-active", isSelected);
+                                card.classList.toggle("fable-button--tile-inactive", !isSelected);
+                                card.setAttribute("data-selected", isSelected ? "true" : "false");
                                 card.setAttribute("aria-pressed", isSelected ? "true" : "false");
                             });
 
@@ -3477,7 +3432,7 @@ def render_concept(services, user_id):
                     st.button(
                         "BACK TO HOME PAGE  →",
                         type="secondary",
-key="concept_intro_action_button_get_started",
+                            key="concept_intro_action_button_get_started",
                         use_container_width=True,
                         on_click=_return_to_home,
                     )
@@ -3493,7 +3448,7 @@ key="concept_intro_action_button_get_started",
                         st.button(
                             concept_action_label,
                             type="secondary",
-key="concept_intro_action_button_concept",
+                            key="concept_intro_action_button_concept",
                             use_container_width=True,
                             on_click=_open_concept_intro_stage,
                             args=(services, user_id, False),
@@ -3510,7 +3465,7 @@ key="concept_intro_action_button_concept",
                         st.button(
                             blueprint_action_label,
                             type="secondary",
-key="concept_intro_action_button_blueprint",
+                            key="concept_intro_action_button_blueprint",
                             use_container_width=True,
                             on_click=_continue_to_blueprint,
                         )
@@ -3526,7 +3481,7 @@ key="concept_intro_action_button_blueprint",
                         st.button(
                             studio_action_label,
                             type="secondary",
-key="concept_intro_action_button_studio",
+                            key="concept_intro_action_button_studio",
                             use_container_width=True,
                             on_click=_continue_to_studio,
                         )
@@ -3542,173 +3497,151 @@ key="concept_intro_action_button_studio",
                         st.button(
                             final_story_action_label,
                             type="secondary",
-key="concept_intro_action_button_final_story",
+                            key="concept_intro_action_button_final_story",
                             use_container_width=True,
                             on_click=_continue_to_final_story,
                         )
 
-            # Use the same animated SVG border reflection as Blueprint's
-            # CONTINUE TO STUDIO button. It tracks whichever unlocked stage
-            # action is currently visible in the map information panel.
-            with st.container(key="concept_intro_button_border_helper"):
-                components.html(
-                    build_gold_button_border_helper_html([
-                        {
-                            "selector": (
-                                ".st-key-concept_intro_info_panel "
-                                "[class*=st-key-concept_intro_action_].is-visible "
-                                "[data-testid=stButton] button"
-                            ),
-                            # Keep normal and hover fills as the SAME gradient
-                            # type and geometry. This avoids Chromium cross-fading
-                            # a gradient into a flat color, which briefly makes
-                            # the inset fill look like a translucent mask.
-                            "background": (
-                                "linear-gradient(135deg, "
-                                "rgba(4, 7, 12, .40) 0%, "
-                                "rgba(4, 7, 12, .44) 46%, "
-                                "rgba(4, 7, 12, .48) 100%)"
-                            ),
-                            "hoverBackground": (
-                                "linear-gradient(135deg, "
-                                "rgba(56, 51, 38, .78) 0%, "
-                                "rgba(56, 51, 38, .78) 46%, "
-                                "rgba(56, 51, 38, .78) 100%)"
-                            ),
-                            "activeBackground": (
-                                "linear-gradient(135deg, "
-                                "rgba(4, 7, 12, .48) 0%, "
-                                "rgba(4, 7, 12, .52) 46%, "
-                                "rgba(4, 7, 12, .56) 100%)"
-                            ),
-                        }
-                    ]),
-                    height=1,
-                    scrolling=False,
-                )
+            render_button_system(
+                [
+                    {
+                        "selector": (
+                            ".st-key-concept_intro_info_panel "
+                            "[class*=st-key-concept_intro_action_].is-visible "
+                            "[data-testid=stButton] button"
+                        ),
+                        "variant": BUTTON_GOLD_MOVING,
+                    },
+                    {
+                        "selector": ".st-key-concept_intro_info_panel .concept-info-close",
+                        "variant": BUTTON_ICON_CLOSE,
+                    },
+                ],
+                helper_key="concept_intro_button_system",
+            )
 
-                # The Blueprint action on the intro map uses the same server-side
-                # callback as Concept's CONTINUE TO BLUEPRINT button, but it is
-                # outside the Concept workspace click handler. Install the same
-                # pre-rerun cover for this route so the intro map cannot flash
-                # while Streamlit mounts the Blueprint page.
-                components.html(
-                    r"""
-                    <script>
-                    (() => {
-                      const appDocument = (() => {
-                        try { return window.parent.document; }
-                        catch (error) { return document; }
-                      })();
-                      const appWindow = appDocument.defaultView || window;
-                      const styleId = "fable-blueprint-transition-style";
-                      const overlayId = "fable-blueprint-transition-overlay";
-                      const buttonSelector = (
-                        ".st-key-concept_intro_info_panel " +
-                        ".st-key-concept_intro_action_blueprint.is-visible " +
-                        "[data-testid=\"stButton\"] button"
-                      );
-                      const handlerKey = "__fableIntroBlueprintTransitionClickHandler";
+            # The Blueprint action on the intro map uses the same server-side
+            # callback as Concept's CONTINUE TO BLUEPRINT button, but it is
+            # outside the Concept workspace click handler. Install the same
+            # pre-rerun cover for this route so the intro map cannot flash
+            # while Streamlit mounts the Blueprint page.
+            components.html(
+                r"""
+                <script>
+                (() => {
+                  const appDocument = (() => {
+                    try { return window.parent.document; }
+                    catch (error) { return document; }
+                  })();
+                  const appWindow = appDocument.defaultView || window;
+                  const styleId = "fable-blueprint-transition-style";
+                  const overlayId = "fable-blueprint-transition-overlay";
+                  const buttonSelector = (
+                    ".st-key-concept_intro_info_panel " +
+                    ".st-key-concept_intro_action_blueprint.is-visible " +
+                    "[data-testid=\"stButton\"] button"
+                  );
+                  const handlerKey = "__fableIntroBlueprintTransitionClickHandler";
 
-                      let transitionStyle = appDocument.getElementById(styleId);
-                      if (!transitionStyle) {
-                        transitionStyle = appDocument.createElement("style");
-                        transitionStyle.id = styleId;
-                        appDocument.head.appendChild(transitionStyle);
-                      }
-                      transitionStyle.textContent = `
-                        #${overlayId} {
-                          position: fixed;
-                          inset: 0;
-                          z-index: 1000002;
-                          display: flex;
-                          align-items: center;
-                          justify-content: center;
-                          box-sizing: border-box;
-                          background: #080b11;
-                          pointer-events: auto;
-                        }
-                        #${overlayId} .blueprint-transition-pill {
-                          display: flex;
-                          align-items: center;
-                          justify-content: center;
-                          gap: 9px;
-                          box-sizing: border-box;
-                          width: max-content;
-                          max-width: calc(100vw - 32px);
-                          padding: 8px 14px;
-                          border: 1px solid rgba(214,183,126,.4);
-                          border-radius: 999px;
-                          background: rgba(12,16,23,.96);
-                          box-shadow: 0 4px 15px rgba(0,0,0,.2);
-                          color: #E0D6C4;
-                        }
-                        #${overlayId} .blueprint-transition-ring {
-                          box-sizing: content-box;
-                          flex: 0 0 14px;
-                          width: 14px;
-                          height: 14px;
-                          border: 2px solid rgba(214,183,126,.25);
-                          border-top-color: #D6B77E;
-                          border-right-color: #D6B77E;
-                          border-radius: 50%;
-                          animation: fable-blueprint-transition-spin .8s linear infinite;
-                        }
-                        #${overlayId} .blueprint-transition-label {
-                          color: #F1E6D2;
-                          font: 12px/18px Georgia, serif;
-                          white-space: nowrap;
-                        }
-                        @keyframes fable-blueprint-transition-spin {
-                          to { transform: rotate(360deg); }
-                        }
-                        body.fable-blueprint-transition .st-key-app_nav_home,
-                        body.fable-blueprint-transition .st-key-app_nav_back {
-                          display: none !important;
-                        }
-                        body.fable-blueprint-transition [data-testid=\"stSpinner\"] {
-                          display: none !important;
-                        }
-                        body.fable-blueprint-transition .st-key-app_fullscreen_control,
-                        body.fable-blueprint-transition .st-key-app_refresh_button {
-                          position: fixed !important;
-                          z-index: 1000003 !important;
-                        }
-                      `;
+                  let transitionStyle = appDocument.getElementById(styleId);
+                  if (!transitionStyle) {
+                    transitionStyle = appDocument.createElement("style");
+                    transitionStyle.id = styleId;
+                    appDocument.head.appendChild(transitionStyle);
+                  }
+                  transitionStyle.textContent = `
+                    #${overlayId} {
+                      position: fixed;
+                      inset: 0;
+                      z-index: 1000002;
+                      display: flex;
+                      align-items: center;
+                      justify-content: center;
+                      box-sizing: border-box;
+                      background: #080b11;
+                      pointer-events: auto;
+                    }
+                    #${overlayId} .blueprint-transition-pill {
+                      display: flex;
+                      align-items: center;
+                      justify-content: center;
+                      gap: 9px;
+                      box-sizing: border-box;
+                      width: max-content;
+                      max-width: calc(100vw - 32px);
+                      padding: 8px 14px;
+                      border: 1px solid rgba(214,183,126,.4);
+                      border-radius: 999px;
+                      background: rgba(12,16,23,.96);
+                      box-shadow: 0 4px 15px rgba(0,0,0,.2);
+                      color: #E0D6C4;
+                    }
+                    #${overlayId} .blueprint-transition-ring {
+                      box-sizing: content-box;
+                      flex: 0 0 14px;
+                      width: 14px;
+                      height: 14px;
+                      border: 2px solid rgba(214,183,126,.25);
+                      border-top-color: #D6B77E;
+                      border-right-color: #D6B77E;
+                      border-radius: 50%;
+                      animation: fable-blueprint-transition-spin .8s linear infinite;
+                    }
+                    #${overlayId} .blueprint-transition-label {
+                      color: #F1E6D2;
+                      font: 12px/18px Georgia, serif;
+                      white-space: nowrap;
+                    }
+                    @keyframes fable-blueprint-transition-spin {
+                      to { transform: rotate(360deg); }
+                    }
+                    body.fable-blueprint-transition .st-key-app_nav_home,
+                    body.fable-blueprint-transition .st-key-app_nav_back {
+                      display: none !important;
+                    }
+                    body.fable-blueprint-transition [data-testid=\"stSpinner\"] {
+                      display: none !important;
+                    }
+                    body.fable-blueprint-transition .st-key-app_fullscreen_control,
+                    body.fable-blueprint-transition .st-key-app_refresh_button {
+                      position: fixed !important;
+                      z-index: 1000003 !important;
+                    }
+                  `;
 
-                      const previousHandler = appDocument[handlerKey];
-                      if (previousHandler) {
-                        appDocument.removeEventListener("click", previousHandler, true);
-                      }
+                  const previousHandler = appDocument[handlerKey];
+                  if (previousHandler) {
+                    appDocument.removeEventListener("click", previousHandler, true);
+                  }
 
-                      const transitionClickHandler = (event) => {
-                        const clicked = event.target?.closest?.(buttonSelector);
-                        if (!clicked || clicked.disabled) return;
-                        if (appDocument.getElementById(overlayId)) return;
+                  const transitionClickHandler = (event) => {
+                    const clicked = event.target?.closest?.(buttonSelector);
+                    if (!clicked || clicked.disabled) return;
+                    if (appDocument.getElementById(overlayId)) return;
 
-                        const overlay = appDocument.createElement("div");
-                        overlay.id = overlayId;
-                        overlay.setAttribute("role", "status");
-                        overlay.setAttribute("aria-live", "polite");
-                        overlay.innerHTML = `
-                          <div class="blueprint-transition-pill">
-                            <span class="blueprint-transition-ring" aria-hidden="true"></span>
-                            <span class="blueprint-transition-label">Generating your Story Blueprint...</span>
-                          </div>
-                        `;
-                        appDocument.body.classList.add("fable-blueprint-transition");
-                        appDocument.body.appendChild(overlay);
-                      };
+                    const overlay = appDocument.createElement("div");
+                    overlay.id = overlayId;
+                    overlay.setAttribute("role", "status");
+                    overlay.setAttribute("aria-live", "polite");
+                    overlay.innerHTML = `
+                      <div class="blueprint-transition-pill">
+                        <span class="blueprint-transition-ring" aria-hidden="true"></span>
+                        <span class="blueprint-transition-label">Generating your Story Blueprint...</span>
+                      </div>
+                    `;
+                    appDocument.body.classList.add("fable-blueprint-transition");
+                    appDocument.body.appendChild(overlay);
+                  };
 
-                      appDocument[handlerKey] = transitionClickHandler;
-                      appDocument.addEventListener("click", transitionClickHandler, true);
-                    })();
-                    </script>
-                    """,
-                    width=1,
-                    height=1,
-                    scrolling=False,
-                )
+                  appDocument[handlerKey] = transitionClickHandler;
+                  appDocument.addEventListener("click", transitionClickHandler, true);
+                })();
+                </script>
+                """,
+                width=1,
+                height=1,
+                scrolling=False,
+            )
 
         if start_error:
             _signal_concept_render_ready()
@@ -4351,136 +4284,13 @@ key="concept_intro_action_button_final_story",
         padding: 0 !important;
     }
 
-    /* Match the Blueprint transition button surface and interaction states.
-       Keep the nested Streamlit Markdown label on the same native typography
-       as the other workflow buttons; do not force a separate font on its p. */
-    .st-key-concept_workspace .st-key-concept_blueprint_action [data-testid="stButton"] button,
-    .st-key-concept_workspace .st-key-concept_blueprint_action button {
+    /* The active Concept transition button receives its visual design from
+       buttons.py. This container owns position only; shared CSS owns fill,
+       border, typography, hover, press and the animated gold reflection. */
+    /* The inactive action uses BUTTON_INACTIVE from buttons.py.
+       This wrapper only preserves the full-width placement in the sidebar. */
+    .st-key-concept_blueprint_action .fable-button--inactive {
         width: 100% !important;
-        min-height: 44px !important;
-        padding: 9px 12px !important;
-        background: #11151d !important;
-        background-image: none !important;
-        color: #D6B77E !important;
-        -webkit-text-fill-color: #D6B77E !important;
-        border: 1px solid rgba(214,183,126,.42) !important;
-        border-radius: 7px !important;
-        box-shadow: inset 0 0 12px rgba(214,183,126,.035) !important;
-        font-family: Georgia, serif !important;
-        font-size: 14px !important;
-        font-weight: 400 !important;
-        letter-spacing: 0 !important;
-        white-space: nowrap !important;
-        transition: background .22s ease, color .22s ease,
-                    border-color .22s ease, box-shadow .22s ease !important;
-    }
-
-    .st-key-concept_workspace .st-key-concept_blueprint_action [data-testid="stButton"] button:hover:not(:disabled),
-    .st-key-concept_workspace .st-key-concept_blueprint_action button:hover:not(:disabled) {
-        background: #383326 !important;
-        background-image: none !important;
-        color: #F0D39A !important;
-        -webkit-text-fill-color: #F0D39A !important;
-        border-color: #D6B77E !important;
-        box-shadow:
-            inset 0 0 24px rgba(214,183,126,.20),
-            inset 0 1px rgba(255,244,218,.12),
-            0 0 16px rgba(214,183,126,.18),
-            0 0 28px rgba(193,143,65,.12) !important;
-    }
-
-    .st-key-concept_workspace .st-key-concept_blueprint_action [data-testid="stButton"] button:active:not(:disabled),
-    .st-key-concept_workspace .st-key-concept_blueprint_action button:active:not(:disabled) {
-        transform: scale(0.98) !important;
-    }
-
-    .st-key-concept_workspace .st-key-concept_blueprint_action [data-testid="stButton"] button:focus:not(:active),
-    .st-key-concept_workspace .st-key-concept_blueprint_action [data-testid="stButton"] button:focus-visible:not(:active),
-    .st-key-concept_workspace .st-key-concept_blueprint_action button:focus:not(:active),
-    .st-key-concept_workspace .st-key-concept_blueprint_action button:focus-visible:not(:active) {
-        outline: none !important;
-        background: #11151d !important;
-        background-image: none !important;
-        color: #D6B77E !important;
-        -webkit-text-fill-color: #D6B77E !important;
-        border-color: rgba(214,183,126,.42) !important;
-        box-shadow: inset 0 0 12px rgba(214,183,126,.035),
-                    0 0 0 1px rgba(214,183,126,.18) !important;
-    }
-
-    /* Locked Concept action: same visual component as Journey Coming Soon,
-       with the Concept action label instead of the Journey label. */
-    .concept-locked-action {
-        box-sizing: border-box;
-        width: 100%;
-        margin: 0;
-        padding: 13px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        gap: 8px;
-        color: #8E8A83;
-        font-family: Georgia, serif;
-        font-size: 14px;
-        font-weight: 400;
-        text-align: center;
-        border: 1px solid rgba(142, 138, 131, 0.38);
-        border-radius: 7px;
-        background: rgba(8, 11, 17, 0.54);
-        line-height: 16px;
-        user-select: none;
-        transition: transform .22s ease;
-    }
-
-    .concept-locked-action:hover {
-        transform: translateY(-2px);
-    }
-
-    .concept-locked-action:active {
-        transform: translateY(0) scale(0.98);
-    }
-
-    .concept-locked-action .journey-lock {
-        position: relative;
-        display: inline-block;
-        width: 14px;
-        height: 16px;
-        flex: 0 0 14px;
-        color: #8E8A83;
-    }
-
-    .concept-locked-action .journey-lock::before {
-        content: "";
-        position: absolute;
-        top: 0;
-        left: 3px;
-        width: 8px;
-        height: 9px;
-        box-sizing: border-box;
-        border: 1.5px solid currentColor;
-        border-bottom: 0;
-        border-radius: 6px 6px 0 0;
-    }
-
-    .concept-locked-action .journey-lock::after {
-        content: "";
-        position: absolute;
-        left: 1px;
-        bottom: 0;
-        width: 12px;
-        height: 9px;
-        box-sizing: border-box;
-        border: 1.5px solid currentColor;
-        border-radius: 2px;
-    }
-
-    /* Remove obsolete pseudo-element glints. The current effect is an SVG
-       positioned inside this one transition button and leaves layout untouched. */
-    .st-key-concept_workspace .st-key-concept_blueprint_action button::before,
-    .st-key-concept_workspace .st-key-concept_blueprint_action button::after {
-        content: none !important;
-        animation: none !important;
-        offset-path: none !important;
     }
 
     /* The tiny border helper is fixed and does not participate in the columns. */
@@ -5209,10 +5019,11 @@ key="concept_intro_action_button_final_story",
 
                     if blueprint_locked:
                         st.html(
-                            """
-                            <div class="concept-locked-action" aria-disabled="true">
-                                <span>CONTINUE TO BLUEPRINT</span>
-                                <span class="journey-lock" aria-label="Locked"></span>
+                            f"""
+                            <div class="fable-button {button_class(BUTTON_INACTIVE)}"
+                                 aria-disabled="true">
+                                <span class="fable-button__label">CONTINUE TO BLUEPRINT</span>
+                                <span class="fable-button__lock" aria-label="Locked"></span>
                             </div>
                             """
                         )
@@ -5256,16 +5067,25 @@ key="concept_intro_action_button_final_story",
                     "Share your thoughts about the story..."
                 )
 
-        # Attach the shared gold border reflection to the Concept transition button.
-        with st.container(key="concept_button_border_helper"):
-            components.html(
-                build_gold_button_border_helper_html(
-                    ".st-key-concept_workspace .st-key-concept_blueprint_action button"
-                ),
-                height=1,
-                scrolling=False,
-            )
+        # Apply the global button standard to the Concept transition action.
+        # Its wrapper above continues to control placement; buttons.py owns all
+        # visual styling and interaction states.
+        render_button_system(
+            [
+                {
+                    "selector": (
+                        ".st-key-concept_workspace "
+                        ".st-key-concept_blueprint_action "
+                        "[data-testid=stButton] button"
+                    ),
+                    "variant": BUTTON_GOLD_MOVING,
+                }
+            ],
+            helper_key="concept_workspace_button_system",
+        )
 
+        # Keep the transition preloader in its existing hidden helper frame.
+        with st.container(key="concept_button_border_helper"):
             # Install a delegated click listener in the hidden helper frame.
             # It paints the transition overlay before Streamlit starts rerunning.
             if concept.status == "Ready":

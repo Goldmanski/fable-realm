@@ -1,5 +1,7 @@
 import streamlit as st
 
+from src.fable_realm.ui.buttons import BUTTON_GOLD, render_button_system
+
 
 def navigate_to(page):
     if page == "intro":
@@ -75,6 +77,8 @@ def render_navigation(
         padding-top: 10px;
     }
 
+    /* Geometry only. All button appearance and interaction states come from
+       src.fable_realm.ui.buttons via render_button_system(). */
     .st-key-app_navigation .st-key-app_nav_home button,
     .st-key-app_navigation .st-key-app_nav_world_map button,
     .st-key-app_navigation .st-key-app_nav_back button,
@@ -83,57 +87,12 @@ def render_navigation(
     .st-key-app_navigation .st-key-app_nav_tokens button,
     .st-key-app_navigation .st-key-app_nav_get_tokens button,
     .st-key-app_navigation .st-key-app_nav_subscribe button {
-        width: 100%;
         width: 100% !important;
         height: 42px !important;
         min-height: 42px !important;
         padding: 0 8px !important;
         box-sizing: border-box !important;
-        background: rgba(8, 10, 15, 0.42);
-        color: #D6B77E;
-        border: 1px solid rgba(184, 154, 98, 0.42);
-        border-radius: 6px;
-        font-size: 11px;
-        font-weight: 600;
-        letter-spacing: 1px;
         white-space: nowrap;
-        transition: color 0.2s ease, border-color 0.2s ease, background 0.2s ease, transform 0.2s ease;
-    }
-
-    .st-key-app_navigation .st-key-app_nav_home button:hover,
-    .st-key-app_navigation .st-key-app_nav_world_map button:hover,
-    .st-key-app_navigation .st-key-app_nav_back button:hover,
-    .st-key-app_navigation .st-key-app_nav_language button:hover,
-    .st-key-app_navigation .st-key-app_nav_sign_in button:hover,
-    .st-key-app_navigation .st-key-app_nav_tokens button:hover,
-    .st-key-app_navigation .st-key-app_nav_get_tokens button:hover,
-    .st-key-app_navigation .st-key-app_nav_subscribe button:hover {
-        color: #E3C995;
-        border-color: #D6B77E;
-        background: rgba(184, 154, 98, 0.16);
-        transform: translateY(-2px);
-    }
-
-    /* Match the shared Get Started press animation across navigation controls. */
-    .st-key-app_navigation [data-testid="stButton"] button:active:not(:disabled) {
-        transform: translateY(0) scale(0.98) !important;
-        filter: none !important;
-        box-shadow: none !important;
-    }
-
-    .st-key-app_navigation [data-testid="stButton"] button:focus,
-    .st-key-app_navigation [data-testid="stButton"] button:focus-visible {
-        outline: none !important;
-        box-shadow: none !important;
-        border-color: rgba(214, 183, 126, 0.72) !important;
-        color: #D6B77E !important;
-        background: rgba(8, 10, 15, 0.42) !important;
-    }
-
-    .st-key-app_navigation .st-key-app_nav_home button:focus,
-    .st-key-app_navigation .st-key-app_nav_world_map button:focus,
-    .st-key-app_navigation .st-key-app_nav_back button:focus {
-        border-color: rgba(214, 183, 126, 0.72);
     }
 
     .app-navigation-spacer {
@@ -159,10 +118,8 @@ def render_navigation(
         .st-key-app_navigation .st-key-app_nav_tokens button,
         .st-key-app_navigation .st-key-app_nav_get_tokens button,
         .st-key-app_navigation .st-key-app_nav_subscribe button {
-            min-height: 38px;
-            padding: 6px 8px;
-            font-size: 9px;
-            letter-spacing: 0.4px;
+            min-height: 38px !important;
+            padding: 6px 8px !important;
         }
     }
 
@@ -184,9 +141,7 @@ def render_navigation(
         .st-key-app_navigation .st-key-app_nav_tokens button,
         .st-key-app_navigation .st-key-app_nav_get_tokens button,
         .st-key-app_navigation .st-key-app_nav_subscribe button {
-            padding: 5px 4px;
-            font-size: 8px;
-            letter-spacing: 0;
+            padding: 5px 4px !important;
         }
     }
     </style>
@@ -243,3 +198,20 @@ def render_navigation(
                 _button("SUBSCRIBE", "app_nav_subscribe")
 
     st.html('<div class="app-navigation-spacer"></div>')
+
+    # Navigation buttons use the same explicit global design tokens as every
+    # other Fable Realm action; compact changes geometry only.
+    render_button_system(
+        [
+            {"selector": ".st-key-app_nav_home button", "variant": BUTTON_GOLD, "compact": True},
+            {"selector": ".st-key-app_nav_world_map button", "variant": BUTTON_GOLD, "compact": True},
+            {"selector": ".st-key-app_nav_back button", "variant": BUTTON_GOLD, "compact": True},
+            {"selector": ".st-key-app_nav_language button", "variant": BUTTON_GOLD, "compact": True},
+            {"selector": ".st-key-app_nav_sign_in button", "variant": BUTTON_GOLD, "compact": True},
+            {"selector": ".st-key-app_nav_tokens button", "variant": BUTTON_GOLD, "compact": True},
+            {"selector": ".st-key-app_nav_get_tokens button", "variant": BUTTON_GOLD, "compact": True},
+            {"selector": ".st-key-app_nav_subscribe button", "variant": BUTTON_GOLD, "compact": True},
+
+        ],
+        helper_key="app_navigation_button_system",
+    )
