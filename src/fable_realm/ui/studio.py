@@ -17,6 +17,10 @@ from src.fable_realm.ui.workflow_progress import (
     STUDIO_CHAPTER_TARGET,
     render_workflow_progress,
 )
+from src.fable_realm.ui.ai_coauthor import (
+    render_coauthor_header,
+    render_coauthor_bubble,
+)
 from src.fable_realm.ui.buttons import (
     BUTTON_GOLD,
     BUTTON_GOLD_MOVING,
@@ -1093,17 +1097,9 @@ def _render_scene_workspace(story, project_creation_service, chapter, scene):
 def _render_right_ai_panel(story, selected_scene):
     scene_title = selected_scene.title if selected_scene is not None else "No scene selected"
 
-    st.markdown(
-        """
-        <div class="studio-panel-heading">
-            <div>
-                <div class="studio-panel-kicker">AI CO-AUTHOR</div>
-                <div class="studio-panel-description">What would you like to do with this scene?</div>
-            </div>
-            <div class="studio-panel-status">AI</div>
-        </div>
-        """,
-        unsafe_allow_html=True,
+    render_coauthor_header(
+        wrapper_class="studio-panel-heading",
+        right_label="AI",
     )
 
     st.markdown(
@@ -1133,18 +1129,13 @@ def _render_right_ai_panel(story, selected_scene):
         unsafe_allow_html=True,
     )
 
-    st.markdown(
-        """
-        <div class="studio-chat-message">
-            <div class="studio-chat-author">FABLE REALM · AI CO-AUTHOR</div>
-            <div class="studio-chat-copy">
-                Select a scene or an element to establish the context for your next creative step.
-                The AI Co-Author conversation and editing actions will be connected in the next
-                implementation step.
-            </div>
-        </div>
-        """,
-        unsafe_allow_html=True,
+    render_coauthor_bubble(
+        "Select a scene or an element to establish the context for your next creative step. "
+        "The AI Co-Author conversation and editing actions will be connected in the next implementation step.",
+        message_id="studio-placeholder",
+        animate=False,
+        min_height=108,
+        padding="15px 16px",
     )
 
     st.text_area(

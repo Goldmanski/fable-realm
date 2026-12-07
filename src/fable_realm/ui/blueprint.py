@@ -7,6 +7,11 @@ import streamlit.components.v1 as components
 
 from src.fable_realm.ui.navigation import navigate_to, render_navigation
 from src.fable_realm.ui.workflow_progress import render_workflow_progress
+from src.fable_realm.ui.ai_coauthor import (
+    render_coauthor_header,
+    render_coauthor_surface,
+    render_coauthor_typewriter_runtime,
+)
 
 DEFAULT_MODEL = "gpt-4o"
 
@@ -758,12 +763,7 @@ def render_blueprint(services, user_id):
 
     with context_column:
       with st.container(key="blueprint_context"):
-        st.html("""
-          <div class="blueprint-context-head">
-            <div class="blueprint-context-title">✦ AI CO-AUTHOR</div>
-            <div class="blueprint-context-copy">Share your thoughts and develop the story together.</div>
-          </div>
-        """)
+        render_coauthor_header(wrapper_class="blueprint-context-head")
 
         # Keep the suggestion and both loading states inside the same gray
         # Co-Author surface. The spinner is anchored near its lower edge.
@@ -774,6 +774,15 @@ def render_blueprint(services, user_id):
         )
         suggestion_cache_key = (str(project_id), active_section)
         cached_suggestion = suggestion_cache.get(suggestion_cache_key)
+        animated_suggestions = st.session_state.setdefault(
+            "blueprint_coauthor_animated_suggestions", set()
+        )
+        animation_signature = (
+            str(project_id),
+            active_section,
+            review_signature,
+            bool(section.accepted),
+        )
 
         # Render the chat input BEFORE any synchronous AI request. This keeps
         # the Co-Author input visible while an automatic review is running.
@@ -798,13 +807,19 @@ def render_blueprint(services, user_id):
                   </div>
                 """)
 
-        def render_coauthor_message(message):
-            message_html = escape(message).replace("\n", "<br>")
+        def render_coauthor_message(message, animate=False, animation_token=None):
+            """Render the shared terminal-style Co-Author response surface."""
+            message_id = hashlib.sha1(
+                f"{project_id}:{active_section}:{review_signature}:{animation_token!r}:{message}".encode("utf-8")
+            ).hexdigest()[:12]
             with suggestion_placeholder.container():
-                st.html(
-                    f'<div class="blueprint-source" '
-                    'style="height:370px; min-height:370px; max-height:370px; '
-                    f'flex:0 0 370px;">{message_html}</div>'
+                render_coauthor_surface(
+                    message,
+                    message_id=f"blueprint-{message_id}",
+                    height=370,
+                    padding_top=19,
+                    padding_left=17,
+                    animate=animate,
                 )
 
         if has_changes:
@@ -812,7 +827,23 @@ def render_blueprint(services, user_id):
                 "Save your draft to let me review the latest story decisions for "
                 "creative opportunities and consistency."
             )
-            render_coauthor_message(suggestion_text)
+            # Animate this reminder once per editing session. Streamlit can
+            # rerun while the user is editing, so editor_revision keeps the
+            # same reminder from restarting on every rerun.
+            draft_animation_signature = (
+                "unsaved-draft",
+                str(project_id),
+                active_section,
+                editor_revision,
+            )
+            should_animate = draft_animation_signature not in animated_suggestions
+            render_coauthor_message(
+                suggestion_text,
+                animate=should_animate,
+                animation_token=draft_animation_signature,
+            )
+            if should_animate:
+                animated_suggestions.add(draft_animation_signature)
         else:
             if (
                 cached_suggestion is None
@@ -843,10 +874,24 @@ def render_blueprint(services, user_id):
                     }
                     suggestion_cache[suggestion_cache_key] = cached_suggestion
 
-                render_coauthor_message(suggestion_text)
+                should_animate = animation_signature not in animated_suggestions
+                render_coauthor_message(
+                    suggestion_text,
+                    animate=should_animate,
+                    animation_token=animation_signature,
+                )
+                if should_animate:
+                    animated_suggestions.add(animation_signature)
             else:
                 suggestion_text = cached_suggestion["text"]
-                render_coauthor_message(suggestion_text)
+                should_animate = animation_signature not in animated_suggestions
+                render_coauthor_message(
+                    suggestion_text,
+                    animate=should_animate,
+                    animation_token=animation_signature,
+                )
+                if should_animate:
+                    animated_suggestions.add(animation_signature)
 
         if instruction is not None:
             if not instruction.strip():
@@ -1253,6 +1298,10 @@ def render_blueprint(services, user_id):
             appWindow.__blueprintSourceGeometryResize,
             { passive: true }
           );
+
+          // Re-run the existing geometry sync. This keeps the previously
+          // approved chat-input position and dimensions unchanged.
+          appWindow.setTimeout(scheduleSync, 120);
         })();
       </script>
     """
@@ -1261,6 +1310,7 @@ def render_blueprint(services, user_id):
             st.html(source_size_script, unsafe_allow_javascript=True)
         except TypeError:
             components.html(source_size_script, height=0)
+        render_coauthor_typewriter_runtime()
 
     _signal_blueprint_render_ready()
 

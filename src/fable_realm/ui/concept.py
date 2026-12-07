@@ -3,6 +3,7 @@ from html import escape
 from pathlib import Path
 import base64
 import json
+import hashlib
 
 import streamlit as st
 import streamlit.components.v1 as components
@@ -10,6 +11,10 @@ import streamlit.components.v1 as components
 from src.fable_realm.ui.navigation import render_navigation
 from src.fable_realm.ui.loading_screen import fullscreen_loading_screen
 from src.fable_realm.ui.workflow_progress import render_workflow_progress
+from src.fable_realm.ui.ai_coauthor import (
+    render_coauthor_header,
+    render_coauthor_workspace,
+)
 from src.fable_realm.ui.buttons import (
     BUTTON_GOLD_MOVING,
     BUTTON_INACTIVE,
@@ -124,7 +129,6 @@ def _signal_concept_render_ready():
                 ".st-key-concept_sidebar",
                 ".st-key-concept_sidebar .concept-section-list",
                 ".st-key-concept_conversation",
-                ".st-key-concept_chat_history",
                 '[data-testid="stMain"]',
               ];
 
@@ -3677,6 +3681,7 @@ button.concept-process-card.fable-button--tile[data-selected="true"]:focus-visib
                     model=DEFAULT_MODEL,
                     user_id=user_id,
                 )
+            st.session_state["concept_coauthor_animate_latest"] = True
 
             st.rerun()
 
@@ -4181,16 +4186,14 @@ button.concept-process-card.fable-button--tile[data-selected="true"]:focus-visib
          */
         .st-key-concept_conversation > [data-testid="stVerticalBlockBorderWrapper"]:has(.st-key-concept_chat_history) {
             position: relative !important;
-            transform: translateY(-26px) !important;
-            flex: 1 1 0% !important;
+            flex: 0 0 84px !important;
             width: 100% !important;
-            height: 0 !important;
-            min-height: 0 !important;
-            max-height: none !important;
-            /* Keep the established viewport size and spacing unchanged. */
-            margin: 0 0 -28px !important;
+            height: 84px !important;
+            min-height: 84px !important;
+            max-height: 84px !important;
+            margin: 0 0 8px 0 !important;
+            transform: none !important;
             box-sizing: border-box !important;
-
             overflow-x: hidden !important;
             overflow-y: auto !important;
         }
@@ -4227,6 +4230,27 @@ button.concept-process-card.fable-button--tile[data-selected="true"]:focus-visib
             flex: 0 0 auto !important;
         }
 
+        .st-key-concept_conversation > [data-testid="stVerticalBlock"] > *:has([class*="st-key-fable-coauthor-workspace-"]) {
+            display: flex !important;
+            flex: 1 1 0% !important;
+            flex-direction: column !important;
+            width: 100% !important;
+            height: 0 !important;
+            min-width: 0 !important;
+            min-height: 0 !important;
+            max-height: 100% !important;
+            overflow: hidden !important;
+        }
+
+        .st-key-concept_conversation > [data-testid="stVerticalBlock"] > [data-testid="stElementContainer"]:has([class*="fable-coauthor-workspace-"]) {
+            flex: 1 1 0 !important;
+            width: 100% !important;
+            height: 100% !important;
+            min-height: 0 !important;
+            max-height: 100% !important;
+            overflow: hidden !important;
+        }
+
         .st-key-concept_conversation > [data-testid="stElementContainer"]:has([data-testid="stChatInput"]) {
             flex: 0 0 auto !important;
             margin-top: 7px !important;
@@ -4234,7 +4258,7 @@ button.concept-process-card.fable-button--tile[data-selected="true"]:focus-visib
         }
 
     .st-key-concept_chat_history > [data-testid="stVerticalBlock"] {
-        min-height: 100% !important;
+        min-height: 0 !important;
         gap: 18px !important;
         background: transparent !important;
     }
@@ -4507,11 +4531,6 @@ button.concept-process-card.fable-button--tile[data-selected="true"]:focus-visib
             min-height: 480px !important;
         }
 
-        .st-key-concept_chat_history {
-            height: 0 !important;
-            min-height: 300px !important;
-            overflow-y: auto !important;
-        }
     }
 
     @media (max-width: 560px) {
@@ -4719,6 +4738,104 @@ button.concept-process-card.fable-button--tile[data-selected="true"]:focus-visib
                 padding: 0 12px !important;
             }
         }
+
+        /* The Concept composer may grow with multiline input, but only within
+           a defined range. Longer drafts scroll inside the textarea, keeping
+           the Send control visible and the conversation panel stable. */
+        .st-key-concept_conversation > [data-testid="stElementContainer"]:has([data-testid="stChatInput"]) {
+            flex: 0 0 auto !important;
+            height: auto !important;
+            min-height: 48px !important;
+            max-height: 128px !important;
+        }
+
+        .st-key-concept_conversation [data-testid="stChatInput"] {
+            display: flex !important;
+            align-items: center !important;
+            flex: 0 0 auto !important;
+            width: 100% !important;
+            height: auto !important;
+            min-height: 48px !important;
+            max-height: 128px !important;
+            box-sizing: border-box !important;
+            overflow: hidden !important;
+        }
+
+        .st-key-concept_conversation [data-testid="stChatInput"] [data-baseweb="textarea"] {
+            display: flex !important;
+            align-items: center !important;
+            flex: 1 1 auto !important;
+            height: auto !important;
+            min-height: 40px !important;
+            max-height: 116px !important;
+            overflow: hidden !important;
+        }
+
+        .st-key-concept_conversation [data-testid="stChatInput"] textarea {
+            height: auto !important;
+            min-height: 38px !important;
+            max-height: 108px !important;
+            field-sizing: content !important;
+            overflow-x: hidden !important;
+            overflow-y: auto !important;
+            resize: none !important;
+            line-height: 1.35 !important;
+            white-space: pre-wrap !important;
+        }
+
+        /*
+         * AI Co-Author workspace: fill the complete conversation card.
+         * The Streamlit keyed container has an auto-sized element wrapper,
+         * so its normal flex height stops at its content height. Anchor the
+         * workspace directly to the Concept panel instead.
+         *
+         * The header occupies the first ~104px including panel padding;
+         * the workspace then fills down to the lower panel padding.
+         */
+        @media (min-width: 981px) {
+            .st-key-concept_conversation {
+                position: relative !important;
+            }
+
+            .st-key-concept_conversation > [data-testid="stVerticalBlock"] {
+                position: static !important;
+                display: flex !important;
+                flex-direction: column !important;
+                width: 100% !important;
+                height: 100% !important;
+                min-height: 0 !important;
+                overflow: visible !important;
+            }
+
+            .st-key-concept_conversation [data-testid="stElementContainer"]:has([class*="st-key-fable-coauthor-workspace-"]) {
+                position: static !important;
+                display: block !important;
+                flex: 0 0 0px !important;
+                width: 100% !important;
+                height: 0 !important;
+                min-height: 0 !important;
+                max-height: 0 !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                overflow: visible !important;
+            }
+
+            .st-key-concept_conversation [class*="st-key-fable-coauthor-workspace-"] {
+                position: absolute !important;
+                top: 88px !important;
+                right: 22px !important;
+                bottom: 22px !important;
+                left: 22px !important;
+                box-sizing: border-box !important;
+                width: auto !important;
+                height: auto !important;
+                min-width: 0 !important;
+                min-height: 0 !important;
+                max-width: none !important;
+                max-height: none !important;
+                margin: 0 !important;
+            }
+        }
         </style>
         """,
         unsafe_allow_html=True,
@@ -4799,32 +4916,52 @@ button.concept-process-card.fable-button--tile[data-selected="true"]:focus-visib
 
             with st.container(key="concept_conversation"):
 
-                st.html(
-                    """
-                    <div class="concept-conversation-heading">
-                        <div>
-                            <div class="concept-eyebrow">YOUR CREATIVE SPACE</div>
-                            <div class="concept-conversation-title">Shape the story together</div>
-                            <div class="concept-conversation-hint">Your ideas can change at any time</div>
-                        </div>
-                    </div>
-                    """
+                render_coauthor_header(
+                    wrapper_class="concept-conversation-heading"
                 )
 
-                with st.container(
-                    height=510,
-                    border=False,
-                    key="concept_chat_history",
-                ):
+                animate_latest_coauthor = st.session_state.pop(
+                    "concept_coauthor_animate_latest", False
+                )
 
-                    for message in messages:
+                # The service keeps the full conversation context. The interface
+                # renders its latest assistant reply, but section-update/tool
+                # turns can contain an empty assistant message. Never pass an
+                # empty string into the hidden typewriter surface.
+                latest_assistant = next(
+                    (item for item in reversed(messages) if item.role == "assistant"),
+                    None,
+                )
+                if latest_assistant is None:
+                    latest_assistant_message = (
+                        "FABLE REALM SYSTEM READY. Enter your instruction to begin."
+                    )
+                else:
+                    latest_assistant_message = str(
+                        latest_assistant.content or ""
+                    ).strip()
+                    if not latest_assistant_message:
+                        latest_assistant_message = (
+                            "CONCEPT UPDATE SAVED.\n\n"
+                            "Your latest detail is now part of the story. "
+                            "What would you like to develop next?"
+                        )
 
-                        with st.chat_message(message.role):
-                            st.markdown(message.content)
+                latest_assistant_hash = hashlib.sha1(
+                    f"{len(messages)}:{latest_assistant_message}".encode("utf-8")
+                ).hexdigest()[:12]
 
-                thinking_placeholder = st.empty()
-                user_message = st.chat_input(
-                    "Share your thoughts about the story..."
+                user_message = render_coauthor_workspace(
+                    message=latest_assistant_message,
+                    message_id=f"concept-current-{latest_assistant_hash}",
+                    command_key="concept",
+                    command_placeholder="Write your message...",
+                    command_label="USER INPUT TERMINAL · REV 1.0",
+                    submit_label="SEND  ↵",
+                    animate=animate_latest_coauthor,
+                    min_height=0,
+                    workspace_height=None,
+                    command_height=86,
                 )
 
         # Apply the global button standard to the Concept transition action.
@@ -4846,118 +4983,7 @@ button.concept-process-card.fable-button--tile[data-selected="true"]:focus-visib
 
         # Keep the transition preloader in its existing hidden helper frame.
         with st.container(key="concept_button_border_helper"):
-            # Align the Concept chat field vertically with the sidebar action.
-            # Only its position changes; its native height and width stay intact.
-            components.html(
-                r"""
-                <script>
-                (() => {
-                  const appDocument = (() => {
-                    try { return window.parent.document; }
-                    catch (error) { return document; }
-                  })();
-                  const appWindow = appDocument.defaultView || window;
-
-                  const findActionControl = () => appDocument.querySelector(
-                    '.st-key-concept_sidebar .st-key-concept_blueprint_action ' +
-                    '[data-testid="stButton"] button, ' +
-                    '.st-key-concept_sidebar .st-key-concept_blueprint_action ' +
-                    '.fable-button--inactive'
-                  );
-
-                  const findChatInput = () => appDocument.querySelector(
-                    '.st-key-concept_conversation [data-testid="stChatInput"]'
-                  );
-
-                  const alignChatInput = () => {
-                    const actionControl = findActionControl();
-                    const chatInput = findChatInput();
-                    if (!chatInput) return;
-
-                    // Preserve the established stacked/mobile layout.
-                    if (appWindow.innerWidth < 981) {
-                      chatInput.style.removeProperty('transform');
-                      return;
-                    }
-
-                    if (!actionControl) return;
-
-                    const actionRect = actionControl.getBoundingClientRect();
-                    if (actionRect.width <= 0 || actionRect.height <= 0) return;
-
-                    // Clear only the previous vertical offset before measuring.
-                    // This keeps repeated reruns stable and prevents accumulated shifts.
-                    chatInput.style.setProperty('transform', 'none', 'important');
-                    const chatRect = chatInput.getBoundingClientRect();
-                    if (chatRect.width <= 0 || chatRect.height <= 0) return;
-
-                    const actionCenter = actionRect.top + actionRect.height / 2;
-                    const chatCenter = chatRect.top + chatRect.height / 2;
-                    const verticalOffset = actionCenter - chatCenter;
-
-                    // Position only: do not touch the chat field's dimensions or margins.
-                    chatInput.style.setProperty(
-                      'transform',
-                      `translateY(${verticalOffset}px)`,
-                      'important'
-                    );
-                  };
-
-                  let syncFrame = null;
-                  const scheduleAlignment = () => {
-                    if (syncFrame !== null) {
-                      appWindow.cancelAnimationFrame(syncFrame);
-                    }
-                    syncFrame = appWindow.requestAnimationFrame(() => {
-                      syncFrame = null;
-                      alignChatInput();
-                    });
-                  };
-
-                  if (appWindow.__conceptChatAlignmentObserver) {
-                    appWindow.__conceptChatAlignmentObserver.disconnect();
-                  }
-                  if (appWindow.__conceptChatAlignmentResize) {
-                    appWindow.removeEventListener(
-                      'resize',
-                      appWindow.__conceptChatAlignmentResize
-                    );
-                  }
-
-                  if (appWindow.ResizeObserver) {
-                    const actionControl = findActionControl();
-                    const chatInput = findChatInput();
-                    const sidebar = appDocument.querySelector('.st-key-concept_sidebar');
-                    const conversation = appDocument.querySelector('.st-key-concept_conversation');
-                    const observedElements = [
-                      actionControl, chatInput, sidebar, conversation
-                    ].filter(Boolean);
-
-                    if (observedElements.length) {
-                      appWindow.__conceptChatAlignmentObserver =
-                        new appWindow.ResizeObserver(scheduleAlignment);
-                      observedElements.forEach((element) => {
-                        appWindow.__conceptChatAlignmentObserver.observe(element);
-                      });
-                    }
-                  }
-
-                  appWindow.__conceptChatAlignmentResize = scheduleAlignment;
-                  appWindow.addEventListener(
-                    'resize',
-                    appWindow.__conceptChatAlignmentResize,
-                    { passive: true }
-                  );
-
-                  requestAnimationFrame(() => requestAnimationFrame(scheduleAlignment));
-                  appWindow.setTimeout(scheduleAlignment, 120);
-                  appWindow.setTimeout(scheduleAlignment, 360);
-                })();
-                </script>
-                """,
-                height=0,
-                scrolling=False,
-            )
+            # Co-Author input is rendered inside the BIOS panel; no separate chat input alignment is needed.
 
             # Install a delegated click listener in the hidden helper frame.
             # It paints the transition overlay before Streamlit starts rerunning.
@@ -5081,28 +5107,17 @@ button.concept-process-card.fable-button--tile[data-selected="true"]:focus-visib
         if user_message:
 
             try:
-
-                with thinking_placeholder.container():
-                    st.html("""
-                    <div class="concept-thinking-status">
-                        <div class="concept-thinking-pill">
-                            <span class="concept-thinking-ring"></span>
-                            <span>Thinking...</span>
-                        </div>
-                    </div>
-                    """)
-
                 services["concept_service"].process_message(
                     project_id=project_id,
                     user_message=user_message,
                     model=DEFAULT_MODEL,
                     user_id=user_id,
                 )
+                st.session_state["concept_coauthor_animate_latest"] = True
 
                 st.rerun()
 
             except Exception as error:
-                thinking_placeholder.empty()
                 st.error(f"Could not process your message: {error}")
 
 
