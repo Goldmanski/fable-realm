@@ -550,12 +550,21 @@ def render_blueprint(services, user_id):
       with st.container(key="blueprint_editor"):
             if section.accepted:
                 status_label = "ACCEPTED"
+                status_icon_html = (
+                    '<span class="blueprint-status-check" aria-hidden="true">✓</span>'
+                )
                 editor_note = "This section has been approved."
             elif section.value:
                 status_label = "READY FOR REVIEW"
+                # st.html sanitizes inline SVG in this status chip. Render the
+                # exact map loop through the shared CSS icon class instead.
+                status_icon_html = (
+                    '<span class="blueprint-status-loop" aria-hidden="true"></span>'
+                )
                 editor_note = "Review the draft, then save your edits or approve it."
             else:
                 status_label = "NEEDS A FIRST DRAFT"
+                status_icon_html = ""
                 editor_note = "Write your draft here, then save it before approval."
 
             st.html(f"""
@@ -563,7 +572,7 @@ def render_blueprint(services, user_id):
                 <div><div class="blueprint-panel-kicker">SECTION {section_number:02d} / {total_sections:02d}</div>
                 <div class="blueprint-panel-title">{label}</div>
                 <div class="blueprint-editor-note">{editor_note}</div></div>
-                <div class="blueprint-status-chip">{status_label}</div>
+                <div class="blueprint-status-chip" style="display:inline-flex;align-items:center;gap:5px;">{status_icon_html}{status_label}</div>
               </div>
             """)
 
