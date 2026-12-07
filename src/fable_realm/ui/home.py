@@ -1,4 +1,3 @@
-
 import base64
 from pathlib import Path
 
@@ -233,29 +232,15 @@ def render_home():
         }}
 
         .landing-title-star {{
-            color: #D9B66F;
+            color: #D6B77E;
             display: inline-block;
             font-size: .42em;
             line-height: 1;
             text-shadow:
-                0 0 9px rgba(217, 182, 111, .55),
+                0 0 9px rgba(214, 183, 126, .55),
                 0 2px 12px rgba(0, 0, 0, .7);
         }}
 
-        .landing-title-rule {{
-            width: min(360px, 54%);
-            height: 1px;
-            margin: clamp(13px, 1.6vw, 23px) auto 0;
-            background: linear-gradient(
-                90deg,
-                transparent 0%,
-                rgba(217, 182, 111, .16) 12%,
-                rgba(239, 211, 157, .82) 50%,
-                rgba(217, 182, 111, .16) 88%,
-                transparent 100%
-            );
-            box-shadow: 0 0 10px rgba(217, 182, 111, .2);
-        }}
 
         /* WELCOME MESSAGE ABOVE THE MAIN MENU */
         .landing-welcome {{
@@ -281,7 +266,7 @@ def render_home():
         }}
 
         .landing-welcome-title .landing-welcome-highlight {{
-            color: #D9B66F;
+            color: #D6B77E;
             text-shadow:
                 0 1px 3px rgba(10, 6, 3, .9),
                 0 0 13px rgba(217, 182, 111, .2),
@@ -456,7 +441,6 @@ def render_home():
                     <h1 class="landing-title">
                         <span>FABLE</span><span class="landing-title-star">✦</span><span>REALM</span>
                     </h1>
-                    <div class="landing-title-rule"></div>
                 </div>
                 """
             )

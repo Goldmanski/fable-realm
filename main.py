@@ -8,7 +8,6 @@ from src.fable_realm.ui.journey import render_journey
 from src.fable_realm.ui.concept import render_concept
 from src.fable_realm.ui.blueprint import render_blueprint
 from src.fable_realm.ui.studio import render_studio
-from src.fable_realm.ui.navigation import navigate_to
 from src.fable_realm.ui.buttons import (
     BUTTON_GOLD,
     BUTTON_GOLD_MOVING,
@@ -52,6 +51,8 @@ footer {
 }
 
 /* GENERAL APP BACKGROUND */
+:root { --fable-workspace-content-offset: 140px; }
+
 
 html,
 body {
@@ -221,8 +222,8 @@ body {
       .st-key-blueprint_workspace_top .app-navigation-spacer { height:40px !important; }
       .st-key-blueprint_topbar { scroll-margin-top:205px !important; }
       /* Shared workflow progress styles are owned by workflow_progress.py. */
-      /* Use the persistent topbar container for the 190px header offset. */
-      .st-key-blueprint_topbar { position:relative; width:100%; min-height:0; box-sizing:border-box; margin:190px 0 0 !important; padding:22px 28px; overflow:hidden; border:1px solid rgba(184,154,98,.36); border-radius:13px; background:linear-gradient(110deg,rgba(214,183,126,.085) 0%,rgba(214,183,126,.035) 34%,transparent 68%),linear-gradient(180deg,rgba(214,183,126,.76) 0%,rgba(214,183,126,.72) 24%,rgba(214,183,126,.5) 52%,rgba(214,183,126,.28) 78%,rgba(214,183,126,.1) 94%,transparent 100%) left top / 2px 100% no-repeat,#0c1118; box-shadow:inset 0 0 38px rgba(214,183,126,.025); }
+      /* Match the first content block offset used by the Concept workspace. */
+      .st-key-blueprint_topbar { position:relative; width:100%; min-height:0; box-sizing:border-box; margin:var(--fable-workspace-content-offset, 140px) 0 0 !important; padding:22px 28px; overflow:hidden; border:1px solid rgba(184,154,98,.36); border-radius:13px; background:linear-gradient(110deg,rgba(214,183,126,.085) 0%,rgba(214,183,126,.035) 34%,transparent 68%),linear-gradient(180deg,rgba(214,183,126,.76) 0%,rgba(214,183,126,.72) 24%,rgba(214,183,126,.5) 52%,rgba(214,183,126,.28) 78%,rgba(214,183,126,.1) 94%,transparent 100%) left top / 2px 100% no-repeat,#0c1118; box-shadow:inset 0 0 38px rgba(214,183,126,.025); }
       .st-key-blueprint_topbar::before { content:""; position:absolute; top:0; left:0; width:12px; height:12px; box-sizing:border-box; border-top:2px solid rgba(214,183,126,.76); border-left:2px solid rgba(214,183,126,.76); border-radius:12px 0 0 0; pointer-events:none; }
       .st-key-blueprint_topbar::after { content:""; position:absolute; top:0; right:0; left:0; height:2px; background:linear-gradient(90deg,rgba(214,183,126,.76) 0%,rgba(214,183,126,.72) 24%,rgba(214,183,126,.5) 52%,rgba(214,183,126,.28) 78%,rgba(214,183,126,.1) 94%,transparent 100%); pointer-events:none; }
       .st-key-blueprint_topbar > [data-testid="stVerticalBlock"] { gap:0 !important; }
@@ -230,7 +231,7 @@ body {
       div[data-testid="stHorizontalBlock"]:has(.st-key-blueprint_studio_action) > [data-testid="column"] { display:flex; flex-direction:column; justify-content:center; min-width:0; }
       .blueprint-page-head { scroll-margin-top:230px; display:block; margin:0; }
       .blueprint-top-progress { width:100%; min-width:0; }
-      .blueprint-eyebrow { color:#E4BE7C; font:700 10px Arial,sans-serif; letter-spacing:2px; text-transform:uppercase; }
+      .blueprint-eyebrow { color:#D6B77E; font:700 10px Arial,sans-serif; letter-spacing:2px; text-transform:uppercase; }
       .blueprint-heading { margin-top:7px; color:#F1E6D2; font:28px Georgia,serif; }
       .blueprint-summary { min-width:300px; display:flex; justify-content:flex-end; gap:25px; color:rgba(224,214,196,.68); font:12px/1.45 Georgia,serif; }
       .blueprint-summary strong { display:block; color:#D6B77E; font:22px Georgia,serif; text-align:right; }
@@ -285,7 +286,7 @@ body {
       [class*="st-key-blueprint_item_title"] [data-testid="stButton"] button [data-testid="stMarkdownContainer"], [class*="st-key-blueprint_item_synopsis"] [data-testid="stButton"] button [data-testid="stMarkdownContainer"], [class*="st-key-blueprint_item_genre"] [data-testid="stButton"] button [data-testid="stMarkdownContainer"], [class*="st-key-blueprint_item_world"] [data-testid="stButton"] button [data-testid="stMarkdownContainer"], [class*="st-key-blueprint_item_main_characters"] [data-testid="stButton"] button [data-testid="stMarkdownContainer"], [class*="st-key-blueprint_item_atmosphere"] [data-testid="stButton"] button [data-testid="stMarkdownContainer"], [class*="st-key-blueprint_item_main_conflict"] [data-testid="stButton"] button [data-testid="stMarkdownContainer"], [class*="st-key-blueprint_item_plot_outline"] [data-testid="stButton"] button [data-testid="stMarkdownContainer"], [class*="st-key-blueprint_item_story_direction"] [data-testid="stButton"] button [data-testid="stMarkdownContainer"] { width:100%; height:100%; display:flex; flex-direction:column; align-items:flex-start; text-align:left; }
       [class*="st-key-blueprint_item_title"] [data-testid="stButton"] button p, [class*="st-key-blueprint_item_synopsis"] [data-testid="stButton"] button p, [class*="st-key-blueprint_item_genre"] [data-testid="stButton"] button p, [class*="st-key-blueprint_item_world"] [data-testid="stButton"] button p, [class*="st-key-blueprint_item_main_characters"] [data-testid="stButton"] button p, [class*="st-key-blueprint_item_atmosphere"] [data-testid="stButton"] button p, [class*="st-key-blueprint_item_main_conflict"] [data-testid="stButton"] button p, [class*="st-key-blueprint_item_plot_outline"] [data-testid="stButton"] button p, [class*="st-key-blueprint_item_story_direction"] [data-testid="stButton"] button p { margin:0; text-align:left; }
       [class*="st-key-blueprint_item_title"] [data-testid="stButton"] button p:first-child, [class*="st-key-blueprint_item_synopsis"] [data-testid="stButton"] button p:first-child, [class*="st-key-blueprint_item_genre"] [data-testid="stButton"] button p:first-child, [class*="st-key-blueprint_item_world"] [data-testid="stButton"] button p:first-child, [class*="st-key-blueprint_item_main_characters"] [data-testid="stButton"] button p:first-child, [class*="st-key-blueprint_item_atmosphere"] [data-testid="stButton"] button p:first-child, [class*="st-key-blueprint_item_main_conflict"] [data-testid="stButton"] button p:first-child, [class*="st-key-blueprint_item_plot_outline"] [data-testid="stButton"] button p:first-child, [class*="st-key-blueprint_item_story_direction"] [data-testid="stButton"] button p:first-child { margin-bottom:12px; color:#E9D9BD; font:600 16px Georgia,serif; }
-      [class*="st-key-blueprint_item_title"] [data-testid="stButton"] button p:nth-child(2), [class*="st-key-blueprint_item_synopsis"] [data-testid="stButton"] button p:nth-child(2), [class*="st-key-blueprint_item_genre"] [data-testid="stButton"] button p:nth-child(2), [class*="st-key-blueprint_item_world"] [data-testid="stButton"] button p:nth-child(2), [class*="st-key-blueprint_item_main_characters"] [data-testid="stButton"] button p:nth-child(2), [class*="st-key-blueprint_item_atmosphere"] [data-testid="stButton"] button p:nth-child(2), [class*="st-key-blueprint_item_main_conflict"] [data-testid="stButton"] button p:nth-child(2), [class*="st-key-blueprint_item_plot_outline"] [data-testid="stButton"] button p:nth-child(2), [class*="st-key-blueprint_item_story_direction"] [data-testid="stButton"] button p:nth-child(2) { color:rgba(214,183,126,.72); font:700 8px Arial,sans-serif; letter-spacing:1.15px; }
+      [class*="st-key-blueprint_item_title"] [data-testid="stButton"] button p:nth-child(2), [class*="st-key-blueprint_item_synopsis"] [data-testid="stButton"] button p:nth-child(2), [class*="st-key-blueprint_item_genre"] [data-testid="stButton"] button p:nth-child(2), [class*="st-key-blueprint_item_world"] [data-testid="stButton"] button p:nth-child(2), [class*="st-key-blueprint_item_main_characters"] [data-testid="stButton"] button p:nth-child(2), [class*="st-key-blueprint_item_atmosphere"] [data-testid="stButton"] button p:nth-child(2), [class*="st-key-blueprint_item_main_conflict"] [data-testid="stButton"] button p:nth-child(2), [class*="st-key-blueprint_item_plot_outline"] [data-testid="stButton"] button p:nth-child(2), [class*="st-key-blueprint_item_story_direction"] [data-testid="stButton"] button p:nth-child(2) { color:#D6B77E; font:700 8px Arial,sans-serif; letter-spacing:1.15px; }
       [class*="st-key-blueprint_item_"] [data-testid="stElementContainer"]:has(.blueprint-item-status-marker) { display:none !important; }
       /* Match the exact status glyphs used in the Concept sidebar:
          the green check mark and the gold circular review arrow. */
@@ -318,6 +319,68 @@ body {
       div[data-testid="stHorizontalBlock"]:has(.st-key-blueprint_context) [data-testid="stElementContainer"]:has(.st-key-blueprint_editor), div[data-testid="stHorizontalBlock"]:has(.st-key-blueprint_context) [data-testid="stElementContainer"]:has(.st-key-blueprint_context) { display:flex; flex:1 1 auto; flex-direction:column; align-self:stretch; }
       .st-key-blueprint_editor { flex:1 1 auto; align-self:stretch; }
       .st-key-blueprint_context { position:relative; min-width:0; width:100%; height:100% !important; min-height:540px; max-height:none; flex:1 1 auto; align-self:stretch; box-sizing:border-box; overflow:hidden !important; background:linear-gradient(180deg,rgba(214,183,126,.9) 0%,rgba(214,183,126,.72) 24%,rgba(214,183,126,.5) 52%,rgba(214,183,126,.28) 78%,rgba(214,183,126,.1) 94%,transparent 100%) left top / 2px 100% no-repeat,#0c1118; }
+      /* Fix ONLY the right AI Co-Author panel. The left editor keeps its original natural/minimum height. */
+      .st-key-blueprint_context {
+          height:620px !important;
+          min-height:620px !important;
+          max-height:620px !important;
+          flex:0 0 620px !important;
+          box-sizing:border-box !important;
+          overflow:hidden !important;
+      }
+      .st-key-blueprint_context > [data-testid="stVerticalBlock"] {
+          display:flex !important;
+          height:100% !important;
+          min-height:0 !important;
+          max-height:100% !important;
+          box-sizing:border-box !important;
+          overflow:hidden !important;
+      }
+      div[data-testid="stHorizontalBlock"]:has(.st-key-blueprint_context) > div[data-testid="column"]:has(.st-key-blueprint_context) {
+          align-self:flex-start !important;
+          height:620px !important;
+          min-height:620px !important;
+          max-height:620px !important;
+          flex:0 0 auto !important;
+      }
+      div[data-testid="stHorizontalBlock"]:has(.st-key-blueprint_context) > div[data-testid="column"]:has(.st-key-blueprint_context) > [data-testid="stVerticalBlock"] {
+          height:620px !important;
+          min-height:620px !important;
+          max-height:620px !important;
+          flex:0 0 620px !important;
+      }
+      /* Do not let the right panel's fixed height stretch the left editor. */
+      div[data-testid="stHorizontalBlock"]:has(.st-key-blueprint_context) > div[data-testid="column"]:has(.st-key-blueprint_editor) {
+          align-self:flex-start !important;
+          height:auto !important;
+          min-height:0 !important;
+      }
+      div[data-testid="stHorizontalBlock"]:has(.st-key-blueprint_context) > div[data-testid="column"]:has(.st-key-blueprint_editor) > [data-testid="stVerticalBlock"] {
+          height:auto !important;
+          min-height:0 !important;
+          flex:0 0 auto !important;
+      }
+      div[data-testid="stHorizontalBlock"]:has(.st-key-blueprint_context) [data-testid="stElementContainer"]:has(.st-key-blueprint_editor) {
+          height:auto !important;
+          min-height:540px !important;
+          max-height:none !important;
+          flex:0 0 auto !important;
+          align-self:flex-start !important;
+      }
+      .st-key-blueprint_editor {
+          height:auto !important;
+          min-height:540px !important;
+          max-height:none !important;
+          flex:0 0 auto !important;
+          align-self:flex-start !important;
+          overflow:visible !important;
+      }
+      .st-key-blueprint_editor > [data-testid="stVerticalBlock"] {
+          height:auto !important;
+          min-height:540px !important;
+          max-height:none !important;
+          overflow:visible !important;
+      }
       .st-key-blueprint_context .st-key-blueprint_refining_status { display:none !important; }
       .st-key-blueprint_context > [data-testid="stVerticalBlock"] > [data-testid="stElementContainer"]:has(.st-key-blueprint_refining_status) { display:none !important; }
       .st-key-blueprint_context:has(.blueprint-refining-status) [data-testid="stChatInput"] { display:flex !important; align-items:center; justify-content:center; gap:9px; width:max-content !important; max-width:100% !important; min-width:0 !important; height:40px; min-height:40px; margin:0 auto !important; padding:8px 14px; overflow:visible; border:1px solid rgba(214,183,126,.4) !important; border-radius:999px !important; background:rgba(12,16,23,.96) !important; box-shadow:0 4px 15px rgba(0,0,0,.2) !important; color:#E0D6C4; }
@@ -369,12 +432,12 @@ body {
       .blueprint-section-meta { position:relative; display:flex; justify-content:space-between; align-items:center; gap:20px; min-height:98px; box-sizing:border-box; margin:-22px -22px 0; padding:18px 22px 16px 24px; overflow:hidden; border-bottom:0; border-radius:12px 12px 0 0; background:none; box-shadow:none; }
       .blueprint-section-meta::before { content:""; position:absolute; top:0; left:0; width:12px; height:12px; box-sizing:border-box; border-top:2px solid rgba(214,183,126,.76); border-left:2px solid rgba(214,183,126,.76); border-radius:12px 0 0 0; }
       .blueprint-section-meta::after { content:""; position:absolute; top:0; right:0; left:0; height:2px; background:linear-gradient(90deg,rgba(214,183,126,.9) 0%,rgba(214,183,126,.72) 24%,rgba(214,183,126,.5) 52%,rgba(214,183,126,.28) 78%,rgba(214,183,126,.1) 94%,transparent 100%); }
-      .blueprint-panel-kicker { color:#E4BE7C; font:700 9px Arial,sans-serif; letter-spacing:1.8px; text-transform:uppercase; }
+      .blueprint-panel-kicker { color:#D6B77E; font:700 9px Arial,sans-serif; letter-spacing:1.8px; text-transform:uppercase; }
       .blueprint-panel-title { margin-top:6px; color:#F1E6D2; font:25px Georgia,serif; }
       .blueprint-editor-note { margin-top:5px; color:rgba(224,214,196,.68); font:12px/1.45 Georgia,serif; letter-spacing:normal; text-transform:none; }
       .blueprint-status-chip { display:inline-flex; align-items:center; gap:5px; padding:7px 11px; border:1px solid rgba(214,183,126,.3); border-radius:999px; color:#D6B77E; font:700 9px Arial,sans-serif; letter-spacing:1.2px; text-transform:uppercase; white-space:nowrap; }
       .blueprint-status-check { display:inline-flex; flex:0 0 9px; width:9px; height:9px; align-items:center; justify-content:center; color:#78C99A; font:700 10px/1 Arial,sans-serif; }
-      .blueprint-status-loop { display:inline-block; flex:0 0 9px; width:9px; height:9px; background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M9.6 4.1A4.1 4.1 0 1 0 10 7' fill='none' stroke='%23E5C98F' stroke-width='1.45' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M9.6 1.5v2.8H6.8' fill='none' stroke='%23E5C98F' stroke-width='1.45' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); background-position:center; background-repeat:no-repeat; background-size:contain; }
+      .blueprint-status-loop { display:inline-block; flex:0 0 9px; width:9px; height:9px; background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M9.6 4.1A4.1 4.1 0 1 0 10 7' fill='none' stroke='%23D6B77E' stroke-width='1.45' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M9.6 1.5v2.8H6.8' fill='none' stroke='%23D6B77E' stroke-width='1.45' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); background-position:center; background-repeat:no-repeat; background-size:contain; }
       .blueprint-ai-box { position:relative; margin:0; padding:0; border:0; background:none; box-shadow:none; }
       .blueprint-ai-copy { margin:0; color:rgba(224,214,196,.68); font:12px/1.45 Georgia,serif; }
       .st-key-blueprint_approval { position:relative; width:100%; min-height:0; box-sizing:border-box; margin:0; padding:22px 28px; overflow:hidden; border:1px solid rgba(184,154,98,.3); border-radius:13px; background:#0c1118; box-shadow:none; }
@@ -391,7 +454,7 @@ body {
       .st-key-blueprint_approval [data-testid="column"] > [data-testid="stVerticalBlock"] { width:100%; height:100% !important; min-height:0; display:flex; flex:1 1 auto; flex-direction:column; justify-content:center !important; }
       .blueprint-approval-copy { min-width:0; height:100%; display:flex; flex-direction:column; justify-content:center; padding-left:3px; text-align:left; }
       .blueprint-approval-title { margin-top:0; color:#F1E6D2; font:22px Georgia,serif; }
-      .blueprint-approval-status { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px 16px; color:rgba(224,190,122,.92); font:13px Georgia,serif; }
+      .blueprint-approval-status { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px 16px; color:#D6B77E; font:13px Georgia,serif; }
       .blueprint-approval-status strong { color:inherit; font:inherit; font-weight:inherit; }
       .blueprint-approval-ready { margin-right:24px; color:rgba(224,214,196,.68); font:inherit; white-space:nowrap; }
       .blueprint-approval-subtitle { margin-top:5px; max-width:none; color:rgba(224,214,196,.68); font:12px/1.45 Georgia,serif; white-space:nowrap; }
@@ -418,13 +481,15 @@ body {
       .st-key-blueprint_editor [data-testid="stHorizontalBlock"]:has(button, .blueprint-locked-action) { margin-top:0; }
         div[data-testid="stHorizontalBlock"]:has(.st-key-blueprint_context) > div[data-testid="column"] > [data-testid="stVerticalBlock"] { height:auto; min-height:0; }
         .st-key-blueprint_context { height:auto !important; min-height:420px !important; max-height:none !important; flex:0 0 auto !important; }
+        div[data-testid="stHorizontalBlock"]:has(.st-key-blueprint_context) > div[data-testid="column"]:has(.st-key-blueprint_context) { height:auto !important; min-height:420px !important; max-height:none !important; flex:0 0 auto !important; }
+        div[data-testid="stHorizontalBlock"]:has(.st-key-blueprint_context) > div[data-testid="column"]:has(.st-key-blueprint_context) > [data-testid="stVerticalBlock"] { height:auto !important; min-height:420px !important; max-height:none !important; flex:0 0 auto !important; }
         .st-key-blueprint_context [data-testid="stChatInput"] { top:0 !important; transform:none !important; }
         .st-key-blueprint_context [data-testid="stElementContainer"]:has(.st-key-blueprint_source), .st-key-blueprint_context [data-testid="stElementContainer"]:has(.blueprint-source) { flex:0 0 220px !important; height:220px !important; min-height:220px !important; max-height:220px !important; }
         .blueprint-source, .st-key-blueprint_source { flex:0 0 220px !important; height:220px !important; min-height:220px !important; max-height:220px !important; }
         .blueprint-map-intro { align-items:flex-start; flex-direction:column; }
         div[data-testid="stHorizontalBlock"]:has(.st-key-blueprint_studio_action) { flex-direction:column; align-items:stretch !important; gap:18px !important; }
         div[data-testid="stHorizontalBlock"]:has(.st-key-blueprint_studio_action) > [data-testid="column"] { width:100% !important; flex:0 0 100% !important; }
-        .st-key-blueprint_topbar { margin:190px 0 0 !important; }
+        .st-key-blueprint_topbar { margin:var(--fable-workspace-content-offset, 140px) 0 0 !important; }
         .st-key-blueprint_studio_action [data-testid="stButton"] button { width:100% !important; }
         .blueprint-summary { min-width:0; justify-content:flex-start; }
         .blueprint-summary strong { text-align:left; }
@@ -542,7 +607,7 @@ BLUEPRINT_LAYOUT_PRELOAD_HTML = r"""
       }
 
       .st-key-blueprint_topbar {
-          margin-top: 190px !important;
+          margin-top: var(--fable-workspace-content-offset, 140px) !important;
           scroll-margin-top: 205px !important;
       }
     `;
@@ -1508,12 +1573,6 @@ elif current_page == "studio":
     render_studio(
         services=services,
         user_id=LOCAL_USER_ID,
-    )
-    st.button(
-        "← BACK TO BLUEPRINT",
-        key="studio_back_to_blueprint",
-        on_click=navigate_to,
-        args=("blueprint",),
     )
 
 st.session_state["_fable_last_rendered_page"] = current_page

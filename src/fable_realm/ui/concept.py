@@ -8,6 +8,7 @@ import streamlit as st
 import streamlit.components.v1 as components
 
 from src.fable_realm.ui.navigation import render_navigation
+from src.fable_realm.ui.loading_screen import fullscreen_loading_screen
 from src.fable_realm.ui.workflow_progress import render_workflow_progress
 from src.fable_realm.ui.buttons import (
     BUTTON_GOLD_MOVING,
@@ -474,7 +475,7 @@ def show_concept_overview(concept):
     }
 
     .overview-status.review {
-        color: #D5B77F;
+        color: #D6B77E;
         background: rgba(184,154,98,0.13);
     }
 
@@ -1211,14 +1212,14 @@ def render_concept(services, user_id):
         }
 
         .concept-process-status {
-            color: #E5C98F;
+            color: #D6B77E;
             font: 700 7px/1 Arial, sans-serif;
             letter-spacing: 1px;
             text-transform: uppercase;
         }
 
         .concept-process-card.completed .concept-process-status {
-            color: #E5C98F;
+            color: #D6B77E;
             text-shadow: 0 0 7px rgba(229, 201, 143, 0.22);
         }
 
@@ -1313,7 +1314,7 @@ def render_concept(services, user_id):
         }
 
         .concept-info-eyebrow {
-            color: #E5C98F;
+            color: #D6B77E;
             font: 700 9px Arial, sans-serif;
             letter-spacing: 1.7px;
             text-transform: uppercase;
@@ -1337,7 +1338,7 @@ def render_concept(services, user_id):
         .concept-info-status {
             padding-top: 11px;
             border-top: 1px solid rgba(214,183,126,.30);
-            color: #E5C98F;
+            color: #D6B77E;
             text-shadow: 0 1px 3px rgba(0,0,0,.65);
             font: 700 9px Arial, sans-serif;
             letter-spacing: 1.2px;
@@ -1346,7 +1347,7 @@ def render_concept(services, user_id):
 
         .concept-info-status.available,
         .concept-info-status.completed {
-            color: #E5C98F;
+            color: #D6B77E;
             text-shadow: 0 0 7px rgba(229, 201, 143, 0.22);
         }
         .concept-info-status.locked { color: #9B958B; }
@@ -1457,8 +1458,8 @@ def render_concept(services, user_id):
                         }
 
                         .marker-halo {
-                            fill: rgba(255, 190, 76, 0.16);
-                            stroke: rgba(255, 218, 155, 0.58);
+                            fill: rgba(214, 183, 126, 0.13);
+                            stroke: rgba(214, 183, 126, 0.58);
                             stroke-width: 2;
                             transition:
                                 fill 0.25s ease,
@@ -1467,17 +1468,17 @@ def render_concept(services, user_id):
                                 filter 0.25s ease;
                         }
 
-                        /* Match the restrained warm-gold center of GET STARTED. */
+                        /* Keep inactive marker centers dark; gold is reserved for the ring. */
                         .marker {
-                            fill: #24180f;
-                            stroke: rgba(255, 218, 155, 0.72);
+                            fill: #080b11;
+                            stroke: #F0D39A;
                             stroke-width: 4;
                             transition: fill 0.25s ease, filter 0.25s ease;
                         }
 
                         .marker.completed {
-                            fill: #24180f;
-                            stroke: #FFE0A0;
+                            fill: #080b11;
+                            stroke: #F0D39A;
                         }
 
                         /* Active appearance is applied only by the selected-stage state below. */
@@ -2173,7 +2174,7 @@ def render_concept(services, user_id):
                     border: 1px solid rgba(214,183,126,.68) !important;
                     border-radius: 50% !important;
                     background: rgba(8,11,17,.88) !important;
-                    color: #E5C98F !important;
+                    color: #D6B77E !important;
                     font: 700 clamp(16px, 1.45vw, 20px)/1 Arial, sans-serif !important;
                     opacity: 1 !important;
                     text-shadow: 0 0 7px rgba(229,201,143,.42) !important;
@@ -2186,7 +2187,7 @@ def render_concept(services, user_id):
                    available stage without competing with the selected tile. */
                 @keyframes introArrowFlow {
                     0%, 2%, 13%, 100% {
-                        color: #E5C98F;
+                        color: #D6B77E;
                         border-color: rgba(214,183,126,.68);
                         background: rgba(8,11,17,.88);
                         text-shadow: 0 0 7px rgba(229,201,143,.42);
@@ -2220,7 +2221,7 @@ def render_concept(services, user_id):
                 }
                 @keyframes introArrowGlyphGlow {
                     0%, 2%, 13%, 100% {
-                        color: #E5C98F;
+                        color: #D6B77E;
                         text-shadow: 0 0 3px rgba(229,201,143,.55);
                         filter: brightness(1);
                         transform: scale(1);
@@ -2335,7 +2336,7 @@ button.concept-process-card.fable-button--tile .concept-process-status {
     min-width: 0 !important;
     gap: 5px !important;
     margin-inline: auto !important;
-    color: #E5C98F;
+    color: #D6B77E;
     font: 700 7px/1 Arial, sans-serif;
     letter-spacing: 1px;
     text-align: center !important;
@@ -2395,7 +2396,7 @@ button.concept-process-card.fable-button--tile .concept-process-status-icon svg 
 /* Status labels stay neutral; only their accompanying icons carry state color. */
 button.concept-process-card.fable-button--tile.completed .concept-process-status,
 button.concept-process-card.fable-button--tile.available .concept-process-status {
-    color: #E5C98F !important;
+    color: #D6B77E !important;
     text-shadow: 0 0 7px rgba(229,201,143,.16) !important;
 }
 
@@ -2405,7 +2406,7 @@ button.concept-process-card.fable-button--tile.completed .concept-process-status
 }
 
 button.concept-process-card.fable-button--tile.available .concept-process-status-icon {
-    color: #E5C98F !important;
+    color: #D6B77E !important;
     text-shadow: none !important;
 }
 
@@ -3668,107 +3669,9 @@ button.concept-process-card.fable-button--tile[data-selected="true"]:focus-visib
 
     if not messages:
 
-        st.html("""
-        <style>
-        /* Keep the legacy spinner cover for other ways of opening Concept.
-           When OPEN CONCEPT is used from the intro map, its persistent parent-
-           document layer takes ownership and this temporary cover is disabled. */
-        body:not(.fable-concept-intro-transition) [data-testid="stAppViewContainer"]:has([data-testid="stSpinner"])::before {
-            content: "";
-            position: fixed !important;
-            inset: 0 !important;
-            z-index: 2000000 !important;
-            background: #080b11 !important;
-            pointer-events: auto !important;
-        }
-
-        body:not(.fable-concept-intro-transition):has([data-testid="stSpinner"]) .st-key-app_navigation,
-        body:not(.fable-concept-intro-transition):has([data-testid="stSpinner"]) .st-key-app_fullscreen_control,
-        body:not(.fable-concept-intro-transition):has([data-testid="stSpinner"]) .st-key-app_refresh_button {
-            display: none !important;
-        }
-        [data-testid="stSpinner"] {
-            position: fixed !important;
-            left: 50% !important;
-            top: 50% !important;
-            right: auto !important;
-            bottom: auto !important;
-            z-index: 2000001 !important;
-            display: flex !important;
-            flex-direction: row !important;
-            align-items: center !important;
-            justify-content: center !important;
-            gap: 9px !important;
-            box-sizing: border-box !important;
-            width: max-content !important;
-            max-width: calc(100vw - 32px) !important;
-            min-height: 0 !important;
-            padding: 8px 14px !important;
-            transform: translate(-50%, -50%) !important;
-            border: 1px solid rgba(214,183,126,.4) !important;
-            border-radius: 999px !important;
-            background: rgba(12,16,23,.96) !important;
-            box-shadow: 0 4px 15px rgba(0,0,0,.2) !important;
-            color: #E0D6C4 !important;
-        }
-
-        [data-testid="stSpinner"] > div {
-            display: flex !important;
-            align-items: center !important;
-            justify-content: center !important;
-            gap: 0 !important;
-            flex: 0 0 18px !important;
-            width: 18px !important;
-            height: 18px !important;
-        }
-
-        /* Keep Streamlit's accessible status text, but remove its Markdown box
-           from the visual layout. The visible label is the flex sibling below. */
-        [data-testid="stSpinner"] > div > div {
-            position: absolute !important;
-            width: 1px !important;
-            height: 1px !important;
-            padding: 0 !important;
-            margin: -1px !important;
-            overflow: hidden !important;
-            clip: rect(0, 0, 0, 0) !important;
-            clip-path: inset(50%) !important;
-            white-space: nowrap !important;
-        }
-
-        [data-testid="stSpinner"]::before {
-            content: none !important;
-            display: none !important;
-        }
-
-        [data-testid="stSpinner"]::after {
-            content: "Preparing your creative space..";
-            display: block;
-            color: #F1E6D2;
-            font-family: Georgia, serif;
-            font-size: 12px;
-            line-height: 18px;
-            white-space: nowrap;
-        }
-
-        [data-testid="stSpinner"] > div > i {
-            box-sizing: content-box !important;
-            flex: 0 0 14px !important;
-            width: 14px !important;
-            height: 14px !important;
-            margin: 0 !important;
-            border-width: 2px !important;
-            border-color: rgba(214,183,126,.25) !important;
-            border-top-color: #D6B77E !important;
-            border-right-color: #D6B77E !important;
-            border-radius: 50% !important;
-        }
-        </style>
-        """)
-
         try:
 
-            with st.spinner("Preparing your creative space.."):
+            with fullscreen_loading_screen("Preparing your creative space.."):
                 services["concept_service"].start_conversation(
                     project_id=project_id,
                     model=DEFAULT_MODEL,
@@ -4040,7 +3943,7 @@ button.concept-process-card.fable-button--tile[data-selected="true"]:focus-visib
     }
 
     .concept-eyebrow {
-        color: #B89A62;
+        color: #D6B77E;
         font-size: 9px;
         font-weight: 700;
         letter-spacing: 1.8px;
@@ -4168,7 +4071,7 @@ button.concept-process-card.fable-button--tile[data-selected="true"]:focus-visib
     }
 
     .concept-section-row.review .concept-section-state {
-        color: #E1BD79;
+        color: #D6B77E;
     }
 
     .concept-section-row.review .concept-section-icon {
@@ -4943,6 +4846,119 @@ button.concept-process-card.fable-button--tile[data-selected="true"]:focus-visib
 
         # Keep the transition preloader in its existing hidden helper frame.
         with st.container(key="concept_button_border_helper"):
+            # Align the Concept chat field vertically with the sidebar action.
+            # Only its position changes; its native height and width stay intact.
+            components.html(
+                r"""
+                <script>
+                (() => {
+                  const appDocument = (() => {
+                    try { return window.parent.document; }
+                    catch (error) { return document; }
+                  })();
+                  const appWindow = appDocument.defaultView || window;
+
+                  const findActionControl = () => appDocument.querySelector(
+                    '.st-key-concept_sidebar .st-key-concept_blueprint_action ' +
+                    '[data-testid="stButton"] button, ' +
+                    '.st-key-concept_sidebar .st-key-concept_blueprint_action ' +
+                    '.fable-button--inactive'
+                  );
+
+                  const findChatInput = () => appDocument.querySelector(
+                    '.st-key-concept_conversation [data-testid="stChatInput"]'
+                  );
+
+                  const alignChatInput = () => {
+                    const actionControl = findActionControl();
+                    const chatInput = findChatInput();
+                    if (!chatInput) return;
+
+                    // Preserve the established stacked/mobile layout.
+                    if (appWindow.innerWidth < 981) {
+                      chatInput.style.removeProperty('transform');
+                      return;
+                    }
+
+                    if (!actionControl) return;
+
+                    const actionRect = actionControl.getBoundingClientRect();
+                    if (actionRect.width <= 0 || actionRect.height <= 0) return;
+
+                    // Clear only the previous vertical offset before measuring.
+                    // This keeps repeated reruns stable and prevents accumulated shifts.
+                    chatInput.style.setProperty('transform', 'none', 'important');
+                    const chatRect = chatInput.getBoundingClientRect();
+                    if (chatRect.width <= 0 || chatRect.height <= 0) return;
+
+                    const actionCenter = actionRect.top + actionRect.height / 2;
+                    const chatCenter = chatRect.top + chatRect.height / 2;
+                    const verticalOffset = actionCenter - chatCenter;
+
+                    // Position only: do not touch the chat field's dimensions or margins.
+                    chatInput.style.setProperty(
+                      'transform',
+                      `translateY(${verticalOffset}px)`,
+                      'important'
+                    );
+                  };
+
+                  let syncFrame = null;
+                  const scheduleAlignment = () => {
+                    if (syncFrame !== null) {
+                      appWindow.cancelAnimationFrame(syncFrame);
+                    }
+                    syncFrame = appWindow.requestAnimationFrame(() => {
+                      syncFrame = null;
+                      alignChatInput();
+                    });
+                  };
+
+                  if (appWindow.__conceptChatAlignmentObserver) {
+                    appWindow.__conceptChatAlignmentObserver.disconnect();
+                  }
+                  if (appWindow.__conceptChatAlignmentResize) {
+                    appWindow.removeEventListener(
+                      'resize',
+                      appWindow.__conceptChatAlignmentResize
+                    );
+                  }
+
+                  if (appWindow.ResizeObserver) {
+                    const actionControl = findActionControl();
+                    const chatInput = findChatInput();
+                    const sidebar = appDocument.querySelector('.st-key-concept_sidebar');
+                    const conversation = appDocument.querySelector('.st-key-concept_conversation');
+                    const observedElements = [
+                      actionControl, chatInput, sidebar, conversation
+                    ].filter(Boolean);
+
+                    if (observedElements.length) {
+                      appWindow.__conceptChatAlignmentObserver =
+                        new appWindow.ResizeObserver(scheduleAlignment);
+                      observedElements.forEach((element) => {
+                        appWindow.__conceptChatAlignmentObserver.observe(element);
+                      });
+                    }
+                  }
+
+                  appWindow.__conceptChatAlignmentResize = scheduleAlignment;
+                  appWindow.addEventListener(
+                    'resize',
+                    appWindow.__conceptChatAlignmentResize,
+                    { passive: true }
+                  );
+
+                  requestAnimationFrame(() => requestAnimationFrame(scheduleAlignment));
+                  appWindow.setTimeout(scheduleAlignment, 120);
+                  appWindow.setTimeout(scheduleAlignment, 360);
+                })();
+                </script>
+                """,
+                height=0,
+                scrolling=False,
+            )
+
             # Install a delegated click listener in the hidden helper frame.
             # It paints the transition overlay before Streamlit starts rerunning.
             if concept.status == "Ready":

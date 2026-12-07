@@ -1,4 +1,6 @@
 from html import escape
+import hashlib
+import re
 
 import streamlit as st
 import streamlit.components.v1 as components
@@ -44,6 +46,107 @@ def parse_value(section_name, value):
         ]
 
     return value.strip()
+
+
+def _blueprint_review_signature(blueprint):
+    """Return a stable signature for all story decisions used in AI review."""
+
+    section_state = []
+    for section_name in BLUEPRINT_SECTIONS:
+        section = getattr(blueprint, section_name)
+        section_state.append((
+            section_name,
+            format_value(section.value),
+            format_value(section.source_value),
+        ))
+
+    return hashlib.sha256(repr(section_state).encode("utf-8")).hexdigest()
+
+
+def _generate_coauthor_suggestion(story_ai_service, blueprint, section_name):
+    """Generate one concise story-development suggestion without rewriting prose."""
+
+    if story_ai_service is None:
+        raise RuntimeError("The AI Co-Author service is not configured.")
+
+    selected_section = getattr(blueprint, section_name)
+    section_context = []
+    concept_context = []
+
+    for name, label in BLUEPRINT_SECTIONS.items():
+        current = getattr(blueprint, name)
+        value = format_value(current.value).strip() or "[not drafted yet]"
+        source_value = format_value(current.source_value).strip()
+        section_context.append(f"{label}: {value}")
+        if source_value:
+            concept_context.append(f"{label}: {source_value}")
+
+    system_message = """
+You are Fable Realm's AI Co-Author: a thoughtful creative partner, not a copy editor.
+
+Review the selected Blueprint section in the context of the complete story and its original Concept.
+Focus only on meaningful STORY DEVELOPMENT and STORY CONSISTENCY:
+- a concrete creative opportunity involving character motivation, relationships, conflict, stakes,
+  mystery, worldbuilding, consequences, plot possibilities, or emotional arcs; OR
+- a genuine contradiction, missing causal link, or unclear motivation that affects the story.
+
+Do NOT suggest grammar, punctuation, vocabulary, sentence structure, tone polishing, shortening,
+lengthening, or rewriting for style. Do NOT rewrite the selected section. Do NOT invent a problem
+just to criticize, and do not automatically praise every section.
+Choose the single most valuable observation. When there is a meaningful opportunity, suggest one
+specific story-level idea. When the section is already coherent and well-developed, recommend keeping
+it only when that is genuinely the best assessment. Balance creative suggestions, consistency notes,
+and keep-as-is recommendations according to the actual section; do not force a fixed ratio.
+Base observations only on the supplied Concept and Blueprint, and preserve established story facts.
+
+IMPORTANT OUTPUT FORMAT:
+- Return exactly ONE short sentence, ideally 12-22 words and never more than 28 words.
+- Address the author directly in a natural, conversational voice.
+- Make one concrete point, not a list or explanation.
+- Vary the opening naturally (for example: "I'd suggest...", "What about...", "Maybe let's...",
+  "Would you consider...", or "I think this section works well...").
+- No heading, bullets, paragraph, quotation marks, or rewritten section.
+""".strip()
+
+    user_message = (
+        "FULL STORY BLUEPRINT:\n"
+        + "\n".join(section_context)
+        + "\n\nORIGINAL CONCEPT NOTES:\n"
+        + ("\n".join(concept_context) if concept_context else "No separate Concept notes were saved.")
+        + "\n\nSELECTED SECTION: " + BLUEPRINT_SECTIONS[section_name]
+        + "\nCURRENT CONTENT: "
+        + (format_value(selected_section.value).strip() or "No draft has been created for this section yet.")
+        + "\n\nProvide one concise Co-Author observation for this section, focusing on creative story development or a real consistency issue—not text editing."
+    )
+
+    response = story_ai_service.generate_text(
+        user_message=user_message,
+        system_message=system_message,
+        model=DEFAULT_MODEL,
+        temperature=0.8,
+        max_tokens=75,
+        operation="blueprint_coauthor_suggestion",
+        project_id=blueprint.project_id,
+    )
+
+    suggestion = response.content
+    if not isinstance(suggestion, str) or not suggestion.strip():
+        raise ValueError("The AI Co-Author returned an empty suggestion.")
+
+    # Keep the gray review surface easy to scan: one sentence, never a mini-essay.
+    suggestion = " ".join(suggestion.strip().split())
+    sentence_match = re.search(r"[.!?](?:[\"'”’)]*)?(?=\s|$)", suggestion)
+    if sentence_match:
+        suggestion = suggestion[:sentence_match.end()].strip()
+
+    words = suggestion.split()
+    if len(words) > 28:
+        suggestion = " ".join(words[:28]).rstrip(" ,;:") + "…"
+
+    if suggestion and suggestion[-1] not in ".!?…":
+        suggestion += "."
+
+    return suggestion
 
 
 def _select_blueprint_section(section_name):
@@ -657,23 +760,93 @@ def render_blueprint(services, user_id):
       with st.container(key="blueprint_context"):
         st.html("""
           <div class="blueprint-context-head">
-            <div class="blueprint-context-title">✦ Refine your original concept with AI</div>
-            <div class="blueprint-context-copy">The part of your original concept connected to this section.</div>
+            <div class="blueprint-context-title">✦ AI CO-AUTHOR</div>
+            <div class="blueprint-context-copy">Share your thoughts and develop the story together.</div>
           </div>
         """)
-        source_value = format_value(section.source_value)
-        source_text = escape(source_value) if source_value else "No related notes were included in your original concept."
-        st.html(
-            f'<div class="blueprint-source" '
-            'style="height:370px; min-height:370px; max-height:370px; '
-            f'flex:0 0 370px;">{source_text}</div>'
+
+        # Keep the suggestion and both loading states inside the same gray
+        # Co-Author surface. The spinner is anchored near its lower edge.
+        suggestion_placeholder = st.empty()
+        review_signature = _blueprint_review_signature(blueprint)
+        suggestion_cache = st.session_state.setdefault(
+            "blueprint_coauthor_suggestion_cache", {}
         )
-        with st.container(key="blueprint_refining_status"):
-            refining_placeholder = st.empty()
+        suggestion_cache_key = (str(project_id), active_section)
+        cached_suggestion = suggestion_cache.get(suggestion_cache_key)
+
+        # Render the chat input BEFORE any synchronous AI request. This keeps
+        # the Co-Author input visible while an automatic review is running.
         instruction = st.chat_input(
-            "Tell your AI co-author what you'd like to change...",
+            "Tell your AI Co-Author what you'd like to change...",
             key=f"blueprint_improve_{active_section}",
         )
+
+        def render_coauthor_loading(message):
+            with suggestion_placeholder.container():
+                st.html(f"""
+                  <div class="blueprint-source blueprint-source--loading"
+                       style="height:370px; min-height:370px; max-height:370px; flex:0 0 370px;">
+                    <div style="flex:1 1 auto; min-height:0;"></div>
+                    <div class="blueprint-coauthor-loading-status"
+                         style="display:flex; justify-content:center; align-items:center; flex:0 0 52px; margin-top:auto; margin-bottom:8px;">
+                      <span class="blueprint-refining-pill">
+                        <span class="blueprint-refining-ring"></span>
+                        <span>{escape(message)}</span>
+                      </span>
+                    </div>
+                  </div>
+                """)
+
+        def render_coauthor_message(message):
+            message_html = escape(message).replace("\n", "<br>")
+            with suggestion_placeholder.container():
+                st.html(
+                    f'<div class="blueprint-source" '
+                    'style="height:370px; min-height:370px; max-height:370px; '
+                    f'flex:0 0 370px;">{message_html}</div>'
+                )
+
+        if has_changes:
+            suggestion_text = (
+                "Save your draft to let me review the latest story decisions for "
+                "creative opportunities and consistency."
+            )
+            render_coauthor_message(suggestion_text)
+        else:
+            if (
+                cached_suggestion is None
+                or cached_suggestion.get("signature") != review_signature
+            ):
+                render_coauthor_loading("Thinking about this section…")
+
+                try:
+                    suggestion_text = _generate_coauthor_suggestion(
+                        story_ai_service=blueprint_service.story_ai_service,
+                        blueprint=blueprint,
+                        section_name=active_section,
+                    )
+                    cached_suggestion = {
+                        "signature": review_signature,
+                        "text": suggestion_text,
+                    }
+                    suggestion_cache[suggestion_cache_key] = cached_suggestion
+                except Exception as error:
+                    suggestion_text = (
+                        "I couldn't review this section just now. You can still share "
+                        "your thoughts and develop the story with me below."
+                    )
+                    cached_suggestion = {
+                        "signature": review_signature,
+                        "text": suggestion_text,
+                        "error": str(error),
+                    }
+                    suggestion_cache[suggestion_cache_key] = cached_suggestion
+
+                render_coauthor_message(suggestion_text)
+            else:
+                suggestion_text = cached_suggestion["text"]
+                render_coauthor_message(suggestion_text)
 
         if instruction is not None:
             if not instruction.strip():
@@ -682,19 +855,26 @@ def render_blueprint(services, user_id):
                 st.warning("Save your draft before asking the co-author to refine it.")
             else:
                 try:
-                    with refining_placeholder.container():
-                        st.html("""
-                          <div class="blueprint-refining-status">
-                            <div class="blueprint-refining-pill">
-                              <span class="blueprint-refining-ring"></span>
-                              <span>Refining…</span>
-                            </div>
-                          </div>
-                        """)
+                    # Reuse the same gray suggestion area; do not create a
+                    # second spinner below it or replace the chat input.
+                    render_coauthor_loading("Refining this section…")
+                    current_suggestion = suggestion_cache.get(suggestion_cache_key, {}).get(
+                        "text", ""
+                    )
+                    coauthor_instruction = (
+                        "Act as a story-development partner, not a copy editor. Focus only on meaningful "
+                        "narrative development or consistency: character motivations, relationships, "
+                        "stakes, conflict, worldbuilding, mysteries, causality, consequences, and plot direction. "
+                        "Do not polish prose, correct grammar, change wording for style, shorten text, or "
+                        "rewrite sentences unless a wording change is strictly necessary to express a requested "
+                        "story-level change. Preserve all unrelated established story facts.\n\n"
+                        f"CURRENT CO-AUTHOR OBSERVATION: {current_suggestion or 'No automatic observation is available.'}\n\n"
+                        f"AUTHOR'S MESSAGE: {instruction}"
+                    )
                     blueprint_service.generate_section_update(
                         project_id=project_id,
                         section_name=active_section,
-                        user_instruction=instruction,
+                        user_instruction=coauthor_instruction,
                         model=DEFAULT_MODEL,
                         user_id=user_id,
                     )
@@ -846,48 +1026,233 @@ def render_blueprint(services, user_id):
             try { return window.parent.document; }
             catch (error) { return document; }
           })();
-          const syncSourceHeight = () => {
+          const appWindow = appDocument.defaultView || window;
+
+          const setFixedSize = (element, height) => {
+            if (!element) return;
+            const value = `${height}px`;
+            element.style.setProperty('height', value, 'important');
+            element.style.setProperty('min-height', value, 'important');
+            element.style.setProperty('max-height', value, 'important');
+            element.style.setProperty('flex', `0 0 ${value}`, 'important');
+            element.style.setProperty('box-sizing', 'border-box', 'important');
+          };
+
+          const clearFixedSize = (element) => {
+            if (!element) return;
+            ['height', 'min-height', 'max-height', 'flex', 'overflow'].forEach((name) => {
+              element.style.removeProperty(name);
+            });
+          };
+
+          // Align the chat input's vertical center with the two action buttons.
+          // Keep the chat input's original CSS height and dimensions unchanged.
+          // Measure the actual visible controls, not their Streamlit columns.
+          const alignChatWithEditorActions = (editorPanel, contextPanel) => {
+            const saveControl = editorPanel.querySelector(
+              '.st-key-blueprint_save_action [data-testid="stButton"] button, ' +
+              '.st-key-blueprint_save_action .blueprint-locked-action'
+            );
+            const acceptControl = editorPanel.querySelector(
+              '[class*="st-key-blueprint_accept_action_"] [data-testid="stButton"] button, ' +
+              '[class*="st-key-blueprint_accept_action_"] .blueprint-locked-action'
+            );
+            const chatInput = contextPanel.querySelector('[data-testid="stChatInput"]');
+
+            if (!saveControl || !acceptControl || !chatInput) return;
+
+            const saveRect = saveControl.getBoundingClientRect();
+            const acceptRect = acceptControl.getBoundingClientRect();
+            if (saveRect.height <= 0 || acceptRect.height <= 0) return;
+
+            // Remove only inline sizing left by the earlier alignment attempt.
+            // The chat field returns to its native stylesheet-defined height.
+            ['height', 'min-height', 'max-height', 'flex', 'box-sizing', 'display', 'align-items']
+              .forEach((name) => chatInput.style.removeProperty(name));
+
+            const saveCenter = saveRect.top + saveRect.height / 2;
+            const acceptCenter = acceptRect.top + acceptRect.height / 2;
+            const targetCenter = (saveCenter + acceptCenter) / 2;
+
+            // Clear the previous translation before measuring, so repeated
+            // Streamlit reruns never accumulate offsets or change field height.
+            chatInput.style.setProperty('transform', 'none', 'important');
+            const chatRect = chatInput.getBoundingClientRect();
+            if (chatRect.height <= 0) return;
+
+            const chatCenter = chatRect.top + chatRect.height / 2;
+            const correction = targetCenter - chatCenter;
+            chatInput.style.setProperty(
+              'transform',
+              `translateY(${correction}px)`,
+              'important'
+            );
+          };
+          const restoreChatPosition = (contextPanel) => {
+            const chatInput = contextPanel.querySelector('[data-testid="stChatInput"]');
+            if (!chatInput) return;
+            ['height', 'min-height', 'max-height', 'flex', 'box-sizing', 'display', 'align-items', 'transform'].forEach((name) => {
+              chatInput.style.removeProperty(name);
+            });
+          };
+
+          const syncSourceGeometry = () => {
             const editor = appDocument.querySelector(
               '.st-key-blueprint_editor [data-testid="stTextArea"] textarea'
             );
+            const editorPanel = appDocument.querySelector('.st-key-blueprint_editor');
+            const contextPanel = appDocument.querySelector('.st-key-blueprint_context');
             const source = appDocument.querySelector(
               '.st-key-blueprint_context .blueprint-source'
             ) || document.querySelector('.blueprint-source');
-            if (!editor || !source) return;
 
-            const height = `${editor.getBoundingClientRect().height}px`;
-            const targets = [source, source.closest('[data-testid="stElementContainer"]')];
-            targets.filter(Boolean).forEach((element) => {
-              element.style.setProperty('height', height, 'important');
-              element.style.setProperty('min-height', height, 'important');
-              element.style.setProperty('max-height', height, 'important');
-              element.style.setProperty('flex', `0 0 ${height}`, 'important');
-            });
+            if (!editor || !editorPanel || !contextPanel || !source) return;
 
+            const editorRect = editor.getBoundingClientRect();
+            const editorPanelRect = editorPanel.getBoundingClientRect();
+            const contextPanelRect = contextPanel.getBoundingClientRect();
+            const sourceRect = source.getBoundingClientRect();
+
+            if (
+              editorRect.width <= 0 || editorRect.height <= 0 ||
+              editorPanelRect.width <= 0 || editorPanelRect.height <= 0 ||
+              sourceRect.width <= 0 || sourceRect.height <= 0
+            ) return;
+
+            // Desktop: the right Co-Author card follows the LEFT editor card's
+            // rendered height. The left card is never resized by this script.
+            const cardsAreSideBySide =
+              Math.abs(editorPanelRect.top - contextPanelRect.top) < 24 &&
+              editorPanelRect.right <= contextPanelRect.left + 24;
+
+            const contextBlock = contextPanel.querySelector(
+              ':scope > [data-testid="stVerticalBlock"]'
+            );
+            const contextColumn = contextPanel.closest('[data-testid="column"]');
+
+            if (cardsAreSideBySide) {
+              const panelHeight = editorPanelRect.height;
+              setFixedSize(contextPanel, panelHeight);
+              contextPanel.style.setProperty('overflow', 'hidden', 'important');
+              if (contextBlock) {
+                contextBlock.style.setProperty('height', '100%', 'important');
+                contextBlock.style.setProperty('min-height', '0', 'important');
+                contextBlock.style.setProperty('max-height', '100%', 'important');
+                contextBlock.style.setProperty('overflow', 'hidden', 'important');
+              }
+              if (contextColumn) {
+                contextColumn.style.setProperty('height', `${panelHeight}px`, 'important');
+                contextColumn.style.setProperty('min-height', `${panelHeight}px`, 'important');
+                contextColumn.style.setProperty('max-height', `${panelHeight}px`, 'important');
+              }
+            } else {
+              // On narrow layouts the cards stack vertically; do not force
+              // the desktop panel height onto the responsive layout.
+              clearFixedSize(contextPanel);
+              contextPanel.style.removeProperty('overflow');
+              if (contextBlock) {
+                ['height', 'min-height', 'max-height', 'overflow'].forEach((name) => {
+                  contextBlock.style.removeProperty(name);
+                });
+              }
+              if (contextColumn) {
+                ['height', 'min-height', 'max-height'].forEach((name) => {
+                  contextColumn.style.removeProperty(name);
+                });
+              }
+            }
+
+            // Match the gray suggestion window to the left text editor field.
+            // Its own overflow stays scrollable so long text cannot enlarge cards.
+            const sourceHeight = editorRect.height;
+            const sourceContainer = source.closest('[data-testid="stElementContainer"]') || source;
+            setFixedSize(source, sourceHeight);
+            setFixedSize(sourceContainer, sourceHeight);
+            source.style.setProperty('overflow-y', 'auto', 'important');
+            source.style.setProperty('overscroll-behavior', 'auto', 'important');
+
+            // Align gray content with the editor field without changing flow
+            // or moving the chat input below it.
+            const previousOffset = Number.parseFloat(
+              sourceContainer.dataset.blueprintEditorTopOffset || '0'
+            ) || 0;
+
+            if (cardsAreSideBySide) {
+              const unshiftedSourceTop = sourceRect.top - previousOffset;
+              const offset = editorRect.top - unshiftedSourceTop;
+              sourceContainer.style.setProperty('position', 'relative', 'important');
+              sourceContainer.style.setProperty('top', `${offset}px`, 'important');
+              sourceContainer.dataset.blueprintEditorTopOffset = String(offset);
+              // Center the chat input on the left-side action buttons.
+              alignChatWithEditorActions(editorPanel, contextPanel);
+            } else {
+              sourceContainer.style.removeProperty('top');
+              sourceContainer.style.removeProperty('position');
+              delete sourceContainer.dataset.blueprintEditorTopOffset;
+              restoreChatPosition(contextPanel);
+            }
           };
 
-          requestAnimationFrame(() => requestAnimationFrame(syncSourceHeight));
-          setTimeout(syncSourceHeight, 120);
-          setTimeout(syncSourceHeight, 420);
-          if (window.__blueprintSourceHeightObserver) {
-            window.__blueprintSourceHeightObserver.disconnect();
+          let syncFrame = null;
+          const scheduleSync = () => {
+            if (syncFrame !== null) {
+              appWindow.cancelAnimationFrame(syncFrame);
+            }
+            syncFrame = appWindow.requestAnimationFrame(() => {
+              syncFrame = null;
+              syncSourceGeometry();
+            });
+          };
+
+          requestAnimationFrame(() => requestAnimationFrame(scheduleSync));
+          appWindow.setTimeout(scheduleSync, 100);
+          appWindow.setTimeout(scheduleSync, 280);
+          appWindow.setTimeout(scheduleSync, 650);
+
+          if (appWindow.__blueprintSourceGeometryObserver) {
+            appWindow.__blueprintSourceGeometryObserver.disconnect();
           }
-          if (window.__blueprintSourceHeightSync) {
-            window.removeEventListener('resize', window.__blueprintSourceHeightSync);
+          if (appWindow.__blueprintSourceGeometryResize) {
+            appWindow.removeEventListener(
+              'resize',
+              appWindow.__blueprintSourceGeometryResize
+            );
           }
-          if (window.ResizeObserver) {
-            const observedElements = appDocument.querySelectorAll(
+
+          if (appWindow.ResizeObserver) {
+            const editor = appDocument.querySelector(
               '.st-key-blueprint_editor [data-testid="stTextArea"] textarea'
             );
-            if (observedElements.length) {
-              window.__blueprintSourceHeightObserver = new ResizeObserver(syncSourceHeight);
-              observedElements.forEach((element) => {
-                window.__blueprintSourceHeightObserver.observe(element);
-              });
+            const editorPanel = appDocument.querySelector('.st-key-blueprint_editor');
+            const saveControl = editorPanel && editorPanel.querySelector(
+              '.st-key-blueprint_save_action [data-testid="stButton"] button, ' +
+              '.st-key-blueprint_save_action .blueprint-locked-action'
+            );
+            const acceptControl = editorPanel && editorPanel.querySelector(
+              '[class*="st-key-blueprint_accept_action_"] [data-testid="stButton"] button, ' +
+              '[class*="st-key-blueprint_accept_action_"] .blueprint-locked-action'
+            );
+            const contextPanel = appDocument.querySelector('.st-key-blueprint_context');
+            const chatInput = contextPanel && contextPanel.querySelector(
+              '[data-testid="stChatInput"]'
+            );
+            if (editor || editorPanel || saveControl || acceptControl || chatInput) {
+              appWindow.__blueprintSourceGeometryObserver =
+                new appWindow.ResizeObserver(scheduleSync);
+              [editor, editorPanel, saveControl, acceptControl, chatInput]
+                .filter(Boolean)
+                .forEach((element) => {
+                  appWindow.__blueprintSourceGeometryObserver.observe(element);
+                });
             }
           }
-          window.__blueprintSourceHeightSync = syncSourceHeight;
-          window.addEventListener('resize', window.__blueprintSourceHeightSync, { passive:true });
+
+          appWindow.__blueprintSourceGeometryResize = scheduleSync;
+          appWindow.addEventListener(
+            'resize',
+            appWindow.__blueprintSourceGeometryResize,
+            { passive: true }
+          );
         })();
       </script>
     """

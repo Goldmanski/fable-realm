@@ -174,7 +174,7 @@ WORKFLOW_PROGRESS_STYLES = """
     justify-content: center;
     gap: 5px;
     margin-top: 5px;
-    color: rgba(214, 183, 126, .8);
+    color: #D6B77E;
     font: 700 9px Arial, sans-serif;
     letter-spacing: 1.5px;
     white-space: nowrap;
