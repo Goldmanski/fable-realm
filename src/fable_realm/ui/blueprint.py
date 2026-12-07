@@ -4,6 +4,7 @@ import streamlit as st
 import streamlit.components.v1 as components
 
 from src.fable_realm.ui.navigation import navigate_to, render_navigation
+from src.fable_realm.ui.workflow_progress import render_workflow_progress
 
 DEFAULT_MODEL = "gpt-4o"
 
@@ -73,7 +74,6 @@ def _signal_blueprint_render_ready():
 
               const requiredSelectors = [
                 ".st-key-blueprint_workspace_top",
-                ".st-key-blueprint_workspace_top .blueprint-stage-flow",
                 ".st-key-blueprint_topbar",
                 ".st-key-blueprint_topbar [data-testid=\"stHorizontalBlock\"]",
                 ".st-key-blueprint_group_seed",
@@ -435,16 +435,11 @@ def render_blueprint(services, user_id):
     # Shared workflow header: match Concept's vertical placement and spacing.
     with st.container(key="blueprint_workspace_top"):
       render_navigation("blueprint", back_page="concept")
-      st.html("""
-      <div class="blueprint-stage-flow">
-        <div class="blueprint-stage-direction"><div class="blueprint-stage-progress"></div></div>
-        <div class="blueprint-stage-list">
-          <div class="blueprint-stage"><div><div class="blueprint-stage-heading"><span class="blueprint-stage-number">STEP 1</span><span class="blueprint-stage-name">CONCEPT</span></div><span class="blueprint-stage-state">COMPLETED</span></div></div>
-          <div class="blueprint-stage active"><div><div class="blueprint-stage-heading"><span class="blueprint-stage-number">STEP 2</span><span class="blueprint-stage-name">BLUEPRINT</span></div><span class="blueprint-stage-state">YOU ARE HERE</span></div></div>
-          <div class="blueprint-stage"><div><div class="blueprint-stage-heading"><span class="blueprint-stage-number">STEP 3</span><span class="blueprint-stage-name">STUDIO</span></div><span class="blueprint-stage-state">UPCOMING</span></div></div>
-        </div>
-      </div>
-      """)
+      render_workflow_progress(
+          active_step=2,
+          completed_items=accepted_sections,
+          total_items=total_sections,
+      )
     studio_locked = accepted_sections < total_sections
 
     with st.container(key="blueprint_topbar"):

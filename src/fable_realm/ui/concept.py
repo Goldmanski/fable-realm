@@ -8,6 +8,7 @@ import streamlit as st
 import streamlit.components.v1 as components
 
 from src.fable_realm.ui.navigation import render_navigation
+from src.fable_realm.ui.workflow_progress import render_workflow_progress
 from src.fable_realm.ui.buttons import (
     BUTTON_GOLD_MOVING,
     BUTTON_INACTIVE,
@@ -118,7 +119,7 @@ def _signal_concept_render_ready():
               const requiredSelectors = [
                 ".st-key-concept_workspace",
                 ".st-key-concept_workspace_top",
-                ".st-key-concept_workspace_top .concept-stage-flow",
+                ".st-key-concept_workspace_top .fable-workflow-progress",
                 ".st-key-concept_sidebar",
                 ".st-key-concept_sidebar .concept-section-list",
                 ".st-key-concept_conversation",
@@ -3827,7 +3828,8 @@ button.concept-process-card.fable-button--tile[data-selected="true"]:focus-visib
             """
         )
 
-    progress_percent = completed_sections / len(CONCEPT_SECTIONS) * 100
+    # The global workflow bar advances only when the user accepts a Concept
+    # section. An AI-generated proposal waiting for confirmation does not count.
 
     # ========================================================
     # CUSTOM STYLING
@@ -3896,103 +3898,6 @@ button.concept-process-card.fable-button--tile[data-selected="true"]:focus-visib
 
     .st-key-concept_workspace_top .app-navigation-spacer {
         height: 40px !important;
-    }
-
-    .concept-stage-flow {
-        position: relative;
-        width: 100%;
-        margin: 12px 0 0;
-        padding: 0 10px;
-        box-sizing: border-box;
-    }
-
-    .concept-stage-direction {
-        position: relative;
-        height: 10px;
-        margin: 0 16.5% 4px;
-    }
-
-    .concept-stage-direction-line {
-        position: absolute;
-        top: 5px;
-        left: 0;
-        right: 0;
-        height: 1px;
-        background: linear-gradient(90deg, rgba(214,183,126,.5), rgba(214,183,126,.18));
-    }
-
-    .concept-stage-direction-line::after {
-        content: "";
-        position: absolute;
-        top: -4px;
-        right: 0;
-        width: 8px;
-        height: 8px;
-        border-top: 1px solid rgba(214,183,126,.45);
-        border-right: 1px solid rgba(214,183,126,.45);
-        transform: rotate(45deg);
-    }
-
-    .concept-stage-list {
-        display: grid;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-        gap: 14px;
-        width: 100%;
-    }
-
-    .concept-stage {
-        min-width: 0;
-        display: flex;
-        justify-content: center;
-        text-align: center;
-        padding: 7px 10px 8px;
-        border-bottom: 1px solid rgba(255,255,255,.1);
-        color: #8E8A83;
-        transition: color .2s ease, border-color .2s ease, background .2s ease;
-    }
-
-    .concept-stage.active {
-        color: #F1E6D2;
-        border-bottom-color: rgba(214,183,126,.7);
-        background: linear-gradient(180deg, rgba(214,183,126,.07), transparent);
-    }
-
-    .concept-stage-heading {
-        display: flex;
-        align-items: baseline;
-        justify-content: center;
-        gap: 7px;
-        line-height: 1;
-    }
-
-    .concept-stage-number {
-        margin: 0;
-        font-family: Arial, sans-serif;
-        font-size: 10px;
-        font-weight: 700;
-        letter-spacing: 1px;
-        line-height: 1.1;
-        color: #D6B77E;
-        white-space: nowrap;
-    }
-
-    .concept-stage-number {
-        color: #D6B77E;
-        font: 700 10px/1.1 Arial, sans-serif;
-        letter-spacing: 1px;
-    }
-
-    .concept-stage-name {
-        font: 600 15px/1.1 Georgia, serif;
-        letter-spacing: .4px;
-    }
-
-    .concept-stage-state {
-        display: block;
-        margin-top: 5px;
-        color: rgba(214,183,126,.8);
-        font: 700 9px Arial, sans-serif;
-        letter-spacing: 1.5px;
     }
 
     .st-key-concept_workspace > [data-testid="stVerticalBlock"] > [data-testid="stHorizontalBlock"] {
@@ -4711,24 +4616,6 @@ button.concept-process-card.fable-button--tile[data-selected="true"]:focus-visib
             padding: 96px 14px 18px !important;
         }
 
-        .concept-stage-list {
-            gap: 4px;
-        }
-
-        .concept-stage {
-            padding: 7px 3px;
-        }
-
-        .concept-stage-name {
-            font-size: 10px;
-            letter-spacing: .4px;
-        }
-
-        .concept-stage-state {
-            font-size: 7px;
-            letter-spacing: .4px;
-        }
-
         .st-key-concept_sidebar {
             padding: 16px 12px 12px !important;
         }
@@ -4945,42 +4832,12 @@ button.concept-process-card.fable-button--tile[data-selected="true"]:focus-visib
 
             render_navigation("concept", back_page="intro")
 
-            # THREE MAIN STAGES WITH DIRECTION ARROW
-
-            st.html("""
-            <div class="concept-stage-flow">
-
-                <div class="concept-stage-direction">
-                    <div class="concept-stage-direction-line"></div>
-                </div>
-
-                <div class="concept-stage-list">
-
-                    <div class="concept-stage active">
-                        <div>
-                            <div class="concept-stage-heading"><span class="concept-stage-number">STEP 1</span><span class="concept-stage-name">CONCEPT</span></div>
-                            <span class="concept-stage-state">YOU ARE HERE</span>
-                        </div>
-                    </div>
-
-                    <div class="concept-stage">
-                        <div>
-                            <div class="concept-stage-heading"><span class="concept-stage-number">STEP 2</span><span class="concept-stage-name">BLUEPRINT</span></div>
-                            <span class="concept-stage-state">UPCOMING</span>
-                        </div>
-                    </div>
-
-                    <div class="concept-stage">
-                        <div>
-                            <div class="concept-stage-heading"><span class="concept-stage-number">STEP 3</span><span class="concept-stage-name">STUDIO</span></div>
-                            <span class="concept-stage-state">UPCOMING</span>
-                        </div>
-                    </div>
-
-                </div>
-
-            </div>
-            """)
+            # Global progress advances only after the user accepts a Concept section.
+            render_workflow_progress(
+                active_step=1,
+                completed_items=completed_sections,
+                total_items=len(CONCEPT_SECTIONS),
+            )
 
         sidebar_column, conversation_column = st.columns(
             [0.28, 0.72],

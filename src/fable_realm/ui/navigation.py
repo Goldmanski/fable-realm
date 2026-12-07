@@ -162,8 +162,11 @@ def render_navigation(
 
         elif back_page is not None:
             show_world_map = (
-                active_page in ("concept", "blueprint")
-                and back_page in ("intro", "concept")
+                (
+                    active_page in ("concept", "blueprint")
+                    and back_page in ("intro", "concept")
+                )
+                or (active_page == "studio" and back_page == "blueprint")
             )
 
             if show_world_map:

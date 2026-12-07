@@ -7,6 +7,7 @@ from src.fable_realm.ui.home import render_home
 from src.fable_realm.ui.journey import render_journey
 from src.fable_realm.ui.concept import render_concept
 from src.fable_realm.ui.blueprint import render_blueprint
+from src.fable_realm.ui.studio import render_studio
 from src.fable_realm.ui.navigation import navigate_to
 from src.fable_realm.ui.buttons import (
     BUTTON_GOLD,
@@ -219,18 +220,7 @@ body {
       .st-key-blueprint_workspace_top [data-testid="stElementContainer"] { overflow:visible !important; }
       .st-key-blueprint_workspace_top .app-navigation-spacer { height:40px !important; }
       .st-key-blueprint_topbar { scroll-margin-top:205px !important; }
-      .blueprint-stage-flow { position:relative; width:100%; margin:12px 0 0; padding:0 10px; box-sizing:border-box; --stage-progress:66.6667%; }
-      .blueprint-stage-direction { position:relative; height:10px; margin:0 16.5% 4px; }
-      .blueprint-stage-direction::before { content:""; position:absolute; top:5px; left:0; right:0; height:1px; background:rgba(214,183,126,.24); }
-      .blueprint-stage-direction::after { content:""; position:absolute; top:2px; right:0; width:6px; height:6px; border-top:1px solid rgba(214,183,126,.55); border-right:1px solid rgba(214,183,126,.55); transform:rotate(45deg); }
-      .blueprint-stage-progress { position:absolute; z-index:1; top:5px; left:0; width:var(--stage-progress); height:1px; background:linear-gradient(90deg,rgba(214,183,126,.48),rgba(214,183,126,.18)); -webkit-mask-image:linear-gradient(90deg,#000 0%,#000 72%,transparent 100%); mask-image:linear-gradient(90deg,#000 0%,#000 72%,transparent 100%); transition:width .7s ease; }
-      .blueprint-stage-list { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; }
-      .blueprint-stage { min-width:0; display:flex; justify-content:center; text-align:center; padding:7px 10px 8px; border-bottom:1px solid rgba(255,255,255,.1); color:#8E8A83; }
-      .blueprint-stage.active { color:#F1E6D2; border-bottom-color:rgba(214,183,126,.72); background:linear-gradient(180deg,rgba(214,183,126,.07),transparent); }
-      .blueprint-stage-heading { display:flex; align-items:baseline; justify-content:center; gap:7px; line-height:1; }
-      .blueprint-stage-number { color:#D6B77E; font:700 10px/1.1 Arial,sans-serif; letter-spacing:1px; }
-      .blueprint-stage-name { font:600 15px/1.1 Georgia,serif; letter-spacing:.4px; }
-      .blueprint-stage-state { display:block; margin-top:5px; color:rgba(214,183,126,.8); font:700 9px Arial,sans-serif; letter-spacing:1.5px; }
+      /* Shared workflow progress styles are owned by workflow_progress.py. */
       /* Use the persistent topbar container for the 190px header offset. */
       .st-key-blueprint_topbar { position:relative; width:100%; min-height:0; box-sizing:border-box; margin:190px 0 0 !important; padding:22px 28px; overflow:hidden; border:1px solid rgba(184,154,98,.36); border-radius:13px; background:linear-gradient(110deg,rgba(214,183,126,.085) 0%,rgba(214,183,126,.035) 34%,transparent 68%),linear-gradient(180deg,rgba(214,183,126,.76) 0%,rgba(214,183,126,.72) 24%,rgba(214,183,126,.5) 52%,rgba(214,183,126,.28) 78%,rgba(214,183,126,.1) 94%,transparent 100%) left top / 2px 100% no-repeat,#0c1118; box-shadow:inset 0 0 38px rgba(214,183,126,.025); }
       .st-key-blueprint_topbar::before { content:""; position:absolute; top:0; left:0; width:12px; height:12px; box-sizing:border-box; border-top:2px solid rgba(214,183,126,.76); border-left:2px solid rgba(214,183,126,.76); border-radius:12px 0 0 0; pointer-events:none; }
@@ -449,12 +439,6 @@ body {
         .st-key-blueprint_approval [data-testid="stButton"], .st-key-blueprint_approval [data-testid="stButton"] button { width:100% !important; max-width:none !important; }
       }
       @media(max-width:600px) {
-        .blueprint-stage-flow { margin-bottom:22px; }
-        .blueprint-stage-direction { margin-left:16%; margin-right:16%; }
-        .blueprint-stage-list { gap:5px; }
-        .blueprint-stage { min-height:58px; }
-        .blueprint-stage-name { font-size:10px; }
-        .blueprint-stage-state { font-size:7px; letter-spacing:.6px; }
         .st-key-blueprint_editor, .st-key-blueprint_context { padding:16px; }
         .blueprint-section-meta { margin:-16px -16px 0; padding:16px 16px 14px 20px; }
         .blueprint-context-head { margin:-16px -16px 0; padding:16px 16px 14px 20px; }
@@ -1521,13 +1505,10 @@ elif current_page == "blueprint":
         )
 
 elif current_page == "studio":
-    st.html("""
-      <div style="max-width:760px; margin:15vh auto 0; padding:32px; text-align:center;">
-        <div style="color:#E4BE7C; font:700 10px Arial,sans-serif; letter-spacing:2px;">STORY DEVELOPMENT · STEP THREE</div>
-        <h1 style="margin:12px 0; color:#F1E6D2; font:32px Georgia,serif;">The Studio is coming soon</h1>
-        <p style="color:rgba(224,214,196,.68); font:14px/1.5 Georgia,serif;">Your blueprint is complete. The Studio workspace will be available here.</p>
-      </div>
-    """)
+    render_studio(
+        services=services,
+        user_id=LOCAL_USER_ID,
+    )
     st.button(
         "← BACK TO BLUEPRINT",
         key="studio_back_to_blueprint",
