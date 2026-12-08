@@ -18,8 +18,10 @@ from src.fable_realm.ui.workflow_progress import (
     render_workflow_progress,
 )
 from src.fable_realm.ui.ai_coauthor import (
+    gold_frame_corner_css,
     render_coauthor_header,
     render_coauthor_bubble,
+    render_workflow_progress_palette,
 )
 from src.fable_realm.ui.buttons import (
     BUTTON_GOLD,
@@ -39,8 +41,7 @@ def _safe_text(value):
 
 
 def _render_studio_styles():
-    st.html(
-        """
+    studio_styles = """
         <style>
         [data-testid="stMainBlockContainer"],
         .block-container {
@@ -114,34 +115,8 @@ def _render_studio_styles():
             border-radius: 13px;
             background:
                 linear-gradient(110deg,rgba(214,183,126,.085) 0%,rgba(214,183,126,.035) 34%,transparent 68%),
-                linear-gradient(180deg,rgba(214,183,126,.76) 0%,rgba(214,183,126,.72) 24%,rgba(214,183,126,.5) 52%,rgba(214,183,126,.28) 78%,rgba(214,183,126,.1) 94%,transparent 100%) left top / 2px 100% no-repeat,
                 #0c1118;
             box-shadow: inset 0 0 38px rgba(214,183,126,.025);
-        }
-
-        .st-key-studio_project_header::before {
-            content: "";
-            position: absolute;
-            top: 0;
-            left: 0;
-            width: 12px;
-            height: 12px;
-            box-sizing: border-box;
-            border-top: 2px solid rgba(214,183,126,.76);
-            border-left: 2px solid rgba(214,183,126,.76);
-            border-radius: 12px 0 0 0;
-            pointer-events: none;
-        }
-
-        .st-key-studio_project_header::after {
-            content: "";
-            position: absolute;
-            top: 0;
-            right: 0;
-            left: 0;
-            height: 2px;
-            background: linear-gradient(90deg,rgba(214,183,126,.76) 0%,rgba(214,183,126,.72) 24%,rgba(214,183,126,.5) 52%,rgba(214,183,126,.28) 78%,rgba(214,183,126,.1) 94%,transparent 100%);
-            pointer-events: none;
         }
 
         .st-key-studio_project_header > [data-testid="stVerticalBlock"] {
@@ -220,38 +195,8 @@ def _render_studio_styles():
             border-radius: 12px;
             background:
                 linear-gradient(110deg,rgba(214,183,126,.085) 0%,rgba(214,183,126,.035) 34%,transparent 68%),
-                linear-gradient(180deg,rgba(214,183,126,.76) 0%,rgba(214,183,126,.72) 24%,rgba(214,183,126,.5) 52%,rgba(214,183,126,.28) 78%,rgba(214,183,126,.1) 94%,transparent 100%) left top / 2px 100% no-repeat,
                 #0c1118;
             box-shadow: inset 0 0 38px rgba(214,183,126,.025), 0 10px 28px rgba(0,0,0,.13);
-        }
-
-        .st-key-studio_story_structure::before,
-        .st-key-studio_scene_workspace::before,
-        .st-key-studio_right_panel::before {
-            content: "";
-            position: absolute;
-            top: 0;
-            left: 0;
-            width: 12px;
-            height: 12px;
-            box-sizing: border-box;
-            border-top: 2px solid rgba(214,183,126,.76);
-            border-left: 2px solid rgba(214,183,126,.76);
-            border-radius: 12px 0 0 0;
-            pointer-events: none;
-        }
-
-        .st-key-studio_story_structure::after,
-        .st-key-studio_scene_workspace::after,
-        .st-key-studio_right_panel::after {
-            content: "";
-            position: absolute;
-            top: 0;
-            right: 0;
-            left: 0;
-            height: 2px;
-            background: linear-gradient(90deg,rgba(214,183,126,.76) 0%,rgba(214,183,126,.72) 24%,rgba(214,183,126,.5) 52%,rgba(214,183,126,.28) 78%,rgba(214,183,126,.1) 94%,transparent 100%);
-            pointer-events: none;
         }
 
         div[data-testid="stHorizontalBlock"]:has(.st-key-studio_story_structure) {
@@ -725,7 +670,24 @@ def _render_studio_styles():
         }
         </style>
         """
+    studio_styles = studio_styles.replace(
+        "</style>",
+        gold_frame_corner_css(
+            (".st-key-studio_project_header",),
+            inner_radius=12,
+        )
+        + gold_frame_corner_css(
+            (
+                ".st-key-studio_story_structure",
+                ".st-key-studio_scene_workspace",
+                ".st-key-studio_right_panel",
+            ),
+            inner_radius=11,
+        )
+        + "\n</style>",
+        1,
     )
+    st.html(studio_styles)
 
 
 def _initialize_or_load_story(services, project_id, user_id):
@@ -1326,6 +1288,7 @@ def _render_studio_header(chapter_count=None):
                 completed_items=chapter_count,
                 total_items=STUDIO_CHAPTER_TARGET,
             )
+            render_workflow_progress_palette()
 
 
 def render_studio(services, user_id):

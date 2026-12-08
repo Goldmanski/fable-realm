@@ -8,6 +8,7 @@ from src.fable_realm.ui.journey import render_journey
 from src.fable_realm.ui.concept import render_concept
 from src.fable_realm.ui.blueprint import render_blueprint
 from src.fable_realm.ui.studio import render_studio
+from src.fable_realm.ui.ai_coauthor import gold_frame_corner_css
 from src.fable_realm.ui.buttons import (
     BUTTON_GOLD,
     BUTTON_GOLD_MOVING,
@@ -223,7 +224,7 @@ body {
       .st-key-blueprint_topbar { scroll-margin-top:205px !important; }
       /* Shared workflow progress styles are owned by workflow_progress.py. */
       /* Match the first content block offset used by the Concept workspace. */
-      .st-key-blueprint_topbar { position:relative; width:100%; min-height:0; box-sizing:border-box; margin:var(--fable-workspace-content-offset, 140px) 0 0 !important; padding:22px 28px; overflow:hidden; border:1px solid rgba(184,154,98,.36); border-radius:13px; background:linear-gradient(110deg,rgba(214,183,126,.085) 0%,rgba(214,183,126,.035) 34%,transparent 68%),linear-gradient(180deg,rgba(214,183,126,.76) 0%,rgba(214,183,126,.72) 24%,rgba(214,183,126,.5) 52%,rgba(214,183,126,.28) 78%,rgba(214,183,126,.1) 94%,transparent 100%) left top / 2px 100% no-repeat,#0c1118; box-shadow:inset 0 0 38px rgba(214,183,126,.025); }
+      .st-key-blueprint_topbar { position:relative; width:100%; min-height:0; box-sizing:border-box; margin:var(--fable-workspace-content-offset, 140px) 0 0 !important; padding:22px 28px; overflow:hidden; border:1px solid rgba(184,154,98,.36); border-radius:13px; background:linear-gradient(110deg,rgba(214,183,126,.085) 0%,rgba(214,183,126,.035) 34%,transparent 68%),#0c1118; box-shadow:inset 0 0 38px rgba(214,183,126,.025); }
       .st-key-blueprint_topbar::before { content:""; position:absolute; top:0; left:0; width:12px; height:12px; box-sizing:border-box; border-top:2px solid rgba(214,183,126,.76); border-left:2px solid rgba(214,183,126,.76); border-radius:12px 0 0 0; pointer-events:none; }
       .st-key-blueprint_topbar::after { content:""; position:absolute; top:0; right:0; left:0; height:2px; background:linear-gradient(90deg,rgba(214,183,126,.76) 0%,rgba(214,183,126,.72) 24%,rgba(214,183,126,.5) 52%,rgba(214,183,126,.28) 78%,rgba(214,183,126,.1) 94%,transparent 100%); pointer-events:none; }
       .st-key-blueprint_topbar > [data-testid="stVerticalBlock"] { gap:0 !important; }
@@ -255,7 +256,7 @@ body {
       div[data-testid="stHorizontalBlock"]:has(.st-key-blueprint_group_seed) { align-items:stretch; gap:16px !important; }
       div[data-testid="stHorizontalBlock"]:has(.st-key-blueprint_group_seed) > div[data-testid="column"] { display:flex; align-items:stretch; }
       .st-key-blueprint_group_seed > [data-testid="stVerticalBlock"], .st-key-blueprint_group_world > [data-testid="stVerticalBlock"], .st-key-blueprint_group_arc > [data-testid="stVerticalBlock"] { gap:16px !important; }
-      .st-key-blueprint_group_seed, .st-key-blueprint_group_world, .st-key-blueprint_group_arc { position:relative; min-width:0; width:100%; height:100%; box-sizing:border-box; display:flex; flex-direction:column; padding:16px; border:1px solid rgba(184,154,98,.24); border-radius:12px; background:linear-gradient(180deg,rgba(214,183,126,.9) 0%,rgba(214,183,126,.72) 24%,rgba(214,183,126,.5) 52%,rgba(214,183,126,.28) 78%,rgba(214,183,126,.1) 94%,transparent 100%) left top / 2px 100% no-repeat,#0c1118; }
+      .st-key-blueprint_group_seed, .st-key-blueprint_group_world, .st-key-blueprint_group_arc { position:relative; min-width:0; width:100%; height:100%; box-sizing:border-box; display:flex; flex-direction:column; padding:16px; border:1px solid rgba(184,154,98,.24); border-radius:12px; background:#0c1118; }
       .blueprint-group-head { position:relative; display:flex; align-items:center; gap:11px; padding:14px 16px 13px; margin:-16px -16px 0; border:0; border-bottom:0; border-radius:11px 11px 0 0; overflow:hidden; background:none; }
       .blueprint-group-head::before { content:""; position:absolute; top:0; left:0; width:12px; height:12px; box-sizing:border-box; border-top:2px solid rgba(214,183,126,.76); border-left:2px solid rgba(214,183,126,.76); border-radius:11px 0 0 0; }
       .blueprint-group-head::after { content:""; position:absolute; top:0; right:0; left:0; height:2px; background:linear-gradient(90deg,rgba(214,183,126,.9) 0%,rgba(214,183,126,.72) 24%,rgba(214,183,126,.5) 52%,rgba(214,183,126,.28) 78%,rgba(214,183,126,.1) 94%,transparent 100%); }
@@ -293,7 +294,7 @@ body {
       [class*="st-key-blueprint_item_"]:has(.blueprint-item-status-marker--accepted) [data-testid="stButton"] button p:nth-child(2)::before {
           content:"✓"; display:inline-flex; align-items:center; justify-content:center;
           width:10px; height:10px; margin-right:5px; vertical-align:-1px;
-          color:#78C99A; font:700 10px/1 Arial,sans-serif; text-align:center;
+          color:#59B96D; font:700 10px/1 Arial,sans-serif; text-align:center;
       }
       [class*="st-key-blueprint_item_"]:has(.blueprint-item-status-marker--review) [data-testid="stButton"] button p:nth-child(2)::before {
           content:""; display:inline-block; width:9px; height:9px;
@@ -304,7 +305,7 @@ body {
       [class*="st-key-blueprint_item_"]:has(.blueprint-item-status-marker--draft) [data-testid="stButton"] button p:nth-child(2)::first-letter { color:#E47777; }
       [class*="st-key-blueprint_item_title"] [data-testid="stButton"] button p:last-child, [class*="st-key-blueprint_item_synopsis"] [data-testid="stButton"] button p:last-child, [class*="st-key-blueprint_item_genre"] [data-testid="stButton"] button p:last-child, [class*="st-key-blueprint_item_world"] [data-testid="stButton"] button p:last-child, [class*="st-key-blueprint_item_main_characters"] [data-testid="stButton"] button p:last-child, [class*="st-key-blueprint_item_atmosphere"] [data-testid="stButton"] button p:last-child, [class*="st-key-blueprint_item_main_conflict"] [data-testid="stButton"] button p:last-child, [class*="st-key-blueprint_item_plot_outline"] [data-testid="stButton"] button p:last-child, [class*="st-key-blueprint_item_story_direction"] [data-testid="stButton"] button p:last-child { margin-top:auto; color:rgba(224,214,196,.68); font:12px/1.45 Georgia,serif; }
       .blueprint-workbench { display:grid; grid-template-columns:minmax(0,2.07fr) minmax(260px,1fr); gap:14px; align-items:stretch; }
-      .st-key-blueprint_editor, .st-key-blueprint_context { position:relative; min-width:0; padding:22px; border:1px solid rgba(184,154,98,.28); border-radius:13px; background:linear-gradient(180deg,rgba(214,183,126,.9) 0%,rgba(214,183,126,.72) 24%,rgba(214,183,126,.5) 52%,rgba(214,183,126,.28) 78%,rgba(214,183,126,.1) 94%,transparent 100%) left top / 2px 100% no-repeat,#0c1118; }
+      .st-key-blueprint_editor, .st-key-blueprint_context { position:relative; min-width:0; padding:22px; border:1px solid rgba(184,154,98,.28); border-radius:13px; background:#0c1118; }
       .st-key-blueprint_editor { position:relative; display:flex; flex-direction:column; height:100% !important; min-height:540px !important; max-height:none !important; box-sizing:border-box; overflow:visible !important; scroll-margin-top:195px; }
       .st-key-blueprint_editor > [data-testid="stVerticalBlock"] { display:flex; flex:1 1 auto; flex-direction:column; height:100% !important; min-height:540px !important; overflow:visible !important; }
       .st-key-blueprint_editor::before { content:none; }
@@ -318,7 +319,7 @@ body {
       div[data-testid="stHorizontalBlock"]:has(.st-key-blueprint_context) > div[data-testid="column"] > [data-testid="stVerticalBlock"] { height:100%; min-height:100%; display:flex; flex:1 1 auto; flex-direction:column; align-items:stretch; }
       div[data-testid="stHorizontalBlock"]:has(.st-key-blueprint_context) [data-testid="stElementContainer"]:has(.st-key-blueprint_editor), div[data-testid="stHorizontalBlock"]:has(.st-key-blueprint_context) [data-testid="stElementContainer"]:has(.st-key-blueprint_context) { display:flex; flex:1 1 auto; flex-direction:column; align-self:stretch; }
       .st-key-blueprint_editor { flex:1 1 auto; align-self:stretch; }
-      .st-key-blueprint_context { position:relative; min-width:0; width:100%; height:100% !important; min-height:540px; max-height:none; flex:1 1 auto; align-self:stretch; box-sizing:border-box; overflow:hidden !important; background:linear-gradient(180deg,rgba(214,183,126,.9) 0%,rgba(214,183,126,.72) 24%,rgba(214,183,126,.5) 52%,rgba(214,183,126,.28) 78%,rgba(214,183,126,.1) 94%,transparent 100%) left top / 2px 100% no-repeat,#0c1118; }
+      .st-key-blueprint_context { position:relative; min-width:0; width:100%; height:100% !important; min-height:540px; max-height:none; flex:1 1 auto; align-self:stretch; box-sizing:border-box; overflow:hidden !important; background:#0c1118; }
       /* Fix ONLY the right AI Co-Author panel. The left editor keeps its original natural/minimum height. */
       .st-key-blueprint_context {
           height:620px !important;
@@ -436,12 +437,12 @@ body {
       .blueprint-panel-title { margin-top:6px; color:#F1E6D2; font:25px Georgia,serif; }
       .blueprint-editor-note { margin-top:5px; color:rgba(224,214,196,.68); font:12px/1.45 Georgia,serif; letter-spacing:normal; text-transform:none; }
       .blueprint-status-chip { display:inline-flex; align-items:center; gap:5px; padding:7px 11px; border:1px solid rgba(214,183,126,.3); border-radius:999px; color:#D6B77E; font:700 9px Arial,sans-serif; letter-spacing:1.2px; text-transform:uppercase; white-space:nowrap; }
-      .blueprint-status-check { display:inline-flex; flex:0 0 9px; width:9px; height:9px; align-items:center; justify-content:center; color:#78C99A; font:700 10px/1 Arial,sans-serif; }
+      .blueprint-status-check { display:inline-flex; flex:0 0 9px; width:9px; height:9px; align-items:center; justify-content:center; color:#59B96D; font:700 10px/1 Arial,sans-serif; }
       .blueprint-status-loop { display:inline-block; flex:0 0 9px; width:9px; height:9px; background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M9.6 4.1A4.1 4.1 0 1 0 10 7' fill='none' stroke='%23D6B77E' stroke-width='1.45' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M9.6 1.5v2.8H6.8' fill='none' stroke='%23D6B77E' stroke-width='1.45' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); background-position:center; background-repeat:no-repeat; background-size:contain; }
       .blueprint-ai-box { position:relative; margin:0; padding:0; border:0; background:none; box-shadow:none; }
       .blueprint-ai-copy { margin:0; color:rgba(224,214,196,.68); font:12px/1.45 Georgia,serif; }
       .st-key-blueprint_approval { position:relative; width:100%; min-height:0; box-sizing:border-box; margin:0; padding:22px 28px; overflow:hidden; border:1px solid rgba(184,154,98,.3); border-radius:13px; background:#0c1118; box-shadow:none; }
-      .st-key-blueprint_approval { background:linear-gradient(180deg,rgba(214,183,126,.76) 0%,rgba(214,183,126,.72) 24%,rgba(214,183,126,.5) 52%,rgba(214,183,126,.28) 78%,rgba(214,183,126,.1) 94%,transparent 100%) left top / 2px 100% no-repeat,#0c1118; }
+      .st-key-blueprint_approval { background:#0c1118; }
       .st-key-blueprint_approval::before { content:""; position:absolute; top:0; left:0; width:12px; height:12px; box-sizing:border-box; border-top:2px solid rgba(214,183,126,.76); border-left:2px solid rgba(214,183,126,.76); border-radius:12px 0 0 0; }
       .st-key-blueprint_approval::after { content:""; position:absolute; top:0; right:0; left:0; height:2px; background:linear-gradient(90deg,rgba(214,183,126,.76) 0%,rgba(214,183,126,.72) 24%,rgba(214,183,126,.5) 52%,rgba(214,183,126,.28) 78%,rgba(214,183,126,.1) 94%,transparent 100%); }
       .st-key-blueprint_approval > [data-testid="stVerticalBlock"] { width:100%; min-height:0; display:flex; flex-direction:column; justify-content:center; }
@@ -519,6 +520,32 @@ body {
 
 </style>
 """)
+
+st.html(
+    "<style>"
+    + gold_frame_corner_css((".st-key-blueprint_topbar",), inner_radius=12)
+    + gold_frame_corner_css(
+        (
+            ".st-key-blueprint_group_seed",
+            ".st-key-blueprint_group_world",
+            ".st-key-blueprint_group_arc",
+        ),
+        inner_radius=11,
+    )
+    + gold_frame_corner_css(
+        (
+            ".st-key-blueprint_editor",
+            ".st-key-blueprint_context",
+            ".st-key-blueprint_approval",
+        ),
+        inner_radius=12,
+    )
+    + ".blueprint-group-head::before, .blueprint-group-head::after, "
+    + ".blueprint-section-meta::before, .blueprint-section-meta::after, "
+    + ".blueprint-context-head::before, .blueprint-context-head::after "
+    + "{ content:none !important; }"
+    + "</style>"
+)
 
 
 # PRELOAD BLUEPRINT LAYOUT RULES BEFORE THE FIRST CONCEPT -> BLUEPRINT RERUN.

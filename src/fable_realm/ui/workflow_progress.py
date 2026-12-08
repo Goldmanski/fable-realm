@@ -188,7 +188,7 @@ WORKFLOW_PROGRESS_STYLES = """
     flex: 0 0 10px;
     width: 10px;
     height: 10px;
-    color: #78C99A;
+    color: #59B96D;
     font: 700 10px/1 Arial, sans-serif;
 }
 

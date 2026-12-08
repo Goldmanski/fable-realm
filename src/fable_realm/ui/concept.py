@@ -12,8 +12,11 @@ from src.fable_realm.ui.navigation import render_navigation
 from src.fable_realm.ui.loading_screen import fullscreen_loading_screen
 from src.fable_realm.ui.workflow_progress import render_workflow_progress
 from src.fable_realm.ui.ai_coauthor import (
+    COAUTHOR_STARTUP_MESSAGE,
+    gold_frame_corner_css,
     render_coauthor_header,
     render_coauthor_workspace,
+    render_workflow_progress_palette,
 )
 from src.fable_realm.ui.buttons import (
     BUTTON_GOLD_MOVING,
@@ -2369,7 +2372,7 @@ button.concept-process-card.fable-button--tile .concept-process-status-check {
     width: 9px !important;
     height: 9px !important;
     margin: 0 !important;
-    color: #78C99A !important;
+    color: #59B96D !important;
     font: 700 10px/1 Arial, sans-serif !important;
     line-height: 1 !important;
     text-shadow: none !important;
@@ -2405,7 +2408,7 @@ button.concept-process-card.fable-button--tile.available .concept-process-status
 }
 
 button.concept-process-card.fable-button--tile.completed .concept-process-status-icon {
-    color: #78C99A !important;
+    color: #59B96D !important;
     text-shadow: none !important;
 }
 
@@ -3682,6 +3685,7 @@ button.concept-process-card.fable-button--tile[data-selected="true"]:focus-visib
                     user_id=user_id,
                 )
             st.session_state["concept_coauthor_animate_latest"] = True
+            st.session_state["concept_coauthor_startup_intro_pending"] = True
 
             st.rerun()
 
@@ -3833,7 +3837,7 @@ button.concept-process-card.fable-button--tile[data-selected="true"]:focus-visib
         box-sizing: border-box !important;
         border: 1px solid rgba(184,154,98,.28);
         border-radius: 13px;
-        background: linear-gradient(180deg,rgba(214,183,126,.9) 0%,rgba(214,183,126,.72) 24%,rgba(214,183,126,.5) 52%,rgba(214,183,126,.28) 78%,rgba(214,183,126,.1) 94%,transparent 100%) left top / 2px 100% no-repeat,#0c1118;
+        background: #0c1118;
         overflow: hidden !important;
     }
 
@@ -4067,7 +4071,7 @@ button.concept-process-card.fable-button--tile[data-selected="true"]:focus-visib
     }
 
     .concept-section-row.accepted .concept-section-icon {
-        color: #78C99A;
+        color: #59B96D;
     }
 
     .concept-section-row.review {
@@ -4136,11 +4140,45 @@ button.concept-process-card.fable-button--tile[data-selected="true"]:focus-visib
         display: flex !important;
         flex-direction: column !important;
         padding: 22px !important;
+        border: 1px solid rgba(184,154,98,.28) !important;
+        border-radius: 13px !important;
+        background: #252630 !important;
+        isolation: isolate !important;
+    }
+
+    /* Keep the complete Concept-style frame on the card, above its contents. */
+    .st-key-concept_conversation::before {
+        top: 0 !important;
+        right: 0 !important;
+        bottom: 0 !important;
+        left: 0 !important;
+        width: auto !important;
+        height: auto !important;
+        border: 0 !important;
+        /* Match the inner radius after the card's 1px border. */
+        border-radius: 12px !important;
+        background:
+            linear-gradient(180deg,transparent 0,transparent 18px,rgba(214,183,126,.88) 18px,rgba(214,183,126,.72) 24%,rgba(214,183,126,.5) 52%,rgba(214,183,126,.28) 78%,rgba(214,183,126,.1) 94%,transparent 100%) left top / 2px 100% no-repeat;
+        pointer-events: none !important;
+        z-index: 1 !important;
+    }
+
+    .st-key-concept_conversation::after {
+        top: 0 !important;
+        right: 0 !important;
+        bottom: 0 !important;
+        left: 0 !important;
+        height: auto !important;
+        border-radius: 12px !important;
+        background: linear-gradient(90deg,transparent 0,transparent 18px,rgba(214,183,126,.76) 18px,rgba(214,183,126,.72) 24%,rgba(214,183,126,.5) 52%,rgba(214,183,126,.28) 78%,rgba(214,183,126,.1) 94%,transparent 100%) left top / 100% 2px no-repeat !important;
+        pointer-events: none !important;
+        z-index: 1 !important;
     }
 
     .concept-conversation-heading {
-        flex: 0 0 80px !important;
-        min-height: 80px !important;
+        flex: 0 0 62px !important;
+        height: 62px !important;
+        min-height: 62px !important;
     }
 
     .concept-conversation-title {
@@ -4604,8 +4642,7 @@ button.concept-process-card.fable-button--tile[data-selected="true"]:focus-visib
     }    </style>
     """)
 
-    st.markdown(
-        """
+    concept_layout_styles = """
         <style>
         .st-key-concept_sidebar {
             position: relative !important;
@@ -4783,18 +4820,11 @@ button.concept-process-card.fable-button--tile[data-selected="true"]:focus-visib
             white-space: pre-wrap !important;
         }
 
-        /*
-         * AI Co-Author workspace: fill the complete conversation card.
-         * The Streamlit keyed container has an auto-sized element wrapper,
-         * so its normal flex height stops at its content height. Anchor the
-         * workspace directly to the Concept panel instead.
-         *
-         * The header occupies the first ~104px including panel padding;
-         * the workspace then fills down to the lower panel padding.
-         */
+        /* Keep the established BIOS layout; draw the outer frame independently. */
         @media (min-width: 981px) {
             .st-key-concept_conversation {
                 position: relative !important;
+                padding: 0 !important;
             }
 
             .st-key-concept_conversation > [data-testid="stVerticalBlock"] {
@@ -4805,6 +4835,40 @@ button.concept-process-card.fable-button--tile[data-selected="true"]:focus-visib
                 height: 100% !important;
                 min-height: 0 !important;
                 overflow: visible !important;
+            }
+
+            /* Reserve the BIOS header's exact title + tabs height in normal flow. */
+            .st-key-concept_conversation > [data-testid="stVerticalBlock"] > [data-testid="stElementContainer"]:first-child {
+                flex: 0 0 62px !important;
+                box-sizing: border-box !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                width: 100% !important;
+                height: 62px !important;
+                min-height: 62px !important;
+                max-height: 62px !important;
+                overflow: visible !important;
+            }
+
+            .st-key-concept_conversation > [data-testid="stVerticalBlock"] > [data-testid="stElementContainer"]:first-child [data-testid="stMarkdownContainer"] {
+                display: block !important;
+                width: 100% !important;
+                height: 62px !important;
+                min-height: 62px !important;
+                max-height: 62px !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                overflow: visible !important;
+            }
+
+            .st-key-concept_conversation > [data-testid="stVerticalBlock"] > [data-testid="stElementContainer"]:first-child .concept-conversation-heading {
+                width: 100% !important;
+                height: 62px !important;
+                min-height: 62px !important;
+                max-height: 62px !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                border-radius: 0 !important;
             }
 
             .st-key-concept_conversation [data-testid="stElementContainer"]:has([class*="st-key-fable-coauthor-workspace-"]) {
@@ -4822,11 +4886,12 @@ button.concept-process-card.fable-button--tile[data-selected="true"]:focus-visib
 
             .st-key-concept_conversation [class*="st-key-fable-coauthor-workspace-"] {
                 position: absolute !important;
-                top: 88px !important;
-                right: 22px !important;
-                bottom: 22px !important;
-                left: 22px !important;
+                top: 62px !important;
+                right: 1px !important;
+                bottom: 1px !important;
+                left: 1px !important;
                 box-sizing: border-box !important;
+                padding: 0 !important;
                 width: auto !important;
                 height: auto !important;
                 min-width: 0 !important;
@@ -4837,7 +4902,15 @@ button.concept-process-card.fable-button--tile[data-selected="true"]:focus-visib
             }
         }
         </style>
-        """,
+        """
+    concept_layout_styles = concept_layout_styles.replace(
+        "</style>",
+        gold_frame_corner_css((".st-key-concept_sidebar",), inner_radius=12)
+        + "\n</style>",
+        1,
+    )
+    st.markdown(
+        concept_layout_styles,
         unsafe_allow_html=True,
     )
     # ========================================================
@@ -4858,6 +4931,7 @@ button.concept-process-card.fable-button--tile[data-selected="true"]:focus-visib
                 completed_items=completed_sections,
                 total_items=len(CONCEPT_SECTIONS),
             )
+            render_workflow_progress_palette()
 
         sidebar_column, conversation_column = st.columns(
             [0.28, 0.72],
@@ -4917,7 +4991,9 @@ button.concept-process-card.fable-button--tile[data-selected="true"]:focus-visib
             with st.container(key="concept_conversation"):
 
                 render_coauthor_header(
-                    wrapper_class="concept-conversation-heading"
+                    wrapper_class="concept-conversation-heading",
+                    show_description=False,
+                    show_bios_tabs=True,
                 )
 
                 animate_latest_coauthor = st.session_state.pop(
@@ -4947,6 +5023,14 @@ button.concept-process-card.fable-button--tile[data-selected="true"]:focus-visib
                             "What would you like to develop next?"
                         )
 
+                startup_intro = (
+                    COAUTHOR_STARTUP_MESSAGE
+                    if st.session_state.pop(
+                        "concept_coauthor_startup_intro_pending", False
+                    )
+                    else None
+                )
+
                 latest_assistant_hash = hashlib.sha1(
                     f"{len(messages)}:{latest_assistant_message}".encode("utf-8")
                 ).hexdigest()[:12]
@@ -4954,6 +5038,7 @@ button.concept-process-card.fable-button--tile[data-selected="true"]:focus-visib
                 user_message = render_coauthor_workspace(
                     message=latest_assistant_message,
                     message_id=f"concept-current-{latest_assistant_hash}",
+                    intro_message=startup_intro,
                     command_key="concept",
                     command_placeholder="Write your message...",
                     command_label="USER INPUT TERMINAL · REV 1.0",

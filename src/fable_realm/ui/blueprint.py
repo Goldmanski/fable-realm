@@ -11,6 +11,7 @@ from src.fable_realm.ui.ai_coauthor import (
     render_coauthor_header,
     render_coauthor_surface,
     render_coauthor_typewriter_runtime,
+    render_workflow_progress_palette,
 )
 
 DEFAULT_MODEL = "gpt-4o"
@@ -548,6 +549,7 @@ def render_blueprint(services, user_id):
           completed_items=accepted_sections,
           total_items=total_sections,
       )
+      render_workflow_progress_palette()
     studio_locked = accepted_sections < total_sections
 
     with st.container(key="blueprint_topbar"):
