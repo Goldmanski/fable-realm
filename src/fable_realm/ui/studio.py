@@ -1894,7 +1894,7 @@ def _sync_studio_side_panel_heights():
           if (!scene || !sides.length) return;
 
           const sync = () => {
-            if (doc.defaultView.matchMedia('(max-width: 1180px)').matches) {
+            if (doc.defaultView.matchMedia('(max-width: 760px)').matches) {
               sides.forEach((side) => {
                 side.style.removeProperty('height');
                 side.style.removeProperty('min-height');
@@ -1932,8 +1932,8 @@ def _sync_studio_side_panel_heights():
         components.html(script, height=0)
 
 
-def _render_studio_coauthor_height_sync():
-    """Align the Studio Co-Author frame with the scene panel's bottom edge."""
+def _sync_studio_coauthor_workspace_layout():
+    """Size Studio's existing Co-Author frame, then use Blueprint's grid."""
     script = r"""
       <script>
         (() => {
@@ -1942,221 +1942,143 @@ def _render_studio_coauthor_height_sync():
             catch (error) { return document; }
           })();
           const appWindow = appDocument.defaultView || window;
-          const panelSelector = '.st-key-studio_right_panel';
-          const structureSelector = '.st-key-studio_story_structure';
-          const scenePanelSelector = '.st-key-studio_scene_workspace';
-          const frameSelector = '.st-key-studio_coauthor_frame';
-          const contextSelector = '.st-key-studio_scene_context';
-          const workspaceSelector =
-            '[class*="st-key-fable-coauthor-workspace-studio-"]';
+          const panel = appDocument.querySelector('.st-key-studio_right_panel');
+          const scenePanel = appDocument.querySelector('.st-key-studio_scene_workspace');
+          const frame = appDocument.querySelector('.st-key-studio_coauthor_frame');
+          const controls = panel?.querySelector('.st-key-studio_right_controls');
+          const workspace = frame?.querySelector(
+            '[class*="st-key-fable-coauthor-workspace-studio-"]'
+          );
+          const biosHeader = frame?.querySelector('.fable-coauthor-heading--bios');
+          if (!panel || !scenePanel || !frame || !workspace || !biosHeader) return;
 
+          const workspaceProperties = [
+            'position', 'top', 'right', 'bottom', 'left', 'width', 'height',
+            'min-height', 'max-height', 'box-sizing', 'display', 'flex',
+            'flex-direction', 'align-items', 'align-self', 'gap', 'overflow',
+            'margin'
+          ];
+          const restoreWrapperStyles = () => {
+            let ancestor = workspace.parentElement;
+            while (ancestor && ancestor !== frame) {
+              ['position', 'overflow'].forEach((property) => {
+                const key = property === 'position' ? 'Position' : 'Overflow';
+                const capturedKey = `studioCoauthor${key}Captured`;
+                if (ancestor.dataset[capturedKey] !== 'true') return;
+                const value = ancestor.dataset[`studioCoauthor${key}Value`];
+                const priority = ancestor.dataset[`studioCoauthor${key}Priority`];
+                if (value) ancestor.style.setProperty(property, value, priority);
+                else ancestor.style.removeProperty(property);
+                delete ancestor.dataset[capturedKey];
+                delete ancestor.dataset[`studioCoauthor${key}Value`];
+                delete ancestor.dataset[`studioCoauthor${key}Priority`];
+              });
+              ancestor = ancestor.parentElement;
+            }
+          };
           const setImportant = (element, property, value) => {
             element.style.setProperty(property, value, 'important');
           };
-
-          const syncFrame = () => {
-            const panel = appDocument.querySelector(panelSelector);
-            const structure = appDocument.querySelector(structureSelector);
-            const scenePanel = appDocument.querySelector(scenePanelSelector);
-            if (!panel || !structure || !scenePanel) return;
-
-            const targetHeight = scenePanel.getBoundingClientRect().height;
-            [structure, panel].forEach((element) => {
-              setImportant(element, 'box-sizing', 'border-box');
-              setImportant(element, 'height', `${targetHeight}px`);
-              setImportant(element, 'min-height', `${targetHeight}px`);
-              setImportant(element, 'max-height', 'none');
-              setImportant(element, 'overflow', 'hidden');
+          const clearMobileLayout = () => {
+            workspaceProperties.forEach((property) => {
+              workspace.style.removeProperty(property);
             });
+            ['height', 'min-height', 'max-height'].forEach((property) => {
+              frame.style.removeProperty(property);
+            });
+            restoreWrapperStyles();
+            setImportant(workspace, 'height', '360px');
+            setImportant(workspace, 'min-height', '360px');
+            setImportant(workspace, 'max-height', '360px');
+          };
 
-            const structureBlock = structure.querySelector(
-              ':scope > [data-testid="stVerticalBlock"]'
-            );
-            if (structureBlock) {
-              setImportant(structureBlock, 'display', 'flex');
-              setImportant(structureBlock, 'flex', '1 1 0%');
-              setImportant(structureBlock, 'flex-direction', 'column');
-              setImportant(structureBlock, 'height', '0');
-              setImportant(structureBlock, 'min-height', '0');
+          const sync = () => {
+            if (!frame.isConnected || !workspace.isConnected) return;
+            if (appWindow.matchMedia('(max-width: 760px)').matches) {
+              clearMobileLayout();
+              return;
             }
 
-            const frame = panel?.querySelector(frameSelector);
-            const frameSlot = frame?.parentElement;
-            const workspace = frame?.querySelector(workspaceSelector);
-            const biosHeader = frame?.querySelector('.fable-coauthor-heading--bios');
-            if (!frame || !frameSlot || !workspace || !biosHeader) return;
+            const panelRect = panel.getBoundingClientRect();
+            const sceneRect = scenePanel.getBoundingClientRect();
+            const frameRectBeforeSizing = frame.getBoundingClientRect();
+            if (!panelRect.height || !sceneRect.height || frameRectBeforeSizing.top < panelRect.top) return;
+            if (Math.abs(panelRect.height - sceneRect.height) > 2) return;
 
-            // Resolve the direct panel child from the frame itself. A broad
-            // document query can select an unrelated wrapper and collapse the
-            // rest of the Studio layout when Streamlit changes its nesting.
-            let panelBlock = frame;
-            while (panelBlock?.parentElement && panelBlock.parentElement !== panel) {
-              panelBlock = panelBlock.parentElement;
+            // Keep the frame's current top edge. Only give it the remaining
+            // height inside the already aligned Studio panel.
+            const frameHeight = Math.round(panelRect.bottom - frameRectBeforeSizing.top);
+            if (frameHeight <= 0) return;
+            setImportant(frame, 'height', `${frameHeight}px`);
+            setImportant(frame, 'min-height', `${frameHeight}px`);
+            setImportant(frame, 'max-height', `${frameHeight}px`);
+
+            const initialWorkspaceRect = workspace.getBoundingClientRect();
+            const legacyFrameBlock = frame.querySelector('[data-testid="stVerticalBlock"]');
+            if (legacyFrameBlock && legacyFrameBlock !== workspace) {
+              [
+                'position', 'display', 'flex-direction', 'align-items',
+                'gap', 'height', 'min-height', 'max-height', 'overflow'
+              ].forEach((property) => legacyFrameBlock.style.removeProperty(property));
             }
-            if (!panelBlock || panelBlock.parentElement !== panel) return;
-            const controls = panel.querySelector('.st-key-studio_right_controls');
-            const controlsBlock = controls?.querySelector(':scope > [data-testid="stVerticalBlock"]') ||
-              controls?.querySelector('[data-testid="stVerticalBlock"]') || controls;
-            const context = controls?.querySelector(contextSelector);
-            const controlsSlot = controls?.closest('[data-testid="stElementContainer"]') || controls;
-            const contextSlot = context?.closest('[data-testid="stElementContainer"]') || context;
-            const tabsBlock = panel.querySelector('.st-key-studio_right_tab_ai')
-              ?.closest('[data-testid="stHorizontalBlock"]');
-            const tabsSlot = tabsBlock?.closest('[data-testid="stElementContainer"]') || tabsBlock;
-            const frameSlotInPanel = frame.parentElement === panelBlock
-              ? frame
-              : Array.from(panelBlock.children).find((child) => child.contains(frame));
-            if (!controls || !context || !controlsSlot || !contextSlot || !tabsSlot || !frameSlotInPanel) return;
 
-            setImportant(panelBlock, 'display', 'flex');
-            setImportant(panelBlock, 'position', 'relative');
-            setImportant(panelBlock, 'flex-direction', 'column');
-            setImportant(panelBlock, 'align-items', 'stretch');
-            setImportant(panelBlock, 'flex', '1 1 auto');
-            setImportant(panelBlock, 'height', '100%');
-            setImportant(panelBlock, 'min-height', '0');
-            setImportant(panelBlock, 'gap', '0');
-            setImportant(panelBlock, 'margin', '0');
-            setImportant(panelBlock, 'padding', '0');
-
-            Array.from(panelBlock.children).forEach((child) => {
-              if (child.contains(controls) || child.contains(frame)) return;
-              setImportant(child, 'display', 'none');
-            });
-
-            setImportant(controlsSlot, 'display', 'flex');
-            setImportant(controlsSlot, 'flex', '0 0 auto');
-            setImportant(controlsSlot, 'width', '100%');
-            setImportant(controlsSlot, 'margin', '0');
-            setImportant(controlsSlot, 'padding', '0');
-            setImportant(controlsBlock, 'display', 'flex');
-            setImportant(controlsBlock, 'flex-direction', 'column');
-            setImportant(controlsBlock, 'align-items', 'stretch');
-            setImportant(controlsBlock, 'gap', '0');
-            setImportant(controlsBlock, 'width', '100%');
-
-            setImportant(contextSlot, 'display', 'flex');
-            setImportant(contextSlot, 'flex', '0 0 120px');
-            setImportant(contextSlot, 'height', '120px');
-            setImportant(contextSlot, 'min-height', '120px');
-            setImportant(contextSlot, 'max-height', '120px');
-            setImportant(contextSlot, 'margin', '0');
-            setImportant(contextSlot, 'margin-bottom', '20px');
-            setImportant(contextSlot, 'padding', '0');
-            setImportant(contextSlot, 'overflow', 'hidden');
-            setImportant(tabsSlot, 'display', 'flex');
-            setImportant(tabsSlot, 'flex', '0 0 auto');
-            setImportant(tabsSlot, 'height', 'auto');
-            setImportant(tabsSlot, 'min-height', '0');
-            setImportant(tabsSlot, 'margin', '0');
-            setImportant(tabsSlot, 'margin-top', '0');
-            setImportant(tabsSlot, 'margin-bottom', '0');
-            setImportant(tabsSlot, 'padding', '0');
-
-            setImportant(frameSlotInPanel, 'position', 'relative');
-            setImportant(frameSlotInPanel, 'display', 'flex');
-            setImportant(frameSlotInPanel, 'flex', '1 1 0%');
-            setImportant(frameSlotInPanel, 'width', '100%');
-            setImportant(frameSlotInPanel, 'height', '0');
-            setImportant(frameSlotInPanel, 'min-height', '0');
-            setImportant(frameSlotInPanel, 'margin', '0');
-            setImportant(frameSlotInPanel, 'margin-top', '20px');
-            setImportant(frameSlotInPanel, 'padding', '0');
-            setImportant(frameSlot, 'display', 'flex');
-            setImportant(frameSlot, 'position', 'static');
-            setImportant(frameSlot, 'flex-direction', 'column');
-            setImportant(frameSlot, 'box-sizing', 'border-box');
-            setImportant(frameSlot, 'width', '100%');
-            setImportant(frameSlot, 'height', '100%');
-            setImportant(frameSlot, 'min-height', '0');
-            setImportant(frameSlot, 'max-height', 'none');
-            setImportant(frameSlot, 'margin', '0');
-            setImportant(frameSlot, 'padding', '0');
-            setImportant(frameSlot, 'overflow', 'visible');
-            setImportant(frameSlotInPanel, 'display', 'flex');
-            setImportant(frameSlotInPanel, 'flex', '1 1 0%');
-            setImportant(frameSlotInPanel, 'width', '100%');
-            setImportant(frameSlotInPanel, 'height', '0');
-            setImportant(frameSlotInPanel, 'min-height', '0');
-            setImportant(frameSlotInPanel, 'max-height', 'none');
-            setImportant(frameSlotInPanel, 'margin', '0');
-            setImportant(frameSlotInPanel, 'margin-top', '20px');
-            setImportant(frameSlotInPanel, 'padding', '0');
-
-            // The Studio frame is already sized by its parent. Only redistribute
-            // its existing inner height; never move or resize the outer frame.
-            setImportant(frame, 'display', 'flex');
-            setImportant(frame, 'flex-direction', 'column');
-            setImportant(frame, 'box-sizing', 'border-box');
-            setImportant(frame, 'min-height', '0');
-            setImportant(frame, 'gap', '0');
-            setImportant(frame, 'overflow', 'hidden');
-
-            const frameChildren = Array.from(frame.children);
-            const headerSlot = frameChildren.find((child) => child.contains(biosHeader));
-            const workspaceSlot = frameChildren.find((child) => child.contains(workspace));
-            if (!headerSlot || !workspaceSlot) return;
-
-            frameChildren.forEach((child) => {
-              if (child === headerSlot || child === workspaceSlot) return;
-              ['flex', 'height', 'min-height', 'max-height', 'margin', 'padding'].forEach((property) =>
-                setImportant(child, property, property === 'flex' ? '0 0 0px' : '0')
-              );
-              setImportant(child, 'overflow', 'hidden');
-            });
-
-            setImportant(headerSlot, 'flex', '0 0 62px');
-            setImportant(headerSlot, 'height', '62px');
-            setImportant(headerSlot, 'min-height', '62px');
-            setImportant(headerSlot, 'max-height', '62px');
-            setImportant(headerSlot, 'margin', '0');
-            setImportant(headerSlot, 'padding', '0');
-
-            // Let the chat grid use the same fixed header gap and bottom edge
-            // as Blueprint. Streamlit wrappers can shrink-wrap their contents,
-            // so flexing them leaves an empty strip inside the Co-Author frame.
+            // Match Blueprint's measured BIOS gap and remaining-height grid,
+            // with the Studio card itself as the containing block.
             let ancestor = workspace.parentElement;
             while (ancestor && ancestor !== frame) {
+              ['position', 'overflow'].forEach((property) => {
+                const key = property === 'position' ? 'Position' : 'Overflow';
+                const capturedKey = `studioCoauthor${key}Captured`;
+                if (ancestor.dataset[capturedKey] !== 'true') {
+                  ancestor.dataset[`studioCoauthor${key}Value`] =
+                    ancestor.style.getPropertyValue(property);
+                  ancestor.dataset[`studioCoauthor${key}Priority`] =
+                    ancestor.style.getPropertyPriority(property);
+                  ancestor.dataset[capturedKey] = 'true';
+                }
+              });
               setImportant(ancestor, 'position', 'static');
               setImportant(ancestor, 'overflow', 'visible');
               ancestor = ancestor.parentElement;
             }
+            if (ancestor !== frame || workspace.offsetParent !== frame) return;
+
+            [
+              'display', 'flex-direction', 'align-items', 'gap', 'position',
+              'top', 'right', 'bottom', 'left', 'width', 'height',
+              'min-height', 'max-height', 'overflow', 'box-sizing', 'flex',
+              'align-self', 'margin'
+            ].forEach((property) => workspace.style.removeProperty(property));
+            workspace.style.setProperty('position', 'absolute', 'important');
 
             const frameRect = frame.getBoundingClientRect();
-            const headerRect = headerSlot.getBoundingClientRect();
+            const headerRect = biosHeader.getBoundingClientRect();
             const frameBorderTop = Number.parseFloat(
               appWindow.getComputedStyle(frame).borderTopWidth || '0'
             ) || 0;
-            const workspaceTop = Math.max(
+            const workspaceGap = headerRect.height > 0 && initialWorkspaceRect.height > 0
+              ? Math.max(0, initialWorkspaceRect.top - headerRect.bottom)
+              : 16;
+            const workspaceTop = headerRect.height > 0
+              ? Math.max(
+                  0,
+                  headerRect.bottom - frameRect.top - frameBorderTop + workspaceGap
+                )
+              : 78;
+            const workspaceHeight = Math.max(
               0,
-              headerRect.bottom - frameRect.top - frameBorderTop + 16
+              Math.round(frame.clientHeight - workspaceTop)
             );
-            setImportant(workspace, 'position', 'absolute');
-            setImportant(workspace, 'top', `${workspaceTop}px`);
-            setImportant(workspace, 'right', '0');
-            setImportant(workspace, 'bottom', '0');
-            setImportant(workspace, 'left', '0');
-            setImportant(workspace, 'display', 'grid');
-            setImportant(workspace, 'width', 'auto');
-            setImportant(workspace, 'height', 'auto');
-            setImportant(workspace, 'flex', 'none');
-            setImportant(workspace, 'min-height', '0');
-            setImportant(workspace, 'max-height', 'none');
-            setImportant(workspace, 'box-sizing', 'border-box');
-            setImportant(workspace, 'overflow', 'hidden');
-
-            setImportant(workspaceSlot, 'display', 'flex');
-            setImportant(workspaceSlot, 'flex', '0 0 0px');
-            setImportant(workspaceSlot, 'width', '100%');
-            setImportant(workspaceSlot, 'height', '0');
-            setImportant(workspaceSlot, 'min-height', '0');
-            setImportant(workspaceSlot, 'max-height', '0');
-            setImportant(workspaceSlot, 'margin-top', '0');
-            setImportant(workspaceSlot, 'margin-right', '0');
-            setImportant(workspaceSlot, 'margin-bottom', '0');
-            setImportant(workspaceSlot, 'margin-left', '0');
-            setImportant(workspaceSlot, 'padding', '0');
-            setImportant(workspaceSlot, 'overflow', 'visible');
+            workspace.style.setProperty('top', `${Math.round(workspaceTop)}px`, 'important');
+            workspace.style.setProperty('right', '0', 'important');
+            workspace.style.setProperty('bottom', 'auto', 'important');
+            workspace.style.setProperty('left', '0', 'important');
+            workspace.style.setProperty('width', 'auto', 'important');
+            workspace.style.setProperty('height', `${workspaceHeight}px`, 'important');
+            workspace.style.setProperty('min-height', '0', 'important');
+            workspace.style.setProperty('max-height', 'none', 'important');
+            workspace.style.setProperty('box-sizing', 'border-box', 'important');
+            workspace.style.setProperty('overflow', 'hidden', 'important');
           };
 
           let scheduledFrame = null;
@@ -2164,49 +2086,39 @@ def _render_studio_coauthor_height_sync():
             if (scheduledFrame !== null) appWindow.cancelAnimationFrame(scheduledFrame);
             scheduledFrame = appWindow.requestAnimationFrame(() => {
               scheduledFrame = null;
-              syncFrame();
+              sync();
             });
           };
-
-          appWindow.__studioCoauthorHeightObserver?.disconnect();
-          if (appWindow.__studioCoauthorHeightResize) {
-            appWindow.removeEventListener(
-              'resize', appWindow.__studioCoauthorHeightResize
+          appWindow.__studioCoauthorWorkspaceObserver?.disconnect();
+          if (appWindow.ResizeObserver) {
+            const observer = new appWindow.ResizeObserver(scheduleSync);
+            appWindow.__studioCoauthorWorkspaceObserver = observer;
+            [frame, biosHeader, panel, scenePanel, controls].filter(Boolean).forEach(
+              (element) => observer.observe(element)
             );
           }
-          const scenePanel = appDocument.querySelector(scenePanelSelector);
-          if (scenePanel && appWindow.ResizeObserver) {
-            const observer = new appWindow.ResizeObserver(scheduleSync);
-            appWindow.__studioCoauthorHeightObserver = observer;
-            observer.observe(scenePanel);
-            const structure = appDocument.querySelector(structureSelector);
-            if (structure) observer.observe(structure);
-            const panel = appDocument.querySelector(panelSelector);
-            if (panel) {
-              observer.observe(panel);
-              const frame = panel.querySelector(frameSelector);
-              const frameSlot = frame?.parentElement;
-              const workspace = frame?.querySelector(workspaceSelector);
-              if (frameSlot) observer.observe(frameSlot);
-              if (frame) observer.observe(frame);
-              if (workspace) observer.observe(workspace);
-            }
+          if (appWindow.__studioCoauthorWorkspaceResize) {
+            appWindow.removeEventListener(
+              'resize',
+              appWindow.__studioCoauthorWorkspaceResize
+            );
           }
-          appWindow.__studioCoauthorHeightResize = scheduleSync;
+          appWindow.__studioCoauthorWorkspaceResize = scheduleSync;
           appWindow.addEventListener('resize', scheduleSync, { passive: true });
           appWindow.requestAnimationFrame(() =>
             appWindow.requestAnimationFrame(scheduleSync)
           );
-          appWindow.setTimeout(scheduleSync, 150);
+          appWindow.setTimeout(scheduleSync, 100);
           appWindow.setTimeout(scheduleSync, 420);
         })();
       </script>
     """
     try:
         st.html(script, unsafe_allow_javascript=True)
-    except TypeError:
-        components.html(script, height=0)
-
+    except TypeError as error:
+        if "unsafe_allow_javascript" not in str(error):
+            raise
+        components.html(script, width=1, height=0, scrolling=False)
 
 def render_studio(services, user_id):
     """Render the three-panel Studio and initialize its story on first entry."""
@@ -2293,3 +2205,4 @@ def render_studio(services, user_id):
 
     # Keep the history panel as the height source; only match the side panels.
     _sync_studio_side_panel_heights()
+    _sync_studio_coauthor_workspace_layout()

@@ -206,16 +206,11 @@ def render_coauthor_header(
             display: flex !important;
             flex-direction: column !important;
             width: 100% !important;
-            height: 100% !important;
             min-width: 0 !important;
             min-height: 0 !important;
-            max-height: 100% !important;
-            flex: 1 1 auto !important;
-            align-items: stretch !important;
             gap: 0 !important;
             padding: 0 !important;
             margin: 0 !important;
-            overflow: hidden !important;
         }}
         {frame_selector} > [data-testid="stVerticalBlock"] > [data-testid="stElementContainer"] {{
             width: 100% !important;
@@ -231,11 +226,9 @@ def render_coauthor_header(
         }}
         {frame_selector} > [data-testid="stVerticalBlock"] > [data-testid="stElementContainer"]:has([class*="st-key-fable-coauthor-workspace-"]) {{
             display: flex !important;
-            flex: 1 1 0% !important;
+            flex: 1 1 auto !important;
             height: 0 !important;
             min-height: 0 !important;
-            max-height: none !important;
-            box-sizing: border-box !important;
             overflow: hidden !important;
         }}
         {frame_selector} [class*="st-key-fable-coauthor-workspace-"] {{
