@@ -6,10 +6,12 @@ project initialization, scene selection, and existing story data remain intact.
 """
 
 from html import escape
+import hashlib
 import logging
 from uuid import uuid4
 
 import streamlit as st
+import streamlit.components.v1 as components
 
 from src.fable_realm.ui.navigation import render_navigation
 from src.fable_realm.ui.loading_screen import fullscreen_loading_screen
@@ -20,7 +22,7 @@ from src.fable_realm.ui.workflow_progress import (
 from src.fable_realm.ui.ai_coauthor import (
     gold_frame_corner_css,
     render_coauthor_header,
-    render_coauthor_bubble,
+    render_coauthor_workspace,
     render_workflow_progress_palette,
 )
 from src.fable_realm.ui.buttons import (
@@ -178,14 +180,33 @@ def _render_studio_styles():
             width: 100%;
         }
 
+        .st-key-studio_scene_workspace {
+            position: relative;
+            box-sizing: border-box;
+            min-width: 0;
+            height: max(520px, min(760px, calc(100vh - 365px))) !important;
+            min-height: 520px !important;
+            padding: 15px 15px 17px;
+            overflow-y: auto;
+            scrollbar-width: thin;
+            scrollbar-color: rgba(214,183,126,.26) transparent;
+            border: 1px solid rgba(184,154,98,.36);
+            border-radius: 12px;
+            background:
+                linear-gradient(110deg,rgba(214,183,126,.085) 0%,rgba(214,183,126,.035) 34%,transparent 68%),
+                #0c1118;
+            box-shadow: inset 0 0 38px rgba(214,183,126,.025), 0 10px 28px rgba(0,0,0,.13);
+        }
+
         .st-key-studio_story_structure,
-        .st-key-studio_scene_workspace,
         .st-key-studio_right_panel {
             position: relative;
             box-sizing: border-box;
             min-width: 0;
-            height: max(520px, min(760px, calc(100vh - 365px)));
+            height: 100% !important;
             min-height: 520px;
+            max-height: none;
+            flex: 1 1 auto !important;
             max-height: none;
             padding: 15px 15px 17px;
             overflow-y: auto;
@@ -197,6 +218,20 @@ def _render_studio_styles():
                 linear-gradient(110deg,rgba(214,183,126,.085) 0%,rgba(214,183,126,.035) 34%,transparent 68%),
                 #0c1118;
             box-shadow: inset 0 0 38px rgba(214,183,126,.025), 0 10px 28px rgba(0,0,0,.13);
+        }
+
+        .st-key-studio_story_structure {
+            display: flex !important;
+            flex-direction: column !important;
+            overflow: hidden !important;
+        }
+
+        .st-key-studio_story_structure > [data-testid="stVerticalBlock"] {
+            display: flex !important;
+            flex: 1 1 0% !important;
+            flex-direction: column !important;
+            min-height: 0 !important;
+            height: 0 !important;
         }
 
         div[data-testid="stHorizontalBlock"]:has(.st-key-studio_story_structure) {
@@ -266,6 +301,40 @@ def _render_studio_styles():
 
         .st-key-studio_story_structure details [data-testid="stExpanderDetails"] {
             padding: 1px 0 7px !important;
+        }
+
+        .st-key-studio_structure_navigation {
+            display: flex !important;
+            flex-direction: column !important;
+            flex: 1 1 auto !important;
+            height: 100% !important;
+            min-height: 0 !important;
+            overflow-y: auto !important;
+            scrollbar-width: thin;
+            scrollbar-color: rgba(214,183,126,.26) transparent;
+        }
+
+        .st-key-studio_structure_navigation > [data-testid="stVerticalBlock"] {
+            display: flex !important;
+            flex-direction: column !important;
+            min-height: 0 !important;
+        }
+
+        .st-key-studio_story_structure > [data-testid="stVerticalBlock"] > [data-testid="stElementContainer"]:has(.st-key-studio_structure_navigation) {
+            display: flex !important;
+            flex: 1 1 auto !important;
+            flex-direction: column !important;
+            min-height: 0 !important;
+        }
+
+        .st-key-studio_story_structure > [data-testid="stVerticalBlock"] > [data-testid="stElementContainer"]:has(.st-key-studio_structure_actions) {
+            flex: 0 0 auto !important;
+            margin-top: auto !important;
+        }
+
+        .st-key-studio_structure_actions {
+            padding-top: 12px;
+            border-top: 1px solid rgba(214,183,126,.12);
         }
 
         [class*="st-key-studio_scene_option_"] [data-testid="stButton"] {
@@ -408,6 +477,200 @@ def _render_studio_styles():
             overflow-wrap: anywhere;
         }
 
+        [class*="st-key-studio_scene_element_button_"] [data-testid="stButton"] button {
+            display: flex !important;
+            align-items: flex-start !important;
+            justify-content: flex-start !important;
+            width: 100% !important;
+            min-height: 82px !important;
+            height: 100% !important;
+            padding: 10px 11px !important;
+            border: 1px solid rgba(214,183,126,.22) !important;
+            border-radius: 7px !important;
+            color: #E9D9BD !important;
+            background: #0A0F16 !important;
+            text-align: left !important;
+            white-space: normal !important;
+            transition: background-color 120ms ease, border-color 120ms ease, transform 100ms ease !important;
+        }
+
+        [class*="st-key-studio_scene_element_button_"] [data-testid="stButton"] button:hover {
+            border-color: rgba(214,183,126,.68) !important;
+            background: #151B25 !important;
+        }
+
+        [class*="st-key-studio_scene_element_button_"] [data-testid="stButton"] button:active {
+            transform: translate(1px, 1px) !important;
+        }
+
+        [class*="st-key-studio_scene_element_button_"] [data-testid="stMarkdownContainer"] p {
+            margin: 0 !important;
+            color: #E9D9BD !important;
+            font: 12px/1.35 Georgia, serif !important;
+            text-align: left !important;
+            white-space: normal !important;
+            overflow-wrap: anywhere !important;
+        }
+
+        [class*="st-key-studio_scene_element_button_"] [data-testid="stMarkdownContainer"] p:first-child {
+            margin-bottom: 6px !important;
+            color: #D6B77E !important;
+            font: 700 7px/1.3 Arial, sans-serif !important;
+            letter-spacing: 1.2px !important;
+        }
+
+        [class*="st-key-studio_scene_element_button_"] [data-testid="stMarkdownContainer"] strong {
+            color: inherit !important;
+        }
+
+        .st-key-studio_right_panel:has(.st-key-studio_coauthor_frame) {
+            display: flex !important;
+            flex-direction: column !important;
+            margin-top: 0 !important;
+            padding: 0 !important;
+            border: 0 !important;
+            border-radius: 0 !important;
+            background: transparent !important;
+            box-shadow: none !important;
+            overflow: visible !important;
+        }
+
+        .st-key-studio_right_panel:has(.st-key-studio_coauthor_frame) > [data-testid="stVerticalBlock"] {
+            display: flex !important;
+            flex-direction: column !important;
+            align-items: stretch !important;
+            flex: 1 1 auto !important;
+            height: 100% !important;
+            min-height: 0 !important;
+            gap: 20px !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            overflow: visible !important;
+        }
+
+        .st-key-studio_right_controls {
+            display: flex !important;
+            flex: 0 0 auto !important;
+            min-height: 0 !important;
+        }
+
+        .st-key-studio_right_controls > [data-testid="stVerticalBlock"] {
+            display: flex !important;
+            flex-direction: column !important;
+            align-items: stretch !important;
+            gap: 20px !important;
+            width: 100% !important;
+            min-height: 0 !important;
+        }
+
+        .st-key-studio_right_controls > [data-testid="stVerticalBlock"] > [data-testid="stElementContainer"]:has(.st-key-studio_scene_context) {
+            display: flex !important;
+            flex: 0 0 120px !important;
+            width: 100% !important;
+            height: 120px !important;
+            min-height: 120px !important;
+            max-height: 120px !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            overflow: hidden !important;
+        }
+
+        .st-key-studio_scene_context,
+        .st-key-studio_scene_context > [data-testid="stVerticalBlock"],
+        .st-key-studio_scene_context > [data-testid="stVerticalBlock"] > [data-testid="stElementContainer"],
+        .st-key-studio_scene_context [data-testid="stMarkdownContainer"] {
+            display: flex !important;
+            flex: 1 1 100% !important;
+            flex-direction: column !important;
+            width: 100% !important;
+            height: 100% !important;
+            min-height: 0 !important;
+        }
+
+        .studio-scene-context-card {
+            display: flex;
+            flex: 1 1 auto;
+            flex-direction: column;
+            justify-content: center;
+            gap: 7px;
+            min-height: 96px;
+            box-sizing: border-box;
+            padding: 12px 15px;
+            border: 1px solid rgba(184,154,98,.32);
+            border-radius: 9px;
+            background:
+                linear-gradient(110deg,rgba(214,183,126,.075) 0%,rgba(214,183,126,.025) 46%,transparent 80%),
+                #0c1118;
+            box-shadow: inset 0 0 24px rgba(214,183,126,.02);
+            overflow: hidden;
+        }
+
+        .studio-scene-context-meta {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            color: #D6B77E;
+            font: 700 8px/1.3 Arial, sans-serif;
+            letter-spacing: 1.3px;
+            text-transform: uppercase;
+        }
+
+        .studio-scene-context-scope {
+            flex: 0 0 auto;
+            padding: 4px 7px;
+            border: 1px solid rgba(214,183,126,.28);
+            border-radius: 999px;
+            color: rgba(224,214,196,.76);
+            letter-spacing: .8px;
+        }
+
+        .studio-scene-context-title {
+            color: #F1E6D2;
+            font: 600 15px/1.3 Georgia, serif;
+            overflow-wrap: anywhere;
+        }
+
+        .studio-scene-context-detail {
+            color: rgba(224,214,196,.62);
+            font: 11px/1.4 Georgia, serif;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .st-key-studio_right_panel:has(.st-key-studio_coauthor_frame) > [data-testid="stVerticalBlock"] > [data-testid="stElementContainer"]:has(.st-key-studio_coauthor_frame) {
+            display: flex !important;
+            flex: 1 1 0% !important;
+            width: 100% !important;
+            height: 0 !important;
+            min-height: 0 !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            overflow: visible !important;
+        }
+
+        .st-key-studio_right_panel:has(.st-key-studio_coauthor_frame) > [data-testid="stVerticalBlock"] > [data-testid="stElementContainer"]:not(:has(.st-key-studio_right_controls)):not(:has(.st-key-studio_coauthor_frame)) {
+            display: none !important;
+        }
+
+        .st-key-studio_coauthor_frame {
+            position: relative !important;
+            display: flex !important;
+            flex: 1 1 auto !important;
+            flex-direction: column !important;
+            width: 100% !important;
+            height: 100% !important;
+            min-height: 0 !important;
+            max-height: 100% !important;
+            overflow: hidden !important;
+        }
+
+        .st-key-studio_coauthor_frame > [data-testid="stVerticalBlock"] {
+            height: 100% !important;
+            min-height: 0 !important;
+        }
+
         .studio-meta-list {
             display: flex;
             flex-wrap: wrap;
@@ -425,16 +688,6 @@ def _render_studio_styles():
             background: rgba(21,27,37,.72);
             font: 700 7px Arial, sans-serif;
             letter-spacing: .4px;
-        }
-
-        /* Right panel tabs and AI Co-Author. */
-        .st-key-studio_right_tab_ai [data-testid="stButton"] button,
-        .st-key-studio_right_tab_elements [data-testid="stButton"] button {
-            min-height: 38px !important;
-            padding: 0 6px !important;
-            border-radius: 6px 6px 0 0 !important;
-            font-size: 9px !important;
-            letter-spacing: .9px !important;
         }
 
         .studio-right-tab-caption {
@@ -664,6 +917,16 @@ def _render_studio_styles():
                 overflow: visible;
                 padding: 13px;
             }
+            .st-key-studio_right_panel:has(.st-key-studio_coauthor_frame) {
+                height: auto !important;
+                min-height: 570px !important;
+            }
+            .st-key-studio_coauthor_frame {
+                height: 100% !important;
+                min-height: 0 !important;
+                max-height: 100% !important;
+                flex: 1 1 auto !important;
+            }
             .studio-scene-main {
                 grid-template-columns: 1fr;
             }
@@ -684,6 +947,14 @@ def _render_studio_styles():
             ),
             inner_radius=11,
         )
+        + """
+        .st-key-studio_right_panel:has(.st-key-studio_coauthor_frame)::before,
+        .st-key-studio_right_panel:has(.st-key-studio_coauthor_frame)::after {
+            content: none !important;
+            display: none !important;
+            background: none !important;
+        }
+        """
         + "\n</style>",
         1,
     )
@@ -739,11 +1010,21 @@ def _initialize_or_load_story(services, project_id, user_id):
 def _select_studio_scene(chapter_id, scene_id):
     st.session_state["studio_chapter_id"] = str(chapter_id)
     st.session_state["studio_scene_id"] = str(scene_id)
+    st.session_state.pop("studio_selected_scene_element", None)
+    st.session_state.pop("studio_coauthor_current_output", None)
 
 
 def _set_right_panel_tab(tab_name):
     if tab_name in RIGHT_PANEL_TABS:
         st.session_state["studio_right_panel_tab"] = tab_name
+
+
+def _select_studio_scene_element(scene_id, element_key):
+    st.session_state["studio_selected_scene_element"] = {
+        "scene_id": str(scene_id),
+        "key": str(element_key),
+    }
+    st.session_state.pop("studio_coauthor_current_output", None)
 
 
 def _get_scene_selection(story):
@@ -804,50 +1085,51 @@ def _render_story_structure(story, selected_chapter, selected_scene):
         current_chapter_id = str(selected_chapter.id) if selected_chapter else None
         current_scene_id = str(selected_scene.id) if selected_scene else None
 
-        if not story.chapters:
-            st.markdown(
-                '<div class="studio-empty-state">No chapters have been created yet.</div>',
-                unsafe_allow_html=True,
-            )
-        else:
-            for chapter_index, chapter in enumerate(story.chapters):
-                chapter_id = str(chapter.id)
-                chapter_title = _safe_text(chapter.title or "Untitled Chapter")
-                chapter_number = getattr(chapter, "number", chapter_index + 1)
-                if str(chapter.title or "").strip().lower() == "prologue":
-                    chapter_label = "PROLOGUE"
-                else:
-                    chapter_label = f"CHAPTER {chapter_number:02d} · {chapter_title}"
+        with st.container(key="studio_structure_navigation"):
+            if not story.chapters:
+                st.markdown(
+                    '<div class="studio-empty-state">No chapters have been created yet.</div>',
+                    unsafe_allow_html=True,
+                )
+            else:
+                for chapter_index, chapter in enumerate(story.chapters):
+                    chapter_id = str(chapter.id)
+                    chapter_title = _safe_text(chapter.title or "Untitled Chapter")
+                    chapter_number = getattr(chapter, "number", chapter_index + 1)
+                    if str(chapter.title or "").strip().lower() == "prologue":
+                        chapter_label = "PROLOGUE"
+                    else:
+                        chapter_label = f"CHAPTER {chapter_number:02d} · {chapter_title}"
 
-                with st.expander(
-                    chapter_label,
-                    expanded=(chapter_id == current_chapter_id),
-                ):
-                    chapter_scenes = chapter.scenes or []
-                    if not chapter_scenes:
-                        st.caption("No scenes in this chapter yet.")
-                    for scene_index, scene in enumerate(chapter_scenes):
-                        scene_key = f"studio_scene_option_{chapter_index}_{scene_index}"
-                        is_selected = (
-                            chapter_id == current_chapter_id
-                            and str(scene.id) == current_scene_id
-                        )
-                        with st.container(key=scene_key):
-                            st.button(
-                                f"SCENE {scene_index + 1:02d} · {scene.title}",
-                                key=f"studio_scene_select_{chapter_index}_{scene_index}",
-                                type="primary" if is_selected else "secondary",
-                                use_container_width=True,
-                                on_click=_select_studio_scene,
-                                args=(chapter_id, str(scene.id)),
+                    with st.expander(
+                        chapter_label,
+                        expanded=(chapter_id == current_chapter_id),
+                    ):
+                        chapter_scenes = chapter.scenes or []
+                        if not chapter_scenes:
+                            st.caption("No scenes in this chapter yet.")
+                        for scene_index, scene in enumerate(chapter_scenes):
+                            scene_key = f"studio_scene_option_{chapter_index}_{scene_index}"
+                            is_selected = (
+                                chapter_id == current_chapter_id
+                                and str(scene.id) == current_scene_id
                             )
-                        button_configs.append(
-                            {
-                                "selector": f".st-key-{scene_key} [data-testid='stButton'] button",
-                                "variant": BUTTON_GOLD_MOVING if is_selected else BUTTON_GOLD,
-                                "moving_light": is_selected,
-                            }
-                        )
+                            with st.container(key=scene_key):
+                                st.button(
+                                    f"SCENE {scene_index + 1:02d} · {scene.title}",
+                                    key=f"studio_scene_select_{chapter_index}_{scene_index}",
+                                    type="primary" if is_selected else "secondary",
+                                    use_container_width=True,
+                                    on_click=_select_studio_scene,
+                                    args=(chapter_id, str(scene.id)),
+                                )
+                            button_configs.append(
+                                {
+                                    "selector": f".st-key-{scene_key} [data-testid='stButton'] button",
+                                    "variant": BUTTON_GOLD_MOVING if is_selected else BUTTON_GOLD,
+                                    "moving_light": is_selected,
+                                }
+                            )
 
         if button_configs:
             render_button_system(
@@ -941,44 +1223,130 @@ def _render_scene_toolbar(story, chapter, scene):
     )
 
 
+def _scene_element_data(story, scene):
+    if scene is None:
+        return {
+            key: {"label": label, "value": "None assigned", "detail": "No scene is selected."}
+            for key, label in (
+                ("characters", "CHARACTERS"),
+                ("location", "LOCATION"),
+                ("artifacts", "ARTIFACTS"),
+                ("relationships", "RELATIONSHIPS"),
+            )
+        }
+
+    character_ids = set(scene.character_ids or [])
+    characters = [
+        character
+        for character_id in (scene.character_ids or [])
+        if (character := story.get_character(character_id)) is not None
+    ]
+    location = (
+        story.get_location(scene.location_id)
+        if scene.location_id is not None
+        else None
+    )
+    artifacts = [
+        artifact
+        for artifact_id in (scene.artifact_ids or [])
+        if (artifact := story.get_artifact(artifact_id)) is not None
+    ]
+
+    character_by_id = {character.id: character for character in story.characters or []}
+    relationships = []
+    for relationship in story.relationships or []:
+        if (
+            relationship.character_id not in character_ids
+            and relationship.related_character_id not in character_ids
+        ):
+            continue
+        first = character_by_id.get(relationship.character_id)
+        second = character_by_id.get(relationship.related_character_id)
+        first_name = first.name if first is not None else "Unknown character"
+        second_name = second.name if second is not None else "Unknown character"
+        relationships.append(
+            {
+                "display": f"{first_name} ↔ {relationship.relationship_type} ↔ {second_name}",
+                "detail": (
+                    f"{first_name} and {second_name}: {relationship.relationship_type}. "
+                    f"{relationship.description or 'No description provided.'}"
+                ),
+            }
+        )
+
+    character_details = [
+        f"{character.name}: {character.description or 'No description provided.'}"
+        for character in characters
+    ]
+    artifact_details = [
+        f"{artifact.name}: {artifact.description or 'No description provided.'}"
+        for artifact in artifacts
+    ]
+    location_detail = (
+        f"{location.name}: {location.description or 'No description provided.'}"
+        if location is not None
+        else "None assigned."
+    )
+    relationship_display = [relationship["display"] for relationship in relationships]
+
+    return {
+        "characters": {
+            "label": "CHARACTERS",
+            "value": ", ".join(character.name for character in characters) or "None assigned",
+            "detail": "\n".join(character_details) or "None assigned.",
+        },
+        "location": {
+            "label": "LOCATION",
+            "value": location.name if location is not None else "None assigned",
+            "detail": location_detail,
+        },
+        "artifacts": {
+            "label": "ARTIFACTS",
+            "value": ", ".join(artifact.name for artifact in artifacts) or "None assigned",
+            "detail": "\n".join(artifact_details) or "None assigned.",
+        },
+        "relationships": {
+            "label": "RELATIONSHIPS",
+            "value": "; ".join(relationship_display) or "None assigned",
+            "detail": "\n".join(item["detail"] for item in relationships) or "None assigned.",
+        },
+    }
+
+
+def _safe_button_markdown(value):
+    """Keep story data as plain text inside Streamlit's markdown button label."""
+    text = escape(str(value or "None assigned"))
+    for marker in ("\\", "*", "_", "[", "]", "`", "~"):
+        text = text.replace(marker, f"\\{marker}")
+    return text.replace("\n", " ").replace("\r", " ")
+
+
 def _render_scene_elements(story, scene):
     with st.container(key="studio_scene_elements"):
         st.markdown('<div class="studio-section-heading">SCENE ELEMENTS</div>', unsafe_allow_html=True)
-
-        character_names = []
-        for character_id in (scene.character_ids or []) if scene is not None else []:
-            character = story.get_character(character_id)
-            if character is not None:
-                character_names.append(character.name)
-
-        location = (
-            story.get_location(scene.location_id)
-            if scene is not None and scene.location_id is not None
+        elements = _scene_element_data(story, scene)
+        selected = st.session_state.get("studio_selected_scene_element") or {}
+        selected_key = (
+            selected.get("key")
+            if scene is not None and selected.get("scene_id") == str(scene.id)
             else None
         )
-        artifact_names = []
-        for artifact_id in (scene.artifact_ids or []) if scene is not None else []:
-            artifact = story.get_artifact(artifact_id)
-            if artifact is not None:
-                artifact_names.append(artifact.name)
-
-        element_columns = st.columns(3, gap="small")
-        values = (
-            ("CHARACTERS", ", ".join(character_names) or "None assigned"),
-            ("LOCATION", location.name if location is not None else "None assigned"),
-            ("ARTIFACTS", ", ".join(artifact_names) or "None assigned"),
-        )
-        for column, (label, value) in zip(element_columns, values):
+        element_columns = st.columns(4, gap="small")
+        for column, element_key in zip(element_columns, elements):
+            element = elements[element_key]
+            is_selected = selected_key == element_key
+            category_label = f"▸ {element['label']}" if is_selected else element["label"]
             with column:
-                st.markdown(
-                    f"""
-                    <div class="studio-scene-element-card">
-                        <div class="studio-scene-element-label">{label}</div>
-                        <div class="studio-scene-element-value">{_safe_text(value)}</div>
-                    </div>
-                    """,
-                    unsafe_allow_html=True,
-                )
+                with st.container(key=f"studio_scene_element_button_{element_key}"):
+                    st.button(
+                        f"**{category_label}**\n\n{_safe_button_markdown(element['value'])}",
+                        key=f"studio_scene_element_select_{element_key}",
+                        type="primary" if is_selected else "secondary",
+                        use_container_width=True,
+                        disabled=scene is None,
+                        on_click=_select_studio_scene_element,
+                        args=(str(scene.id) if scene is not None else "", element_key),
+                    )
 
 
 def _render_scene_workspace(story, project_creation_service, chapter, scene):
@@ -1056,74 +1424,260 @@ def _render_scene_workspace(story, project_creation_service, chapter, scene):
         _render_scene_elements(story, scene)
 
 
-def _render_right_ai_panel(story, selected_scene):
-    scene_title = selected_scene.title if selected_scene is not None else "No scene selected"
+def _generate_studio_coauthor_response(
+    story_ai_service,
+    project_id,
+    story,
+    scene,
+    selected_element,
+    author_message=None,
+):
+    """Review one scene element or answer an author within the scene context."""
+    if story_ai_service is None:
+        raise RuntimeError("The AI Co-Author service is not configured.")
 
-    render_coauthor_header(
-        wrapper_class="studio-panel-heading",
-        right_label="AI",
-    )
+    scene_title = scene.title if scene is not None else "No scene selected"
+    scene_text = (scene.content or "").strip() if scene is not None else ""
+    dialogue = []
+    if scene is not None:
+        for line in scene.dialogue or []:
+            speaker = story.get_character(line.speaker_character_id)
+            speaker_name = speaker.name if speaker is not None else "Unknown speaker"
+            dialogue.append(f"{speaker_name}: {line.text}")
 
-    st.markdown(
-        f"""
-        <div class="studio-context-box">
-            <div class="studio-context-label">CURRENT SCENE</div>
-            <div class="studio-context-value">{_safe_text(scene_title)}</div>
-        </div>
-        """,
-        unsafe_allow_html=True,
+    element_label = selected_element["label"] if selected_element is not None else "SCENE"
+    element_detail = selected_element["detail"] if selected_element is not None else "No specific element selected."
+    review_instruction = (
+        "Review the entire scene and respond directly to the author's message."
+        if selected_element is None
+        else "Focus the response on the selected element and address whether it works as-is or suggest one specific story-level change."
     )
+    system_message = """
+You are Fable Realm's AI Co-Author, a thoughtful creative writing partner.
+Use the supplied scene and selected element as story context. Focus on meaningful narrative choices:
+character motivation, relationships, continuity, stakes, setting, objects, and consequences.
+Do not edit or rewrite the story automatically, and do not give grammar or style corrections.
+{review_instruction}
+When reviewing a selected element without an author message, clearly recommend either keeping it as
+it is or making one specific story-level change. Preserve established story facts and avoid inventing
+contradictions.
+Return exactly one concise, conversational sentence, ideally 12-22 words and never more than 28.
+""".format(review_instruction=review_instruction).strip()
 
-    action_labels = (
-        "✎  Edit selected element",
-        "▤  Rewrite scene",
-        "＋  Expand scene",
-        "☼  Change atmosphere",
-        "⤨  Suggest alternatives",
+    user_message = (
+        f"STORY: {story.title or 'Untitled Story'}\n"
+        f"SCENE: {scene_title}\n"
+        f"SCENE NARRATIVE: {scene_text[:5000] or 'No narrative has been drafted.'}\n"
+        f"SCENE DIALOGUE: {' | '.join(dialogue)[:2500] or 'No dialogue has been drafted.'}\n"
+        f"SELECTED ELEMENT: {element_label}\n"
+        f"CURRENT ELEMENT DETAILS: {element_detail[:2500]}\n"
     )
-    st.markdown(
-        '<div class="studio-action-list">'
-        + "".join(
-            f'<div class="studio-action-item">{_safe_text(label)}</div>'
-            for label in action_labels
+    if author_message:
+        user_message += f"AUTHOR'S MESSAGE: {author_message.strip()}\n"
+    else:
+        user_message += (
+            "Review the selected element in context and recommend keeping it or making one "
+            "specific story-level change."
         )
-        + "</div>",
-        unsafe_allow_html=True,
-    )
 
-    render_coauthor_bubble(
-        "Select a scene or an element to establish the context for your next creative step. "
-        "The AI Co-Author conversation and editing actions will be connected in the next implementation step.",
-        message_id="studio-placeholder",
-        animate=False,
-        min_height=108,
-        padding="15px 16px",
+    response = story_ai_service.generate_text(
+        user_message=user_message,
+        system_message=system_message,
+        model=DEFAULT_MODEL,
+        temperature=0.8,
+        max_tokens=75,
+        operation="studio_scene_element_suggestion" if not author_message else "studio_coauthor_message",
+        project_id=project_id,
     )
+    text = getattr(response, "content", "")
+    if not isinstance(text, str) or not text.strip():
+        raise ValueError("The AI Co-Author returned an empty suggestion.")
 
-    st.text_area(
-        "Message to AI Co-Author",
-        placeholder="Describe the change you'd like to make...",
-        height=86,
-        disabled=True,
-        key="studio_ai_message",
-        label_visibility="collapsed",
+    text = " ".join(text.strip().split())
+    words = text.split()
+    if len(words) > 28:
+        text = " ".join(words[:28]).rstrip(" ,;:") + "…"
+    if text and text[-1] not in ".!?…":
+        text += "."
+    return text
+
+
+def _get_studio_selected_element(story, selected_scene):
+    selected_state = st.session_state.get("studio_selected_scene_element") or {}
+    if (
+        selected_scene is None
+        or selected_state.get("scene_id") != str(selected_scene.id)
+    ):
+        if selected_state:
+            st.session_state.pop("studio_selected_scene_element", None)
+            st.session_state.pop("studio_coauthor_current_output", None)
+        return None, None
+
+    selected_key = selected_state.get("key")
+    return selected_key, _scene_element_data(story, selected_scene).get(selected_key)
+
+
+def _render_studio_scene_context(story, selected_scene):
+    _, selected_element = _get_studio_selected_element(story, selected_scene)
+    chapter_number = 1
+    scene_number = 1
+    if selected_scene is not None:
+        for chapter_index, chapter in enumerate(story.chapters or [], start=1):
+            for scene_index, scene in enumerate(chapter.scenes or [], start=1):
+                if str(scene.id) == str(selected_scene.id):
+                    chapter_number = getattr(chapter, "number", chapter_index)
+                    scene_number = scene_index
+                    break
+            else:
+                continue
+            break
+
+    if selected_element is None:
+        scope = "SCENE REVIEW"
+        detail = (
+            " ".join((selected_scene.content or "").split())
+            if selected_scene is not None
+            else "Select a scene from Story Structure to begin."
+        )
+        if not detail:
+            detail = "Choose one of the four scene elements below to focus the review."
+        if len(detail) > 180:
+            detail = detail[:177].rsplit(" ", 1)[0].rstrip(" ,;:") + "…"
+    else:
+        scope = f"FOCUS · {selected_element['label']}"
+        detail = selected_element["value"]
+
+    scene_number_label = (
+        f"CHAPTER {chapter_number:02d} · SCENE {scene_number:02d}"
+        if selected_scene is not None
+        else "AWAITING SCENE"
     )
-    st.button(
-        "SEND TO CO-AUTHOR  →",
-        key="studio_ai_send",
-        use_container_width=True,
-        disabled=True,
+    title = selected_scene.title if selected_scene is not None else "No scene selected"
+    with st.container(key="studio_scene_context"):
+        st.markdown(
+            f"""
+            <div class="studio-scene-context-card">
+                <div class="studio-scene-context-meta">
+                    <span>{scene_number_label}</span>
+                    <span class="studio-scene-context-scope">{_safe_text(scope)}</span>
+                </div>
+                <div class="studio-scene-context-title">{_safe_text(title)}</div>
+                <div class="studio-scene-context-detail">{_safe_text(detail)}</div>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+
+
+def _render_right_ai_panel(story, selected_scene, story_ai_service, project_id):
+    selected_element_key, selected_element = _get_studio_selected_element(
+        story, selected_scene
     )
-    render_button_system(
-        [
-            {
-                "selector": ".st-key-studio_ai_send [data-testid='stButton'] button",
-                "variant": BUTTON_GOLD,
-                "moving_light": False,
+    scene_id = str(selected_scene.id) if selected_scene is not None else "no-scene"
+    context_signature = hashlib.sha256(
+        repr(
+            (
+                str(project_id),
+                scene_id,
+                selected_element_key,
+                selected_element,
+                getattr(selected_scene, "title", ""),
+                getattr(selected_scene, "content", ""),
+                tuple(
+                    (line.speaker_character_id, line.text)
+                    for line in (getattr(selected_scene, "dialogue", None) or [])
+                ),
+            )
+        ).encode("utf-8")
+    ).hexdigest()
+
+    suggestion_cache = st.session_state.setdefault("studio_coauthor_suggestions", {})
+    suggestion = suggestion_cache.get(context_signature)
+    if suggestion is None:
+        if selected_element is None:
+            suggestion = (
+                "Choose one of the four scene elements for a focused review, "
+                "or send me a message about this scene."
+            )
+        else:
+            try:
+                with st.spinner("Co-Author is reviewing the selected scene element…"):
+                    suggestion = _generate_studio_coauthor_response(
+                        story_ai_service=story_ai_service,
+                        project_id=project_id,
+                        story=story,
+                        scene=selected_scene,
+                        selected_element=selected_element,
+                    )
+            except Exception:
+                logging.exception("Studio Co-Author suggestion failed")
+                suggestion = "I couldn't review this scene element just now; please try again."
+        suggestion_cache[context_signature] = suggestion
+
+    current_output = st.session_state.get("studio_coauthor_current_output") or {}
+    message = (
+        current_output.get("text")
+        if current_output.get("context_signature") == context_signature
+        else suggestion
+    )
+    message_signature = hashlib.sha256(
+        f"{context_signature}:{message}".encode("utf-8")
+    ).hexdigest()
+    animated_signatures = st.session_state.setdefault(
+        "studio_coauthor_animated_signatures", set()
+    )
+    should_animate = message_signature not in animated_signatures
+
+    with st.container(key="studio_coauthor_frame"):
+        render_coauthor_header(
+            wrapper_class="studio-coauthor-header",
+            show_description=False,
+            show_bios_tabs=True,
+            frame_container_key="studio_coauthor_frame",
+            draw_bios_corner=False,
+            compact=True,
+        )
+        instruction = render_coauthor_workspace(
+            message=message,
+            message_id=f"studio-{message_signature[:12]}",
+            command_key=f"studio-{hashlib.sha1(f'{project_id}:{scene_id}'.encode('utf-8')).hexdigest()[:16]}",
+            command_placeholder="message input >_",
+            command_label="USER INPUT TERMINAL · STUDIO",
+            submit_label="SEND  ↵",
+            animate=should_animate,
+            thinking=False,
+            min_height=0,
+            workspace_height="fill",
+            command_height=70,
+            compact=True,
+            frame_mode="none",
+        )
+
+    if should_animate:
+        animated_signatures.add(message_signature)
+
+    if instruction is not None:
+        if not instruction.strip():
+            st.warning("Add a message for your Co-Author first.")
+            return
+        try:
+            with st.spinner("Co-Author is preparing a response…"):
+                response_text = _generate_studio_coauthor_response(
+                    story_ai_service=story_ai_service,
+                    project_id=project_id,
+                    story=story,
+                    scene=selected_scene,
+                    selected_element=selected_element,
+                    author_message=instruction,
+                )
+            st.session_state["studio_coauthor_current_output"] = {
+                "context_signature": context_signature,
+                "text": response_text,
             }
-        ],
-        helper_key="studio_ai_send_button_system",
-    )
+            st.rerun()
+        except Exception as error:
+            logging.exception("Studio Co-Author message failed")
+            st.error(f"Could not get a Co-Author response: {error}")
 
 
 def _render_story_elements_directory(story):
@@ -1227,53 +1781,85 @@ def _render_story_elements_directory(story):
             st.caption("No relationships have been defined yet.")
 
 
-def _render_right_panel(story, selected_scene):
+def _render_right_panel(story, selected_scene, story_ai_service, project_id):
     with st.container(key="studio_right_panel"):
         active_tab = st.session_state.get("studio_right_panel_tab", "ai")
         if active_tab not in RIGHT_PANEL_TABS:
             active_tab = "ai"
             st.session_state["studio_right_panel_tab"] = active_tab
 
-        ai_column, elements_column = st.columns(2, gap="small")
-        with ai_column:
-            with st.container(key="studio_right_tab_ai"):
-                st.button(
-                    "AI CO-AUTHOR",
-                    key="studio_right_tab_ai_button",
-                    type="primary" if active_tab == "ai" else "secondary",
-                    use_container_width=True,
-                    on_click=_set_right_panel_tab,
-                    args=("ai",),
-                )
-        with elements_column:
-            with st.container(key="studio_right_tab_elements"):
-                st.button(
-                    "ELEMENTS",
-                    key="studio_right_tab_elements_button",
-                    type="primary" if active_tab == "elements" else "secondary",
-                    use_container_width=True,
-                    on_click=_set_right_panel_tab,
-                    args=("elements",),
-                )
+        # A single controls container makes the context-to-buttons gap explicit
+        # and keeps the Co-Author frame as the only row that can grow.
+        if active_tab == "ai":
+            with st.container(key="studio_right_controls"):
+                _render_studio_scene_context(story, selected_scene)
+                ai_column, elements_column = st.columns(2, gap="small")
+                with ai_column:
+                    with st.container(key="studio_right_tab_ai"):
+                        st.button(
+                            "AI CO-AUTHOR",
+                            key="studio_right_tab_ai_button",
+                            type="primary",
+                            use_container_width=True,
+                            on_click=_set_right_panel_tab,
+                            args=("ai",),
+                        )
+                with elements_column:
+                    with st.container(key="studio_right_tab_elements"):
+                        st.button(
+                            "ELEMENTS",
+                            key="studio_right_tab_elements_button",
+                            type="secondary",
+                            use_container_width=True,
+                            on_click=_set_right_panel_tab,
+                            args=("elements",),
+                        )
+        else:
+            ai_column, elements_column = st.columns(2, gap="small")
+            with ai_column:
+                with st.container(key="studio_right_tab_ai"):
+                    st.button(
+                        "AI CO-AUTHOR",
+                        key="studio_right_tab_ai_button",
+                        type="secondary",
+                        use_container_width=True,
+                        on_click=_set_right_panel_tab,
+                        args=("ai",),
+                    )
+            with elements_column:
+                with st.container(key="studio_right_tab_elements"):
+                    st.button(
+                        "ELEMENTS",
+                        key="studio_right_tab_elements_button",
+                        type="primary",
+                        use_container_width=True,
+                        on_click=_set_right_panel_tab,
+                        args=("elements",),
+                    )
 
         render_button_system(
             [
                 {
                     "selector": ".st-key-studio_right_tab_ai [data-testid='stButton'] button",
-                    "variant": BUTTON_GOLD_MOVING if active_tab == "ai" else BUTTON_GOLD,
-                    "moving_light": active_tab == "ai",
+                    "variant": BUTTON_GOLD,
+                    "moving_light": False,
                 },
                 {
                     "selector": ".st-key-studio_right_tab_elements [data-testid='stButton'] button",
-                    "variant": BUTTON_GOLD_MOVING if active_tab == "elements" else BUTTON_GOLD,
-                    "moving_light": active_tab == "elements",
+                    "variant": BUTTON_GOLD,
+                    "moving_light": False,
                 },
             ],
             helper_key="studio_right_panel_tabs_button_system",
         )
 
         if active_tab == "ai":
-            _render_right_ai_panel(story, selected_scene)
+            _render_right_ai_panel(
+                story=story,
+                selected_scene=selected_scene,
+                story_ai_service=story_ai_service,
+                project_id=project_id,
+            )
         else:
             _render_story_elements_directory(story)
 
@@ -1289,6 +1875,337 @@ def _render_studio_header(chapter_count=None):
                 total_items=STUDIO_CHAPTER_TARGET,
             )
             render_workflow_progress_palette()
+
+
+def _sync_studio_side_panel_heights():
+    """Match the side panel borders to the unchanged scene history panel."""
+    script = r"""
+      <script>
+        (() => {
+          let doc;
+          try { doc = window.parent.document; }
+          catch (error) { doc = document; }
+
+          const scene = doc.querySelector('.st-key-studio_scene_workspace');
+          const sides = [
+            doc.querySelector('.st-key-studio_story_structure'),
+            doc.querySelector('.st-key-studio_right_panel'),
+          ].filter(Boolean);
+          if (!scene || !sides.length) return;
+
+          const sync = () => {
+            if (doc.defaultView.matchMedia('(max-width: 1180px)').matches) {
+              sides.forEach((side) => {
+                side.style.removeProperty('height');
+                side.style.removeProperty('min-height');
+              });
+              return;
+            }
+            const height = scene.getBoundingClientRect().height;
+            if (!height) return;
+            sides.forEach((side) => {
+              side.style.setProperty('box-sizing', 'border-box');
+              side.style.setProperty('height', `${height}px`, 'important');
+              side.style.setProperty('min-height', `${height}px`, 'important');
+            });
+          };
+
+          requestAnimationFrame(sync);
+          if (doc.defaultView?.ResizeObserver) {
+            const observerKey = '__studioSidePanelHeightObserver';
+            doc.defaultView[observerKey]?.disconnect();
+            doc.defaultView[observerKey] = new doc.defaultView.ResizeObserver(sync);
+            doc.defaultView[observerKey].observe(scene);
+          }
+          const resizeKey = '__studioSidePanelHeightResizeHandler';
+          if (doc.defaultView[resizeKey]) {
+            doc.defaultView.removeEventListener('resize', doc.defaultView[resizeKey]);
+          }
+          doc.defaultView[resizeKey] = sync;
+          doc.defaultView.addEventListener('resize', sync);
+        })();
+      </script>
+    """
+    try:
+        st.html(script, unsafe_allow_javascript=True)
+    except TypeError:
+        components.html(script, height=0)
+
+
+def _render_studio_coauthor_height_sync():
+    """Align the Studio Co-Author frame with the scene panel's bottom edge."""
+    script = r"""
+      <script>
+        (() => {
+          const appDocument = (() => {
+            try { return window.parent.document; }
+            catch (error) { return document; }
+          })();
+          const appWindow = appDocument.defaultView || window;
+          const panelSelector = '.st-key-studio_right_panel';
+          const structureSelector = '.st-key-studio_story_structure';
+          const scenePanelSelector = '.st-key-studio_scene_workspace';
+          const frameSelector = '.st-key-studio_coauthor_frame';
+          const contextSelector = '.st-key-studio_scene_context';
+          const workspaceSelector =
+            '[class*="st-key-fable-coauthor-workspace-studio-"]';
+
+          const setImportant = (element, property, value) => {
+            element.style.setProperty(property, value, 'important');
+          };
+
+          const syncFrame = () => {
+            const panel = appDocument.querySelector(panelSelector);
+            const structure = appDocument.querySelector(structureSelector);
+            const scenePanel = appDocument.querySelector(scenePanelSelector);
+            if (!panel || !structure || !scenePanel) return;
+
+            const targetHeight = scenePanel.getBoundingClientRect().height;
+            [structure, panel].forEach((element) => {
+              setImportant(element, 'box-sizing', 'border-box');
+              setImportant(element, 'height', `${targetHeight}px`);
+              setImportant(element, 'min-height', `${targetHeight}px`);
+              setImportant(element, 'max-height', 'none');
+              setImportant(element, 'overflow', 'hidden');
+            });
+
+            const structureBlock = structure.querySelector(
+              ':scope > [data-testid="stVerticalBlock"]'
+            );
+            if (structureBlock) {
+              setImportant(structureBlock, 'display', 'flex');
+              setImportant(structureBlock, 'flex', '1 1 0%');
+              setImportant(structureBlock, 'flex-direction', 'column');
+              setImportant(structureBlock, 'height', '0');
+              setImportant(structureBlock, 'min-height', '0');
+            }
+
+            const frame = panel?.querySelector(frameSelector);
+            const frameSlot = frame?.parentElement;
+            const workspace = frame?.querySelector(workspaceSelector);
+            const biosHeader = frame?.querySelector('.fable-coauthor-heading--bios');
+            if (!frame || !frameSlot || !workspace || !biosHeader) return;
+
+            // Resolve the direct panel child from the frame itself. A broad
+            // document query can select an unrelated wrapper and collapse the
+            // rest of the Studio layout when Streamlit changes its nesting.
+            let panelBlock = frame;
+            while (panelBlock?.parentElement && panelBlock.parentElement !== panel) {
+              panelBlock = panelBlock.parentElement;
+            }
+            if (!panelBlock || panelBlock.parentElement !== panel) return;
+            const controls = panel.querySelector('.st-key-studio_right_controls');
+            const controlsBlock = controls?.querySelector(':scope > [data-testid="stVerticalBlock"]') ||
+              controls?.querySelector('[data-testid="stVerticalBlock"]') || controls;
+            const context = controls?.querySelector(contextSelector);
+            const controlsSlot = controls?.closest('[data-testid="stElementContainer"]') || controls;
+            const contextSlot = context?.closest('[data-testid="stElementContainer"]') || context;
+            const tabsBlock = panel.querySelector('.st-key-studio_right_tab_ai')
+              ?.closest('[data-testid="stHorizontalBlock"]');
+            const tabsSlot = tabsBlock?.closest('[data-testid="stElementContainer"]') || tabsBlock;
+            const frameSlotInPanel = frame.parentElement === panelBlock
+              ? frame
+              : Array.from(panelBlock.children).find((child) => child.contains(frame));
+            if (!controls || !context || !controlsSlot || !contextSlot || !tabsSlot || !frameSlotInPanel) return;
+
+            setImportant(panelBlock, 'display', 'flex');
+            setImportant(panelBlock, 'position', 'relative');
+            setImportant(panelBlock, 'flex-direction', 'column');
+            setImportant(panelBlock, 'align-items', 'stretch');
+            setImportant(panelBlock, 'flex', '1 1 auto');
+            setImportant(panelBlock, 'height', '100%');
+            setImportant(panelBlock, 'min-height', '0');
+            setImportant(panelBlock, 'gap', '0');
+            setImportant(panelBlock, 'margin', '0');
+            setImportant(panelBlock, 'padding', '0');
+
+            Array.from(panelBlock.children).forEach((child) => {
+              if (child.contains(controls) || child.contains(frame)) return;
+              setImportant(child, 'display', 'none');
+            });
+
+            setImportant(controlsSlot, 'display', 'flex');
+            setImportant(controlsSlot, 'flex', '0 0 auto');
+            setImportant(controlsSlot, 'width', '100%');
+            setImportant(controlsSlot, 'margin', '0');
+            setImportant(controlsSlot, 'padding', '0');
+            setImportant(controlsBlock, 'display', 'flex');
+            setImportant(controlsBlock, 'flex-direction', 'column');
+            setImportant(controlsBlock, 'align-items', 'stretch');
+            setImportant(controlsBlock, 'gap', '0');
+            setImportant(controlsBlock, 'width', '100%');
+
+            setImportant(contextSlot, 'display', 'flex');
+            setImportant(contextSlot, 'flex', '0 0 120px');
+            setImportant(contextSlot, 'height', '120px');
+            setImportant(contextSlot, 'min-height', '120px');
+            setImportant(contextSlot, 'max-height', '120px');
+            setImportant(contextSlot, 'margin', '0');
+            setImportant(contextSlot, 'margin-bottom', '20px');
+            setImportant(contextSlot, 'padding', '0');
+            setImportant(contextSlot, 'overflow', 'hidden');
+            setImportant(tabsSlot, 'display', 'flex');
+            setImportant(tabsSlot, 'flex', '0 0 auto');
+            setImportant(tabsSlot, 'height', 'auto');
+            setImportant(tabsSlot, 'min-height', '0');
+            setImportant(tabsSlot, 'margin', '0');
+            setImportant(tabsSlot, 'margin-top', '0');
+            setImportant(tabsSlot, 'margin-bottom', '0');
+            setImportant(tabsSlot, 'padding', '0');
+
+            setImportant(frameSlotInPanel, 'position', 'relative');
+            setImportant(frameSlotInPanel, 'display', 'flex');
+            setImportant(frameSlotInPanel, 'flex', '1 1 0%');
+            setImportant(frameSlotInPanel, 'width', '100%');
+            setImportant(frameSlotInPanel, 'height', '0');
+            setImportant(frameSlotInPanel, 'min-height', '0');
+            setImportant(frameSlotInPanel, 'margin', '0');
+            setImportant(frameSlotInPanel, 'margin-top', '20px');
+            setImportant(frameSlotInPanel, 'padding', '0');
+            setImportant(frameSlot, 'display', 'flex');
+            setImportant(frameSlot, 'position', 'static');
+            setImportant(frameSlot, 'flex-direction', 'column');
+            setImportant(frameSlot, 'box-sizing', 'border-box');
+            setImportant(frameSlot, 'width', '100%');
+            setImportant(frameSlot, 'height', '100%');
+            setImportant(frameSlot, 'min-height', '0');
+            setImportant(frameSlot, 'max-height', 'none');
+            setImportant(frameSlot, 'margin', '0');
+            setImportant(frameSlot, 'padding', '0');
+            setImportant(frameSlot, 'overflow', 'visible');
+            setImportant(frameSlotInPanel, 'display', 'flex');
+            setImportant(frameSlotInPanel, 'flex', '1 1 0%');
+            setImportant(frameSlotInPanel, 'width', '100%');
+            setImportant(frameSlotInPanel, 'height', '0');
+            setImportant(frameSlotInPanel, 'min-height', '0');
+            setImportant(frameSlotInPanel, 'max-height', 'none');
+            setImportant(frameSlotInPanel, 'margin', '0');
+            setImportant(frameSlotInPanel, 'margin-top', '20px');
+            setImportant(frameSlotInPanel, 'padding', '0');
+
+            // The Studio frame is already sized by its parent. Only redistribute
+            // its existing inner height; never move or resize the outer frame.
+            setImportant(frame, 'display', 'flex');
+            setImportant(frame, 'flex-direction', 'column');
+            setImportant(frame, 'box-sizing', 'border-box');
+            setImportant(frame, 'min-height', '0');
+            setImportant(frame, 'gap', '0');
+            setImportant(frame, 'overflow', 'hidden');
+
+            const frameChildren = Array.from(frame.children);
+            const headerSlot = frameChildren.find((child) => child.contains(biosHeader));
+            const workspaceSlot = frameChildren.find((child) => child.contains(workspace));
+            if (!headerSlot || !workspaceSlot) return;
+
+            frameChildren.forEach((child) => {
+              if (child === headerSlot || child === workspaceSlot) return;
+              ['flex', 'height', 'min-height', 'max-height', 'margin', 'padding'].forEach((property) =>
+                setImportant(child, property, property === 'flex' ? '0 0 0px' : '0')
+              );
+              setImportant(child, 'overflow', 'hidden');
+            });
+
+            setImportant(headerSlot, 'flex', '0 0 62px');
+            setImportant(headerSlot, 'height', '62px');
+            setImportant(headerSlot, 'min-height', '62px');
+            setImportant(headerSlot, 'max-height', '62px');
+            setImportant(headerSlot, 'margin', '0');
+            setImportant(headerSlot, 'padding', '0');
+
+            // Let the chat grid use the same fixed header gap and bottom edge
+            // as Blueprint. Streamlit wrappers can shrink-wrap their contents,
+            // so flexing them leaves an empty strip inside the Co-Author frame.
+            let ancestor = workspace.parentElement;
+            while (ancestor && ancestor !== frame) {
+              setImportant(ancestor, 'position', 'static');
+              setImportant(ancestor, 'overflow', 'visible');
+              ancestor = ancestor.parentElement;
+            }
+
+            const frameRect = frame.getBoundingClientRect();
+            const headerRect = headerSlot.getBoundingClientRect();
+            const frameBorderTop = Number.parseFloat(
+              appWindow.getComputedStyle(frame).borderTopWidth || '0'
+            ) || 0;
+            const workspaceTop = Math.max(
+              0,
+              headerRect.bottom - frameRect.top - frameBorderTop + 16
+            );
+            setImportant(workspace, 'position', 'absolute');
+            setImportant(workspace, 'top', `${workspaceTop}px`);
+            setImportant(workspace, 'right', '0');
+            setImportant(workspace, 'bottom', '0');
+            setImportant(workspace, 'left', '0');
+            setImportant(workspace, 'display', 'grid');
+            setImportant(workspace, 'width', 'auto');
+            setImportant(workspace, 'height', 'auto');
+            setImportant(workspace, 'flex', 'none');
+            setImportant(workspace, 'min-height', '0');
+            setImportant(workspace, 'max-height', 'none');
+            setImportant(workspace, 'box-sizing', 'border-box');
+            setImportant(workspace, 'overflow', 'hidden');
+
+            setImportant(workspaceSlot, 'display', 'flex');
+            setImportant(workspaceSlot, 'flex', '0 0 0px');
+            setImportant(workspaceSlot, 'width', '100%');
+            setImportant(workspaceSlot, 'height', '0');
+            setImportant(workspaceSlot, 'min-height', '0');
+            setImportant(workspaceSlot, 'max-height', '0');
+            setImportant(workspaceSlot, 'margin-top', '0');
+            setImportant(workspaceSlot, 'margin-right', '0');
+            setImportant(workspaceSlot, 'margin-bottom', '0');
+            setImportant(workspaceSlot, 'margin-left', '0');
+            setImportant(workspaceSlot, 'padding', '0');
+            setImportant(workspaceSlot, 'overflow', 'visible');
+          };
+
+          let scheduledFrame = null;
+          const scheduleSync = () => {
+            if (scheduledFrame !== null) appWindow.cancelAnimationFrame(scheduledFrame);
+            scheduledFrame = appWindow.requestAnimationFrame(() => {
+              scheduledFrame = null;
+              syncFrame();
+            });
+          };
+
+          appWindow.__studioCoauthorHeightObserver?.disconnect();
+          if (appWindow.__studioCoauthorHeightResize) {
+            appWindow.removeEventListener(
+              'resize', appWindow.__studioCoauthorHeightResize
+            );
+          }
+          const scenePanel = appDocument.querySelector(scenePanelSelector);
+          if (scenePanel && appWindow.ResizeObserver) {
+            const observer = new appWindow.ResizeObserver(scheduleSync);
+            appWindow.__studioCoauthorHeightObserver = observer;
+            observer.observe(scenePanel);
+            const structure = appDocument.querySelector(structureSelector);
+            if (structure) observer.observe(structure);
+            const panel = appDocument.querySelector(panelSelector);
+            if (panel) {
+              observer.observe(panel);
+              const frame = panel.querySelector(frameSelector);
+              const frameSlot = frame?.parentElement;
+              const workspace = frame?.querySelector(workspaceSelector);
+              if (frameSlot) observer.observe(frameSlot);
+              if (frame) observer.observe(frame);
+              if (workspace) observer.observe(workspace);
+            }
+          }
+          appWindow.__studioCoauthorHeightResize = scheduleSync;
+          appWindow.addEventListener('resize', scheduleSync, { passive: true });
+          appWindow.requestAnimationFrame(() =>
+            appWindow.requestAnimationFrame(scheduleSync)
+          );
+          appWindow.setTimeout(scheduleSync, 150);
+          appWindow.setTimeout(scheduleSync, 420);
+        })();
+      </script>
+    """
+    try:
+        st.html(script, unsafe_allow_javascript=True)
+    except TypeError:
+        components.html(script, height=0)
 
 
 def render_studio(services, user_id):
@@ -1354,7 +2271,7 @@ def render_studio(services, user_id):
 
         with st.container(key="studio_workbench"):
             structure_column, scene_column, right_column = st.columns(
-                [0.88, 2.05, 1.45],
+                [0.88, 2.34, 1.16],
                 gap="small",
             )
             with structure_column:
@@ -1367,4 +2284,12 @@ def render_studio(services, user_id):
                     scene=scene,
                 )
             with right_column:
-                _render_right_panel(story, scene)
+                _render_right_panel(
+                    story=story,
+                    selected_scene=scene,
+                    story_ai_service=services["blueprint_service"].story_ai_service,
+                    project_id=project_id,
+                )
+
+    # Keep the history panel as the height source; only match the side panels.
+    _sync_studio_side_panel_heights()

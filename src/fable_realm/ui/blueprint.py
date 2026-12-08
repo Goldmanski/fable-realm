@@ -9,8 +9,7 @@ from src.fable_realm.ui.navigation import navigate_to, render_navigation
 from src.fable_realm.ui.workflow_progress import render_workflow_progress
 from src.fable_realm.ui.ai_coauthor import (
     render_coauthor_header,
-    render_coauthor_surface,
-    render_coauthor_typewriter_runtime,
+    render_coauthor_workspace,
     render_workflow_progress_palette,
 )
 
@@ -201,7 +200,9 @@ def _signal_blueprint_render_ready():
                 ".st-key-blueprint_context",
                 ".st-key-blueprint_approval",
                 ".st-key-blueprint_approval [data-testid=\"stHorizontalBlock\"]",
-                ".st-key-blueprint_context .blueprint-source",
+                ".st-key-blueprint_context .fable-coauthor-heading--bios",
+                '.st-key-blueprint_context [class*="st-key-fable-coauthor-workspace-"]',
+                '.st-key-blueprint_context [data-testid="stTextArea"] textarea',
                 ".st-key-blueprint_editor [data-testid=\"stTextArea\"] textarea",
                 '[data-testid="stMain"]',
               ];
@@ -765,11 +766,15 @@ def render_blueprint(services, user_id):
 
     with context_column:
       with st.container(key="blueprint_context"):
-        render_coauthor_header(wrapper_class="blueprint-context-head")
+        render_coauthor_header(
+            wrapper_class="blueprint-context-head",
+            show_description=False,
+            show_bios_tabs=True,
+            frame_container_key="blueprint_context",
+            draw_bios_corner=False,
+            compact=True,
+        )
 
-        # Keep the suggestion and both loading states inside the same gray
-        # Co-Author surface. The spinner is anchored near its lower edge.
-        suggestion_placeholder = st.empty()
         review_signature = _blueprint_review_signature(blueprint)
         suggestion_cache = st.session_state.setdefault(
             "blueprint_coauthor_suggestion_cache", {}
@@ -785,53 +790,15 @@ def render_blueprint(services, user_id):
             review_signature,
             bool(section.accepted),
         )
-
-        # Render the chat input BEFORE any synchronous AI request. This keeps
-        # the Co-Author input visible while an automatic review is running.
-        instruction = st.chat_input(
-            "Tell your AI Co-Author what you'd like to change...",
-            key=f"blueprint_improve_{active_section}",
+        cached_signature_matches = (
+            cached_suggestion is not None
+            and cached_suggestion.get("signature") == review_signature
         )
-
-        def render_coauthor_loading(message):
-            with suggestion_placeholder.container():
-                st.html(f"""
-                  <div class="blueprint-source blueprint-source--loading"
-                       style="height:370px; min-height:370px; max-height:370px; flex:0 0 370px;">
-                    <div style="flex:1 1 auto; min-height:0;"></div>
-                    <div class="blueprint-coauthor-loading-status"
-                         style="display:flex; justify-content:center; align-items:center; flex:0 0 52px; margin-top:auto; margin-bottom:8px;">
-                      <span class="blueprint-refining-pill">
-                        <span class="blueprint-refining-ring"></span>
-                        <span>{escape(message)}</span>
-                      </span>
-                    </div>
-                  </div>
-                """)
-
-        def render_coauthor_message(message, animate=False, animation_token=None):
-            """Render the shared terminal-style Co-Author response surface."""
-            message_id = hashlib.sha1(
-                f"{project_id}:{active_section}:{review_signature}:{animation_token!r}:{message}".encode("utf-8")
-            ).hexdigest()[:12]
-            with suggestion_placeholder.container():
-                render_coauthor_surface(
-                    message,
-                    message_id=f"blueprint-{message_id}",
-                    height=370,
-                    padding_top=19,
-                    padding_left=17,
-                    animate=animate,
-                )
-
         if has_changes:
             suggestion_text = (
                 "Save your draft to let me review the latest story decisions for "
                 "creative opportunities and consistency."
             )
-            # Animate this reminder once per editing session. Streamlit can
-            # rerun while the user is editing, so editor_revision keeps the
-            # same reminder from restarting on every rerun.
             draft_animation_signature = (
                 "unsaved-draft",
                 str(project_id),
@@ -839,61 +806,85 @@ def render_blueprint(services, user_id):
                 editor_revision,
             )
             should_animate = draft_animation_signature not in animated_suggestions
-            render_coauthor_message(
-                suggestion_text,
-                animate=should_animate,
-                animation_token=draft_animation_signature,
-            )
-            if should_animate:
-                animated_suggestions.add(draft_animation_signature)
+            current_animation_signature = draft_animation_signature
+        elif cached_signature_matches:
+            suggestion_text = cached_suggestion["text"]
+            should_animate = animation_signature not in animated_suggestions
+            current_animation_signature = animation_signature
         else:
-            if (
-                cached_suggestion is None
-                or cached_suggestion.get("signature") != review_signature
-            ):
-                render_coauthor_loading("Thinking about this section…")
+            suggestion_text = "thinking about this section..."
+            should_animate = False
+            current_animation_signature = None
 
-                try:
-                    suggestion_text = _generate_coauthor_suggestion(
-                        story_ai_service=blueprint_service.story_ai_service,
-                        blueprint=blueprint,
-                        section_name=active_section,
-                    )
-                    cached_suggestion = {
-                        "signature": review_signature,
-                        "text": suggestion_text,
-                    }
-                    suggestion_cache[suggestion_cache_key] = cached_suggestion
-                except Exception as error:
-                    suggestion_text = (
-                        "I couldn't review this section just now. You can still share "
-                        "your thoughts and develop the story with me below."
-                    )
-                    cached_suggestion = {
-                        "signature": review_signature,
-                        "text": suggestion_text,
-                        "error": str(error),
-                    }
-                    suggestion_cache[suggestion_cache_key] = cached_suggestion
+        suggestion_message_id = hashlib.sha1(
+            f"{project_id}:{active_section}:{review_signature}:{current_animation_signature!r}:{suggestion_text}".encode("utf-8")
+        ).hexdigest()[:12]
+        instruction = render_coauthor_workspace(
+            message=suggestion_text,
+            message_id=f"blueprint-{suggestion_message_id}",
+            command_key=f"blueprint-{project_id}-{active_section}",
+            command_placeholder="message input >_",
+            command_label="USER INPUT TERMINAL · BLUEPRINT",
+            submit_label="SEND  ↵",
+            animate=should_animate,
+            thinking=not has_changes and not cached_signature_matches,
+            thinking_message="fable realm // reviewing section",
+            min_height=0,
+            workspace_height="fill",
+            command_height=70,
+            compact=True,
+            frame_mode="none",
+        )
 
-                should_animate = animation_signature not in animated_suggestions
-                render_coauthor_message(
-                    suggestion_text,
-                    animate=should_animate,
-                    animation_token=animation_signature,
+        if should_animate and current_animation_signature is not None:
+            animated_suggestions.add(current_animation_signature)
+
+        if not has_changes and not cached_signature_matches:
+            if instruction is not None:
+                st.session_state["_blueprint_pending_coauthor_instruction"] = {
+                    "project_id": str(project_id),
+                    "section": active_section,
+                    "text": instruction,
+                }
+
+            try:
+                suggestion_text = _generate_coauthor_suggestion(
+                    story_ai_service=blueprint_service.story_ai_service,
+                    blueprint=blueprint,
+                    section_name=active_section,
                 )
-                if should_animate:
-                    animated_suggestions.add(animation_signature)
-            else:
-                suggestion_text = cached_suggestion["text"]
-                should_animate = animation_signature not in animated_suggestions
-                render_coauthor_message(
-                    suggestion_text,
-                    animate=should_animate,
-                    animation_token=animation_signature,
+                cached_suggestion = {
+                    "signature": review_signature,
+                    "text": suggestion_text,
+                }
+                suggestion_cache[suggestion_cache_key] = cached_suggestion
+            except Exception as error:
+                suggestion_text = (
+                    "I couldn't review this section just now. You can still share "
+                    "your thoughts and develop the story with me below."
                 )
-                if should_animate:
-                    animated_suggestions.add(animation_signature)
+                cached_suggestion = {
+                    "signature": review_signature,
+                    "text": suggestion_text,
+                    "error": str(error),
+                }
+                suggestion_cache[suggestion_cache_key] = cached_suggestion
+
+            # The compact Co-Author shell is already rendered with its loading
+            # text and input. Rerender once the review is cached so the same
+            # workspace can reveal the finished answer with the shared animation.
+            st.rerun()
+
+        pending_instruction = st.session_state.pop(
+            "_blueprint_pending_coauthor_instruction", None
+        )
+        if (
+            instruction is None
+            and pending_instruction
+            and pending_instruction.get("project_id") == str(project_id)
+            and pending_instruction.get("section") == active_section
+        ):
+            instruction = pending_instruction.get("text")
 
         if instruction is not None:
             if not instruction.strip():
@@ -902,9 +893,6 @@ def render_blueprint(services, user_id):
                 st.warning("Save your draft before asking the co-author to refine it.")
             else:
                 try:
-                    # Reuse the same gray suggestion area; do not create a
-                    # second spinner below it or replace the chat input.
-                    render_coauthor_loading("Refining this section…")
                     current_suggestion = suggestion_cache.get(suggestion_cache_key, {}).get(
                         "text", ""
                     )
@@ -1066,7 +1054,7 @@ def render_blueprint(services, user_id):
         except TypeError:
             components.html(studio_scroll_script, height=0)
 
-    source_size_script = """
+    coauthor_height_sync_script = r"""
       <script>
         (() => {
           const appDocument = (() => {
@@ -1074,245 +1062,196 @@ def render_blueprint(services, user_id):
             catch (error) { return document; }
           })();
           const appWindow = appDocument.defaultView || window;
+          const contextSelector = '.st-key-blueprint_context';
+          const editorSelector = '.st-key-blueprint_editor';
 
-          const setFixedSize = (element, height) => {
+          const setFixedHeight = (element, height) => {
             if (!element) return;
-            const value = `${height}px`;
+            const value = `${Math.round(height)}px`;
             element.style.setProperty('height', value, 'important');
             element.style.setProperty('min-height', value, 'important');
             element.style.setProperty('max-height', value, 'important');
-            element.style.setProperty('flex', `0 0 ${value}`, 'important');
             element.style.setProperty('box-sizing', 'border-box', 'important');
           };
 
-          const clearFixedSize = (element) => {
+          const clearFixedHeight = (element) => {
             if (!element) return;
-            ['height', 'min-height', 'max-height', 'flex', 'overflow'].forEach((name) => {
+            ['height', 'min-height', 'max-height', 'box-sizing'].forEach((name) => {
               element.style.removeProperty(name);
             });
           };
 
-          // Align the chat input's vertical center with the two action buttons.
-          // Keep the chat input's original CSS height and dimensions unchanged.
-          // Measure the actual visible controls, not their Streamlit columns.
-          const alignChatWithEditorActions = (editorPanel, contextPanel) => {
-            const saveControl = editorPanel.querySelector(
-              '.st-key-blueprint_save_action [data-testid="stButton"] button, ' +
-              '.st-key-blueprint_save_action .blueprint-locked-action'
-            );
-            const acceptControl = editorPanel.querySelector(
-              '[class*="st-key-blueprint_accept_action_"] [data-testid="stButton"] button, ' +
-              '[class*="st-key-blueprint_accept_action_"] .blueprint-locked-action'
-            );
-            const chatInput = contextPanel.querySelector('[data-testid="stChatInput"]');
+          const syncCoauthorFrame = () => {
+            const context = appDocument.querySelector(contextSelector);
+            const editor = appDocument.querySelector(editorSelector);
+            if (!context || !editor) return;
 
-            if (!saveControl || !acceptControl || !chatInput) return;
-
-            const saveRect = saveControl.getBoundingClientRect();
-            const acceptRect = acceptControl.getBoundingClientRect();
-            if (saveRect.height <= 0 || acceptRect.height <= 0) return;
-
-            // Remove only inline sizing left by the earlier alignment attempt.
-            // The chat field returns to its native stylesheet-defined height.
-            ['height', 'min-height', 'max-height', 'flex', 'box-sizing', 'display', 'align-items']
-              .forEach((name) => chatInput.style.removeProperty(name));
-
-            const saveCenter = saveRect.top + saveRect.height / 2;
-            const acceptCenter = acceptRect.top + acceptRect.height / 2;
-            const targetCenter = (saveCenter + acceptCenter) / 2;
-
-            // Clear the previous translation before measuring, so repeated
-            // Streamlit reruns never accumulate offsets or change field height.
-            chatInput.style.setProperty('transform', 'none', 'important');
-            const chatRect = chatInput.getBoundingClientRect();
-            if (chatRect.height <= 0) return;
-
-            const chatCenter = chatRect.top + chatRect.height / 2;
-            const correction = targetCenter - chatCenter;
-            chatInput.style.setProperty(
-              'transform',
-              `translateY(${correction}px)`,
-              'important'
-            );
-          };
-          const restoreChatPosition = (contextPanel) => {
-            const chatInput = contextPanel.querySelector('[data-testid="stChatInput"]');
-            if (!chatInput) return;
-            ['height', 'min-height', 'max-height', 'flex', 'box-sizing', 'display', 'align-items', 'transform'].forEach((name) => {
-              chatInput.style.removeProperty(name);
-            });
-          };
-
-          const syncSourceGeometry = () => {
-            const editor = appDocument.querySelector(
-              '.st-key-blueprint_editor [data-testid="stTextArea"] textarea'
-            );
-            const editorPanel = appDocument.querySelector('.st-key-blueprint_editor');
-            const contextPanel = appDocument.querySelector('.st-key-blueprint_context');
-            const source = appDocument.querySelector(
-              '.st-key-blueprint_context .blueprint-source'
-            ) || document.querySelector('.blueprint-source');
-
-            if (!editor || !editorPanel || !contextPanel || !source) return;
-
+            const contextRect = context.getBoundingClientRect();
             const editorRect = editor.getBoundingClientRect();
-            const editorPanelRect = editorPanel.getBoundingClientRect();
-            const contextPanelRect = contextPanel.getBoundingClientRect();
-            const sourceRect = source.getBoundingClientRect();
+            if (contextRect.width <= 0 || editorRect.width <= 0 || editorRect.height <= 0) return;
 
-            if (
-              editorRect.width <= 0 || editorRect.height <= 0 ||
-              editorPanelRect.width <= 0 || editorPanelRect.height <= 0 ||
-              sourceRect.width <= 0 || sourceRect.height <= 0
-            ) return;
+            const sideBySide =
+              Math.abs(contextRect.top - editorRect.top) < 80 &&
+              editorRect.right <= contextRect.left + 32;
+            const contextColumn = context.closest('[data-testid="column"]');
 
-            // Desktop: the right Co-Author card follows the LEFT editor card's
-            // rendered height. The left card is never resized by this script.
-            const cardsAreSideBySide =
-              Math.abs(editorPanelRect.top - contextPanelRect.top) < 24 &&
-              editorPanelRect.right <= contextPanelRect.left + 24;
+            if (sideBySide) {
+              const height = editorRect.height;
+              setFixedHeight(context, height);
 
-            const contextBlock = contextPanel.querySelector(
-              ':scope > [data-testid="stVerticalBlock"]'
-            );
-            const contextColumn = contextPanel.closest('[data-testid="column"]');
+              // Align both outer edges; the frame height stays exactly equal
+              // to the editor card even when their columns start at different y positions.
+              const priorOffset = Number.parseFloat(
+                context.dataset.blueprintEditorTopOffset || '0'
+              ) || 0;
+              const unshiftedTop = contextRect.top - priorOffset;
+              const offset = editorRect.top - unshiftedTop;
+              context.style.setProperty('position', 'relative', 'important');
+              context.style.setProperty('top', `${offset}px`, 'important');
+              context.style.setProperty('overflow', 'hidden', 'important');
+              context.dataset.blueprintEditorTopOffset = String(offset);
 
-            if (cardsAreSideBySide) {
-              const panelHeight = editorPanelRect.height;
-              setFixedSize(contextPanel, panelHeight);
-              contextPanel.style.setProperty('overflow', 'hidden', 'important');
-              if (contextBlock) {
-                contextBlock.style.setProperty('height', '100%', 'important');
-                contextBlock.style.setProperty('min-height', '0', 'important');
-                contextBlock.style.setProperty('max-height', '100%', 'important');
-                contextBlock.style.setProperty('overflow', 'hidden', 'important');
-              }
-              if (contextColumn) {
-                contextColumn.style.setProperty('height', `${panelHeight}px`, 'important');
-                contextColumn.style.setProperty('min-height', `${panelHeight}px`, 'important');
-                contextColumn.style.setProperty('max-height', `${panelHeight}px`, 'important');
+              const workspace = context.querySelector(
+                '[class*="st-key-fable-coauthor-workspace-"]'
+              );
+              if (workspace) {
+                const initialWorkspaceRect = workspace.getBoundingClientRect();
+                const legacyContextBlock = context.querySelector(
+                  '[data-testid="stVerticalBlock"]'
+                );
+                if (legacyContextBlock && legacyContextBlock !== workspace) {
+                  [
+                    'position', 'display', 'flex-direction', 'align-items',
+                    'gap', 'height', 'min-height', 'max-height', 'overflow'
+                  ].forEach((name) => {
+                    legacyContextBlock.style.removeProperty(name);
+                  });
+                }
+
+                // Streamlit's current DOM puts the keyed chat block several
+                // wrappers below the frame, without a stElementContainer
+                // around it. Position the keyed block against the measured
+                // frame itself so its percentage height cannot collapse to
+                // the height of its content wrapper.
+                [
+                  'display', 'flex-direction', 'align-items', 'gap', 'position',
+                  'top', 'right', 'bottom', 'left', 'width', 'height',
+                  'min-height', 'max-height', 'overflow', 'box-sizing', 'flex',
+                  'align-self', 'margin'
+                ].forEach((name) => workspace.style.removeProperty(name));
+
+                workspace.style.setProperty(
+                  'position', 'absolute', 'important'
+                );
+                const biosHeader = context.querySelector(
+                  '.fable-coauthor-heading--bios'
+                );
+                const headerRect = biosHeader?.getBoundingClientRect();
+                const containingBlock = workspace.offsetParent || context;
+                const containingBlockRect = containingBlock.getBoundingClientRect();
+                const containingBlockBorderTop = Number.parseFloat(
+                  appWindow.getComputedStyle(containingBlock).borderTopWidth || '0'
+                ) || 0;
+                // Preserve Streamlit's measured gap between the BIOS tabs and
+                // the chat workspace. In the live Blueprint DOM it is 16px.
+                const workspaceGap = headerRect && initialWorkspaceRect.height > 0
+                  ? Math.max(0, initialWorkspaceRect.top - headerRect.bottom)
+                  : 16;
+                const workspaceTop = headerRect && headerRect.height > 0
+                  ? Math.max(
+                      0,
+                      headerRect.bottom - containingBlockRect.top -
+                        containingBlockBorderTop + workspaceGap
+                    )
+                  : 78;
+                const workspaceHeight = Math.max(
+                  0,
+                  Math.round(containingBlock.clientHeight - workspaceTop)
+                );
+                workspace.style.setProperty(
+                  'top', `${Math.round(workspaceTop)}px`, 'important'
+                );
+                workspace.style.setProperty('right', '0', 'important');
+                workspace.style.setProperty('bottom', 'auto', 'important');
+                workspace.style.setProperty('left', '0', 'important');
+                workspace.style.setProperty('width', 'auto', 'important');
+                workspace.style.setProperty(
+                  'height', `${workspaceHeight}px`, 'important'
+                );
+                workspace.style.setProperty(
+                  'min-height', '0', 'important'
+                );
+                workspace.style.setProperty(
+                  'max-height', 'none', 'important'
+                );
+                workspace.style.setProperty(
+                  'box-sizing', 'border-box', 'important'
+                );
+                workspace.style.setProperty(
+                  'overflow', 'hidden', 'important'
+                );
               }
             } else {
-              // On narrow layouts the cards stack vertically; do not force
-              // the desktop panel height onto the responsive layout.
-              clearFixedSize(contextPanel);
-              contextPanel.style.removeProperty('overflow');
-              if (contextBlock) {
-                ['height', 'min-height', 'max-height', 'overflow'].forEach((name) => {
-                  contextBlock.style.removeProperty(name);
+              clearFixedHeight(context);
+              if (contextColumn) clearFixedHeight(contextColumn);
+              const workspace = context.querySelector(
+                '[class*="st-key-fable-coauthor-workspace-"]'
+              );
+              if (workspace) {
+                const mobileHeight = '360px';
+                [
+                  'position', 'top', 'right', 'bottom', 'left', 'width',
+                  'height', 'min-height', 'max-height', 'box-sizing', 'display',
+                  'flex', 'flex-direction', 'align-items', 'align-self', 'gap',
+                  'overflow', 'margin'
+                ].forEach((name) => {
+                  workspace.style.removeProperty(name);
                 });
+                workspace.style.setProperty('height', mobileHeight, 'important');
+                workspace.style.setProperty('min-height', mobileHeight, 'important');
+                workspace.style.setProperty('max-height', mobileHeight, 'important');
               }
-              if (contextColumn) {
-                ['height', 'min-height', 'max-height'].forEach((name) => {
-                  contextColumn.style.removeProperty(name);
-                });
-              }
-            }
-
-            // Match the gray suggestion window to the left text editor field.
-            // Its own overflow stays scrollable so long text cannot enlarge cards.
-            const sourceHeight = editorRect.height;
-            const sourceContainer = source.closest('[data-testid="stElementContainer"]') || source;
-            setFixedSize(source, sourceHeight);
-            setFixedSize(sourceContainer, sourceHeight);
-            source.style.setProperty('overflow-y', 'auto', 'important');
-            source.style.setProperty('overscroll-behavior', 'auto', 'important');
-
-            // Align gray content with the editor field without changing flow
-            // or moving the chat input below it.
-            const previousOffset = Number.parseFloat(
-              sourceContainer.dataset.blueprintEditorTopOffset || '0'
-            ) || 0;
-
-            if (cardsAreSideBySide) {
-              const unshiftedSourceTop = sourceRect.top - previousOffset;
-              const offset = editorRect.top - unshiftedSourceTop;
-              sourceContainer.style.setProperty('position', 'relative', 'important');
-              sourceContainer.style.setProperty('top', `${offset}px`, 'important');
-              sourceContainer.dataset.blueprintEditorTopOffset = String(offset);
-              // Center the chat input on the left-side action buttons.
-              alignChatWithEditorActions(editorPanel, contextPanel);
-            } else {
-              sourceContainer.style.removeProperty('top');
-              sourceContainer.style.removeProperty('position');
-              delete sourceContainer.dataset.blueprintEditorTopOffset;
-              restoreChatPosition(contextPanel);
+              ['position', 'top'].forEach((name) => context.style.removeProperty(name));
+              delete context.dataset.blueprintEditorTopOffset;
             }
           };
 
-          let syncFrame = null;
+          let frame = null;
           const scheduleSync = () => {
-            if (syncFrame !== null) {
-              appWindow.cancelAnimationFrame(syncFrame);
-            }
-            syncFrame = appWindow.requestAnimationFrame(() => {
-              syncFrame = null;
-              syncSourceGeometry();
+            if (frame !== null) appWindow.cancelAnimationFrame(frame);
+            frame = appWindow.requestAnimationFrame(() => {
+              frame = null;
+              syncCoauthorFrame();
             });
           };
 
-          requestAnimationFrame(() => requestAnimationFrame(scheduleSync));
-          appWindow.setTimeout(scheduleSync, 100);
-          appWindow.setTimeout(scheduleSync, 280);
-          appWindow.setTimeout(scheduleSync, 650);
-
-          if (appWindow.__blueprintSourceGeometryObserver) {
-            appWindow.__blueprintSourceGeometryObserver.disconnect();
+          appWindow.__blueprintCoauthorHeightObserver?.disconnect();
+          if (appWindow.ResizeObserver) {
+            const observer = new appWindow.ResizeObserver(scheduleSync);
+            appWindow.__blueprintCoauthorHeightObserver = observer;
+            const context = appDocument.querySelector(contextSelector);
+            const editor = appDocument.querySelector(editorSelector);
+            if (context) observer.observe(context);
+            if (editor) observer.observe(editor);
           }
-          if (appWindow.__blueprintSourceGeometryResize) {
+          if (appWindow.__blueprintCoauthorHeightResize) {
             appWindow.removeEventListener(
               'resize',
-              appWindow.__blueprintSourceGeometryResize
+              appWindow.__blueprintCoauthorHeightResize
             );
           }
-
-          if (appWindow.ResizeObserver) {
-            const editor = appDocument.querySelector(
-              '.st-key-blueprint_editor [data-testid="stTextArea"] textarea'
-            );
-            const editorPanel = appDocument.querySelector('.st-key-blueprint_editor');
-            const saveControl = editorPanel && editorPanel.querySelector(
-              '.st-key-blueprint_save_action [data-testid="stButton"] button, ' +
-              '.st-key-blueprint_save_action .blueprint-locked-action'
-            );
-            const acceptControl = editorPanel && editorPanel.querySelector(
-              '[class*="st-key-blueprint_accept_action_"] [data-testid="stButton"] button, ' +
-              '[class*="st-key-blueprint_accept_action_"] .blueprint-locked-action'
-            );
-            const contextPanel = appDocument.querySelector('.st-key-blueprint_context');
-            const chatInput = contextPanel && contextPanel.querySelector(
-              '[data-testid="stChatInput"]'
-            );
-            if (editor || editorPanel || saveControl || acceptControl || chatInput) {
-              appWindow.__blueprintSourceGeometryObserver =
-                new appWindow.ResizeObserver(scheduleSync);
-              [editor, editorPanel, saveControl, acceptControl, chatInput]
-                .filter(Boolean)
-                .forEach((element) => {
-                  appWindow.__blueprintSourceGeometryObserver.observe(element);
-                });
-            }
-          }
-
-          appWindow.__blueprintSourceGeometryResize = scheduleSync;
-          appWindow.addEventListener(
-            'resize',
-            appWindow.__blueprintSourceGeometryResize,
-            { passive: true }
-          );
-
-          // Re-run the existing geometry sync. This keeps the previously
-          // approved chat-input position and dimensions unchanged.
-          appWindow.setTimeout(scheduleSync, 120);
+          appWindow.__blueprintCoauthorHeightResize = scheduleSync;
+          appWindow.addEventListener('resize', scheduleSync, { passive: true });
+          appWindow.requestAnimationFrame(() => appWindow.requestAnimationFrame(scheduleSync));
+          appWindow.setTimeout(scheduleSync, 150);
+          appWindow.setTimeout(scheduleSync, 420);
         })();
       </script>
     """
-    with st.container(key="blueprint_source_height_helper"):
-        try:
-            st.html(source_size_script, unsafe_allow_javascript=True)
-        except TypeError:
-            components.html(source_size_script, height=0)
-        render_coauthor_typewriter_runtime()
+    try:
+        st.html(coauthor_height_sync_script, unsafe_allow_javascript=True)
+    except TypeError:
+        components.html(coauthor_height_sync_script, height=0)
 
     _signal_blueprint_render_ready()
 

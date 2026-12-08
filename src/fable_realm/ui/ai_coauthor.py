@@ -138,6 +138,9 @@ def render_coauthor_header(
     description=None,
     show_description=True,
     show_bios_tabs=False,
+    frame_container_key=None,
+    draw_bios_corner=True,
+    compact=False,
 ):
     """Render the same AI Co-Author heading in any page's existing panel."""
     extra_class = _safe_classes(wrapper_class)
@@ -175,11 +178,76 @@ def render_coauthor_header(
             '<svg class="fable-coauthor-bios-corner" aria-hidden="true" focusable="false" ',
             1,
         )
-        if show_bios_tabs
+        if show_bios_tabs and draw_bios_corner
         else ""
     )
+    frame_key = _safe_classes(frame_container_key).split()
+    frame_styles = ""
+    if frame_key:
+        frame_selector = f".st-key-{frame_key[0]}"
+        header_wrapper_match = (
+            f":has(.{extra_class.split()[0]})" if extra_class else ""
+        )
+        frame_styles = f"""
+        {frame_selector} {{
+            position: relative !important;
+            display: flex !important;
+            flex-direction: column !important;
+            width: 100% !important;
+            min-width: 0 !important;
+            box-sizing: border-box !important;
+            padding: 0 !important;
+            border: 1px solid rgba(184,154,98,.28) !important;
+            border-radius: 13px !important;
+            background: {BIOS_BACKGROUND} !important;
+            overflow: hidden !important;
+        }}
+        {frame_selector} > [data-testid="stVerticalBlock"] {{
+            display: flex !important;
+            flex-direction: column !important;
+            width: 100% !important;
+            height: 100% !important;
+            min-width: 0 !important;
+            min-height: 0 !important;
+            max-height: 100% !important;
+            flex: 1 1 auto !important;
+            align-items: stretch !important;
+            gap: 0 !important;
+            padding: 0 !important;
+            margin: 0 !important;
+            overflow: hidden !important;
+        }}
+        {frame_selector} > [data-testid="stVerticalBlock"] > [data-testid="stElementContainer"] {{
+            width: 100% !important;
+            min-width: 0 !important;
+            min-height: 0 !important;
+            margin: 0 !important;
+            padding: 0 !important;
+        }}
+        {frame_selector} > [data-testid="stVerticalBlock"] > [data-testid="stElementContainer"]{header_wrapper_match} {{
+            flex: 0 0 62px !important;
+            height: 62px !important;
+            max-height: 62px !important;
+        }}
+        {frame_selector} > [data-testid="stVerticalBlock"] > [data-testid="stElementContainer"]:has([class*="st-key-fable-coauthor-workspace-"]) {{
+            display: flex !important;
+            flex: 1 1 0% !important;
+            height: 0 !important;
+            min-height: 0 !important;
+            max-height: none !important;
+            box-sizing: border-box !important;
+            overflow: hidden !important;
+        }}
+        {frame_selector} [class*="st-key-fable-coauthor-workspace-"] {{
+            height: 100% !important;
+            min-height: 0 !important;
+            max-height: 100% !important;
+        }}
+        {gold_frame_corner_css((frame_selector,), inner_radius=12)}
+        """
     header_html = f"""
         <style>
+        {frame_styles}
         .fable-coauthor-heading {{
             display: flex;
             flex-direction: column;
@@ -282,6 +350,7 @@ def render_coauthor_header(
             letter-spacing: 1.1px;
             white-space: nowrap;
         }}
+        {f'.{extra_class} .fable-coauthor-header-tabs {{ font-size: 12px; }} .{extra_class} .fable-coauthor-header-tabs span {{ padding-right: 5px; padding-left: 5px; }}' if compact and extra_class else ''}
         </style>
         <div class="{classes}">
             <div class="fable-coauthor-heading-main">
@@ -296,6 +365,9 @@ def render_coauthor_header(
     if show_bios_tabs:
         # Keep the BIOS header in the page DOM. An iframe can paint over the
         # conversation card's frame and make its top-left edge look broken.
+        # Remove Python's multiline-string indentation from every line;
+        # otherwise Streamlit Markdown can treat the HTML as a code block.
+        header_html = "\n".join(line.lstrip() for line in header_html.splitlines())
         st.markdown(header_html, unsafe_allow_html=True)
     else:
         st.html(header_html)
@@ -1329,9 +1401,13 @@ def render_coauthor_workspace(
     command_label="USER INPUT TERMINAL · REV 1.0",
     submit_label="SEND  ↵",
     animate=False,
+    thinking=False,
+    thinking_message=None,
     min_height=0,
     workspace_height=None,
     command_height=86,
+    compact=False,
+    frame_mode="default",
 ):
     """Render the AI and user windows in a 2:1 content-height ratio.
 
@@ -1375,6 +1451,15 @@ def render_coauthor_workspace(
             "max-width: none !important;"
             "max-height: none !important;"
         )
+    elif workspace_height == "fill":
+        workspace_sizing_css = (
+            "width: auto !important;"
+            "height: 100% !important;"
+            "min-width: 0 !important;"
+            "min-height: 0 !important;"
+            "max-width: none !important;"
+            "max-height: 100% !important;"
+        )
     else:
         workspace_height = max(360, int(workspace_height))
         workspace_sizing_css = (
@@ -1386,11 +1471,20 @@ def render_coauthor_workspace(
             f"max-height: {workspace_height}px !important;"
         )
     user_min_height = min(120, max(64, int(command_height)))
-    workspace_frame_css = (
-        f"border: 0 !important; background: {BIOS_BACKGROUND} !important;"
-        if safe_id.startswith("concept-")
-        else f"border: 1px solid {BIOS_BORDER} !important; background: {BIOS_BACKGROUND} !important;"
-    )
+    if frame_mode == "none":
+        workspace_frame_css = "border: 0 !important; background: transparent !important;"
+    elif frame_mode == "concept" or (frame_mode == "default" and safe_id.startswith("concept-")):
+        workspace_frame_css = f"border: 0 !important; background: {BIOS_BACKGROUND} !important;"
+    else:
+        workspace_frame_css = f"border: 1px solid {BIOS_BORDER} !important; background: {BIOS_BACKGROUND} !important;"
+    workspace_padding = "14px 8px 8px" if compact else "23px 9px 9px"
+    workspace_compact_css = ""
+    if compact:
+        workspace_compact_css = f"""
+        .{ai_heading_class}, .{user_heading_class} {{ font-size: 12px !important; }}
+        .{mic_button_class} {{ padding-right: 6px !important; padding-left: 6px !important; font-size: 12px !important; }}
+        .{mic_content_class} {{ gap: 5px !important; }}
+        """
 
     st.markdown(
         f"""
@@ -1445,7 +1539,7 @@ def render_coauthor_workspace(
             row-gap: 2px !important;
             box-sizing: border-box !important;
             {workspace_sizing_css}
-            padding: 23px 9px 9px !important;
+            padding: {workspace_padding} !important;
             {workspace_frame_css}
             border-radius: 0 !important;
             box-shadow: none !important;
@@ -1857,6 +1951,7 @@ def render_coauthor_workspace(
             padding: 0 !important;
             border: 0 !important;
         }}
+        {workspace_compact_css}
         </style>
         """,
         unsafe_allow_html=True,
@@ -1865,9 +1960,11 @@ def render_coauthor_workspace(
     pending_command = str(
         st.session_state.get(submitted_key, "") or ""
     ).strip()
-    is_thinking = bool(pending_command)
-    if is_thinking:
+    is_thinking = bool(pending_command) or bool(thinking)
+    if pending_command:
         message = "FABLE REALM // STORY COMPILER v1.4"
+    elif thinking:
+        message = str(thinking_message or "FABLE REALM // STORY COMPILER v1.4")
 
     submitted_command = None
     with st.container(key=workspace_key):
