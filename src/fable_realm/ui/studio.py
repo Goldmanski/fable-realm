@@ -563,6 +563,13 @@ def _render_studio_styles():
             min-height: 0 !important;
         }
 
+        /* Center the AI/Elements row in the measured space before the
+           Co-Author frame without changing the controls block's total height. */
+        .st-key-studio_right_controls [data-testid="stHorizontalBlock"]:has(.st-key-studio_right_tab_ai) {
+            margin-top: 16px !important;
+            margin-bottom: -16px !important;
+        }
+
         .st-key-studio_right_controls > [data-testid="stVerticalBlock"] > [data-testid="stElementContainer"]:has(.st-key-studio_scene_context) {
             display: flex !important;
             flex: 0 0 120px !important;
@@ -588,6 +595,7 @@ def _render_studio_styles():
         }
 
         .studio-scene-context-card {
+            position: relative;
             display: flex;
             flex: 1 1 auto;
             flex-direction: column;
@@ -596,8 +604,8 @@ def _render_studio_styles():
             min-height: 96px;
             box-sizing: border-box;
             padding: 12px 15px;
-            border: 1px solid rgba(184,154,98,.32);
-            border-radius: 9px;
+            border: 1px solid rgba(184,154,98,.36);
+            border-radius: 12px;
             background:
                 linear-gradient(110deg,rgba(214,183,126,.075) 0%,rgba(214,183,126,.025) 46%,transparent 80%),
                 #0c1118;
@@ -946,6 +954,10 @@ def _render_studio_styles():
                 ".st-key-studio_right_panel",
             ),
             inner_radius=11,
+        )
+        + gold_frame_corner_css(
+            (".studio-scene-context-card",),
+            inner_radius=12,
         )
         + """
         .st-key-studio_right_panel:has(.st-key-studio_coauthor_frame)::before,
