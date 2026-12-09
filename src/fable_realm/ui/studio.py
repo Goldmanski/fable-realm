@@ -6,12 +6,21 @@ project initialization, scene selection, and existing story data remain intact.
 """
 
 from html import escape
+import base64
 import hashlib
 import logging
+import mimetypes
 from uuid import uuid4
 
 import streamlit as st
 import streamlit.components.v1 as components
+
+from src.fable_realm.domain.artifact import Artifact
+from src.fable_realm.domain.chapter import Chapter
+from src.fable_realm.domain.character import Character
+from src.fable_realm.domain.location import Location
+from src.fable_realm.domain.relationship import Relationship
+from src.fable_realm.domain.scene import Scene
 
 from src.fable_realm.ui.navigation import render_navigation
 from src.fable_realm.ui.loading_screen import fullscreen_loading_screen
@@ -27,13 +36,13 @@ from src.fable_realm.ui.ai_coauthor import (
 )
 from src.fable_realm.ui.buttons import (
     BUTTON_GOLD,
-    BUTTON_GOLD_MOVING,
+    BUTTON_ICON_DELETE,
+    BUTTON_ICON_INFO,
     render_button_system,
 )
 
 
 DEFAULT_MODEL = "gpt-4o"
-RIGHT_PANEL_TABS = ("ai", "elements")
 
 
 def _safe_text(value):
@@ -88,9 +97,172 @@ def _render_studio_styles():
         }
 
         .st-key-studio_workspace {
+            position: relative;
             width: 100%;
             max-width: 1780px;
             margin: var(--fable-workspace-content-offset, 140px) auto 0 !important;
+        }
+
+        /* Layout scripts must not add invisible height after the workbench. */
+        [data-testid="stElementContainer"]:has(.st-key-studio_layout_helpers),
+        .st-key-studio_layout_helpers {
+            position: fixed !important;
+            top: 0 !important;
+            left: 0 !important;
+            width: 1px !important;
+            height: 0 !important;
+            min-width: 0 !important;
+            min-height: 0 !important;
+            max-width: 1px !important;
+            max-height: 0 !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            overflow: hidden !important;
+            opacity: 0 !important;
+            pointer-events: none !important;
+            z-index: -1 !important;
+        }
+
+        .st-key-studio_layout_helpers > [data-testid="stVerticalBlock"] {
+            height: 0 !important;
+            min-height: 0 !important;
+            gap: 0 !important;
+            overflow: hidden !important;
+        }
+
+        @media (min-width: 1281px) {
+            :root:not(:fullscreen) [data-testid="stMainBlockContainer"],
+            :root:not(:fullscreen) .block-container {
+                padding-bottom: 16px !important;
+            }
+
+            :root:not(:fullscreen) [data-testid="stMain"] {
+                overflow-y: auto !important;
+                overscroll-behavior-y: auto !important;
+            }
+
+            :root:not(:fullscreen) body,
+            :root:not(:fullscreen) [data-testid="stAppViewContainer"],
+            :root:not(:fullscreen) .st-key-studio_scene_workspace,
+            :root:not(:fullscreen) .st-key-studio_story_structure,
+            :root:not(:fullscreen) .st-key-studio_right_panel,
+            :root:not(:fullscreen) .st-key-studio_scene_narrative,
+            :root:not(:fullscreen) [class*="st-key-studio_chapter_flyout_"],
+            :root:not(:fullscreen) [class*="st-key-studio_scene_flyout_"],
+            :root:not(:fullscreen) [class*="st-key-studio_element_flyout_"] {
+                overscroll-behavior-y: auto !important;
+            }
+        }
+
+        /* In desktop fullscreen, pin Studio like Concept; windowed mode keeps page scrolling. */
+        @media (min-width: 1281px) {
+            :root:fullscreen,
+            :root:fullscreen body,
+            :root:fullscreen [data-testid="stAppViewContainer"],
+            :root:fullscreen [data-testid="stMain"],
+            :root:fullscreen [data-testid="stMainBlockContainer"],
+            :root:fullscreen .block-container {
+                height: 100vh !important;
+                max-height: 100vh !important;
+                max-width: none !important;
+                width: 100% !important;
+                padding: 0 !important;
+                margin: 0 !important;
+                overflow: hidden !important;
+            }
+
+            :root:fullscreen .st-key-studio_workspace {
+                position: fixed !important;
+                z-index: 1 !important;
+                top: 0 !important;
+                right: 0 !important;
+                bottom: 0 !important;
+                left: 0 !important;
+                width: min(calc(100vw - 64px), 1840px) !important;
+                max-width: none !important;
+                height: 100vh !important;
+                max-height: 100vh !important;
+                box-sizing: border-box !important;
+                padding: clamp(235px, 26vh, 278px) clamp(12px, .9vw, 18px) 22px !important;
+                margin: 0 auto !important;
+                overflow: hidden !important;
+            }
+
+            :root:fullscreen .st-key-studio_workspace > [data-testid="stVerticalBlock"] {
+                display: flex !important;
+                flex-direction: column !important;
+                height: 100% !important;
+                min-height: 0 !important;
+                overflow: hidden !important;
+                gap: 16px !important;
+            }
+
+            :root:fullscreen .st-key-studio_workspace > [data-testid="stVerticalBlock"] > [data-testid="stElementContainer"]:has(.st-key-studio_project_header) {
+                flex: 0 0 auto !important;
+                min-height: 0 !important;
+            }
+
+            :root:fullscreen .st-key-studio_workspace > [data-testid="stVerticalBlock"] > [data-testid="stElementContainer"]:has(.st-key-studio_workbench) {
+                flex: 1 1 0% !important;
+                min-height: 0 !important;
+            }
+
+            :root:fullscreen .st-key-studio_workbench {
+                height: 100% !important;
+                min-height: 0 !important;
+            }
+
+            :root:fullscreen .st-key-studio_workbench > [data-testid="stVerticalBlock"] {
+                display: flex !important;
+                flex-direction: column !important;
+                height: 100% !important;
+                min-height: 0 !important;
+            }
+
+            :root:fullscreen .st-key-studio_workbench > [data-testid="stVerticalBlock"] > [data-testid="stElementContainer"]:has([data-testid="stHorizontalBlock"]) {
+                display: flex !important;
+                flex: 1 1 0% !important;
+                min-height: 0 !important;
+            }
+
+            :root:fullscreen .st-key-studio_workbench [data-testid="stHorizontalBlock"]:has(.st-key-studio_story_structure) {
+                flex: 1 1 0% !important;
+                height: 100% !important;
+                min-height: 0 !important;
+                align-items: stretch !important;
+            }
+
+            :root:fullscreen .st-key-studio_workbench [data-testid="stHorizontalBlock"]:has(.st-key-studio_story_structure) > [data-testid="column"] {
+                display: flex !important;
+                flex: 1 1 0% !important;
+                height: 100% !important;
+                min-height: 0 !important;
+                align-items: stretch !important;
+            }
+
+            :root:fullscreen .st-key-studio_workbench [data-testid="stHorizontalBlock"]:has(.st-key-studio_story_structure) > [data-testid="column"] > [data-testid="stElementContainer"] {
+                display: flex !important;
+                flex: 1 1 0% !important;
+                min-height: 0 !important;
+            }
+
+            :root:fullscreen .st-key-studio_story_structure,
+            :root:fullscreen .st-key-studio_scene_workspace,
+            :root:fullscreen .st-key-studio_right_panel {
+                height: 100% !important;
+                min-height: 0 !important;
+                max-height: 100% !important;
+                box-sizing: border-box !important;
+            }
+
+            :root:fullscreen .st-key-studio_scene_workspace {
+                overflow: hidden !important;
+            }
+
+            :root:fullscreen .st-key-studio_story_structure {
+                overflow: visible !important;
+            }
+
         }
 
         /* Match Blueprint's 16px spacing between the project header and workbench. */
@@ -111,7 +283,7 @@ def _render_studio_styles():
             min-height: 0;
             box-sizing: border-box;
             margin: 0 !important;
-            padding: 18px 26px;
+            padding: 14px 26px 22px;
             overflow: hidden;
             border: 1px solid rgba(184,154,98,.36);
             border-radius: 13px;
@@ -147,22 +319,16 @@ def _render_studio_styles():
             letter-spacing: .1px;
         }
 
-        .studio-project-subtitle {
-            margin-top: 6px;
-            color: rgba(224,214,196,.64);
-            font: 12px/1.45 Georgia, serif;
-        }
-
         .studio-project-status {
             display: inline-flex;
             align-items: center;
             gap: 7px;
-            padding: 8px 12px;
+            padding: 8px 13px;
             border: 1px solid rgba(214,183,126,.30);
             border-radius: 999px;
             color: #D6B77E;
             background: rgba(12,17,24,.75);
-            font: 700 8px Arial, sans-serif;
+            font: 700 9px Arial, sans-serif;
             letter-spacing: 1.4px;
             white-space: nowrap;
         }
@@ -175,6 +341,15 @@ def _render_studio_styles():
             box-shadow: 0 0 8px rgba(214,183,126,.45);
         }
 
+        @media (min-width: 761px) {
+            .studio-project-status {
+                position: absolute;
+                top: calc(50% + 4px);
+                right: 26px;
+                transform: translateY(-50%);
+            }
+        }
+
         /* Three-panel workbench mirrors the intended Studio composition. */
         .st-key-studio_workbench {
             width: 100%;
@@ -182,6 +357,7 @@ def _render_studio_styles():
 
         .st-key-studio_scene_workspace {
             position: relative;
+            z-index: 1 !important;
             box-sizing: border-box;
             min-width: 0;
             height: max(520px, min(760px, calc(100vh - 365px))) !important;
@@ -201,6 +377,7 @@ def _render_studio_styles():
         .st-key-studio_story_structure,
         .st-key-studio_right_panel {
             position: relative;
+            z-index: 200 !important;
             box-sizing: border-box;
             min-width: 0;
             height: 100% !important;
@@ -223,7 +400,8 @@ def _render_studio_styles():
         .st-key-studio_story_structure {
             display: flex !important;
             flex-direction: column !important;
-            overflow: hidden !important;
+            overflow: visible !important;
+            z-index: 2000 !important;
         }
 
         .st-key-studio_story_structure > [data-testid="stVerticalBlock"] {
@@ -250,6 +428,10 @@ def _render_studio_styles():
         .st-key-studio_right_panel > [data-testid="stVerticalBlock"] {
             gap: 12px !important;
             min-width: 0;
+        }
+
+        .st-key-studio_scene_workspace > [data-testid="stVerticalBlock"] {
+            gap: 8px !important;
         }
 
         .studio-panel-heading {
@@ -281,105 +463,788 @@ def _render_studio_styles():
             white-space: nowrap;
         }
 
-        /* Story Structure navigation. */
-        .st-key-studio_story_structure details {
-            border: 0 !important;
-            border-bottom: 1px solid rgba(214,183,126,.10) !important;
-            border-radius: 0 !important;
-            background: transparent !important;
-        }
-
-        .st-key-studio_story_structure details summary {
-            padding: 9px 3px !important;
-            color: #E8DDCB !important;
-            font: 13px Georgia, serif !important;
-        }
-
-        .st-key-studio_story_structure details summary:hover {
-            color: #D6B77E !important;
-        }
-
-        .st-key-studio_story_structure details [data-testid="stExpanderDetails"] {
-            padding: 1px 0 7px !important;
-        }
-
+        /* Cascading Story Structure navigation. */
         .st-key-studio_structure_navigation {
-            display: flex !important;
-            flex-direction: column !important;
-            flex: 1 1 auto !important;
-            height: 100% !important;
-            min-height: 0 !important;
-            overflow-y: auto !important;
-            scrollbar-width: thin;
-            scrollbar-color: rgba(214,183,126,.26) transparent;
+            position: relative !important;
+            z-index: 70 !important;
+            overflow: visible !important;
         }
 
         .st-key-studio_structure_navigation > [data-testid="stVerticalBlock"] {
-            display: flex !important;
-            flex-direction: column !important;
-            min-height: 0 !important;
+            gap: 5px !important;
+            overflow: visible !important;
         }
 
-        .st-key-studio_story_structure > [data-testid="stVerticalBlock"] > [data-testid="stElementContainer"]:has(.st-key-studio_structure_navigation) {
-            display: flex !important;
-            flex: 1 1 auto !important;
-            flex-direction: column !important;
+        .st-key-studio_story_structure > [data-testid="stVerticalBlock"],
+        .st-key-studio_structure_navigation,
+        .st-key-studio_structure_navigation > [data-testid="stVerticalBlock"] {
+            height: auto !important;
             min-height: 0 !important;
-        }
-
-        .st-key-studio_story_structure > [data-testid="stVerticalBlock"] > [data-testid="stElementContainer"]:has(.st-key-studio_structure_actions) {
             flex: 0 0 auto !important;
-            margin-top: auto !important;
         }
 
-        .st-key-studio_structure_actions {
-            padding-top: 12px;
-            border-top: 1px solid rgba(214,183,126,.12);
+        .st-key-studio_story_structure [data-testid="stElementContainer"] {
+            overflow: visible !important;
         }
 
-        [class*="st-key-studio_scene_option_"] [data-testid="stButton"] {
-            width: 100%;
+        [class*="st-key-studio_chapter_node_"],
+        [class*="st-key-studio_scene_node_"],
+        [class*="st-key-studio_category_node_"] {
+            position: relative !important;
+            overflow: visible !important;
+            min-width: 0 !important;
         }
 
-        [class*="st-key-studio_scene_option_"] [data-testid="stButton"] button {
+        [class*="st-key-studio_chapter_node_"] > [data-testid="stVerticalBlock"],
+        [class*="st-key-studio_scene_node_"] > [data-testid="stVerticalBlock"],
+        [class*="st-key-studio_category_node_"] > [data-testid="stVerticalBlock"],
+        [class*="st-key-studio_chapter_flyout_"] > [data-testid="stVerticalBlock"],
+        [class*="st-key-studio_scene_flyout_"] > [data-testid="stVerticalBlock"],
+        [class*="st-key-studio_element_flyout_"] > [data-testid="stVerticalBlock"] {
+            gap: 4px !important;
+            min-width: 0 !important;
+            overflow: visible !important;
+        }
+
+        [class*="st-key-studio_chapter_node_"] { z-index: 75 !important; }
+        [class*="st-key-studio_scene_node_"] { z-index: 76 !important; }
+        [class*="st-key-studio_category_node_"] { z-index: 77 !important; }
+        [class*="st-key-studio_chapter_node_"]:hover,
+        [class*="st-key-studio_chapter_node_"]:focus-within { z-index: 2000 !important; }
+        [class*="st-key-studio_scene_node_"]:hover,
+        [class*="st-key-studio_scene_node_"]:focus-within { z-index: 2001 !important; }
+        [class*="st-key-studio_category_node_"]:hover,
+        [class*="st-key-studio_category_node_"]:focus-within { z-index: 2002 !important; }
+
+        [class*="st-key-studio_chapter_flyout_"],
+        [class*="st-key-studio_scene_flyout_"],
+        [class*="st-key-studio_element_flyout_"] {
+            position: absolute !important;
+            display: none !important;
+            top: 0 !important;
+            left: calc(100% - 1px) !important;
+            z-index: 3000 !important;
+            min-width: 0 !important;
+            overflow: visible !important;
+            box-sizing: border-box !important;
+            padding: 8px !important;
+            border: 1px solid rgba(184,154,98,.50) !important;
+            border-radius: 10px !important;
+            background: linear-gradient(110deg,rgba(214,183,126,.08),transparent 74%), #0c1118 !important;
+            box-shadow: 0 14px 36px rgba(0,0,0,.62), inset 0 0 22px rgba(214,183,126,.025) !important;
+            scrollbar-width: thin;
+            scrollbar-color: rgba(214,183,126,.42) transparent;
+        }
+
+        [class*="st-key-studio_chapter_flyout_"] {
+            width: 270px !important;
+            max-width: min(270px, calc(100vw - 48px)) !important;
+        }
+        [class*="st-key-studio_scene_flyout_"] {
+            width: 258px !important;
+            max-width: min(258px, calc(100vw - 48px)) !important;
+        }
+        [class*="st-key-studio_element_flyout_"] {
+            width: 248px !important;
+            max-width: min(248px, calc(100vw - 48px)) !important;
+            max-height: calc(100vh - 120px) !important;
+            overflow-x: hidden !important;
+            overflow-y: auto !important;
+        }
+
+        [class*="st-key-studio_chapter_node_"] [data-testid="stElementContainer"]:has([class*="st-key-studio_chapter_flyout_"]),
+        [class*="st-key-studio_scene_node_"] [data-testid="stElementContainer"]:has([class*="st-key-studio_scene_flyout_"]),
+        [class*="st-key-studio_category_node_"] [data-testid="stElementContainer"]:has([class*="st-key-studio_element_flyout_"]) {
+            display: none !important;
+            margin: 0 !important;
+        }
+
+        [class*="st-key-studio_chapter_node_"]:hover [data-testid="stElementContainer"]:has([class*="st-key-studio_chapter_flyout_"]),
+        [class*="st-key-studio_scene_node_"]:hover [data-testid="stElementContainer"]:has([class*="st-key-studio_scene_flyout_"]),
+        [class*="st-key-studio_category_node_"]:hover [data-testid="stElementContainer"]:has([class*="st-key-studio_element_flyout_"]),
+        [class*="st-key-studio_chapter_node_"]:focus-within [data-testid="stElementContainer"]:has([class*="st-key-studio_chapter_flyout_"]),
+        [class*="st-key-studio_scene_node_"]:focus-within [data-testid="stElementContainer"]:has([class*="st-key-studio_scene_flyout_"]),
+        [class*="st-key-studio_category_node_"]:focus-within [data-testid="stElementContainer"]:has([class*="st-key-studio_element_flyout_"]) {
+            display: block !important;
+        }
+
+        [class*="st-key-studio_chapter_node_"]:hover [class*="st-key-studio_chapter_flyout_"],
+        [class*="st-key-studio_scene_node_"]:hover [class*="st-key-studio_scene_flyout_"],
+        [class*="st-key-studio_category_node_"]:hover [class*="st-key-studio_element_flyout_"],
+        [class*="st-key-studio_chapter_node_"]:focus-within [class*="st-key-studio_chapter_flyout_"],
+        [class*="st-key-studio_scene_node_"]:focus-within [class*="st-key-studio_scene_flyout_"],
+        [class*="st-key-studio_category_node_"]:focus-within [class*="st-key-studio_element_flyout_"] {
+            display: block !important;
+        }
+
+        .st-key-studio_structure_navigation [data-testid="stHorizontalBlock"] {
+            display: grid !important;
+            grid-template-columns: minmax(0, 1fr) 30px 30px !important;
+            align-items: center !important;
+            gap: 6px !important;
             width: 100% !important;
+            min-width: 0 !important;
+        }
+
+        .st-key-studio_structure_navigation [data-testid="column"] {
+            width: auto !important;
+            min-width: 0 !important;
+            flex: none !important;
+            padding: 0 !important;
+        }
+
+        .st-key-studio_structure_navigation [data-testid="stButton"] {
+            width: 100% !important;
+            min-width: 0 !important;
+        }
+
+        .st-key-studio_structure_navigation [data-testid="stButton"] button:not(.fable-button--icon-info):not(.fable-button--icon-delete) {
+            width: 100% !important;
+            min-width: 0 !important;
             min-height: 38px !important;
-            justify-content: flex-start !important;
-            padding: 7px 10px !important;
+            height: auto !important;
+            padding: 8px 10px !important;
+            border: 1px solid rgba(214,183,126,.24) !important;
             border-radius: 6px !important;
-            text-align: left !important;
+            color: #E8DDCB !important;
+            background: #10151D !important;
+            box-shadow: none !important;
             white-space: normal !important;
+            overflow-wrap: anywhere !important;
+            text-align: left !important;
+            justify-content: flex-start !important;
             font: 12px/1.35 Georgia, serif !important;
+            letter-spacing: 0 !important;
+            transition: border-color .16s ease, color .16s ease, background .16s ease, box-shadow .16s ease !important;
         }
 
-        .st-key-studio_structure_actions [data-testid="stButton"] button {
-            min-height: 39px !important;
-            font-size: 10px !important;
-            letter-spacing: .8px !important;
+        .st-key-studio_structure_navigation [data-testid="stButton"] button:not(.fable-button--icon-info):not(.fable-button--icon-delete):hover {
+            border-color: rgba(214,183,126,.78) !important;
+            color: #F1E6D2 !important;
+            background: #171C25 !important;
+            box-shadow: inset 0 0 18px rgba(214,183,126,.06) !important;
         }
 
-        .st-key-studio_scene_elements {
-            margin-top: 8px;
-            padding-top: 12px;
-            border-top: 1px solid rgba(214,183,126,.14);
+        .st-key-studio_structure_navigation [data-testid="stButton"] button:not(.fable-button--icon-info):not(.fable-button--icon-delete)[kind="primary"] {
+            border-color: rgba(214,183,126,.88) !important;
+            color: #F1E6D2 !important;
+            background: linear-gradient(110deg,rgba(214,183,126,.17),rgba(214,183,126,.07)) !important;
+            box-shadow: inset 0 0 18px rgba(214,183,126,.07) !important;
+        }
+
+        .st-key-studio_structure_navigation [data-testid="stButton"] button:not(.fable-button--icon-info):not(.fable-button--icon-delete):focus-visible {
+            outline: 2px solid rgba(214,183,126,.72) !important;
+            outline-offset: 2px !important;
+        }
+
+        .st-key-studio_structure_navigation [data-testid="stButton"] button:not(.fable-button--icon-info):not(.fable-button--icon-delete):disabled {
+            border-color: rgba(214,183,126,.12) !important;
+            color: rgba(224,214,196,.38) !important;
+            background: #11151C !important;
+            opacity: .8 !important;
+        }
+
+        [class*="st-key-studio_add_structure_"] [data-testid="stButton"] button {
+            min-height: 35px !important;
+            border: 1px solid rgba(214,183,126,.36) !important;
+            border-radius: 8px !important;
+            color: #D6B77E !important;
+            background: linear-gradient(110deg,rgba(214,183,126,.055),transparent 72%), #0b1017 !important;
+            font: 700 9px/1.2 Arial, sans-serif !important;
+            letter-spacing: .9px !important;
+            text-align: center !important;
+            justify-content: center !important;
+            transition: border-color .16s ease, color .16s ease, background .16s ease, box-shadow .16s ease !important;
+        }
+
+        [class*="st-key-studio_add_structure_"] [data-testid="stButton"] button:hover {
+            border-color: rgba(214,183,126,.78) !important;
+            color: #F1E6D2 !important;
+            background: linear-gradient(110deg,rgba(214,183,126,.14),rgba(214,183,126,.035) 72%), #10151D !important;
+            box-shadow: inset 0 0 16px rgba(214,183,126,.06) !important;
+        }
+
+        .st-key-studio_structure_navigation [class*="st-key-studio_chapter_row_"],
+        .st-key-studio_structure_navigation [class*="st-key-studio_scene_row_"],
+        .st-key-studio_structure_navigation [class*="st-key-studio_element_row_"] {
+            position: relative !important;
+            min-width: 0 !important;
+            margin: 0 !important;
+        }
+
+        .st-key-studio_structure_navigation [class*="st-key-studio_chapter_row_"] > [data-testid="stVerticalBlock"],
+        .st-key-studio_structure_navigation [class*="st-key-studio_scene_row_"] > [data-testid="stVerticalBlock"],
+        .st-key-studio_structure_navigation [class*="st-key-studio_element_row_"] > [data-testid="stVerticalBlock"] {
+            gap: 0 !important;
+        }
+
+        .st-key-studio_structure_navigation [class*="st-key-studio_chapter_row_"] [data-testid="stHorizontalBlock"],
+        .st-key-studio_structure_navigation [class*="st-key-studio_scene_row_"] [data-testid="stHorizontalBlock"],
+        .st-key-studio_structure_navigation [class*="st-key-studio_element_row_"] [data-testid="stHorizontalBlock"] {
+            position: relative !important;
+            display: grid !important;
+            grid-template-columns: minmax(0, 1fr) 21px 21px !important;
+            grid-template-rows: minmax(42px, auto) !important;
+            align-items: center !important;
+            column-gap: 4px !important;
+            width: 100% !important;
+            min-height: 42px !important;
+            margin: 0 !important;
+            padding: 0 !important;
+        }
+
+        .st-key-studio_structure_navigation [data-testid="stHorizontalBlock"]:has([class*="st-key-studio_nav_detail_"]) {
+            position: relative !important;
+            display: grid !important;
+            grid-template-columns: minmax(0, 1fr) 21px 21px !important;
+            grid-template-rows: minmax(42px, auto) !important;
+            align-items: center !important;
+            column-gap: 4px !important;
+            width: 100% !important;
+            min-width: 0 !important;
+            margin: 0 !important;
+            padding: 0 !important;
+        }
+
+        .st-key-studio_structure_navigation [class*="st-key-studio_chapter_row_"] [data-testid="stElementContainer"],
+        .st-key-studio_structure_navigation [class*="st-key-studio_scene_row_"] [data-testid="stElementContainer"],
+        .st-key-studio_structure_navigation [class*="st-key-studio_element_row_"] [data-testid="stElementContainer"] {
+            width: 100% !important;
+            margin: 0 !important;
+            padding: 0 !important;
+        }
+
+        .st-key-studio_structure_navigation [class*="st-key-studio_chapter_row_"] [data-testid="stButton"],
+        .st-key-studio_structure_navigation [class*="st-key-studio_scene_row_"] [data-testid="stButton"],
+        .st-key-studio_structure_navigation [class*="st-key-studio_element_row_"] [data-testid="stButton"] {
+            width: 100% !important;
+            margin: 0 !important;
+        }
+
+        .st-key-studio_structure_navigation [class*="st-key-studio_chapter_row_"] [data-testid="column"],
+        .st-key-studio_structure_navigation [class*="st-key-studio_scene_row_"] [data-testid="column"],
+        .st-key-studio_structure_navigation [class*="st-key-studio_element_row_"] [data-testid="column"] {
+            min-width: 0 !important;
+            margin: 0 !important;
+            padding: 0 !important;
+        }
+
+        .st-key-studio_structure_navigation [class*="st-key-studio_chapter_row_"] [data-testid="column"]:first-child,
+        .st-key-studio_structure_navigation [class*="st-key-studio_scene_row_"] [data-testid="column"]:first-child,
+        .st-key-studio_structure_navigation [class*="st-key-studio_element_row_"] [data-testid="column"]:first-child {
+            display: block !important;
+            width: 100% !important;
+            max-width: 100% !important;
+            grid-column: 1 / 4 !important;
+            grid-row: 1 !important;
+            z-index: 1 !important;
+        }
+
+        .st-key-studio_structure_navigation [data-testid="stHorizontalBlock"]:has([class*="st-key-studio_nav_detail_"]) [data-testid="column"]:first-child {
+            display: block !important;
+            width: 100% !important;
+            max-width: 100% !important;
+            grid-column: 1 / 4 !important;
+            grid-row: 1 !important;
+            z-index: 1 !important;
+        }
+
+        .st-key-studio_structure_navigation [class*="st-key-studio_chapter_row_"] [data-testid="column"]:nth-child(2),
+        .st-key-studio_structure_navigation [class*="st-key-studio_scene_row_"] [data-testid="column"]:nth-child(2),
+        .st-key-studio_structure_navigation [class*="st-key-studio_element_row_"] [data-testid="column"]:nth-child(2) {
+            grid-column: 2 !important;
+            grid-row: 1 !important;
+            z-index: 4 !important;
+            display: flex !important;
+            width: 20px !important;
+            max-width: 20px !important;
+            justify-self: center !important;
+            align-self: center !important;
+            margin: 0 !important;
+        }
+
+        .st-key-studio_structure_navigation [data-testid="stHorizontalBlock"]:has([class*="st-key-studio_nav_detail_"]) [data-testid="column"]:nth-child(2) {
+            grid-column: 2 !important;
+            grid-row: 1 !important;
+            z-index: 4 !important;
+            display: flex !important;
+            width: 20px !important;
+            max-width: 20px !important;
+            justify-self: center !important;
+            align-self: center !important;
+            margin: 0 !important;
+        }
+
+        .st-key-studio_structure_navigation [class*="st-key-studio_chapter_row_"] [data-testid="column"]:nth-child(3),
+        .st-key-studio_structure_navigation [class*="st-key-studio_scene_row_"] [data-testid="column"]:nth-child(3),
+        .st-key-studio_structure_navigation [class*="st-key-studio_element_row_"] [data-testid="column"]:nth-child(3) {
+            grid-column: 3 !important;
+            grid-row: 1 !important;
+            z-index: 4 !important;
+            display: flex !important;
+            width: 20px !important;
+            max-width: 20px !important;
+            justify-self: center !important;
+            align-self: center !important;
+            margin: 0 !important;
+        }
+
+        .st-key-studio_structure_navigation [data-testid="stHorizontalBlock"]:has([class*="st-key-studio_nav_delete_"]) [data-testid="column"]:nth-child(3) {
+            grid-column: 3 !important;
+            grid-row: 1 !important;
+            z-index: 4 !important;
+            display: flex !important;
+            width: 20px !important;
+            max-width: 20px !important;
+            justify-self: center !important;
+            align-self: center !important;
+            margin: 0 !important;
+        }
+
+        .st-key-studio_structure_navigation [class*="st-key-studio_chapter_row_"] [data-testid="column"]:first-child [data-testid="stButton"] button,
+        .st-key-studio_structure_navigation [class*="st-key-studio_scene_row_"] [data-testid="column"]:first-child [data-testid="stButton"] button,
+        .st-key-studio_structure_navigation [class*="st-key-studio_element_row_"] [data-testid="column"]:first-child [data-testid="stButton"] button {
+            box-sizing: border-box !important;
+            width: 100% !important;
+            min-height: 42px !important;
+            padding: 8px 64px 8px 11px !important;
+            border: 1px solid rgba(214,183,126,.34) !important;
+            border-radius: 8px !important;
+            color: #D6B77E !important;
+            background: linear-gradient(110deg,rgba(214,183,126,.045),transparent 68%), #0b1017 !important;
+            box-shadow: 0 2px 8px rgba(0,0,0,.16) !important;
+            font: 700 10px/1.2 Arial, sans-serif !important;
+            letter-spacing: .2px !important;
+            text-align: left !important;
+            justify-content: flex-start !important;
+            white-space: nowrap !important;
+            overflow: hidden !important;
+            text-overflow: clip !important;
+            transition: border-color .16s ease, color .16s ease, background .16s ease, box-shadow .16s ease !important;
+        }
+
+        .st-key-studio_structure_navigation [data-testid="stHorizontalBlock"]:has([class*="st-key-studio_nav_detail_"]) [data-testid="column"]:first-child [data-testid="stButton"] button {
+            box-sizing: border-box !important;
+            width: 100% !important;
+            min-height: 42px !important;
+            padding: 8px 64px 8px 11px !important;
+            border: 1px solid rgba(214,183,126,.34) !important;
+            border-radius: 8px !important;
+            color: #D6B77E !important;
+            background: linear-gradient(110deg,rgba(214,183,126,.045),transparent 68%), #0b1017 !important;
+            box-shadow: 0 2px 8px rgba(0,0,0,.16) !important;
+            font: 700 10px/1.2 Arial, sans-serif !important;
+            letter-spacing: .2px !important;
+            text-align: left !important;
+            justify-content: flex-start !important;
+            white-space: nowrap !important;
+            overflow: hidden !important;
+            text-overflow: clip !important;
+        }
+
+        .st-key-studio_structure_navigation [class*="st-key-studio_chapter_row_"] [data-testid="column"]:first-child [data-testid="stButton"] [data-testid="stMarkdownContainer"],
+        .st-key-studio_structure_navigation [class*="st-key-studio_scene_row_"] [data-testid="column"]:first-child [data-testid="stButton"] [data-testid="stMarkdownContainer"],
+        .st-key-studio_structure_navigation [class*="st-key-studio_element_row_"] [data-testid="column"]:first-child [data-testid="stButton"] [data-testid="stMarkdownContainer"] {
+            display: block !important;
+            width: 100% !important;
+            min-width: 0 !important;
+            overflow: hidden !important;
+            white-space: nowrap !important;
+            text-overflow: clip !important;
+        }
+
+        .st-key-studio_structure_navigation [data-testid="stHorizontalBlock"]:has([class*="st-key-studio_nav_detail_"]) [data-testid="column"]:first-child [data-testid="stButton"] [data-testid="stMarkdownContainer"] {
+            display: block !important;
+            width: 100% !important;
+            min-width: 0 !important;
+            overflow: hidden !important;
+            white-space: nowrap !important;
+            text-overflow: clip !important;
+        }
+
+        .st-key-studio_structure_navigation [class*="st-key-studio_chapter_row_"] [data-testid="column"]:first-child [data-testid="stButton"] p,
+        .st-key-studio_structure_navigation [class*="st-key-studio_scene_row_"] [data-testid="column"]:first-child [data-testid="stButton"] p,
+        .st-key-studio_structure_navigation [class*="st-key-studio_element_row_"] [data-testid="column"]:first-child [data-testid="stButton"] p {
+            width: max-content !important;
+            max-width: none !important;
+            margin: 0 !important;
+            white-space: nowrap !important;
+        }
+
+        .st-key-studio_structure_navigation [data-testid="stHorizontalBlock"]:has([class*="st-key-studio_nav_detail_"]) [data-testid="column"]:first-child [data-testid="stButton"] p {
+            width: max-content !important;
+            max-width: none !important;
+            margin: 0 !important;
+            white-space: nowrap !important;
+        }
+
+        @keyframes studio-nav-title-marquee {
+            from { transform: translate(0, -50%); }
+            to { transform: translate(var(--studio-nav-marquee-offset, 0px), -50%); }
+        }
+
+        .st-key-studio_structure_navigation [class*="st-key-studio_chapter_toggle_"] button.studio-nav-marquee:hover [data-testid="stMarkdownContainer"] p,
+        .st-key-studio_structure_navigation [class*="st-key-studio_scene_toggle_"] button.studio-nav-marquee:hover [data-testid="stMarkdownContainer"] p,
+        .st-key-studio_structure_navigation [class*="st-key-studio_element_select_"] button.studio-nav-marquee:hover [data-testid="stMarkdownContainer"] p {
+            animation: studio-nav-title-marquee var(--studio-nav-marquee-duration, 3.2s) ease-in-out .25s infinite alternate !important;
+        }
+
+        .st-key-studio_structure_navigation [class*="st-key-studio_chapter_row_"] [data-testid="column"]:first-child [data-testid="stButton"] button:hover,
+        .st-key-studio_structure_navigation [class*="st-key-studio_scene_row_"] [data-testid="column"]:first-child [data-testid="stButton"] button:hover,
+        .st-key-studio_structure_navigation [class*="st-key-studio_element_row_"] [data-testid="column"]:first-child [data-testid="stButton"] button:hover,
+        .st-key-studio_structure_navigation [class*="st-key-studio_chapter_row_"]:hover [data-testid="column"]:first-child [data-testid="stButton"] button,
+        .st-key-studio_structure_navigation [class*="st-key-studio_scene_row_"]:hover [data-testid="column"]:first-child [data-testid="stButton"] button,
+        .st-key-studio_structure_navigation [class*="st-key-studio_element_row_"]:hover [data-testid="column"]:first-child [data-testid="stButton"] button {
+            border-color: rgba(214,183,126,.74) !important;
+            color: #F1E6D2 !important;
+            background: linear-gradient(110deg,rgba(214,183,126,.12),rgba(214,183,126,.025) 72%), #111720 !important;
+            box-shadow: inset 0 0 16px rgba(214,183,126,.045), 0 3px 10px rgba(0,0,0,.2) !important;
+        }
+
+        .st-key-studio_structure_navigation [data-testid="stHorizontalBlock"]:has([class*="st-key-studio_nav_detail_"]) [data-testid="column"]:first-child [data-testid="stButton"] button:hover {
+            border-color: rgba(214,183,126,.74) !important;
+            color: #F1E6D2 !important;
+            background: linear-gradient(110deg,rgba(214,183,126,.12),rgba(214,183,126,.025) 72%), #111720 !important;
+            box-shadow: inset 0 0 16px rgba(214,183,126,.045), 0 3px 10px rgba(0,0,0,.2) !important;
+        }
+
+        .st-key-studio_structure_navigation [class*="st-key-studio_chapter_row_"] [data-testid="column"]:first-child [data-testid="stButton"] button[kind="primary"],
+        .st-key-studio_structure_navigation [class*="st-key-studio_scene_row_"] [data-testid="column"]:first-child [data-testid="stButton"] button[kind="primary"],
+        .st-key-studio_structure_navigation [class*="st-key-studio_element_row_"] [data-testid="column"]:first-child [data-testid="stButton"] button[kind="primary"] {
+            border-color: rgba(214,183,126,.82) !important;
+            color: #F1E6D2 !important;
+            background: linear-gradient(110deg,rgba(214,183,126,.14),rgba(214,183,126,.045) 72%), #111720 !important;
+            box-shadow: inset 0 0 14px rgba(214,183,126,.055), 0 2px 8px rgba(0,0,0,.16) !important;
+        }
+
+        .st-key-studio_structure_navigation [data-testid="stHorizontalBlock"]:has([class*="st-key-studio_nav_detail_"]) [data-testid="column"]:first-child [data-testid="stButton"] button[kind="primary"] {
+            border-color: rgba(214,183,126,.82) !important;
+            color: #F1E6D2 !important;
+            background: linear-gradient(110deg,rgba(214,183,126,.14),rgba(214,183,126,.045) 72%), #111720 !important;
+            box-shadow: inset 0 0 14px rgba(214,183,126,.055), 0 2px 8px rgba(0,0,0,.16) !important;
+        }
+
+        /* Flatten Streamlit's three column wrappers into one row so the
+           independent info/delete controls can sit inside the title button. */
+        .st-key-studio_structure_navigation [data-testid="stHorizontalBlock"]:has([class*="st-key-studio_nav_detail_"]) {
+            display: grid !important;
+            grid-template-columns: minmax(0, 1fr) 24px 24px !important;
+            grid-template-rows: minmax(40px, auto) !important;
+            align-items: center !important;
+            column-gap: 4px !important;
+            row-gap: 0 !important;
+        }
+
+        .st-key-studio_structure_navigation [data-testid="stHorizontalBlock"]:has([class*="st-key-studio_nav_detail_"]) [data-testid="column"] {
+            display: contents !important;
+            width: auto !important;
+            max-width: none !important;
+            min-width: 0 !important;
+            flex: none !important;
+        }
+
+        .st-key-studio_structure_navigation [data-testid="stHorizontalBlock"]:has([class*="st-key-studio_nav_detail_"]) [data-testid="column"] > [data-testid="stVerticalBlock"] {
+            display: contents !important;
+            width: auto !important;
+            min-width: 0 !important;
+        }
+
+        .st-key-studio_structure_navigation [data-testid="stHorizontalBlock"]:has([class*="st-key-studio_nav_detail_"]) [class*="st-key-studio_chapter_toggle_"],
+        .st-key-studio_structure_navigation [data-testid="stHorizontalBlock"]:has([class*="st-key-studio_nav_detail_"]) [class*="st-key-studio_scene_toggle_"],
+        .st-key-studio_structure_navigation [data-testid="stHorizontalBlock"]:has([class*="st-key-studio_nav_detail_"]) [class*="st-key-studio_element_select_"] {
+            grid-column: 1 / 4 !important;
+            grid-row: 1 !important;
+            z-index: 1 !important;
+            width: 100% !important;
+            min-width: 0 !important;
+            max-width: 100% !important;
+            position: relative !important;
+        }
+
+        .st-key-studio_structure_navigation [data-testid="stHorizontalBlock"]:has([class*="st-key-studio_nav_detail_"]) [class*="st-key-studio_nav_detail_"] {
+            grid-column: 2 !important;
+            grid-row: 1 !important;
+            z-index: 4 !important;
+            width: 24px !important;
+            min-width: 24px !important;
+            max-width: 24px !important;
+            justify-self: center !important;
+            align-self: center !important;
+            position: relative !important;
+        }
+
+        .st-key-studio_structure_navigation [data-testid="stHorizontalBlock"]:has([class*="st-key-studio_nav_detail_"]) [class*="st-key-studio_nav_delete_"] {
+            grid-column: 3 !important;
+            grid-row: 1 !important;
+            z-index: 4 !important;
+            width: 24px !important;
+            min-width: 24px !important;
+            max-width: 24px !important;
+            justify-self: center !important;
+            align-self: center !important;
+            position: relative !important;
+        }
+
+        .st-key-studio_structure_navigation [class*="st-key-studio_chapter_toggle_"] [data-testid="stButton"] button,
+        .st-key-studio_structure_navigation [class*="st-key-studio_scene_toggle_"] [data-testid="stButton"] button,
+        .st-key-studio_structure_navigation [class*="st-key-studio_element_select_"] [data-testid="stButton"] button {
+            box-sizing: border-box !important;
+            width: 100% !important;
+            min-width: 0 !important;
+            min-height: 40px !important;
+            padding: 8px 64px 8px 11px !important;
+            border: 1px solid rgba(214,183,126,.36) !important;
+            border-radius: 8px !important;
+            color: #D6B77E !important;
+            background: linear-gradient(110deg,rgba(214,183,126,.055),transparent 72%), #0b1017 !important;
+            box-shadow: 0 2px 8px rgba(0,0,0,.16) !important;
+            font: 700 10px/1.2 Arial, sans-serif !important;
+            letter-spacing: .4px !important;
+            text-align: left !important;
+            justify-content: flex-start !important;
+            white-space: nowrap !important;
+            overflow: hidden !important;
+            text-overflow: clip !important;
+        }
+
+        .st-key-studio_structure_navigation [class*="st-key-studio_chapter_toggle_"] [data-testid="stButton"] button:hover,
+        .st-key-studio_structure_navigation [class*="st-key-studio_scene_toggle_"] [data-testid="stButton"] button:hover,
+        .st-key-studio_structure_navigation [class*="st-key-studio_element_select_"] [data-testid="stButton"] button:hover {
+            border-color: rgba(214,183,126,.78) !important;
+            color: #F1E6D2 !important;
+            background: linear-gradient(110deg,rgba(214,183,126,.14),rgba(214,183,126,.035) 72%), #10151D !important;
+            box-shadow: inset 0 0 16px rgba(214,183,126,.06), 0 3px 10px rgba(0,0,0,.2) !important;
+        }
+
+        .st-key-studio_structure_navigation [class*="st-key-studio_chapter_toggle_"] [data-testid="stButton"] button[kind="primary"],
+        .st-key-studio_structure_navigation [class*="st-key-studio_scene_toggle_"] [data-testid="stButton"] button[kind="primary"],
+        .st-key-studio_structure_navigation [class*="st-key-studio_element_select_"] [data-testid="stButton"] button[kind="primary"] {
+            border-color: rgba(214,183,126,.82) !important;
+            color: #F1E6D2 !important;
+            background: linear-gradient(110deg,rgba(214,183,126,.14),rgba(214,183,126,.045) 72%), #111720 !important;
+        }
+
+        /* Use the row itself as the positioning context. The title becomes
+           one full-width tile and both small controls sit over its right edge. */
+        .st-key-studio_structure_navigation [class*="st-key-studio_chapter_row_"],
+        .st-key-studio_structure_navigation [class*="st-key-studio_scene_row_"],
+        .st-key-studio_structure_navigation [class*="st-key-studio_element_row_"] {
+            position: static !important;
+        }
+
+        .st-key-studio_structure_navigation [data-testid="stHorizontalBlock"]:has([class*="st-key-studio_nav_detail_"]) {
+            position: relative !important;
+            display: block !important;
+            width: 100% !important;
+            height: 42px !important;
+            min-height: 42px !important;
+            margin: 0 !important;
+            padding: 0 !important;
+        }
+
+        .st-key-studio_structure_navigation [data-testid="stHorizontalBlock"]:has([class*="st-key-studio_nav_detail_"]) [data-testid="column"],
+        .st-key-studio_structure_navigation [data-testid="stHorizontalBlock"]:has([class*="st-key-studio_nav_detail_"]) [data-testid="stVerticalBlock"] {
+            position: static !important;
+            display: contents !important;
+            width: auto !important;
+            min-width: 0 !important;
+            max-width: none !important;
+            flex: none !important;
+        }
+
+        .st-key-studio_structure_navigation [data-testid="stHorizontalBlock"]:has([class*="st-key-studio_nav_detail_"]) [class*="st-key-studio_chapter_toggle_"],
+        .st-key-studio_structure_navigation [data-testid="stHorizontalBlock"]:has([class*="st-key-studio_nav_detail_"]) [class*="st-key-studio_scene_toggle_"],
+        .st-key-studio_structure_navigation [data-testid="stHorizontalBlock"]:has([class*="st-key-studio_nav_detail_"]) [class*="st-key-studio_element_select_"] {
+            position: absolute !important;
+            inset: 0 !important;
+            z-index: 1 !important;
+            display: block !important;
+            width: auto !important;
+            min-width: 0 !important;
+            max-width: none !important;
+            height: 42px !important;
+            margin: 0 !important;
+            padding: 0 !important;
+        }
+
+        .st-key-studio_structure_navigation [data-testid="stHorizontalBlock"]:has([class*="st-key-studio_nav_detail_"]) [class*="st-key-studio_nav_detail_"] {
+            position: absolute !important;
+            top: 1px !important;
+            right: 25px !important;
+            z-index: 4 !important;
+            display: block !important;
+            width: 20px !important;
+            min-width: 20px !important;
+            max-width: 20px !important;
+            height: 20px !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            transform: none !important;
+        }
+
+        .st-key-studio_structure_navigation [data-testid="stHorizontalBlock"]:has([class*="st-key-studio_nav_detail_"]) [class*="st-key-studio_nav_delete_"] {
+            position: absolute !important;
+            top: 1px !important;
+            right: 1px !important;
+            z-index: 4 !important;
+            display: block !important;
+            width: 20px !important;
+            min-width: 20px !important;
+            max-width: 20px !important;
+            height: 20px !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            transform: none !important;
+        }
+
+        .st-key-studio_structure_navigation [class*="st-key-studio_chapter_toggle_"] [data-testid="stButton"],
+        .st-key-studio_structure_navigation [class*="st-key-studio_scene_toggle_"] [data-testid="stButton"],
+        .st-key-studio_structure_navigation [class*="st-key-studio_element_select_"] [data-testid="stButton"] {
+            width: 100% !important;
+            height: 100% !important;
+            margin: 0 !important;
+        }
+
+        .st-key-studio_structure_navigation [class*="st-key-studio_chapter_toggle_"] [data-testid="stButton"] button,
+        .st-key-studio_structure_navigation [class*="st-key-studio_scene_toggle_"] [data-testid="stButton"] button,
+        .st-key-studio_structure_navigation [class*="st-key-studio_element_select_"] [data-testid="stButton"] button {
+            width: 100% !important;
+            height: 42px !important;
+            min-height: 42px !important;
+        }
+
+        /* Reserve a fixed icon lane and clip the title to the remaining
+           space. The title itself can then marquee without passing beneath
+           the info and delete controls. */
+        .st-key-studio_structure_navigation [class*="st-key-studio_chapter_toggle_"] [data-testid="stButton"] button,
+        .st-key-studio_structure_navigation [class*="st-key-studio_scene_toggle_"] [data-testid="stButton"] button,
+        .st-key-studio_structure_navigation [class*="st-key-studio_element_select_"] [data-testid="stButton"] button {
+            position: relative !important;
+            display: block !important;
+            padding: 0 !important;
+        }
+
+        .st-key-studio_structure_navigation [class*="st-key-studio_chapter_toggle_"] [data-testid="stButton"] button [data-testid="stMarkdownContainer"],
+        .st-key-studio_structure_navigation [class*="st-key-studio_scene_toggle_"] [data-testid="stButton"] button [data-testid="stMarkdownContainer"],
+        .st-key-studio_structure_navigation [class*="st-key-studio_element_select_"] [data-testid="stButton"] button [data-testid="stMarkdownContainer"] {
+            position: absolute !important;
+            top: 0 !important;
+            right: 64px !important;
+            bottom: 0 !important;
+            left: 11px !important;
+            display: block !important;
+            box-sizing: border-box !important;
+            width: auto !important;
+            min-width: 0 !important;
+            max-width: none !important;
+            height: auto !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            overflow: hidden !important;
+            white-space: nowrap !important;
+        }
+
+        .st-key-studio_structure_navigation [class*="st-key-studio_chapter_toggle_"] [data-testid="stButton"] button [data-testid="stMarkdownContainer"] p,
+        .st-key-studio_structure_navigation [class*="st-key-studio_scene_toggle_"] [data-testid="stButton"] button [data-testid="stMarkdownContainer"] p,
+        .st-key-studio_structure_navigation [class*="st-key-studio_element_select_"] [data-testid="stButton"] button [data-testid="stMarkdownContainer"] p {
+            position: absolute !important;
+            top: 50% !important;
+            left: 0 !important;
+            width: max-content !important;
+            max-width: none !important;
+            margin: 0 !important;
+            white-space: nowrap !important;
+            transform: translateY(-50%) !important;
+        }
+
+        .studio-structure-flyout-title {
+            margin: 0 0 4px;
+            color: #D6B77E;
+            font: 700 8px/1.4 Arial, sans-serif;
+            letter-spacing: 1.4px;
+            text-transform: uppercase;
+        }
+
+        .st-key-studio_structure_navigation [class*="st-key-studio_category_row_"] [data-testid="stButton"] button {
+            min-height: 36px !important;
+            padding: 8px 9px !important;
+            border-color: rgba(214,183,126,.25) !important;
+            color: #D6B77E !important;
+            background: #111720 !important;
+            font: 700 9px/1.35 Arial, sans-serif !important;
+            letter-spacing: .7px !important;
+            text-transform: uppercase;
+        }
+
+        .st-key-studio_structure_navigation [class*="st-key-studio_category_row_"] [data-testid="stButton"] button:hover,
+        .st-key-studio_structure_navigation [class*="st-key-studio_category_row_"] [data-testid="stButton"] button[kind="primary"] {
+            border-color: rgba(214,183,126,.78) !important;
+            color: #F1E6D2 !important;
+            background: #171C25 !important;
+        }
+
+        .studio-structure-detail {
+            margin: 4px 0 6px;
+            padding: 8px 9px;
+            border-left: 2px solid rgba(214,183,126,.48);
+            border-radius: 0 6px 6px 0;
+            color: rgba(232,221,203,.82);
+            background: #151b25;
+            font: 11px/1.5 Georgia, serif;
+            white-space: pre-wrap;
+            overflow-wrap: anywhere;
         }
 
         /* Center scene workspace. */
-        .studio-scene-toolbar {
-            display: flex;
-            align-items: center;
+        .st-key-studio_scene_toolbar {
+            position: relative;
             min-width: 0;
-            gap: 8px;
+        }
+
+        .st-key-studio_scene_toolbar [data-testid="stHorizontalBlock"] {
+            display: grid !important;
+            grid-template-columns: 34px minmax(0, 1fr) 34px;
+            align-items: center;
+            gap: 0 !important;
+        }
+
+        .st-key-studio_scene_toolbar [data-testid="column"] {
+            width: auto !important;
+            min-width: 0 !important;
+            flex: none !important;
+            padding: 0 !important;
+        }
+
+        .st-key-studio_scene_toolbar_title {
+            position: absolute !important;
+            z-index: 1;
+            top: calc(50% + 4px);
+            left: 50%;
+            width: calc(100% - 112px);
+            box-sizing: border-box;
+            transform: translate(-50%, -50%);
+            pointer-events: none;
+        }
+
+        .st-key-studio_scene_toolbar_title [data-testid="stMarkdownContainer"] {
+            width: 100%;
         }
 
         .studio-scene-toolbar-title {
             min-width: 0;
+            display: block;
+            width: 100%;
+            box-sizing: border-box;
             color: #F1E6D2;
-            font: 600 14px/1.3 Georgia, serif;
+            padding: 0 8px;
+            font: 700 17px/1.3 Georgia, serif;
+            text-align: center;
+            overflow-wrap: anywhere;
         }
 
         .st-key-studio_scene_previous [data-testid="stButton"] button,
-        .st-key-studio_scene_next [data-testid="stButton"] button {
+        .st-key-studio_scene_next [data-testid="stButton"] button,
+        .st-key-studio_image_fullscreen_control [data-testid="stButton"] button {
             min-width: 34px !important;
             width: 34px !important;
             min-height: 34px !important;
@@ -397,9 +1262,8 @@ def _render_studio_styles():
         .studio-scene-illustration {
             min-width: 0;
             overflow: hidden;
-            border: 1px solid rgba(214,183,126,.16);
             border-radius: 8px;
-            background: #080B11;
+            background: transparent;
         }
 
         .studio-scene-illustration img {
@@ -407,6 +1271,182 @@ def _render_studio_styles():
             width: 100%;
             max-height: 330px;
             object-fit: cover;
+        }
+
+        .st-key-studio_scene_illustration {
+            position: relative !important;
+            min-width: 0 !important;
+            width: 100% !important;
+            box-sizing: border-box !important;
+            padding: 0 !important;
+            overflow: hidden !important;
+            border-radius: 8px !important;
+            background: transparent !important;
+        }
+
+        .st-key-studio_illustration_selection_control {
+            width: 100% !important;
+            margin: -20px 0 0 !important;
+            padding: 0 !important;
+        }
+
+        .st-key-studio_illustration_selection_control [data-testid="stButton"] button,
+        .st-key-studio_illustration_selection_control [data-testid="stButton"] button:hover,
+        .st-key-studio_illustration_selection_control [data-testid="stButton"] button:active {
+            display: block !important;
+            box-sizing: border-box !important;
+            width: 100% !important;
+            height: auto !important;
+            min-width: 0 !important;
+            min-height: 0 !important;
+            max-height: min(60vh, 480px) !important;
+            aspect-ratio: 1 / 1 !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            border: 0 !important;
+            border-radius: 8px !important;
+            outline: 0 !important;
+            color: transparent !important;
+            -webkit-text-fill-color: transparent !important;
+            background-color: transparent !important;
+            background-repeat: no-repeat !important;
+            background-position: center center !important;
+            background-size: cover !important;
+            box-shadow: none !important;
+            transform: none !important;
+            cursor: pointer !important;
+            overflow: hidden !important;
+        }
+
+        .st-key-studio_image_fullscreen_control {
+            position: absolute !important;
+            z-index: 1000 !important;
+            top: 8px !important;
+            right: 8px !important;
+            display: grid !important;
+            place-items: center !important;
+            width: 34px !important;
+            height: 34px !important;
+            min-width: 34px !important;
+            min-height: 34px !important;
+            max-width: 34px !important;
+            max-height: 34px !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            overflow: visible !important;
+        }
+
+        .st-key-studio_image_fullscreen_control [data-testid="stButton"] button {
+            display: grid !important;
+            place-items: center !important;
+            width: 34px !important;
+            height: 34px !important;
+            min-width: 34px !important;
+            min-height: 34px !important;
+            padding: 0 !important;
+        }
+
+        :root:has(.st-key-studio_illustration_preview_overlay),
+        :root:has(.st-key-studio_illustration_preview_overlay) body,
+        :root:has(.st-key-studio_illustration_preview_overlay) [data-testid="stAppViewContainer"] {
+            overflow: hidden !important;
+        }
+
+        .st-key-studio_illustration_preview_overlay {
+            position: fixed !important;
+            inset: 0 !important;
+            z-index: 2147483647 !important;
+            display: grid !important;
+            place-items: center !important;
+            width: 100vw !important;
+            height: 100vh !important;
+            max-width: none !important;
+            margin: 0 !important;
+            padding: 28px !important;
+            box-sizing: border-box !important;
+            overflow: hidden !important;
+            background: #080B11 !important;
+        }
+
+        .st-key-studio_illustration_preview_image,
+        .st-key-studio_illustration_preview_image > [data-testid="stVerticalBlock"],
+        .st-key-studio_illustration_preview_image [data-testid="stImage"] {
+            display: grid !important;
+            place-items: center !important;
+            width: 100% !important;
+            height: 100% !important;
+            min-width: 0 !important;
+            min-height: 0 !important;
+        }
+
+        .st-key-studio_illustration_preview_image img {
+            width: auto !important;
+            height: auto !important;
+            max-width: calc(100vw - 56px) !important;
+            max-height: calc(100vh - 56px) !important;
+            object-fit: contain !important;
+            border-radius: 8px !important;
+            box-sizing: border-box !important;
+        }
+
+        .st-key-studio_illustration_preview_image button,
+        .st-key-studio_illustration_preview_image [role="button"] {
+            display: none !important;
+        }
+
+        .st-key-studio_illustration_preview_minimize {
+            position: fixed !important;
+            z-index: 2147483647 !important;
+            top: 18px !important;
+            right: 18px !important;
+            width: 42px !important;
+            min-width: 42px !important;
+            max-width: 42px !important;
+            margin: 0 !important;
+            padding: 0 !important;
+        }
+
+        .st-key-studio_illustration_preview_minimize [data-testid="stButton"] button {
+            display: grid !important;
+            place-items: center !important;
+            box-sizing: border-box !important;
+            width: 42px !important;
+            height: 42px !important;
+            min-width: 42px !important;
+            min-height: 42px !important;
+            max-width: 42px !important;
+            max-height: 42px !important;
+            padding: 0 !important;
+        }
+
+        .st-key-studio_scene_illustration img {
+            display: block !important;
+            width: 100% !important;
+            height: auto !important;
+            max-height: min(60vh, 480px) !important;
+            object-fit: cover !important;
+            border-radius: 7px !important;
+            cursor: pointer !important;
+        }
+
+        .st-key-studio_scene_narrative {
+            display: block !important;
+            box-sizing: border-box !important;
+            min-width: 0 !important;
+            min-height: 0 !important;
+            overflow-x: hidden !important;
+            overflow-y: auto !important;
+            scrollbar-width: thin;
+            scrollbar-color: rgba(214,183,126,.28) transparent;
+        }
+
+        .st-key-studio_scene_narrative > [data-testid="stVerticalBlock"] {
+            display: block !important;
+            width: 100% !important;
+            height: auto !important;
+            min-height: 0 !important;
+            max-height: none !important;
+            overflow: visible !important;
         }
 
         .studio-scene-narrative {
@@ -433,25 +1473,193 @@ def _render_studio_styles():
             text-transform: uppercase;
         }
 
-        .studio-dialogue-card {
-            margin: 8px 0;
-            padding: 10px 12px;
-            border-left: 2px solid rgba(214,183,126,.5);
-            border-radius: 0 6px 6px 0;
-            background: rgba(21,27,37,.72);
+        .studio-review-cascade {
+            margin: 12px 0 4px;
+            padding: 10px;
+            border: 1px solid rgba(214,183,126,.28);
+            border-radius: 9px;
+            background: rgba(8,11,16,.62);
         }
 
-        .studio-dialogue-speaker {
-            margin-bottom: 4px;
+        .studio-review-cascade-heading {
+            margin: 0 0 8px;
             color: #D6B77E;
-            font: 700 8px Arial, sans-serif;
-            letter-spacing: 1.2px;
+            font: 700 8px/1.3 Arial, sans-serif;
+            letter-spacing: 1.35px;
             text-transform: uppercase;
         }
 
-        .studio-dialogue-text {
+        .studio-review-cascade-path {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            min-width: 0;
+        }
+
+        .studio-review-cascade-node {
+            position: relative;
+            display: flex;
+            align-items: baseline;
+            gap: 7px;
+            min-width: 0;
+            min-height: 28px;
+            padding: 6px 8px;
+            border: 1px solid rgba(214,183,126,.2);
+            border-radius: 7px;
+            background: rgba(17,23,32,.78);
             color: #E4DED3;
-            font: 12px/1.6 Georgia, serif;
+            font: 11px/1.35 Arial, sans-serif;
+            overflow-wrap: anywhere;
+        }
+
+        .studio-review-cascade-node.depth-1 { margin-left: 10px; }
+        .studio-review-cascade-node.depth-2 { margin-left: 20px; }
+        .studio-review-cascade-node.depth-3 { margin-left: 30px; }
+
+        .studio-review-cascade-type {
+            flex: 0 0 auto;
+            color: #D6B77E;
+            font: 700 8px/1.45 Arial, sans-serif;
+            letter-spacing: .9px;
+            text-transform: uppercase;
+        }
+
+        .studio-review-cascade-title {
+            min-width: 0;
+            color: #E4DED3;
+            overflow-wrap: anywhere;
+        }
+
+        .studio-review-cascade-node.is-target {
+            outline: 1px solid #1828B0;
+            outline-offset: 0;
+            animation: studio-context-blue-pulse 1.9s ease-in-out infinite;
+        }
+
+        @keyframes studio-context-blue-pulse {
+            0%, 100% {
+                outline-color: #1828B0;
+                box-shadow: 0 0 10px rgba(24,40,176,.42);
+            }
+            50% {
+                outline-color: #5264E8;
+                box-shadow: 0 0 12px rgba(82,100,232,.66);
+            }
+        }
+
+        .st-key-studio_scene_illustration:has(.st-key-studio_illustration_selection_control button[kind="primary"]),
+        .st-key-studio_scene_illustration:has(.st-key-studio_illustration_selection_control button:focus-visible) {
+            outline: 1px solid #101760;
+            outline-offset: 0;
+            animation: studio-context-blue-pulse 1.9s ease-in-out infinite;
+        }
+
+        .st-key-studio_scene_narrative [class*="st-key-studio_dialogue_item_"] {
+            position: relative !important;
+            margin: 0 !important;
+            padding: 0 !important;
+        }
+
+        .st-key-studio_scene_narrative [class*="st-key-studio_dialogue_item_"] > [data-testid="stVerticalBlock"] {
+            position: relative !important;
+            gap: 0 !important;
+        }
+
+        .st-key-studio_scene_narrative [class*="st-key-studio_dialogue_card_button_"] [data-testid="stButton"] button[kind="primary"],
+        .st-key-studio_scene_narrative [class*="st-key-studio_dialogue_card_button_"] [data-testid="stButton"] button:focus-visible {
+            outline: 1px solid #101760;
+            outline-offset: 0;
+            animation: studio-context-blue-pulse 1.9s ease-in-out infinite;
+        }
+
+        .st-key-studio_structure_navigation [class*="st-key-studio_element_select_"] [data-testid="stButton"] button[kind="primary"] {
+            outline: 1px solid #1828B0;
+            outline-offset: 0;
+            animation: studio-context-blue-pulse 1.9s ease-in-out infinite;
+        }
+
+        .st-key-studio_scene_narrative [class*="st-key-studio_dialogue_card_button_"] {
+            width: 100% !important;
+            margin: 8px 0 !important;
+            padding: 0 !important;
+        }
+
+        .st-key-studio_scene_narrative [class*="st-key-studio_dialogue_card_button_"] > [data-testid="stVerticalBlock"],
+        .st-key-studio_scene_narrative [class*="st-key-studio_dialogue_card_button_"] [data-testid="stButton"] {
+            width: 100% !important;
+            min-width: 0 !important;
+            height: auto !important;
+            min-height: 0 !important;
+            margin: 0 !important;
+            padding: 0 !important;
+        }
+
+        .st-key-studio_scene_narrative [class*="st-key-studio_dialogue_card_button_"] [data-testid="stButton"] button {
+            display: block !important;
+            box-sizing: border-box !important;
+            width: 100% !important;
+            height: auto !important;
+            min-height: 0 !important;
+            padding: 10px 38px 10px 12px !important;
+            border: 0 !important;
+            border-left: 2px solid rgba(214,183,126,.5) !important;
+            border-radius: 0 6px 6px 0 !important;
+            background: rgba(21,27,37,.72) !important;
+            color: #E4DED3 !important;
+            box-shadow: none !important;
+            text-align: left !important;
+            white-space: normal !important;
+            overflow-wrap: anywhere !important;
+            transform: none !important;
+            transition: background .18s ease, border-color .18s ease, outline-color .18s ease !important;
+        }
+
+        .st-key-studio_scene_narrative [class*="st-key-studio_dialogue_card_button_"] [data-testid="stButton"] button:hover {
+            border-left-color: rgba(214,183,126,.82) !important;
+            background: rgba(27,34,46,.92) !important;
+        }
+
+        .st-key-studio_scene_narrative [class*="st-key-studio_dialogue_card_button_"] [data-testid="stMarkdownContainer"] {
+            width: 100% !important;
+            text-align: left !important;
+        }
+
+        .st-key-studio_scene_narrative [class*="st-key-studio_dialogue_card_button_"] [data-testid="stMarkdownContainer"] p {
+            margin: 0 0 4px !important;
+            color: #E4DED3 !important;
+            font: 12px/1.6 Georgia, serif !important;
+            text-align: left !important;
+        }
+
+        .st-key-studio_scene_narrative [class*="st-key-studio_dialogue_card_button_"] [data-testid="stMarkdownContainer"] p:first-child {
+            margin-bottom: 4px !important;
+            color: #D6B77E !important;
+            font: 700 8px/1.4 Arial, sans-serif !important;
+            letter-spacing: 1.2px !important;
+            text-transform: uppercase !important;
+        }
+
+        .st-key-studio_scene_narrative [class*="st-key-studio_dialogue_card_button_"] [data-testid="stMarkdownContainer"] p:last-child {
+            margin-bottom: 0 !important;
+        }
+
+        .st-key-studio_scene_narrative [class*="st-key-studio_dialogue_delete_control_"] {
+            position: absolute !important;
+            top: 10px !important;
+            right: 10px !important;
+            z-index: 10 !important;
+            width: 20px !important;
+            height: 20px !important;
+            margin: 0 !important;
+            padding: 0 !important;
+        }
+
+        .studio-dialogue-scroll-end {
+            height: 0 !important;
+            min-height: 0 !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            overflow: hidden !important;
         }
 
         .studio-scene-element-card {
@@ -482,9 +1690,9 @@ def _render_studio_styles():
             align-items: flex-start !important;
             justify-content: flex-start !important;
             width: 100% !important;
-            min-height: 82px !important;
+            min-height: 62px !important;
             height: 100% !important;
-            padding: 10px 11px !important;
+            padding: 8px 10px !important;
             border: 1px solid rgba(214,183,126,.22) !important;
             border-radius: 7px !important;
             color: #E9D9BD !important;
@@ -492,6 +1700,11 @@ def _render_studio_styles():
             text-align: left !important;
             white-space: normal !important;
             transition: background-color 120ms ease, border-color 120ms ease, transform 100ms ease !important;
+        }
+
+        [class*="st-key-studio_scene_element_button_"] [data-testid="stButton"] button[kind="primary"] {
+            border-color: rgba(214,183,126,.82) !important;
+            background: rgba(214,183,126,.11) !important;
         }
 
         [class*="st-key-studio_scene_element_button_"] [data-testid="stButton"] button:hover {
@@ -506,7 +1719,7 @@ def _render_studio_styles():
         [class*="st-key-studio_scene_element_button_"] [data-testid="stMarkdownContainer"] p {
             margin: 0 !important;
             color: #E9D9BD !important;
-            font: 12px/1.35 Georgia, serif !important;
+            font: 11px/1.25 Georgia, serif !important;
             text-align: left !important;
             white-space: normal !important;
             overflow-wrap: anywhere !important;
@@ -517,6 +1730,13 @@ def _render_studio_styles():
             color: #D6B77E !important;
             font: 700 7px/1.3 Arial, sans-serif !important;
             letter-spacing: 1.2px !important;
+        }
+
+        [class*="st-key-studio_scene_element_button_"] [data-testid="stMarkdownContainer"] p:not(:first-child) {
+            display: -webkit-box !important;
+            -webkit-box-orient: vertical !important;
+            -webkit-line-clamp: 2 !important;
+            overflow: hidden !important;
         }
 
         [class*="st-key-studio_scene_element_button_"] [data-testid="stMarkdownContainer"] strong {
@@ -542,109 +1762,10 @@ def _render_studio_styles():
             flex: 1 1 auto !important;
             height: 100% !important;
             min-height: 0 !important;
-            gap: 20px !important;
+            gap: 0 !important;
             margin: 0 !important;
             padding: 0 !important;
             overflow: visible !important;
-        }
-
-        .st-key-studio_right_controls {
-            display: flex !important;
-            flex: 0 0 auto !important;
-            min-height: 0 !important;
-        }
-
-        .st-key-studio_right_controls > [data-testid="stVerticalBlock"] {
-            display: flex !important;
-            flex-direction: column !important;
-            align-items: stretch !important;
-            gap: 20px !important;
-            width: 100% !important;
-            min-height: 0 !important;
-        }
-
-        /* Center the AI/Elements row in the measured space before the
-           Co-Author frame without changing the controls block's total height. */
-        .st-key-studio_right_controls [data-testid="stHorizontalBlock"]:has(.st-key-studio_right_tab_ai) {
-            margin-top: 16px !important;
-            margin-bottom: -16px !important;
-        }
-
-        .st-key-studio_right_controls > [data-testid="stVerticalBlock"] > [data-testid="stElementContainer"]:has(.st-key-studio_scene_context) {
-            display: flex !important;
-            flex: 0 0 120px !important;
-            width: 100% !important;
-            height: 120px !important;
-            min-height: 120px !important;
-            max-height: 120px !important;
-            margin: 0 !important;
-            padding: 0 !important;
-            overflow: hidden !important;
-        }
-
-        .st-key-studio_scene_context,
-        .st-key-studio_scene_context > [data-testid="stVerticalBlock"],
-        .st-key-studio_scene_context > [data-testid="stVerticalBlock"] > [data-testid="stElementContainer"],
-        .st-key-studio_scene_context [data-testid="stMarkdownContainer"] {
-            display: flex !important;
-            flex: 1 1 100% !important;
-            flex-direction: column !important;
-            width: 100% !important;
-            height: 100% !important;
-            min-height: 0 !important;
-        }
-
-        .studio-scene-context-card {
-            position: relative;
-            display: flex;
-            flex: 1 1 auto;
-            flex-direction: column;
-            justify-content: center;
-            gap: 7px;
-            min-height: 96px;
-            box-sizing: border-box;
-            padding: 12px 15px;
-            border: 1px solid rgba(184,154,98,.36);
-            border-radius: 12px;
-            background:
-                linear-gradient(110deg,rgba(214,183,126,.075) 0%,rgba(214,183,126,.025) 46%,transparent 80%),
-                #0c1118;
-            box-shadow: inset 0 0 24px rgba(214,183,126,.02);
-            overflow: hidden;
-        }
-
-        .studio-scene-context-meta {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 8px;
-            color: #D6B77E;
-            font: 700 8px/1.3 Arial, sans-serif;
-            letter-spacing: 1.3px;
-            text-transform: uppercase;
-        }
-
-        .studio-scene-context-scope {
-            flex: 0 0 auto;
-            padding: 4px 7px;
-            border: 1px solid rgba(214,183,126,.28);
-            border-radius: 999px;
-            color: rgba(224,214,196,.76);
-            letter-spacing: .8px;
-        }
-
-        .studio-scene-context-title {
-            color: #F1E6D2;
-            font: 600 15px/1.3 Georgia, serif;
-            overflow-wrap: anywhere;
-        }
-
-        .studio-scene-context-detail {
-            color: rgba(224,214,196,.62);
-            font: 11px/1.4 Georgia, serif;
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
         }
 
         .st-key-studio_right_panel:has(.st-key-studio_coauthor_frame) > [data-testid="stVerticalBlock"] > [data-testid="stElementContainer"]:has(.st-key-studio_coauthor_frame) {
@@ -658,7 +1779,7 @@ def _render_studio_styles():
             overflow: visible !important;
         }
 
-        .st-key-studio_right_panel:has(.st-key-studio_coauthor_frame) > [data-testid="stVerticalBlock"] > [data-testid="stElementContainer"]:not(:has(.st-key-studio_right_controls)):not(:has(.st-key-studio_coauthor_frame)) {
+        .st-key-studio_right_panel:has(.st-key-studio_coauthor_frame) > [data-testid="stVerticalBlock"] > [data-testid="stElementContainer"]:not(:has(.st-key-studio_coauthor_frame)) {
             display: none !important;
         }
 
@@ -800,20 +1921,20 @@ def _render_studio_styles():
             letter-spacing: .9px !important;
         }
 
-        /* Compact element directory in the right-hand Elements tab. */
-        .st-key-studio_right_panel details {
+        /* Story Elements open in their own dialog, independent of Co-Author. */
+        .st-key-studio_story_elements_dialog details {
             border: 1px solid rgba(214,183,126,.12) !important;
             border-radius: 7px !important;
             background: #0A0F16 !important;
         }
 
-        .st-key-studio_right_panel details summary {
+        .st-key-studio_story_elements_dialog details summary {
             padding: 9px 10px !important;
             color: #E8DDCB !important;
             font: 11px Georgia, serif !important;
         }
 
-        .st-key-studio_right_panel details [data-testid="stExpanderDetails"] {
+        .st-key-studio_story_elements_dialog details [data-testid="stExpanderDetails"] {
             padding: 3px 10px 10px !important;
         }
 
@@ -883,30 +2004,7 @@ def _render_studio_styles():
             text-align: center;
         }
 
-        @media (max-width: 1180px) {
-            div[data-testid="stHorizontalBlock"]:has(.st-key-studio_story_structure) {
-                flex-direction: column !important;
-                align-items: stretch !important;
-            }
-            div[data-testid="stHorizontalBlock"]:has(.st-key-studio_story_structure) > [data-testid="column"] {
-                width: 100% !important;
-                min-width: 0 !important;
-                flex: 1 1 auto !important;
-            }
-        }
-
-        @media (max-width: 760px) {
-            .st-key-studio_project_header {
-                padding: 16px 18px;
-            }
-            .studio-project-header-content {
-                align-items: flex-start;
-                flex-direction: column;
-                gap: 10px;
-            }
-            .studio-project-title {
-                font-size: 24px;
-            }
+        @media (max-width: 1280px) {
             div[data-testid="stHorizontalBlock"]:has(.st-key-studio_story_structure) {
                 flex-direction: column !important;
                 align-items: stretch !important;
@@ -919,11 +2017,110 @@ def _render_studio_styles():
             .st-key-studio_story_structure,
             .st-key-studio_scene_workspace,
             .st-key-studio_right_panel {
+                height: auto !important;
+                min-height: 0 !important;
+                max-height: none !important;
+                transform: none !important;
+                overflow: visible !important;
+            }
+            .st-key-studio_story_structure {
+                padding: 13px !important;
+            }
+            .st-key-studio_scene_workspace {
+                padding: 13px !important;
+            }
+            .st-key-studio_right_panel:has(.st-key-studio_coauthor_frame) {
+                min-height: 570px !important;
+            }
+            .st-key-studio_right_panel:has(.st-key-studio_coauthor_frame) > [data-testid="stVerticalBlock"] {
+                height: auto !important;
+                min-height: 570px !important;
+                flex: 0 0 auto !important;
+            }
+            .st-key-studio_right_panel:has(.st-key-studio_coauthor_frame) > [data-testid="stVerticalBlock"] > [data-testid="stElementContainer"]:has(.st-key-studio_coauthor_frame) {
+                height: auto !important;
+                min-height: 570px !important;
+                flex: 0 0 auto !important;
+            }
+            .st-key-studio_coauthor_frame {
+                height: 570px !important;
+                min-height: 570px !important;
+                max-height: none !important;
+                flex: 0 0 auto !important;
+            }
+            [class*="st-key-studio_chapter_flyout_"],
+            [class*="st-key-studio_scene_flyout_"],
+            [class*="st-key-studio_element_flyout_"] {
+                position: relative !important;
+                display: none !important;
+                inset: auto !important;
+                width: 100% !important;
+                max-width: none !important;
+                max-height: min(46vh, 360px) !important;
+                margin: 6px 0 0 !important;
+                overflow-x: hidden !important;
+                overflow-y: auto !important;
+                border-color: rgba(184,154,98,.32) !important;
+                border-left: 2px solid rgba(214,183,126,.62) !important;
+                border-radius: 7px !important;
+                box-shadow: inset 0 0 18px rgba(214,183,126,.025) !important;
+            }
+            [class*="st-key-studio_chapter_node_"]:hover [class*="st-key-studio_chapter_flyout_"],
+            [class*="st-key-studio_scene_node_"]:hover [class*="st-key-studio_scene_flyout_"],
+            [class*="st-key-studio_category_node_"]:hover [class*="st-key-studio_element_flyout_"],
+            [class*="st-key-studio_chapter_node_"]:focus-within [class*="st-key-studio_chapter_flyout_"],
+            [class*="st-key-studio_scene_node_"]:focus-within [class*="st-key-studio_scene_flyout_"],
+            [class*="st-key-studio_category_node_"]:focus-within [class*="st-key-studio_element_flyout_"] {
+                display: block !important;
+            }
+        }
+
+        @media (max-width: 760px) {
+            .st-key-studio_structure_navigation [data-testid="stHorizontalBlock"] {
+                grid-template-columns: minmax(0, 1fr) 22px 22px !important;
+                gap: 5px !important;
+            }
+            .st-key-studio_structure_navigation [data-testid="stButton"] button:not(.fable-button--icon-info):not(.fable-button--icon-delete) {
+                min-height: 40px !important;
+                padding: 8px !important;
+                font-size: 11px !important;
+            }
+            [class*="st-key-studio_chapter_flyout_"],
+            [class*="st-key-studio_scene_flyout_"],
+            [class*="st-key-studio_element_flyout_"] {
+                max-height: min(40vh, 300px) !important;
+                padding: 8px !important;
+            }
+            .studio-project-status {
+                position: static;
+                top: auto;
+                right: auto;
+                transform: none;
+            }
+            .st-key-studio_project_header {
+                padding: 14px 18px 18px;
+            }
+            .studio-project-header-content {
+                align-items: flex-start;
+                flex-direction: column;
+                gap: 10px;
+            }
+            .studio-project-title {
+                font-size: 24px;
+            }
+            .st-key-studio_story_structure,
+            .st-key-studio_scene_workspace,
+            .st-key-studio_right_panel {
                 height: auto;
                 min-height: 0;
                 max-height: none;
                 overflow: visible;
                 padding: 13px;
+            }
+            .st-key-studio_story_structure {
+                height: auto !important;
+                min-height: 0 !important;
+                overflow: visible !important;
             }
             .st-key-studio_right_panel:has(.st-key-studio_coauthor_frame) {
                 height: auto !important;
@@ -937,6 +2134,42 @@ def _render_studio_styles():
             }
             .studio-scene-main {
                 grid-template-columns: 1fr;
+            }
+            .studio-scene-toolbar-title {
+                font-size: 15px;
+            }
+        }
+
+        @media (hover: none) {
+            [class*="st-key-studio_chapter_flyout_"],
+            [class*="st-key-studio_scene_flyout_"],
+            [class*="st-key-studio_element_flyout_"] {
+                position: relative !important;
+                display: none !important;
+                inset: auto !important;
+                width: 100% !important;
+                max-width: none !important;
+                max-height: min(42vh, 320px) !important;
+                margin: 6px 0 0 !important;
+                overflow-x: hidden !important;
+                overflow-y: auto !important;
+                border-left: 2px solid rgba(214,183,126,.62) !important;
+                box-shadow: inset 0 0 18px rgba(214,183,126,.025) !important;
+            }
+            [class*="st-key-studio_chapter_node_"] [data-testid="stElementContainer"]:has([class*="st-key-studio_chapter_flyout_"]),
+            [class*="st-key-studio_scene_node_"] [data-testid="stElementContainer"]:has([class*="st-key-studio_scene_flyout_"]),
+            [class*="st-key-studio_category_node_"] [data-testid="stElementContainer"]:has([class*="st-key-studio_element_flyout_"]) {
+                display: none !important;
+            }
+            [class*="st-key-studio_chapter_node_"][class*="_expanded"] [data-testid="stElementContainer"]:has([class*="st-key-studio_chapter_flyout_"]),
+            [class*="st-key-studio_scene_node_"][class*="_expanded"] [data-testid="stElementContainer"]:has([class*="st-key-studio_scene_flyout_"]),
+            [class*="st-key-studio_category_node_"][class*="_expanded"] [data-testid="stElementContainer"]:has([class*="st-key-studio_element_flyout_"]) {
+                display: block !important;
+            }
+            [class*="st-key-studio_chapter_node_"][class*="_expanded"] [class*="st-key-studio_chapter_flyout_"],
+            [class*="st-key-studio_scene_node_"][class*="_expanded"] [class*="st-key-studio_scene_flyout_"],
+            [class*="st-key-studio_category_node_"][class*="_expanded"] [class*="st-key-studio_element_flyout_"] {
+                display: block !important;
             }
         }
         </style>
@@ -955,10 +2188,6 @@ def _render_studio_styles():
             ),
             inner_radius=11,
         )
-        + gold_frame_corner_css(
-            (".studio-scene-context-card",),
-            inner_radius=12,
-        )
         + """
         .st-key-studio_right_panel:has(.st-key-studio_coauthor_frame)::before,
         .st-key-studio_right_panel:has(.st-key-studio_coauthor_frame)::after {
@@ -971,6 +2200,38 @@ def _render_studio_styles():
         1,
     )
     st.html(studio_styles)
+
+
+def _restore_previous_studio_scroll_lock():
+    """Remove inline viewport styles left by the earlier scroll-lock attempt."""
+    script = r"""
+      <script>
+        (() => {
+          let doc;
+          try { doc = window.parent.document; }
+          catch (error) { doc = document; }
+          const appWindow = doc.defaultView || window;
+          const state = appWindow.__fableStudioViewportLock;
+          if (!state) return;
+          state.observer?.disconnect();
+          if (state.resizeHandler) {
+            appWindow.removeEventListener('resize', state.resizeHandler);
+          }
+          state.restore?.();
+          delete appWindow.__fableStudioViewportLock;
+          [doc.scrollingElement, doc.body, doc.querySelector('[data-testid="stMain"]')]
+            .filter(Boolean)
+            .forEach((element) => { element.scrollTop = 0; });
+          appWindow.scrollTo(0, 0);
+        })();
+      </script>
+    """
+    try:
+        st.html(script, unsafe_allow_javascript=True)
+    except TypeError as error:
+        if "unsafe_allow_javascript" not in str(error):
+            raise
+        components.html(script, width=1, height=0, scrolling=False)
 
 
 def _initialize_or_load_story(services, project_id, user_id):
@@ -1019,24 +2280,177 @@ def _initialize_or_load_story(services, project_id, user_id):
     return project, story
 
 
+def _studio_header_title(project, story, services, project_id, user_id):
+    def usable_title(value):
+        title = " ".join(str(value or "").split())
+        if title.casefold() in {"untitled", "untitled story"}:
+            return ""
+        return title
+
+    title = usable_title(getattr(project, "title", None))
+    if title:
+        return title
+
+    title = usable_title(getattr(story, "title", None))
+    if title:
+        return title
+
+    try:
+        blueprint = services["blueprint_service"].get_blueprint(
+            project_id=project_id,
+            user_id=user_id,
+        )
+        title_section = getattr(blueprint, "title", None)
+        return usable_title(getattr(title_section, "value", None)) or "Untitled Story"
+    except Exception:
+        logging.exception("Could not load the Blueprint title for the Studio header")
+        return "Untitled Story"
+
+
 def _select_studio_scene(chapter_id, scene_id):
     st.session_state["studio_chapter_id"] = str(chapter_id)
     st.session_state["studio_scene_id"] = str(scene_id)
+    st.session_state["studio_structure_open_chapter"] = str(chapter_id)
+    if st.session_state.get("studio_structure_open_scene") == str(scene_id):
+        st.session_state.pop("studio_structure_open_scene", None)
+        st.session_state.pop("studio_structure_open_category", None)
+    else:
+        st.session_state["studio_structure_open_scene"] = str(scene_id)
+        st.session_state.pop("studio_structure_open_category", None)
     st.session_state.pop("studio_selected_scene_element", None)
     st.session_state.pop("studio_coauthor_current_output", None)
 
 
-def _set_right_panel_tab(tab_name):
-    if tab_name in RIGHT_PANEL_TABS:
-        st.session_state["studio_right_panel_tab"] = tab_name
+def _select_studio_chapter(chapter_id, first_scene_id=None):
+    st.session_state["studio_chapter_id"] = str(chapter_id)
+    if first_scene_id is None:
+        st.session_state.pop("studio_scene_id", None)
+    else:
+        st.session_state["studio_scene_id"] = str(first_scene_id)
+    if st.session_state.get("studio_structure_open_chapter") == str(chapter_id):
+        st.session_state.pop("studio_structure_open_chapter", None)
+        st.session_state.pop("studio_structure_open_scene", None)
+        st.session_state.pop("studio_structure_open_category", None)
+    else:
+        st.session_state["studio_structure_open_chapter"] = str(chapter_id)
+        st.session_state.pop("studio_structure_open_scene", None)
+        st.session_state.pop("studio_structure_open_category", None)
+    st.session_state.pop("studio_selected_scene_element", None)
+    st.session_state.pop("studio_coauthor_current_output", None)
 
 
-def _select_studio_scene_element(scene_id, element_key):
+def _select_studio_scene_element(chapter_id, scene_id, element_key, element_id):
+    st.session_state["studio_chapter_id"] = str(chapter_id)
+    st.session_state["studio_scene_id"] = str(scene_id)
+    st.session_state["studio_structure_open_chapter"] = str(chapter_id)
+    st.session_state["studio_structure_open_scene"] = str(scene_id)
+    st.session_state["studio_structure_open_category"] = _structure_token(scene_id, element_key)
     st.session_state["studio_selected_scene_element"] = {
+        "kind": "story_element",
         "scene_id": str(scene_id),
         "key": str(element_key),
+        "element_id": str(element_id),
     }
     st.session_state.pop("studio_coauthor_current_output", None)
+
+
+def _select_studio_scene_context(chapter_id, scene_id, context_kind, element_id):
+    st.session_state["studio_chapter_id"] = str(chapter_id)
+    st.session_state["studio_scene_id"] = str(scene_id)
+    st.session_state["studio_structure_open_chapter"] = str(chapter_id)
+    st.session_state["studio_structure_open_scene"] = str(scene_id)
+    st.session_state["studio_selected_scene_element"] = {
+        "kind": str(context_kind),
+        "scene_id": str(scene_id),
+        "key": str(context_kind),
+        "element_id": str(element_id),
+    }
+    st.session_state.pop("studio_coauthor_current_output", None)
+
+
+def _toggle_structure_detail(detail_key):
+    if st.session_state.get("studio_structure_detail") == detail_key:
+        st.session_state.pop("studio_structure_detail", None)
+    else:
+        st.session_state["studio_structure_detail"] = detail_key
+
+
+def _toggle_structure_category(category_token):
+    if st.session_state.get("studio_structure_open_category") == category_token:
+        st.session_state.pop("studio_structure_open_category", None)
+    else:
+        st.session_state["studio_structure_open_category"] = category_token
+
+
+def _request_structure_action(action):
+    st.session_state["studio_structure_pending_action"] = dict(action)
+
+
+def _id_match(items, item_id):
+    return next((item for item in (items or []) if str(item.id) == str(item_id)), None)
+
+
+def _structure_token(*parts):
+    raw = "|".join(str(part) for part in parts)
+    return hashlib.sha1(raw.encode("utf-8")).hexdigest()[:10]
+
+
+def _scene_element_items(story, scene):
+    categories = {
+        "characters": {"label": "CHARACTERS", "add_label": "ADD CHARACTER", "items": []},
+        "location": {"label": "LOCATION", "add_label": "ADD LOCATION", "items": []},
+        "artifacts": {"label": "ARTIFACTS", "add_label": "ADD ARTIFACT", "items": []},
+        "relationships": {"label": "RELATIONSHIPS", "add_label": "ADD RELATIONSHIP", "items": []},
+    }
+    if scene is None:
+        return categories
+
+    for character_id in scene.character_ids or []:
+        character = _id_match(story.characters, character_id)
+        if character is not None:
+            categories["characters"]["items"].append(
+                {
+                    "id": character.id,
+                    "title": character.name or "Unnamed character",
+                    "detail": f"{character.role or 'Character'}\n{character.description or 'No description provided.'}",
+                }
+            )
+
+    location = _id_match(story.locations, scene.location_id) if scene.location_id is not None else None
+    if location is not None:
+        categories["location"]["items"].append(
+            {"id": location.id, "title": location.name or "Unnamed location", "detail": location.description or "No description provided."}
+        )
+
+    for artifact_id in scene.artifact_ids or []:
+        artifact = _id_match(story.artifacts, artifact_id)
+        if artifact is not None:
+            categories["artifacts"]["items"].append(
+                {"id": artifact.id, "title": artifact.name or "Unnamed artifact", "detail": artifact.description or "No description provided."}
+            )
+
+    scene_character_ids = {str(item) for item in (scene.character_ids or [])}
+    explicit_relationship_ids = {str(item) for item in (scene.relationship_ids or [])}
+    for relationship in story.relationships or []:
+        assigned = str(relationship.id) in explicit_relationship_ids
+        connected_to_scene_character = (
+            str(relationship.character_id) in scene_character_ids
+            or str(relationship.related_character_id) in scene_character_ids
+        )
+        if not (assigned or connected_to_scene_character):
+            continue
+        first = _id_match(story.characters, relationship.character_id)
+        second = _id_match(story.characters, relationship.related_character_id)
+        first_name = first.name if first is not None else "Unknown character"
+        second_name = second.name if second is not None else "Unknown character"
+        categories["relationships"]["items"].append(
+            {
+                "id": relationship.id,
+                "title": f"{first_name} ↔ {relationship.relationship_type} ↔ {second_name}",
+                "detail": relationship.description or "No description provided.",
+            }
+        )
+    return categories
 
 
 def _get_scene_selection(story):
@@ -1078,14 +2492,115 @@ def _get_ordered_scene_refs(story):
     return scene_refs
 
 
-def _render_story_structure(story, selected_chapter, selected_scene):
+def _studio_review_cascade_markup(story, selected_scene):
+    selected = st.session_state.get("studio_selected_scene_element") or {}
+    if selected_scene is None or selected.get("scene_id") != str(selected_scene.id):
+        return ""
+
+    context_kind = selected.get("kind", "story_element")
+    if context_kind not in {"story_element", "dialogue", "illustration"}:
+        return ""
+
+    chapter = None
+    scene_index = None
+    for candidate_chapter in story.chapters or []:
+        for index, candidate_scene in enumerate(candidate_chapter.scenes or []):
+            if str(candidate_scene.id) == str(selected_scene.id):
+                chapter = candidate_chapter
+                scene_index = index
+                break
+        if chapter is not None:
+            break
+    if chapter is None:
+        return ""
+
+    chapter_number = getattr(chapter, "number", 1)
+    chapter_title = str(chapter.title or "Untitled Chapter").strip()
+    if chapter_title.lower() == "prologue":
+        chapter_type, chapter_label = "CHAPTER", "PROLOGUE"
+    else:
+        chapter_type, chapter_label = f"CHAPTER {chapter_number:02d}", chapter_title
+
+    scene_title = str(selected_scene.title or "Untitled Scene").strip()
+    path_nodes = [
+        (chapter_type, chapter_label),
+        (f"SCENE {scene_index + 1:02d}", scene_title),
+    ]
+    element_id = str(selected.get("element_id", ""))
+
+    if context_kind == "story_element":
+        category_key = selected.get("key")
+        category = _scene_element_items(story, selected_scene).get(category_key)
+        item = next(
+            (
+                candidate
+                for candidate in (category or {}).get("items", [])
+                if str(candidate.get("id")) == element_id
+            ),
+            None,
+        )
+        if category is None or item is None:
+            return ""
+        path_nodes.extend((("ELEMENTS", category["label"]), ("TARGET", item["title"])))
+    elif context_kind == "dialogue":
+        try:
+            dialogue_index = int(element_id)
+        except (TypeError, ValueError):
+            return ""
+        dialogue = selected_scene.dialogue or []
+        if dialogue_index < 0 or dialogue_index >= len(dialogue):
+            return ""
+        line = dialogue[dialogue_index]
+        character = story.get_character(line.speaker_character_id)
+        speaker = character.name if character is not None else "Unknown speaker"
+        excerpt = " ".join(str(line.text or "").split())
+        if len(excerpt) > 96:
+            excerpt = excerpt[:93].rstrip() + "…"
+        path_nodes.append(("DIALOGUE", f"{speaker} · {excerpt}"))
+    else:
+        illustration_id = getattr(selected_scene, "illustration_id", None)
+        illustration = (
+            story.get_illustration(illustration_id)
+            if illustration_id is not None
+            else None
+        )
+        if illustration is None or str(illustration_id) != element_id:
+            return ""
+        path_nodes.append(("ILLUSTRATION", "Scene illustration"))
+
+    rendered_nodes = []
+    target_index = len(path_nodes) - 1
+    for depth, (node_type, node_title) in enumerate(path_nodes):
+        target_class = " is-target" if depth == target_index else ""
+        rendered_nodes.append(
+            '<div class="studio-review-cascade-node depth-{}{}">'
+            '<span class="studio-review-cascade-type">{}</span>'
+            '<span class="studio-review-cascade-title">{}</span>'
+            "</div>".format(
+                depth,
+                target_class,
+                _safe_text(node_type),
+                _safe_text(node_title),
+            )
+        )
+
+    return (
+        '<section class="studio-review-cascade" aria-label="AI Co-Author review path">'
+        '<div class="studio-review-cascade-heading">AI CO-AUTHOR · REVIEW PATH</div>'
+        '<div class="studio-review-cascade-path">'
+        + "".join(rendered_nodes)
+        + "</div></section>"
+    )
+
+
+def _render_story_structure(story, selected_chapter, selected_scene, story_repository):
     with st.container(key="studio_story_structure"):
         st.markdown(
             f"""
             <div class="studio-panel-heading">
                 <div>
                     <div class="studio-panel-kicker">STORY STRUCTURE</div>
-                    <div class="studio-panel-description">Chapters and scenes</div>
+                    <div class="studio-panel-description">Hover a chapter to explore.</div>
                 </div>
                 <div class="studio-panel-status">{len(story.chapters or [])} CHAPTERS</div>
             </div>
@@ -1093,9 +2608,8 @@ def _render_story_structure(story, selected_chapter, selected_scene):
             unsafe_allow_html=True,
         )
 
-        button_configs = []
-        current_chapter_id = str(selected_chapter.id) if selected_chapter else None
-        current_scene_id = str(selected_scene.id) if selected_scene else None
+        detail_key = st.session_state.get("studio_structure_detail")
+        open_category = st.session_state.get("studio_structure_open_category")
 
         with st.container(key="studio_structure_navigation"):
             if not story.chapters:
@@ -1103,67 +2617,208 @@ def _render_story_structure(story, selected_chapter, selected_scene):
                     '<div class="studio-empty-state">No chapters have been created yet.</div>',
                     unsafe_allow_html=True,
                 )
-            else:
-                for chapter_index, chapter in enumerate(story.chapters):
-                    chapter_id = str(chapter.id)
-                    chapter_title = _safe_text(chapter.title or "Untitled Chapter")
-                    chapter_number = getattr(chapter, "number", chapter_index + 1)
-                    if str(chapter.title or "").strip().lower() == "prologue":
-                        chapter_label = "PROLOGUE"
-                    else:
-                        chapter_label = f"CHAPTER {chapter_number:02d} · {chapter_title}"
+            for chapter_index, chapter in enumerate(story.chapters or []):
+                chapter_id = str(chapter.id)
+                chapter_number = getattr(chapter, "number", chapter_index + 1)
+                chapter_label = (
+                    "PROLOGUE" if str(chapter.title or "").strip().lower() == "prologue"
+                    else f"CHAPTER {chapter_number:02d} · {chapter.title or 'Untitled Chapter'}"
+                )
+                chapter_token = _structure_token("chapter", chapter_id)
+                chapter_scenes = chapter.scenes or []
+                first_scene_id = str(chapter_scenes[0].id) if chapter_scenes else None
+                chapter_expanded = st.session_state.get("studio_structure_open_chapter") == chapter_id
+                chapter_node_suffix = "_expanded" if chapter_expanded else ""
+                with st.container(key=f"studio_chapter_node_{chapter_token}{chapter_node_suffix}"):
+                    with st.container(key=f"studio_chapter_row_{chapter_token}"):
+                        title_col, detail_col, delete_col = st.columns([1, .17, .17], gap="small")
+                        with title_col:
+                            st.button(
+                                f"{chapter_label}  ›",
+                                key=f"studio_chapter_toggle_{chapter_token}",
+                                type="primary" if selected_chapter is not None and str(selected_chapter.id) == chapter_id else "secondary",
+                                use_container_width=True,
+                                on_click=_select_studio_chapter,
+                                args=(chapter_id, first_scene_id),
+                            )
+                        with detail_col:
+                            st.button(
+                                "i",
+                                key=f"studio_nav_detail_chapter_{chapter_token}",
+                                help="Show chapter details",
+                                on_click=_toggle_structure_detail,
+                                args=(f"chapter:{chapter_id}",),
+                            )
+                        with delete_col:
+                            st.button(
+                                "×",
+                                key=f"studio_nav_delete_chapter_{chapter_token}",
+                                help="Remove chapter",
+                                on_click=_request_structure_action,
+                                args=({"action": "delete", "kind": "chapter", "id": chapter_id},),
+                            )
+                    if detail_key == f"chapter:{chapter_id}":
+                        scene_names = "\n".join(f"• {item.title}" for item in chapter_scenes) or "No scenes yet."
+                        st.markdown(
+                            f'<div class="studio-structure-detail">{_safe_text(chapter_label)} · {len(chapter_scenes)} scenes\n{_safe_text(scene_names)}</div>',
+                            unsafe_allow_html=True,
+                        )
 
-                    with st.expander(
-                        chapter_label,
-                        expanded=(chapter_id == current_chapter_id),
-                    ):
-                        chapter_scenes = chapter.scenes or []
+                    with st.container(key=f"studio_chapter_flyout_{chapter_token}"):
+                        st.markdown('<div class="studio-structure-flyout-title">SCENES</div>', unsafe_allow_html=True)
                         if not chapter_scenes:
                             st.caption("No scenes in this chapter yet.")
                         for scene_index, scene in enumerate(chapter_scenes):
-                            scene_key = f"studio_scene_option_{chapter_index}_{scene_index}"
-                            is_selected = (
-                                chapter_id == current_chapter_id
-                                and str(scene.id) == current_scene_id
+                            scene_id = str(scene.id)
+                            scene_token = _structure_token(chapter_id, "scene", scene_id)
+                            scene_selected = (
+                                selected_scene is not None
+                                and str(selected_scene.id) == scene_id
+                                and selected_chapter is not None
+                                and str(selected_chapter.id) == chapter_id
                             )
-                            with st.container(key=scene_key):
-                                st.button(
-                                    f"SCENE {scene_index + 1:02d} · {scene.title}",
-                                    key=f"studio_scene_select_{chapter_index}_{scene_index}",
-                                    type="primary" if is_selected else "secondary",
-                                    use_container_width=True,
-                                    on_click=_select_studio_scene,
-                                    args=(chapter_id, str(scene.id)),
-                                )
-                            button_configs.append(
-                                {
-                                    "selector": f".st-key-{scene_key} [data-testid='stButton'] button",
-                                    "variant": BUTTON_GOLD_MOVING if is_selected else BUTTON_GOLD,
-                                    "moving_light": is_selected,
-                                }
-                            )
+                            scene_expanded = st.session_state.get("studio_structure_open_scene") == scene_id
+                            scene_node_suffix = "_expanded" if scene_expanded else ""
+                            with st.container(key=f"studio_scene_node_{scene_token}{scene_node_suffix}"):
+                                with st.container(key=f"studio_scene_row_{scene_token}"):
+                                    scene_title_col, scene_detail_col, scene_delete_col = st.columns([1, .17, .17], gap="small")
+                                    with scene_title_col:
+                                        st.button(
+                                            f"SCENE {scene_index + 1:02d} · {scene.title or 'Untitled Scene'}  ›",
+                                            key=f"studio_scene_toggle_{scene_token}",
+                                            type="primary" if scene_selected else "secondary",
+                                            use_container_width=True,
+                                            on_click=_select_studio_scene,
+                                            args=(chapter_id, scene_id),
+                                        )
+                                    with scene_detail_col:
+                                        st.button(
+                                            "i",
+                                            key=f"studio_nav_detail_scene_{scene_token}",
+                                            help="Show scene description",
+                                            on_click=_toggle_structure_detail,
+                                            args=(f"scene:{scene_id}",),
+                                        )
+                                    with scene_delete_col:
+                                        st.button(
+                                            "×",
+                                            key=f"studio_nav_delete_scene_{scene_token}",
+                                            help="Remove scene",
+                                            on_click=_request_structure_action,
+                                            args=({"action": "delete", "kind": "scene", "id": scene_id, "chapter_id": chapter_id},),
+                                        )
+                                if detail_key == f"scene:{scene_id}":
+                                    st.markdown(
+                                        f'<div class="studio-structure-detail">{_safe_text(scene.content or "No scene description yet.")}</div>',
+                                        unsafe_allow_html=True,
+                                    )
 
-        if button_configs:
-            render_button_system(
-                button_configs,
-                helper_key="studio_story_structure_button_system",
+                                with st.container(key=f"studio_scene_flyout_{scene_token}"):
+                                    st.markdown('<div class="studio-structure-flyout-title">SCENE ELEMENTS</div>', unsafe_allow_html=True)
+                                    categories = _scene_element_items(story, scene)
+                                    for category_key, category in categories.items():
+                                        category_token = _structure_token(scene_id, category_key)
+                                        category_expanded = open_category == category_token
+                                        category_node_suffix = "_expanded" if category_expanded else ""
+                                        with st.container(key=f"studio_category_node_{category_token}{category_node_suffix}"):
+                                            with st.container(key=f"studio_category_row_{category_token}"):
+                                                st.button(
+                                                    f'{category["label"]} · {len(category["items"])}  ›',
+                                                    key=f"studio_category_toggle_{category_token}",
+                                                    type="primary" if open_category == category_token else "secondary",
+                                                    use_container_width=True,
+                                                    on_click=_toggle_structure_category,
+                                                    args=(category_token,),
+                                                )
+                                            with st.container(key=f"studio_element_flyout_{category_token}"):
+                                                st.markdown(f'<div class="studio-structure-flyout-title">{category["label"]}</div>', unsafe_allow_html=True)
+                                                for item_index, item in enumerate(category["items"]):
+                                                    item_id = item["id"]
+                                                    item_token = _structure_token(scene_id, category_key, item_id)
+                                                    with st.container(key=f"studio_element_row_{item_token}"):
+                                                        item_col, item_detail_col, item_delete_col = st.columns([1, .17, .17], gap="small")
+                                                        with item_col:
+                                                            st.button(
+                                                                item["title"],
+                                                                key=f"studio_element_select_{item_token}",
+                                                                type="primary" if (
+                                                                    (st.session_state.get("studio_selected_scene_element") or {}).get("kind") == "story_element"
+                                                                    and (st.session_state.get("studio_selected_scene_element") or {}).get("scene_id") == scene_id
+                                                                    and (st.session_state.get("studio_selected_scene_element") or {}).get("key") == category_key
+                                                                    and (st.session_state.get("studio_selected_scene_element") or {}).get("element_id") == str(item["id"])
+                                                                ) else "secondary",
+                                                                use_container_width=True,
+                                                                on_click=_select_studio_scene_element,
+                                                                args=(chapter_id, scene_id, category_key, str(item["id"])),
+                                                            )
+                                                        with item_detail_col:
+                                                            st.button(
+                                                                "i",
+                                                                key=f"studio_nav_detail_element_{item_token}",
+                                                                help="Show element description",
+                                                                on_click=_toggle_structure_detail,
+                                                                args=(f"element:{category_key}:{item_id}",),
+                                                            )
+                                                        with item_delete_col:
+                                                            st.button(
+                                                                "×",
+                                                                key=f"studio_nav_delete_element_{item_token}",
+                                                                help="Remove this element from the story",
+                                                                on_click=_request_structure_action,
+                                                                args=({"action": "delete", "kind": category_key, "id": str(item_id), "scene_id": scene_id},),
+                                                            )
+                                                    if detail_key == f"element:{category_key}:{item['id']}":
+                                                        st.markdown(
+                                                            f'<div class="studio-structure-detail">{_safe_text(item["detail"])}</div>',
+                                                            unsafe_allow_html=True,
+                                                        )
+
+                                                add_disabled = category_key == "relationships" and len(story.characters or []) < 2
+                                                st.button(
+                                                    f"＋ {category['add_label']}",
+                                                    key=f"studio_add_structure_element_{category_key}_{category_token}",
+                                                    use_container_width=True,
+                                                    disabled=add_disabled,
+                                                    help="Add two characters to the story before defining a relationship." if add_disabled else None,
+                                                    on_click=_request_structure_action,
+                                                    args=({"action": "add", "kind": category_key, "chapter_id": chapter_id, "scene_id": scene_id},),
+                                                )
+
+                        st.button(
+                            "＋  ADD SCENE",
+                            key=f"studio_add_structure_scene_{chapter_token}",
+                            use_container_width=True,
+                            on_click=_request_structure_action,
+                            args=({"action": "add", "kind": "scene", "chapter_id": chapter_id},),
+                        )
+
+            st.button(
+                "＋  ADD CHAPTER",
+                key="studio_add_structure_chapter",
+                use_container_width=True,
+                on_click=_request_structure_action,
+                args=({"action": "add", "kind": "chapter"},),
             )
 
-        with st.container(key="studio_structure_actions"):
-            st.button(
-                "＋  ADD SCENE",
-                key="studio_add_scene_placeholder",
-                use_container_width=True,
-                disabled=True,
-                help="Scene creation will be connected in a later Studio implementation step.",
-            )
-            st.button(
-                "＋  START NEXT CHAPTER",
-                key="studio_add_chapter_placeholder",
-                use_container_width=True,
-                disabled=True,
-                help="Chapter creation will be connected in a later Studio implementation step.",
-            )
+            review_cascade = _studio_review_cascade_markup(story, selected_scene)
+            if review_cascade:
+                st.markdown(review_cascade, unsafe_allow_html=True)
+
+    render_button_system(
+        [
+            {
+                "selector": ".st-key-studio_structure_navigation [class*='st-key-studio_nav_detail_'] [data-testid='stButton'] button",
+                "variant": BUTTON_ICON_INFO,
+                "moving_light": False,
+            },
+            {
+                "selector": ".st-key-studio_structure_navigation [class*='st-key-studio_nav_delete_'] [data-testid='stButton'] button",
+                "variant": BUTTON_ICON_DELETE,
+                "moving_light": False,
+            },
+        ],
+        helper_key="studio_structure_icon_button_system",
+    )
 
 
 def _render_scene_toolbar(story, chapter, scene):
@@ -1185,38 +2840,40 @@ def _render_scene_toolbar(story, chapter, scene):
         else None
     )
 
-    previous_column, title_column, next_column = st.columns([0.12, 0.76, 0.12])
-    with previous_column:
-        with st.container(key="studio_scene_previous"):
-            st.button(
-                "‹",
-                key="studio_scene_previous_button",
-                disabled=previous_ref is None,
-                on_click=_select_studio_scene,
-                args=previous_ref if previous_ref else ("", ""),
-                use_container_width=True,
-            )
-    with title_column:
+    with st.container(key="studio_scene_toolbar"):
         chapter_label = (
             f"CHAPTER {getattr(chapter, 'number', 1):02d}"
             if chapter is not None
             else "CHAPTER"
         )
         scene_label = scene.title if scene is not None else "No scene selected"
-        st.markdown(
-            f'<div class="studio-scene-toolbar-title">{chapter_label} · {_safe_text(scene_label)}</div>',
-            unsafe_allow_html=True,
-        )
-    with next_column:
-        with st.container(key="studio_scene_next"):
-            st.button(
-                "›",
-                key="studio_scene_next_button",
-                disabled=next_ref is None,
-                on_click=_select_studio_scene,
-                args=next_ref if next_ref else ("", ""),
-                use_container_width=True,
+        with st.container(key="studio_scene_toolbar_title"):
+            st.markdown(
+                f'<div class="studio-scene-toolbar-title">{chapter_label} · {_safe_text(scene_label)}</div>',
+                unsafe_allow_html=True,
             )
+
+        previous_column, _, next_column = st.columns([1, 8, 1])
+        with previous_column:
+            with st.container(key="studio_scene_previous"):
+                st.button(
+                    "‹",
+                    key="studio_scene_previous_button",
+                    disabled=previous_ref is None,
+                    on_click=_select_studio_scene,
+                    args=previous_ref if previous_ref else ("", ""),
+                    use_container_width=True,
+                )
+        with next_column:
+            with st.container(key="studio_scene_next"):
+                st.button(
+                    "›",
+                    key="studio_scene_next_button",
+                    disabled=next_ref is None,
+                    on_click=_select_studio_scene,
+                    args=next_ref if next_ref else ("", ""),
+                    use_container_width=True,
+                )
 
     render_button_system(
         [
@@ -1230,135 +2887,42 @@ def _render_scene_toolbar(story, chapter, scene):
                 "variant": BUTTON_GOLD,
                 "moving_light": False,
             },
+            {
+                "selector": ".st-key-studio_image_fullscreen_control [data-testid='stButton'] button",
+                "variant": BUTTON_GOLD,
+                "moving_light": False,
+            },
+            {
+                "selector": ".st-key-studio_illustration_preview_minimize [data-testid='stButton'] button",
+                "variant": BUTTON_GOLD,
+                "moving_light": False,
+            },
         ],
-        helper_key="studio_scene_navigation_button_system",
+        helper_key="studio_navigation_button_system",
     )
 
 
 def _scene_element_data(story, scene):
-    if scene is None:
-        return {
-            key: {"label": label, "value": "None assigned", "detail": "No scene is selected."}
-            for key, label in (
-                ("characters", "CHARACTERS"),
-                ("location", "LOCATION"),
-                ("artifacts", "ARTIFACTS"),
-                ("relationships", "RELATIONSHIPS"),
-            )
+    categories = _scene_element_items(story, scene)
+    result = {}
+    for key, category in categories.items():
+        items = category["items"]
+        result[key] = {
+            "label": category["label"],
+            "value": ", ".join(item["title"] for item in items) or "None assigned",
+            "detail": "\n".join(item["detail"] for item in items) or "None assigned.",
         }
-
-    character_ids = set(scene.character_ids or [])
-    characters = [
-        character
-        for character_id in (scene.character_ids or [])
-        if (character := story.get_character(character_id)) is not None
-    ]
-    location = (
-        story.get_location(scene.location_id)
-        if scene.location_id is not None
-        else None
-    )
-    artifacts = [
-        artifact
-        for artifact_id in (scene.artifact_ids or [])
-        if (artifact := story.get_artifact(artifact_id)) is not None
-    ]
-
-    character_by_id = {character.id: character for character in story.characters or []}
-    relationships = []
-    for relationship in story.relationships or []:
-        if (
-            relationship.character_id not in character_ids
-            and relationship.related_character_id not in character_ids
-        ):
-            continue
-        first = character_by_id.get(relationship.character_id)
-        second = character_by_id.get(relationship.related_character_id)
-        first_name = first.name if first is not None else "Unknown character"
-        second_name = second.name if second is not None else "Unknown character"
-        relationships.append(
-            {
-                "display": f"{first_name} ↔ {relationship.relationship_type} ↔ {second_name}",
-                "detail": (
-                    f"{first_name} and {second_name}: {relationship.relationship_type}. "
-                    f"{relationship.description or 'No description provided.'}"
-                ),
-            }
-        )
-
-    character_details = [
-        f"{character.name}: {character.description or 'No description provided.'}"
-        for character in characters
-    ]
-    artifact_details = [
-        f"{artifact.name}: {artifact.description or 'No description provided.'}"
-        for artifact in artifacts
-    ]
-    location_detail = (
-        f"{location.name}: {location.description or 'No description provided.'}"
-        if location is not None
-        else "None assigned."
-    )
-    relationship_display = [relationship["display"] for relationship in relationships]
-
-    return {
-        "characters": {
-            "label": "CHARACTERS",
-            "value": ", ".join(character.name for character in characters) or "None assigned",
-            "detail": "\n".join(character_details) or "None assigned.",
-        },
-        "location": {
-            "label": "LOCATION",
-            "value": location.name if location is not None else "None assigned",
-            "detail": location_detail,
-        },
-        "artifacts": {
-            "label": "ARTIFACTS",
-            "value": ", ".join(artifact.name for artifact in artifacts) or "None assigned",
-            "detail": "\n".join(artifact_details) or "None assigned.",
-        },
-        "relationships": {
-            "label": "RELATIONSHIPS",
-            "value": "; ".join(relationship_display) or "None assigned",
-            "detail": "\n".join(item["detail"] for item in relationships) or "None assigned.",
-        },
-    }
+    return result
 
 
-def _safe_button_markdown(value):
-    """Keep story data as plain text inside Streamlit's markdown button label."""
-    text = escape(str(value or "None assigned"))
-    for marker in ("\\", "*", "_", "[", "]", "`", "~"):
-        text = text.replace(marker, f"\\{marker}")
-    return text.replace("\n", " ").replace("\r", " ")
-
-
-def _render_scene_elements(story, scene):
-    with st.container(key="studio_scene_elements"):
-        st.markdown('<div class="studio-section-heading">SCENE ELEMENTS</div>', unsafe_allow_html=True)
-        elements = _scene_element_data(story, scene)
-        selected = st.session_state.get("studio_selected_scene_element") or {}
-        selected_key = (
-            selected.get("key")
-            if scene is not None and selected.get("scene_id") == str(scene.id)
-            else None
-        )
-        element_columns = st.columns(4, gap="small")
-        for column, element_key in zip(element_columns, elements):
-            element = elements[element_key]
-            is_selected = selected_key == element_key
-            category_label = f"▸ {element['label']}" if is_selected else element["label"]
-            with column:
-                with st.container(key=f"studio_scene_element_button_{element_key}"):
-                    st.button(
-                        f"**{category_label}**\n\n{_safe_button_markdown(element['value'])}",
-                        key=f"studio_scene_element_select_{element_key}",
-                        type="primary" if is_selected else "secondary",
-                        use_container_width=True,
-                        disabled=scene is None,
-                        on_click=_select_studio_scene_element,
-                        args=(str(scene.id) if scene is not None else "", element_key),
-                    )
+def _render_studio_illustration_preview(image_bytes):
+    with st.container(key="studio_illustration_preview_overlay"):
+        with st.container(key="studio_illustration_preview_image"):
+            st.image(image_bytes, use_container_width=True)
+        with st.container(key="studio_illustration_preview_minimize"):
+            if st.button("−", key="studio_minimize_illustration_preview", help="Minimize illustration"):
+                st.session_state["studio_illustration_preview_open"] = False
+                st.rerun()
 
 
 def _render_scene_workspace(story, project_creation_service, chapter, scene):
@@ -1390,8 +2954,50 @@ def _render_scene_workspace(story, project_creation_service, chapter, scene):
                         image_bytes = project_creation_service.image_storage.get(
                             illustration.storage_key
                         )
+                        image_mime_type = (
+                            mimetypes.guess_type(str(illustration.storage_key))[0]
+                            or "image/png"
+                        )
+                        image_data_uri = (
+                            f"data:{image_mime_type};base64,"
+                            f"{base64.b64encode(image_bytes).decode('ascii')}"
+                        )
                         with st.container(key="studio_scene_illustration"):
-                            st.image(image_bytes, use_container_width=True)
+                            selected_context = st.session_state.get("studio_selected_scene_element") or {}
+                            illustration_selected = (
+                                selected_context.get("kind") == "illustration"
+                                and selected_context.get("scene_id") == str(scene.id)
+                                and selected_context.get("element_id") == str(illustration.id)
+                            )
+                            with st.container(key="studio_illustration_selection_control"):
+                                st.markdown(
+                                    "<style>"
+                                    ".st-key-studio_scene_illustration "
+                                    ".st-key-studio_illustration_selection_control "
+                                    '[data-testid="stButton"] button {'
+                                    f'background-image: url("{image_data_uri}") !important;'
+                                    "}"
+                                    "</style>",
+                                    unsafe_allow_html=True,
+                                )
+                                st.button(
+                                    "Select illustration for AI Co-Author",
+                                    key=f"studio_select_illustration_{scene.id}",
+                                    type="primary" if illustration_selected else "secondary",
+                                    help="Ask the AI Co-Author about this illustration",
+                                    use_container_width=True,
+                                    on_click=_select_studio_scene_context,
+                                    args=(str(chapter.id), str(scene.id), "illustration", str(illustration.id)),
+                                )
+                            with st.container(key="studio_image_fullscreen_control"):
+                                if st.button(
+                                    "⛶",
+                                    key="studio_open_illustration_preview",
+                                    help="Open illustration fullscreen",
+                                ):
+                                    st.session_state[
+                                        "studio_illustration_preview_open"
+                                    ] = True
                     except Exception as error:
                         st.caption(f"Scene illustration is currently unavailable: {error}")
                 else:
@@ -1406,35 +3012,80 @@ def _render_scene_workspace(story, project_creation_service, chapter, scene):
                 )
 
         with narrative_column:
-            narrative = scene.content or ""
-            if narrative:
-                st.markdown(
-                    f'<div class="studio-scene-narrative">{_safe_text(narrative).replace(chr(10), "<br>")}</div>',
-                    unsafe_allow_html=True,
-                )
-            else:
-                st.markdown(
-                    '<div class="studio-scene-narrative-empty">This scene is waiting for its story.</div>',
-                    unsafe_allow_html=True,
-                )
-
-            if scene.dialogue:
-                st.markdown('<div class="studio-section-heading">DIALOGUE</div>', unsafe_allow_html=True)
-                for line in scene.dialogue:
-                    character = story.get_character(line.speaker_character_id)
-                    speaker = character.name if character is not None else "Unknown speaker"
+            with st.container(key="studio_scene_narrative"):
+                narrative = scene.content or ""
+                if narrative:
                     st.markdown(
-                        f"""
-                        <div class="studio-dialogue-card">
-                            <div class="studio-dialogue-speaker">{_safe_text(speaker)}</div>
-                            <div class="studio-dialogue-text">{_safe_text(line.text)}</div>
-                        </div>
-                        """,
+                        f'<div class="studio-scene-narrative">{_safe_text(narrative).replace(chr(10), "<br>")}</div>',
+                        unsafe_allow_html=True,
+                    )
+                else:
+                    st.markdown(
+                        '<div class="studio-scene-narrative-empty">This scene is waiting for its story.</div>',
                         unsafe_allow_html=True,
                     )
 
-        _render_scene_elements(story, scene)
+                if scene.dialogue:
+                    st.markdown('<div class="studio-section-heading">DIALOGUE</div>', unsafe_allow_html=True)
+                    selected_context = st.session_state.get("studio_selected_scene_element") or {}
+                    for dialogue_index, line in enumerate(scene.dialogue):
+                        character = story.get_character(line.speaker_character_id)
+                        speaker = character.name if character is not None else "Unknown speaker"
+                        dialogue_selected = (
+                            selected_context.get("kind") == "dialogue"
+                            and selected_context.get("scene_id") == str(scene.id)
+                            and selected_context.get("element_id") == str(dialogue_index)
+                        )
+                        with st.container(key=f"studio_dialogue_item_{dialogue_index}"):
+                            with st.container(key=f"studio_dialogue_card_button_{dialogue_index}"):
+                                st.button(
+                                    f"**{speaker.upper()}**\n\n{line.text}",
+                                    key=f"studio_select_dialogue_{scene.id}_{dialogue_index}",
+                                    type="primary" if dialogue_selected else "secondary",
+                                    help="Ask the AI Co-Author about this dialogue",
+                                    use_container_width=True,
+                                    on_click=_select_studio_scene_context,
+                                    args=(str(chapter.id), str(scene.id), "dialogue", str(dialogue_index)),
+                                )
+                            with st.container(key=f"studio_dialogue_delete_control_{dialogue_index}"):
+                                st.button(
+                                    "×",
+                                    key=f"studio_delete_dialogue_{scene.id}_{dialogue_index}",
+                                    help="Remove this dialogue line",
+                                    on_click=_request_structure_action,
+                                    args=({
+                                        "action": "delete",
+                                        "kind": "dialogue",
+                                        "id": str(dialogue_index),
+                                        "scene_id": str(scene.id),
+                                        "chapter_id": str(chapter.id),
+                                    },),
+                                )
 
+                dialogue_payload = "\n".join(
+                    f"{line.speaker_character_id}\x1f{line.text}"
+                    for line in (scene.dialogue or [])
+                )
+                dialogue_signature = hashlib.sha256(
+                    dialogue_payload.encode("utf-8")
+                ).hexdigest()
+                st.markdown(
+                    "<div class=\"studio-dialogue-scroll-end\" "
+                    f"data-scene-id=\"{escape(str(scene.id), quote=True)}\" "
+                    f"data-signature=\"{dialogue_signature}\"></div>",
+                    unsafe_allow_html=True,
+                )
+
+    render_button_system(
+        [
+            {
+                "selector": ".st-key-studio_scene_narrative [class*='st-key-studio_dialogue_delete_control_'] [data-testid='stButton'] button",
+                "variant": BUTTON_ICON_DELETE,
+                "moving_light": False,
+            },
+        ],
+        helper_key="studio_dialogue_delete_button_system",
+    )
 
 def _generate_studio_coauthor_response(
     story_ai_service,
@@ -1459,15 +3110,31 @@ def _generate_studio_coauthor_response(
 
     element_label = selected_element["label"] if selected_element is not None else "SCENE"
     element_detail = selected_element["detail"] if selected_element is not None else "No specific element selected."
-    review_instruction = (
-        "Review the entire scene and respond directly to the author's message."
-        if selected_element is None
-        else "Focus the response on the selected element and address whether it works as-is or suggest one specific story-level change."
-    )
+    context_kind = selected_element.get("kind", "story_element") if selected_element else None
+    if selected_element is None:
+        review_instruction = "Review the entire scene and respond directly to the author's message."
+    elif context_kind == "dialogue":
+        review_instruction = (
+            "Focus on the exact selected dialogue line: consider the speaker's voice, intention, "
+            "and continuity with the scene. When no author message is supplied, recommend keeping "
+            "it or making one targeted story-level improvement to that line."
+        )
+    elif context_kind == "illustration":
+        review_instruction = (
+            "Focus on the selected scene illustration and its available text brief. The image itself "
+            "is not provided to you, so do not claim to see or describe its pixels. Every scene must "
+            "retain an illustration; never suggest deleting or omitting it. When no author message is "
+            "supplied, recommend keeping its brief or making one targeted story-level improvement."
+        )
+    else:
+        review_instruction = (
+            "Focus the response on the selected story element and address whether it works as-is "
+            "or suggest one specific story-level change."
+        )
     system_message = """
 You are Fable Realm's AI Co-Author, a thoughtful creative writing partner.
-Use the supplied scene and selected element as story context. Focus on meaningful narrative choices:
-character motivation, relationships, continuity, stakes, setting, objects, and consequences.
+Use the supplied scene and selected context as story context. Focus on meaningful narrative choices:
+character motivation, relationships, continuity, stakes, setting, objects, dialogue intent, and consequences.
 Do not edit or rewrite the story automatically, and do not give grammar or style corrections.
 {review_instruction}
 When reviewing a selected element without an author message, clearly recommend either keeping it as
@@ -1481,11 +3148,23 @@ Return exactly one concise, conversational sentence, ideally 12-22 words and nev
         f"SCENE: {scene_title}\n"
         f"SCENE NARRATIVE: {scene_text[:5000] or 'No narrative has been drafted.'}\n"
         f"SCENE DIALOGUE: {' | '.join(dialogue)[:2500] or 'No dialogue has been drafted.'}\n"
+        f"SELECTED CONTEXT TYPE: {context_kind or 'scene-wide'}\n"
         f"SELECTED ELEMENT: {element_label}\n"
         f"CURRENT ELEMENT DETAILS: {element_detail[:2500]}\n"
     )
     if author_message:
         user_message += f"AUTHOR'S MESSAGE: {author_message.strip()}\n"
+    elif context_kind == "dialogue":
+        user_message += (
+            "Review this exact dialogue line in context; recommend keeping it or making one "
+            "targeted improvement to the line."
+        )
+    elif context_kind == "illustration":
+        user_message += (
+            "Review the available illustration brief against the scene. If no brief is available, "
+            "give a grounded suggestion based on story context without claiming to see the image. "
+            "Never recommend removing the illustration."
+        )
     else:
         user_message += (
             "Review the selected element in context and recommend keeping it or making one "
@@ -1526,59 +3205,90 @@ def _get_studio_selected_element(story, selected_scene):
         return None, None
 
     selected_key = selected_state.get("key")
-    return selected_key, _scene_element_data(story, selected_scene).get(selected_key)
+    element_id = selected_state.get("element_id")
+    context_kind = selected_state.get("kind", "story_element")
 
-
-def _render_studio_scene_context(story, selected_scene):
-    _, selected_element = _get_studio_selected_element(story, selected_scene)
-    chapter_number = 1
-    scene_number = 1
-    if selected_scene is not None:
-        for chapter_index, chapter in enumerate(story.chapters or [], start=1):
-            for scene_index, scene in enumerate(chapter.scenes or [], start=1):
-                if str(scene.id) == str(selected_scene.id):
-                    chapter_number = getattr(chapter, "number", chapter_index)
-                    scene_number = scene_index
-                    break
-            else:
-                continue
-            break
-
-    if selected_element is None:
-        scope = "SCENE REVIEW"
-        detail = (
-            " ".join((selected_scene.content or "").split())
-            if selected_scene is not None
-            else "Select a scene from Story Structure to begin."
+    if context_kind == "illustration":
+        illustration_id = getattr(selected_scene, "illustration_id", None)
+        illustration = (
+            story.get_illustration(illustration_id)
+            if illustration_id is not None
+            else None
         )
-        if not detail:
-            detail = "Choose one of the four scene elements below to focus the review."
-        if len(detail) > 180:
-            detail = detail[:177].rsplit(" ", 1)[0].rstrip(" ,;:") + "…"
-    else:
-        scope = f"FOCUS · {selected_element['label']}"
-        detail = selected_element["value"]
+        if illustration is None or str(illustration_id) != str(element_id):
+            st.session_state.pop("studio_selected_scene_element", None)
+            st.session_state.pop("studio_coauthor_current_output", None)
+            return None, None
 
-    scene_number_label = (
-        f"CHAPTER {chapter_number:02d} · SCENE {scene_number:02d}"
-        if selected_scene is not None
-        else "AWAITING SCENE"
+        description_parts = []
+        for attribute in (
+            "prompt",
+            "prompt_text",
+            "image_prompt",
+            "generation_prompt",
+            "visual_prompt",
+            "visual_description",
+            "image_description",
+            "description",
+            "alt_text",
+            "caption",
+        ):
+            try:
+                value = getattr(illustration, attribute, None)
+            except Exception:
+                value = None
+            if isinstance(value, str) and value.strip():
+                description_parts.append(f"{attribute.replace('_', ' ').title()}: {value.strip()}")
+        detail = "\n".join(description_parts) or (
+            "No text prompt or description is available for this illustration. "
+            "Use the scene narrative and related story elements as context; the image pixels are not available for inspection."
+        )
+        return (
+            "SCENE ILLUSTRATION",
+            {"kind": "illustration", "label": "SCENE ILLUSTRATION", "detail": detail},
+        )
+
+    if context_kind == "dialogue":
+        try:
+            dialogue_index = int(element_id)
+        except (TypeError, ValueError):
+            dialogue_index = -1
+        dialogue_lines = getattr(selected_scene, "dialogue", None) or []
+        if dialogue_index < 0 or dialogue_index >= len(dialogue_lines):
+            st.session_state.pop("studio_selected_scene_element", None)
+            st.session_state.pop("studio_coauthor_current_output", None)
+            return None, None
+        line = dialogue_lines[dialogue_index]
+        character = story.get_character(line.speaker_character_id)
+        speaker = character.name if character is not None else "Unknown speaker"
+        label = f"DIALOGUE · {speaker}"
+        detail = f"Speaker: {speaker}\nSelected line: {line.text}"
+        return label, {"kind": "dialogue", "label": label, "detail": detail}
+
+    category = _scene_element_items(story, selected_scene).get(selected_key, {})
+    item = next(
+        (
+            candidate
+            for candidate in category.get("items", [])
+            if str(candidate["id"]) == str(element_id)
+        ),
+        None,
     )
-    title = selected_scene.title if selected_scene is not None else "No scene selected"
-    with st.container(key="studio_scene_context"):
-        st.markdown(
-            f"""
-            <div class="studio-scene-context-card">
-                <div class="studio-scene-context-meta">
-                    <span>{scene_number_label}</span>
-                    <span class="studio-scene-context-scope">{_safe_text(scope)}</span>
-                </div>
-                <div class="studio-scene-context-title">{_safe_text(title)}</div>
-                <div class="studio-scene-context-detail">{_safe_text(detail)}</div>
-            </div>
-            """,
-            unsafe_allow_html=True,
+    if item is not None:
+        return (
+            f"{category.get('label', selected_key)}: {item['title']}",
+            {
+                "kind": "story_element",
+                "label": f"{category.get('label', selected_key)}: {item['title']}",
+                "detail": item["detail"],
+            },
         )
+
+    # Restore a category-level focus created by an earlier Studio session.
+    category_summary = _scene_element_data(story, selected_scene).get(selected_key)
+    if category_summary is not None:
+        category_summary = {**category_summary, "kind": "story_element"}
+    return selected_key, category_summary
 
 
 def _render_right_ai_panel(story, selected_scene, story_ai_service, project_id):
@@ -1608,8 +3318,7 @@ def _render_right_ai_panel(story, selected_scene, story_ai_service, project_id):
     if suggestion is None:
         if selected_element is None:
             suggestion = (
-                "Choose one of the four scene elements for a focused review, "
-                "or send me a message about this scene."
+                "Choose a story element, the illustration, or a dialogue line for a focused review, or send me a message about the whole scene."
             )
         else:
             try:
@@ -1692,188 +3401,306 @@ def _render_right_ai_panel(story, selected_scene, story_ai_service, project_id):
             st.error(f"Could not get a Co-Author response: {error}")
 
 
-def _render_story_elements_directory(story):
-    st.markdown(
-        """
-        <div class="studio-panel-heading">
-            <div>
-                <div class="studio-panel-kicker">STORY ELEMENTS</div>
-                <div class="studio-panel-description">Characters, places and connections</div>
-            </div>
-            <div class="studio-panel-status">LIBRARY</div>
-        </div>
-        """,
-        unsafe_allow_html=True,
-    )
+def _persist_structure_story(story, story_repository):
+    try:
+        story_repository.save(story)
+        return True
+    except Exception as error:
+        logging.exception("Could not save Story Structure changes")
+        st.session_state["studio_structure_feedback"] = (
+            f"Could not save this change: {type(error).__name__}: {error}"
+        )
+        st.session_state.pop("studio_structure_pending_action", None)
+        st.rerun()
+        return False
 
-    world = story.world
-    with st.expander(f"WORLD · {1 if world is not None else 0}", expanded=True):
-        if world is not None:
-            st.markdown(
-                f"""
-                <div class="studio-element-card">
-                    <div class="studio-element-name">{_safe_text(world.name)}</div>
-                    <div class="studio-element-role">STORY WORLD</div>
-                    <div class="studio-element-description">{_safe_text(world.description)}</div>
-                </div>
-                """,
-                unsafe_allow_html=True,
-            )
-        else:
-            st.caption("No world profile has been added yet.")
 
-    with st.expander(f"CHARACTERS · {len(story.characters or [])}", expanded=False):
-        if story.characters:
-            for character in story.characters:
-                st.markdown(
-                    f"""
-                    <div class="studio-element-card">
-                        <div class="studio-element-name">{_safe_text(character.name)}</div>
-                        <div class="studio-element-role">{_safe_text(character.role)}</div>
-                        <div class="studio-element-description">{_safe_text(character.description)}</div>
-                    </div>
-                    """,
-                    unsafe_allow_html=True,
+def _finish_structure_add(story, story_repository, kind, chapter_id=None, scene_id=None, item_id=None):
+    if not _persist_structure_story(story, story_repository):
+        return False
+
+    st.session_state.pop("studio_structure_pending_action", None)
+    st.session_state["studio_structure_detail"] = None
+    if chapter_id is not None:
+        st.session_state["studio_chapter_id"] = str(chapter_id)
+        st.session_state["studio_structure_open_chapter"] = str(chapter_id)
+    if scene_id is not None:
+        st.session_state["studio_scene_id"] = str(scene_id)
+        st.session_state["studio_structure_open_scene"] = str(scene_id)
+    if kind in {"characters", "location", "artifacts", "relationships"} and item_id is not None and scene_id is not None:
+        st.session_state["studio_structure_open_category"] = _structure_token(scene_id, kind)
+        st.session_state["studio_selected_scene_element"] = {
+            "kind": "story_element",
+            "scene_id": str(scene_id),
+            "key": kind,
+            "element_id": str(item_id),
+        }
+    else:
+        st.session_state.pop("studio_selected_scene_element", None)
+    st.session_state.pop("studio_coauthor_current_output", None)
+    st.rerun()
+    return True
+
+
+@st.dialog("Add to Story", width="small")
+def _show_structure_add_dialog(story, story_repository, action):
+    kind = action.get("kind")
+    chapter_id = action.get("chapter_id")
+    scene_id = action.get("scene_id")
+    target_chapter = _id_match(story.chapters, chapter_id) if chapter_id else None
+    target_scene = next(
+        (scene for chapter in (story.chapters or []) for scene in (chapter.scenes or []) if str(scene.id) == str(scene_id)),
+        None,
+    ) if scene_id else None
+
+    if kind == "chapter":
+        title = st.text_input("Chapter title", key="studio_add_chapter_title")
+        submitted = st.button("CREATE CHAPTER", key="studio_add_chapter_submit", type="primary", use_container_width=True)
+        if submitted:
+            title = title.strip()
+            if not title:
+                st.error("Enter a chapter title first.")
+            else:
+                chapter = Chapter(
+                    id=str(uuid4()),
+                    number=max((getattr(item, "number", 0) for item in (story.chapters or [])), default=0) + 1,
+                    title=title,
                 )
+                if story.add_chapter(chapter):
+                    _finish_structure_add(story, story_repository, kind, chapter_id=chapter.id)
+                else:
+                    st.error("That chapter could not be added.")
+    elif kind == "scene":
+        if target_chapter is None:
+            st.error("The chapter for this scene is no longer available.")
         else:
-            st.caption("No character profiles have been added yet.")
+            title = st.text_input("Scene title", key="studio_add_scene_title")
+            content = st.text_area("Scene description", key="studio_add_scene_description", height=120)
+            submitted = st.button("CREATE SCENE", key="studio_add_scene_submit", type="primary", use_container_width=True)
+            if submitted:
+                title = title.strip()
+                if not title:
+                    st.error("Enter a scene title first.")
+                else:
+                    scene = Scene(id=str(uuid4()), title=title, content=content.strip())
+                    if target_chapter.add_scene(scene):
+                        _finish_structure_add(story, story_repository, kind, chapter_id=target_chapter.id, scene_id=scene.id)
+                    else:
+                        st.error("That scene could not be added.")
+    elif kind in {"characters", "location", "artifacts", "relationships"}:
+        if target_scene is None or target_chapter is None:
+            st.error("The scene for this element is no longer available.")
+            return
 
-    with st.expander(f"LOCATIONS · {len(story.locations or [])}", expanded=False):
-        if story.locations:
-            for location in story.locations:
-                st.markdown(
-                    f"""
-                    <div class="studio-element-card">
-                        <div class="studio-element-name">{_safe_text(location.name)}</div>
-                        <div class="studio-element-role">LOCATION</div>
-                        <div class="studio-element-description">{_safe_text(location.description)}</div>
-                    </div>
-                    """,
-                    unsafe_allow_html=True,
-                )
+        if kind == "relationships":
+            characters = story.characters or []
+            if len(characters) < 2:
+                st.info("Add at least two characters to the story before defining a relationship.")
+            else:
+                names_by_id = {str(item.id): item.name for item in characters}
+                with st.form("studio_add_relationship_form"):
+                    first_id = st.selectbox("First character", list(names_by_id), format_func=lambda value: names_by_id[value])
+                    other_ids = [value for value in names_by_id if value != first_id]
+                    second_id = st.selectbox("Related character", other_ids, format_func=lambda value: names_by_id[value])
+                    relation_type = st.text_input("Relationship", placeholder="e.g. Allies")
+                    description = st.text_area("Description", height=100)
+                    submitted = st.form_submit_button("ADD RELATIONSHIP", type="primary", use_container_width=True)
+                if submitted:
+                    relation_type = relation_type.strip()
+                    if not relation_type:
+                        st.error("Describe the relationship in a few words.")
+                    else:
+                        relationship = Relationship(
+                            id=str(uuid4()),
+                            character_id=_id_match(characters, first_id).id,
+                            related_character_id=_id_match(characters, second_id).id,
+                            relationship_type=relation_type,
+                            description=description.strip(),
+                        )
+                        if story.add_relationship(relationship):
+                            if all(str(value) != str(relationship.id) for value in target_scene.relationship_ids):
+                                target_scene.relationship_ids.append(relationship.id)
+                            _finish_structure_add(story, story_repository, kind, chapter_id=target_chapter.id, scene_id=target_scene.id, item_id=relationship.id)
+                        else:
+                            st.error("That relationship could not be added.")
         else:
-            st.caption("No locations have been added yet.")
+            with st.form(f"studio_add_{kind}_form"):
+                name = st.text_input("Name", key=f"studio_add_{kind}_name")
+                description = st.text_area("Description", key=f"studio_add_{kind}_description", height=110)
+                role = st.text_input("Role", key="studio_add_character_role") if kind == "characters" else None
+                submitted = st.form_submit_button(f"ADD {kind[:-1].upper() if kind != 'location' else 'LOCATION'}", type="primary", use_container_width=True)
+            if submitted:
+                name = name.strip()
+                if not name:
+                    st.error("Enter a name first.")
+                else:
+                    item_id = str(uuid4())
+                    if kind == "characters":
+                        item = Character(id=item_id, name=name, description=description.strip(), role=role.strip())
+                        added = story.add_character(item)
+                        if added and all(str(value) != str(item.id) for value in target_scene.character_ids):
+                            target_scene.character_ids.append(item.id)
+                    elif kind == "location":
+                        item = Location(id=item_id, name=name, description=description.strip())
+                        added = story.add_location(item)
+                        if added:
+                            target_scene.location_id = item.id
+                    else:
+                        item = Artifact(id=item_id, name=name, description=description.strip())
+                        added = story.add_artifact(item)
+                        if added and all(str(value) != str(item.id) for value in target_scene.artifact_ids):
+                            target_scene.artifact_ids.append(item.id)
+                    if added:
+                        _finish_structure_add(story, story_repository, kind, chapter_id=target_chapter.id, scene_id=target_scene.id, item_id=item.id)
+                    else:
+                        st.error("That element could not be added.")
 
-    with st.expander(f"ARTIFACTS · {len(story.artifacts or [])}", expanded=False):
-        if story.artifacts:
-            for artifact in story.artifacts:
-                st.markdown(
-                    f"""
-                    <div class="studio-element-card">
-                        <div class="studio-element-name">{_safe_text(artifact.name)}</div>
-                        <div class="studio-element-role">ARTIFACT</div>
-                        <div class="studio-element-description">{_safe_text(artifact.description)}</div>
-                    </div>
-                    """,
-                    unsafe_allow_html=True,
-                )
-        else:
-            st.caption("No artifacts have been added yet.")
+    if st.button("CANCEL", key="studio_add_structure_cancel", use_container_width=True):
+        st.session_state.pop("studio_structure_pending_action", None)
+        st.rerun()
 
-    with st.expander(f"RELATIONSHIPS · {len(story.relationships or [])}", expanded=False):
-        characters = {character.id: character for character in story.characters or []}
-        if story.relationships:
-            for relationship in story.relationships:
-                first_character = characters.get(relationship.character_id)
-                second_character = characters.get(relationship.related_character_id)
-                first_name = first_character.name if first_character else "Unknown character"
-                second_name = second_character.name if second_character else "Unknown character"
-                st.markdown(
-                    f"""
-                    <div class="studio-relationship-card">
-                        <div class="studio-relationship-node">{_safe_text(first_name)}</div>
-                        <div class="studio-relationship-edge">{_safe_text(relationship.relationship_type)}<br>↔</div>
-                        <div class="studio-relationship-node">{_safe_text(second_name)}</div>
-                    </div>
-                    <div class="studio-element-description">{_safe_text(relationship.description)}</div>
-                    """,
-                    unsafe_allow_html=True,
+
+def _structure_delete_target(story, action):
+    kind = action.get("kind")
+    item_id = action.get("id")
+    if kind == "chapter":
+        item = _id_match(story.chapters, item_id)
+        return item, item.title if item else "this chapter"
+    if kind == "scene":
+        chapter = _id_match(story.chapters, action.get("chapter_id"))
+        item = _id_match(chapter.scenes, item_id) if chapter else None
+        return item, item.title if item else "this scene"
+    if kind == "dialogue":
+        scene_id = action.get("scene_id")
+        scene = next(
+            (
+                candidate
+                for chapter in (story.chapters or [])
+                for candidate in (chapter.scenes or [])
+                if str(candidate.id) == str(scene_id)
+            ),
+            None,
+        )
+        try:
+            dialogue_index = int(item_id)
+        except (TypeError, ValueError):
+            dialogue_index = -1
+        dialogue = getattr(scene, "dialogue", None) or []
+        if scene is None or dialogue_index < 0 or dialogue_index >= len(dialogue):
+            return None, "this dialogue line"
+        line = dialogue[dialogue_index]
+        speaker = _id_match(story.characters, line.speaker_character_id)
+        speaker_name = speaker.name if speaker is not None else "Unknown speaker"
+        preview = " ".join(str(line.text or "").split())
+        if len(preview) > 90:
+            preview = preview[:87].rstrip() + "…"
+        return line, f"{speaker_name}: {preview}"
+    collection_name = {
+        "characters": "characters",
+        "location": "locations",
+        "artifacts": "artifacts",
+        "relationships": "relationships",
+    }.get(kind)
+    item = _id_match(getattr(story, collection_name, []), item_id) if collection_name else None
+    if item is None:
+        return None, "this element"
+    if kind == "relationships":
+        first = _id_match(story.characters, item.character_id)
+        second = _id_match(story.characters, item.related_character_id)
+        label = f"{first.name if first else 'Unknown'} ↔ {item.relationship_type} ↔ {second.name if second else 'Unknown'}"
+    else:
+        label = item.name
+    return item, label
+
+
+@st.dialog("Remove from Story", width="small")
+def _show_structure_delete_dialog(story, story_repository, action):
+    kind = action.get("kind")
+    item, label = _structure_delete_target(story, action)
+    if item is None:
+        st.error("This item has already been removed.")
+        if st.button("CLOSE", key="studio_close_stale_structure_delete", use_container_width=True):
+            st.session_state.pop("studio_structure_pending_action", None)
+            st.rerun()
+    else:
+        detail = (
+            "This will also remove all scenes inside the chapter."
+            if kind == "chapter"
+            else "This removes the item from the story and clears its scene references."
+            if kind in {"characters", "location", "artifacts", "relationships"}
+            else "This removes only this dialogue line from the scene. The scene illustration stays in place."
+            if kind == "dialogue"
+            else "This removes the scene from its chapter."
+        )
+        st.markdown(f"**{_safe_text(label)}**\n\n{detail}")
+        confirm_col, cancel_col = st.columns(2)
+        with confirm_col:
+            confirmed = st.button("REMOVE", key="studio_confirm_structure_delete", type="primary", use_container_width=True)
+        with cancel_col:
+            cancelled = st.button("CANCEL", key="studio_cancel_structure_delete", use_container_width=True)
+        if confirmed:
+            if kind == "chapter":
+                changed = story.remove_chapter(item.id)
+            elif kind == "scene":
+                chapter = _id_match(story.chapters, action.get("chapter_id"))
+                changed = chapter.remove_scene(item.id) if chapter else False
+            elif kind == "dialogue":
+                scene_id = action.get("scene_id")
+                scene = next(
+                    (
+                        candidate
+                        for chapter in (story.chapters or [])
+                        for candidate in (chapter.scenes or [])
+                        if str(candidate.id) == str(scene_id)
+                    ),
+                    None,
                 )
-        else:
-            st.caption("No relationships have been defined yet.")
+                try:
+                    dialogue_index = int(action.get("id"))
+                except (TypeError, ValueError):
+                    dialogue_index = -1
+                dialogue = getattr(scene, "dialogue", None) if scene is not None else None
+                if dialogue is not None and 0 <= dialogue_index < len(dialogue):
+                    dialogue.pop(dialogue_index)
+                    changed = True
+                else:
+                    changed = False
+            else:
+                method_name = {
+                    "characters": "remove_character",
+                    "location": "remove_location",
+                    "artifacts": "remove_artifact",
+                    "relationships": "remove_relationship",
+                }.get(kind)
+                changed = getattr(story, method_name)(item.id) if method_name else False
+            if changed and _persist_structure_story(story, story_repository):
+                selected = st.session_state.get("studio_selected_scene_element") or {}
+                if (
+                    kind == "chapter"
+                    or (kind == "scene" and selected.get("scene_id") == str(action.get("id")))
+                    or (kind == "dialogue" and selected.get("kind") == "dialogue" and selected.get("scene_id") == str(action.get("scene_id")))
+                    or (kind in {"characters", "location", "artifacts", "relationships"} and selected.get("element_id") == str(action.get("id")))
+                ):
+                    st.session_state.pop("studio_selected_scene_element", None)
+                    st.session_state.pop("studio_coauthor_current_output", None)
+                st.session_state.pop("studio_structure_pending_action", None)
+                st.session_state.pop("studio_structure_detail", None)
+                st.rerun()
+            elif not changed:
+                st.error("This item could not be removed.")
+        elif cancelled:
+            st.session_state.pop("studio_structure_pending_action", None)
+            st.rerun()
 
 
 def _render_right_panel(story, selected_scene, story_ai_service, project_id):
     with st.container(key="studio_right_panel"):
-        active_tab = st.session_state.get("studio_right_panel_tab", "ai")
-        if active_tab not in RIGHT_PANEL_TABS:
-            active_tab = "ai"
-            st.session_state["studio_right_panel_tab"] = active_tab
-
-        # A single controls container makes the context-to-buttons gap explicit
-        # and keeps the Co-Author frame as the only row that can grow.
-        if active_tab == "ai":
-            with st.container(key="studio_right_controls"):
-                _render_studio_scene_context(story, selected_scene)
-                ai_column, elements_column = st.columns(2, gap="small")
-                with ai_column:
-                    with st.container(key="studio_right_tab_ai"):
-                        st.button(
-                            "AI CO-AUTHOR",
-                            key="studio_right_tab_ai_button",
-                            type="primary",
-                            use_container_width=True,
-                            on_click=_set_right_panel_tab,
-                            args=("ai",),
-                        )
-                with elements_column:
-                    with st.container(key="studio_right_tab_elements"):
-                        st.button(
-                            "ELEMENTS",
-                            key="studio_right_tab_elements_button",
-                            type="secondary",
-                            use_container_width=True,
-                            on_click=_set_right_panel_tab,
-                            args=("elements",),
-                        )
-        else:
-            ai_column, elements_column = st.columns(2, gap="small")
-            with ai_column:
-                with st.container(key="studio_right_tab_ai"):
-                    st.button(
-                        "AI CO-AUTHOR",
-                        key="studio_right_tab_ai_button",
-                        type="secondary",
-                        use_container_width=True,
-                        on_click=_set_right_panel_tab,
-                        args=("ai",),
-                    )
-            with elements_column:
-                with st.container(key="studio_right_tab_elements"):
-                    st.button(
-                        "ELEMENTS",
-                        key="studio_right_tab_elements_button",
-                        type="primary",
-                        use_container_width=True,
-                        on_click=_set_right_panel_tab,
-                        args=("elements",),
-                    )
-
-        render_button_system(
-            [
-                {
-                    "selector": ".st-key-studio_right_tab_ai [data-testid='stButton'] button",
-                    "variant": BUTTON_GOLD,
-                    "moving_light": False,
-                },
-                {
-                    "selector": ".st-key-studio_right_tab_elements [data-testid='stButton'] button",
-                    "variant": BUTTON_GOLD,
-                    "moving_light": False,
-                },
-            ],
-            helper_key="studio_right_panel_tabs_button_system",
+        _render_right_ai_panel(
+            story=story,
+            selected_scene=selected_scene,
+            story_ai_service=story_ai_service,
+            project_id=project_id,
         )
-
-        if active_tab == "ai":
-            _render_right_ai_panel(
-                story=story,
-                selected_scene=selected_scene,
-                story_ai_service=story_ai_service,
-                project_id=project_id,
-            )
-        else:
-            _render_story_elements_directory(story)
 
 
 def _render_studio_header(chapter_count=None):
@@ -1890,7 +3717,7 @@ def _render_studio_header(chapter_count=None):
 
 
 def _sync_studio_side_panel_heights():
-    """Match the side panel borders to the unchanged scene history panel."""
+    """Keep the right panel height in sync with the scene workspace."""
     script = r"""
       <script>
         (() => {
@@ -1899,27 +3726,24 @@ def _sync_studio_side_panel_heights():
           catch (error) { doc = document; }
 
           const scene = doc.querySelector('.st-key-studio_scene_workspace');
-          const sides = [
-            doc.querySelector('.st-key-studio_story_structure'),
-            doc.querySelector('.st-key-studio_right_panel'),
-          ].filter(Boolean);
-          if (!scene || !sides.length) return;
+          const rightPanel = doc.querySelector('.st-key-studio_right_panel');
+          if (!scene || !rightPanel) return;
 
           const sync = () => {
-            if (doc.defaultView.matchMedia('(max-width: 760px)').matches) {
-              sides.forEach((side) => {
-                side.style.removeProperty('height');
-                side.style.removeProperty('min-height');
-              });
+            if (doc.defaultView.matchMedia('(max-width: 1280px)').matches) {
+              rightPanel.style.removeProperty('height');
+              rightPanel.style.removeProperty('min-height');
+              return;
+            }
+            if (doc.fullscreenElement || doc.documentElement.matches(':fullscreen')) {
+              // Fullscreen dimensions are measured by the workbench synchronizer.
               return;
             }
             const height = scene.getBoundingClientRect().height;
             if (!height) return;
-            sides.forEach((side) => {
-              side.style.setProperty('box-sizing', 'border-box');
-              side.style.setProperty('height', `${height}px`, 'important');
-              side.style.setProperty('min-height', `${height}px`, 'important');
-            });
+            rightPanel.style.setProperty('box-sizing', 'border-box');
+            rightPanel.style.setProperty('height', `${height}px`, 'important');
+            rightPanel.style.setProperty('min-height', `${height}px`, 'important');
           };
 
           requestAnimationFrame(sync);
@@ -2006,7 +3830,7 @@ def _sync_studio_coauthor_workspace_layout():
 
           const sync = () => {
             if (!frame.isConnected || !workspace.isConnected) return;
-            if (appWindow.matchMedia('(max-width: 760px)').matches) {
+            if (appWindow.matchMedia('(max-width: 1280px)').matches) {
               clearMobileLayout();
               return;
             }
@@ -2015,12 +3839,14 @@ def _sync_studio_coauthor_workspace_layout():
             const sceneRect = scenePanel.getBoundingClientRect();
             const frameRectBeforeSizing = frame.getBoundingClientRect();
             if (!panelRect.height || !sceneRect.height || frameRectBeforeSizing.top < panelRect.top) return;
-            if (Math.abs(panelRect.height - sceneRect.height) > 2) return;
 
-            // Keep the frame's current top edge. Only give it the remaining
-            // height inside the already aligned Studio panel.
-            const frameHeight = Math.round(panelRect.bottom - frameRectBeforeSizing.top);
+            // Use the lower edge shared by the scene and right panel. The
+            // right panel can briefly report a shorter intrinsic height while
+            // Streamlit is laying out the nested Co-Author frame.
+            const targetBottom = Math.max(sceneRect.bottom, panelRect.bottom);
+            const frameHeight = Math.round(targetBottom - frameRectBeforeSizing.top);
             if (frameHeight <= 0) return;
+            setImportant(frame, 'box-sizing', 'border-box');
             setImportant(frame, 'height', `${frameHeight}px`);
             setImportant(frame, 'min-height', `${frameHeight}px`);
             setImportant(frame, 'max-height', `${frameHeight}px`);
@@ -2132,6 +3958,790 @@ def _sync_studio_coauthor_workspace_layout():
             raise
         components.html(script, width=1, height=0, scrolling=False)
 
+
+def _sync_studio_scene_panel_to_coauthor():
+    """Shorten the scene workspace to the Co-Author frame's measured bounds."""
+    script = r"""
+      <script>
+        (() => {
+          let doc;
+          try { doc = window.parent.document; }
+          catch (error) { doc = document; }
+          const appWindow = doc.defaultView || window;
+          const coauthor = doc.querySelector('.st-key-studio_coauthor_frame');
+          const scene = doc.querySelector('.st-key-studio_scene_workspace');
+          if (!coauthor || !scene) return;
+
+          const clearSizing = () => {
+            ['box-sizing', 'height', 'min-height', 'max-height', 'transform'].forEach(
+              (property) => scene.style.removeProperty(property)
+            );
+            delete scene.dataset.studioCoauthorBottomShift;
+          };
+          const sync = () => {
+            if (!coauthor.isConnected || !scene.isConnected) return;
+            if (
+              appWindow.matchMedia('(max-width: 1280px)').matches
+              || doc.fullscreenElement
+              || doc.documentElement.matches(':fullscreen')
+            ) {
+              clearSizing();
+              return;
+            }
+            const coauthorRect = coauthor.getBoundingClientRect();
+            const previousShift = Number(scene.dataset.studioCoauthorBottomShift || 0);
+            const sceneTop = scene.getBoundingClientRect().top - previousShift;
+            const targetTop = coauthorRect.top;
+            const targetBottom = coauthorRect.bottom;
+            const targetHeight = Math.round(targetBottom - targetTop);
+            if (!targetHeight) return;
+            const nextShift = Math.round(targetTop - sceneTop);
+            scene.style.setProperty('box-sizing', 'border-box', 'important');
+            scene.style.setProperty('height', `${targetHeight}px`, 'important');
+            scene.style.setProperty('min-height', `${targetHeight}px`, 'important');
+            if (nextShift) {
+              scene.style.setProperty('transform', `translateY(${nextShift}px)`, 'important');
+            } else {
+              scene.style.removeProperty('transform');
+            }
+            scene.dataset.studioCoauthorBottomShift = String(nextShift);
+          };
+
+          let scheduledFrame = null;
+          const scheduleSync = () => {
+            if (scheduledFrame !== null) appWindow.cancelAnimationFrame(scheduledFrame);
+            scheduledFrame = appWindow.requestAnimationFrame(() => {
+              scheduledFrame = null;
+              sync();
+            });
+          };
+          appWindow.__studioPanelBottomObserver?.disconnect();
+          if (appWindow.ResizeObserver) {
+            const observer = new appWindow.ResizeObserver(scheduleSync);
+            appWindow.__studioPanelBottomObserver = observer;
+            [coauthor, scene].forEach((element) => observer.observe(element));
+          }
+          if (appWindow.__studioPanelBottomResize) {
+            appWindow.removeEventListener('resize', appWindow.__studioPanelBottomResize);
+          }
+          appWindow.__studioPanelBottomResize = scheduleSync;
+          appWindow.addEventListener('resize', scheduleSync, { passive: true });
+          appWindow.requestAnimationFrame(() => appWindow.requestAnimationFrame(scheduleSync));
+          appWindow.setTimeout(scheduleSync, 160);
+          appWindow.setTimeout(scheduleSync, 480);
+        })();
+      </script>
+    """
+    try:
+        st.html(script, unsafe_allow_javascript=True)
+    except TypeError as error:
+        if "unsafe_allow_javascript" not in str(error):
+            raise
+        components.html(script, width=1, height=0, scrolling=False)
+
+
+def _sync_studio_scene_panel_to_image():
+    """Size the scene card from its image and auto-scroll when dialogue grows."""
+    script = r"""
+      <script>
+        (() => {
+          let doc;
+          try { doc = window.parent.document; }
+          catch (error) { doc = document; }
+          const appWindow = doc.defaultView || window;
+          const scene = doc.querySelector('.st-key-studio_scene_workspace');
+          const rightPanel = doc.querySelector('.st-key-studio_right_panel');
+          if (!scene) return;
+
+          const sceneHeading = scene.querySelector('.studio-section-heading');
+          const sceneHeadingContainer = sceneHeading?.closest(
+            '[data-testid="stElementContainer"]'
+          ) || sceneHeading;
+          const sceneToolbarTitle = scene.querySelector('.studio-scene-toolbar-title');
+
+          const coauthor = doc.querySelector('.st-key-studio_coauthor_frame');
+          const image = scene.querySelector(
+            '.st-key-studio_illustration_selection_control [data-testid="stButton"] button'
+          );
+          const sceneContentRow = image?.closest('[data-testid="stHorizontalBlock"]');
+          const narrative = scene.querySelector('.st-key-studio_scene_narrative');
+          if (!narrative) return;
+
+          const clearSceneSizing = () => {
+            ['box-sizing', 'height', 'min-height', 'max-height', 'transform', 'overflow']
+              .forEach((property) => scene.style.removeProperty(property));
+            delete scene.dataset.studioImagePanelShift;
+            delete scene.dataset.studioCoauthorBottomShift;
+          };
+          const setNarrativeFallback = () => {
+            ['box-sizing', 'height', 'min-height', 'max-height', 'overflow-x', 'overflow-y']
+              .forEach((property) => narrative.style.removeProperty(property));
+            const fallbackHeight = 'min(65vh, 520px)';
+            narrative.style.setProperty('height', fallbackHeight, 'important');
+            narrative.style.setProperty('max-height', fallbackHeight, 'important');
+            narrative.style.setProperty('overflow-x', 'hidden', 'important');
+            narrative.style.setProperty('overflow-y', 'auto', 'important');
+          };
+
+          // Retire the earlier co-author-height synchronizer if this page hot-reloads.
+          appWindow.__studioPanelBottomObserver?.disconnect();
+          if (appWindow.__studioPanelBottomResize) {
+            appWindow.removeEventListener('resize', appWindow.__studioPanelBottomResize);
+            delete appWindow.__studioPanelBottomResize;
+          }
+
+          let shouldScrollToEnd = false;
+          const marker = narrative.querySelector('.studio-dialogue-scroll-end');
+          if (marker) {
+            const sceneId = marker.dataset.sceneId || '';
+            const signature = marker.dataset.signature || '';
+            const signatures = appWindow.__studioDialogueSignatures || {};
+            const previousSignature = signatures[sceneId];
+            const previousSceneId = appWindow.__studioActiveDialogueScene || '';
+            if (previousSceneId && previousSceneId !== sceneId) {
+              narrative.scrollTop = 0;
+            }
+            shouldScrollToEnd =
+              previousSignature !== undefined && previousSignature !== signature;
+            signatures[sceneId] = signature;
+            appWindow.__studioDialogueSignatures = signatures;
+            appWindow.__studioActiveDialogueScene = sceneId;
+          }
+
+          const scrollToEnd = () => {
+            if (!shouldScrollToEnd) return;
+            shouldScrollToEnd = false;
+            const scroll = () => {
+              narrative.scrollTop = narrative.scrollHeight;
+            };
+            appWindow.requestAnimationFrame(() =>
+              appWindow.requestAnimationFrame(scroll)
+            );
+            appWindow.setTimeout(scroll, 120);
+          };
+
+          const sync = () => {
+            if (!scene.isConnected || !narrative.isConnected) return;
+            if (sceneHeadingContainer?.isConnected) {
+              const canBalanceSceneSpacing = appWindow.matchMedia('(min-width: 761px)').matches
+                && sceneToolbarTitle?.isConnected
+                && image?.isConnected
+                && sceneContentRow?.isConnected;
+              if (!canBalanceSceneSpacing) {
+                sceneHeadingContainer.style.removeProperty('margin-top');
+              } else {
+                const panelRect = scene.getBoundingClientRect();
+                const titleRect = sceneToolbarTitle.getBoundingClientRect();
+                const contentRowRect = sceneContentRow.getBoundingClientRect();
+                const panelStyle = appWindow.getComputedStyle(scene);
+                const borderTop = Number.parseFloat(panelStyle.borderTopWidth || '0') || 0;
+                const topGap = titleRect.top - panelRect.top - borderTop;
+                const contentGap = contentRowRect.top - titleRect.bottom;
+                const currentMargin = Number.parseFloat(
+                  appWindow.getComputedStyle(sceneHeadingContainer).marginTop || '0'
+                ) || 0;
+                const correction = topGap - contentGap;
+                const nextMargin = Math.max(-48, Math.min(32, currentMargin + correction));
+                if (Math.abs(nextMargin - currentMargin) > 1) {
+                  sceneHeadingContainer.style.setProperty(
+                    'margin-top',
+                    `${Math.round(nextMargin)}px`,
+                    'important'
+                  );
+                }
+              }
+            }
+            if (appWindow.matchMedia('(max-width: 1280px)').matches) {
+              clearSceneSizing();
+              setNarrativeFallback();
+              scrollToEnd();
+              return;
+            }
+            if (doc.fullscreenElement || doc.documentElement.matches(':fullscreen')) {
+              // The fullscreen workbench owns the outer panel bounds. Keep this
+              // helper focused on sizing the narrative scroll area to the image.
+              if (!image || !image.isConnected) {
+                setNarrativeFallback();
+                scrollToEnd();
+                return;
+              }
+              const imageRect = image.getBoundingClientRect();
+              if (imageRect.height > 0) {
+                const narrativeHeight = Math.round(imageRect.height);
+                narrative.style.setProperty('box-sizing', 'border-box', 'important');
+                narrative.style.setProperty('height', `${narrativeHeight}px`, 'important');
+                narrative.style.setProperty('min-height', '0', 'important');
+                narrative.style.setProperty('max-height', `${narrativeHeight}px`, 'important');
+                narrative.style.setProperty('overflow-x', 'hidden', 'important');
+                narrative.style.setProperty('overflow-y', 'auto', 'important');
+              }
+              scrollToEnd();
+              return;
+            }
+            if (!image || !image.isConnected) {
+              clearSceneSizing();
+              setNarrativeFallback();
+              scrollToEnd();
+              return;
+            }
+
+            const sceneRect = scene.getBoundingClientRect();
+            const imageRect = image.getBoundingClientRect();
+            if (!sceneRect.height || !imageRect.height) return;
+
+            const sceneStyle = appWindow.getComputedStyle(scene);
+            const paddingBottom = Number.parseFloat(sceneStyle.paddingBottom || '0') || 0;
+            const borderBottom = Number.parseFloat(sceneStyle.borderBottomWidth || '0') || 0;
+            const panelHeight = Math.round(
+              imageRect.bottom - sceneRect.top + paddingBottom + borderBottom
+            );
+            if (panelHeight <= 0) return;
+
+            const previousShift = Number(scene.dataset.studioImagePanelShift || 0);
+            const sceneBaseTop = sceneRect.top - previousShift;
+            const coauthorRect = coauthor && coauthor.isConnected
+              ? coauthor.getBoundingClientRect()
+              : null;
+            const targetTop = coauthorRect && coauthorRect.height
+              ? coauthorRect.top
+              : sceneRect.top;
+            const nextShift = Math.round(targetTop - sceneBaseTop);
+
+            scene.style.setProperty('box-sizing', 'border-box', 'important');
+            scene.style.setProperty('height', String(panelHeight) + 'px', 'important');
+            scene.style.setProperty('min-height', String(panelHeight) + 'px', 'important');
+            scene.style.setProperty('max-height', String(panelHeight) + 'px', 'important');
+            scene.style.setProperty('overflow', 'hidden', 'important');
+            if (rightPanel) {
+              rightPanel.style.setProperty('box-sizing', 'border-box', 'important');
+              rightPanel.style.setProperty('height', String(panelHeight) + 'px', 'important');
+              rightPanel.style.setProperty('min-height', String(panelHeight) + 'px', 'important');
+            }
+            if (nextShift) {
+              scene.style.setProperty(
+                'transform',
+                'translateY(' + nextShift + 'px)',
+                'important'
+              );
+            } else {
+              scene.style.removeProperty('transform');
+            }
+            scene.dataset.studioImagePanelShift = String(nextShift);
+
+            const narrativeHeight = Math.round(imageRect.height);
+            narrative.style.setProperty('box-sizing', 'border-box', 'important');
+            narrative.style.setProperty('height', String(narrativeHeight) + 'px', 'important');
+            narrative.style.setProperty('min-height', '0', 'important');
+            narrative.style.setProperty('max-height', String(narrativeHeight) + 'px', 'important');
+            narrative.style.setProperty('overflow-x', 'hidden', 'important');
+            narrative.style.setProperty('overflow-y', 'auto', 'important');
+            scrollToEnd();
+          };
+
+          let scheduledFrame = null;
+          const scheduleSync = () => {
+            if (scheduledFrame !== null) appWindow.cancelAnimationFrame(scheduledFrame);
+            scheduledFrame = appWindow.requestAnimationFrame(() => {
+              scheduledFrame = null;
+              sync();
+            });
+          };
+
+          appWindow.__studioSceneImageLayoutObserver?.disconnect();
+          if (appWindow.ResizeObserver) {
+            const observer = new appWindow.ResizeObserver(scheduleSync);
+            appWindow.__studioSceneImageLayoutObserver = observer;
+            [image, coauthor].filter(Boolean).forEach((element) => observer.observe(element));
+          }
+          if (appWindow.__studioSceneImageLayoutResize) {
+            appWindow.removeEventListener('resize', appWindow.__studioSceneImageLayoutResize);
+          }
+          appWindow.__studioSceneImageLayoutResize = scheduleSync;
+          appWindow.addEventListener('resize', scheduleSync, { passive: true });
+          image?.addEventListener('load', scheduleSync, { once: true });
+          appWindow.requestAnimationFrame(() =>
+            appWindow.requestAnimationFrame(scheduleSync)
+          );
+          appWindow.setTimeout(scheduleSync, 120);
+          appWindow.setTimeout(scheduleSync, 400);
+        })();
+      </script>
+    """
+    try:
+        st.html(script, unsafe_allow_javascript=True)
+    except TypeError as error:
+        if "unsafe_allow_javascript" not in str(error):
+            raise
+        components.html(script, width=1, height=0, scrolling=False)
+
+
+def _sync_studio_structure_panel_to_scene():
+    """Match Story Structure's height and bottom edge to the scene workspace."""
+    script = r"""
+      <script>
+        (() => {
+          let doc;
+          try { doc = window.parent.document; }
+          catch (error) { doc = document; }
+          const appWindow = doc.defaultView || window;
+          const structure = doc.querySelector('.st-key-studio_story_structure');
+          const scene = doc.querySelector('.st-key-studio_scene_workspace');
+          if (!structure || !scene) return;
+
+          const clearSizing = () => {
+            ['box-sizing', 'height', 'min-height', 'max-height', 'transform'].forEach(
+              (property) => structure.style.removeProperty(property)
+            );
+            delete structure.dataset.studioScenePanelShift;
+            delete structure.dataset.studioCoauthorBottomShift;
+          };
+          const sync = () => {
+            if (!structure.isConnected || !scene.isConnected) return;
+            if (
+              appWindow.matchMedia('(max-width: 1280px)').matches
+            ) {
+              clearSizing();
+              return;
+            }
+            if (doc.fullscreenElement || doc.documentElement.matches(':fullscreen')) return;
+            const sceneRect = scene.getBoundingClientRect();
+            const targetHeight = Math.round(sceneRect.height);
+            if (!targetHeight) return;
+            const previousShift = Number(
+              structure.dataset.studioScenePanelShift
+              || structure.dataset.studioCoauthorBottomShift
+              || 0
+            );
+            const structureTop = structure.getBoundingClientRect().top - previousShift;
+            const nextShift = Math.round(sceneRect.top - structureTop);
+            structure.style.setProperty('box-sizing', 'border-box', 'important');
+            structure.style.setProperty('height', `${targetHeight}px`, 'important');
+            structure.style.setProperty('min-height', `${targetHeight}px`, 'important');
+            if (nextShift) {
+              structure.style.setProperty('transform', `translateY(${nextShift}px)`, 'important');
+            } else {
+              structure.style.removeProperty('transform');
+            }
+            structure.dataset.studioScenePanelShift = String(nextShift);
+          };
+
+          let scheduledFrame = null;
+          const scheduleSync = () => {
+            if (scheduledFrame !== null) appWindow.cancelAnimationFrame(scheduledFrame);
+            scheduledFrame = appWindow.requestAnimationFrame(() => {
+              scheduledFrame = null;
+              sync();
+            });
+          };
+          appWindow.__studioStructurePanelObserver?.disconnect();
+          if (appWindow.ResizeObserver) {
+            const observer = new appWindow.ResizeObserver(scheduleSync);
+            appWindow.__studioStructurePanelObserver = observer;
+            [structure, scene].forEach((element) => observer.observe(element));
+          }
+          if (appWindow.__studioStructurePanelResize) {
+            appWindow.removeEventListener('resize', appWindow.__studioStructurePanelResize);
+          }
+          appWindow.__studioStructurePanelResize = scheduleSync;
+          appWindow.addEventListener('resize', scheduleSync, { passive: true });
+          appWindow.requestAnimationFrame(() => appWindow.requestAnimationFrame(scheduleSync));
+          appWindow.setTimeout(scheduleSync, 220);
+          appWindow.setTimeout(scheduleSync, 620);
+        })();
+      </script>
+    """
+    try:
+        st.html(script, unsafe_allow_javascript=True)
+    except TypeError as error:
+        if "unsafe_allow_javascript" not in str(error):
+            raise
+        components.html(script, width=1, height=0, scrolling=False)
+
+
+def _sync_studio_fullscreen_workbench_height():
+    """Keep all three Studio panels inside the fullscreen viewport margins."""
+    script = r"""
+      <script>
+        (() => {
+          let doc;
+          try { doc = window.parent.document; }
+          catch (error) { doc = document; }
+          const appWindow = doc.defaultView || window;
+          const selectors = {
+            workspace: '.st-key-studio_workspace',
+            workbench: '.st-key-studio_workbench',
+            panels: [
+              '.st-key-studio_story_structure',
+              '.st-key-studio_scene_workspace',
+              '.st-key-studio_right_panel'
+            ]
+          };
+          const stateKey = '__studioFullscreenWorkbenchState';
+          const state = appWindow[stateKey] || (appWindow[stateKey] = {
+            snapshots: new Map(),
+            targets: new Set(),
+            observer: null,
+            resizeHandler: null,
+            fullscreenHandler: null,
+            frame: null
+          });
+          state.observer?.disconnect();
+          if (state.resizeHandler) {
+            appWindow.removeEventListener('resize', state.resizeHandler);
+          }
+          if (state.fullscreenHandler) {
+            doc.removeEventListener('fullscreenchange', state.fullscreenHandler);
+          }
+
+          const properties = [
+            'height', 'min-height', 'max-height', 'box-sizing', 'display',
+            'flex', 'flex-direction', 'align-items', 'overflow'
+          ];
+          const capture = (element) => {
+            if (!state.snapshots.has(element)) {
+              const original = {};
+              properties.forEach((property) => {
+                original[property] = {
+                  value: element.style.getPropertyValue(property),
+                  priority: element.style.getPropertyPriority(property)
+                };
+              });
+              state.snapshots.set(element, original);
+            }
+            state.targets.add(element);
+          };
+          const setStyles = (element, values) => {
+            if (!element) return;
+            capture(element);
+            Object.entries(values).forEach(([property, value]) => {
+              if (element.style.getPropertyValue(property) !== value
+                  || element.style.getPropertyPriority(property) !== 'important') {
+                element.style.setProperty(property, value, 'important');
+              }
+            });
+          };
+          const restore = () => {
+            state.snapshots.forEach((original, element) => {
+              properties.forEach((property) => {
+                const saved = original[property];
+                if (saved.value) {
+                  element.style.setProperty(property, saved.value, saved.priority);
+                } else {
+                  element.style.removeProperty(property);
+                }
+              });
+            });
+            state.snapshots.clear();
+            state.targets.clear();
+          };
+          const fullscreen = () => Boolean(
+            doc.fullscreenElement || doc.documentElement.matches(':fullscreen')
+          );
+
+          const sync = () => {
+            state.frame = null;
+            if (!fullscreen()) {
+              restore();
+              return;
+            }
+            const workspace = doc.querySelector(selectors.workspace);
+            const workbench = doc.querySelector(selectors.workbench);
+            const row = workbench && Array.from(
+              workbench.querySelectorAll('[data-testid="stHorizontalBlock"]')
+            ).find((element) => element.querySelector('.st-key-studio_story_structure'));
+            const panels = selectors.panels
+              .map((selector) => doc.querySelector(selector))
+              .filter(Boolean);
+            if (!workspace || !workbench || !row || panels.length !== 3) return;
+            const rightPanel = panels.find((panel) =>
+              panel.matches('.st-key-studio_right_panel')
+            );
+            const scenePanel = panels.find((panel) =>
+              panel.matches('.st-key-studio_scene_workspace')
+            );
+            const coauthorFrame = rightPanel?.querySelector(
+              '.st-key-studio_coauthor_frame'
+            );
+            const illustration = scenePanel?.querySelector(
+              '.st-key-studio_illustration_selection_control [data-testid="stButton"] button'
+            );
+
+            const rowTop = row.getBoundingClientRect().top;
+            if (!Number.isFinite(rowTop) || rowTop <= 0) return;
+            let panelHeight = Math.floor(
+              appWindow.innerHeight - rowTop - Math.max(24, Math.round(appWindow.innerHeight * 0.025))
+            );
+            if (scenePanel && illustration?.isConnected) {
+              const illustrationRect = illustration.getBoundingClientRect();
+              const sceneStyle = appWindow.getComputedStyle(scenePanel);
+              const paddingBottom = Number.parseFloat(sceneStyle.paddingBottom || '0') || 0;
+              const borderBottom = Number.parseFloat(sceneStyle.borderBottomWidth || '0') || 0;
+              if (illustrationRect.height > 0) {
+                panelHeight = Math.floor(
+                  illustrationRect.bottom - rowTop + paddingBottom + borderBottom
+                );
+              }
+            }
+            if (panelHeight < 240) return;
+            const height = `${panelHeight}px`;
+            const fillHeight = {
+              height,
+              'min-height': '0px',
+              'max-height': height,
+              'box-sizing': 'border-box'
+            };
+
+            // End the shared workbench shortly below the illustration instead
+            // of stretching every panel to the bottom of the fullscreen viewport.
+            setStyles(workbench, { ...fillHeight, overflow: 'visible' });
+            setStyles(row, { ...fillHeight, display: 'flex', 'align-items': 'stretch' });
+
+            panels.forEach((panel) => {
+              const column = panel.closest('[data-testid="column"]');
+              if (column) {
+                setStyles(column, {
+                  ...fillHeight,
+                  display: 'flex',
+                  'flex-direction': 'column',
+                  'align-items': 'stretch'
+                });
+                let ancestor = panel.parentElement;
+                while (ancestor && ancestor !== column) {
+                  setStyles(ancestor, {
+                    ...fillHeight,
+                    display: 'flex',
+                    'flex-direction': 'column',
+                    flex: '1 1 0%',
+                    overflow: 'visible'
+                  });
+                  ancestor = ancestor.parentElement;
+                }
+              }
+              const panelOverflow = panel.matches('.st-key-studio_story_structure')
+                ? 'visible'
+                : 'hidden';
+              setStyles(panel, {
+                ...fillHeight,
+                display: 'flex',
+                'flex-direction': 'column',
+                flex: `0 0 ${height}`,
+                overflow: panelOverflow
+              });
+              const innerBlock = panel.querySelector(
+                ':scope > [data-testid="stVerticalBlock"]'
+              );
+              if (innerBlock) {
+                setStyles(innerBlock, {
+                  ...fillHeight,
+                  display: 'flex',
+                  'flex-direction': 'column',
+                  flex: '1 1 0%',
+                  overflow: panelOverflow
+                });
+              }
+            });
+
+            if (rightPanel && coauthorFrame) {
+              const frameTop = coauthorFrame.getBoundingClientRect().top;
+              const targetBottom = rowTop + panelHeight;
+              const frameHeight = Math.max(0, Math.floor(targetBottom - frameTop));
+              if (frameHeight > 0) {
+                const frameSize = `${frameHeight}px`;
+                setStyles(coauthorFrame, {
+                  height: frameSize,
+                  'min-height': '0px',
+                  'max-height': frameSize,
+                  'box-sizing': 'border-box',
+                  display: 'flex',
+                  'flex-direction': 'column',
+                  flex: `0 0 ${frameSize}`,
+                  overflow: 'hidden'
+                });
+                const coauthorInnerBlock = coauthorFrame.querySelector(
+                  ':scope > [data-testid="stVerticalBlock"]'
+                );
+                if (coauthorInnerBlock) {
+                  setStyles(coauthorInnerBlock, {
+                    height: '100%',
+                    'min-height': '0px',
+                    'max-height': '100%',
+                    'box-sizing': 'border-box',
+                    display: 'flex',
+                    'flex-direction': 'column',
+                    flex: '1 1 0%',
+                    overflow: 'hidden'
+                  });
+                }
+              }
+            }
+          };
+          const schedule = () => {
+            if (state.frame !== null) appWindow.cancelAnimationFrame(state.frame);
+            state.frame = appWindow.requestAnimationFrame(sync);
+          };
+
+          state.resizeHandler = schedule;
+          state.fullscreenHandler = schedule;
+          appWindow.addEventListener('resize', schedule, { passive: true });
+          doc.addEventListener('fullscreenchange', schedule);
+          state.observer = new appWindow.ResizeObserver(schedule);
+          [
+            doc.querySelector(selectors.workspace),
+            doc.querySelector(selectors.workbench),
+            ...Array.from(
+              (doc.querySelector(selectors.workbench) || doc).querySelectorAll(
+                '[data-testid="stHorizontalBlock"]'
+              )
+            ).filter((element) => element.querySelector('.st-key-studio_story_structure')),
+            ...selectors.panels.map((selector) => doc.querySelector(selector)),
+            doc.querySelector('.st-key-studio_coauthor_frame')
+          ].filter(Boolean).forEach((element) => state.observer.observe(element));
+          appWindow.requestAnimationFrame(() => appWindow.requestAnimationFrame(sync));
+          appWindow.setTimeout(schedule, 180);
+          appWindow.setTimeout(schedule, 520);
+        })();
+      </script>
+    """
+    try:
+        st.html(script, unsafe_allow_javascript=True)
+    except TypeError as error:
+        if "unsafe_allow_javascript" not in str(error):
+            raise
+        components.html(script, width=1, height=0, scrolling=False)
+
+
+def _sync_studio_structure_navigation_labels():
+    """Enable delayed marquee scrolling only for labels that do not fit."""
+    script = r"""
+      <script>
+        (() => {
+          let doc;
+          try { doc = window.parent.document; }
+          catch (error) { doc = document; }
+          const appWindow = doc.defaultView || window;
+          const navigation = doc.querySelector('.st-key-studio_structure_navigation');
+          if (!navigation || !appWindow.ResizeObserver || !appWindow.MutationObserver) return;
+
+          const selector = [
+            '[class*="st-key-studio_chapter_toggle_"] [data-testid="stButton"] button',
+            '[class*="st-key-studio_scene_toggle_"] [data-testid="stButton"] button',
+            '[class*="st-key-studio_element_select_"] [data-testid="stButton"] button'
+          ].join(',');
+          const observedLabels = new WeakSet();
+          const pendingMarqueeTimers = new WeakMap();
+          let scheduledFrame = null;
+
+          const updateButton = (button) => {
+            const label = button.querySelector('[data-testid="stMarkdownContainer"]');
+            if (!label) return;
+            const text = label.querySelector('p') || label;
+            const availableWidth = label.clientWidth;
+            const overflow = Math.ceil(Math.max(
+              text.scrollWidth - availableWidth,
+              label.scrollWidth - availableWidth,
+              text.getBoundingClientRect().width - availableWidth
+            ));
+            if (overflow > 8) {
+              button.classList.add('studio-nav-marquee');
+              button.style.setProperty('--studio-nav-marquee-offset', `${-overflow}px`);
+              button.style.setProperty(
+                '--studio-nav-marquee-duration',
+                `${Math.min(8, Math.max(2.8, overflow / 24))}s`
+              );
+            } else {
+              button.classList.remove('studio-nav-marquee');
+              button.style.removeProperty('--studio-nav-marquee-offset');
+              button.style.removeProperty('--studio-nav-marquee-duration');
+            }
+            if (!observedLabels.has(label)) {
+              resizeObserver.observe(label);
+              observedLabels.add(label);
+            }
+          };
+
+          const updateLabels = () => {
+            navigation.querySelectorAll(selector).forEach((button) => {
+              updateButton(button);
+            });
+          };
+
+          const handlePointerOver = (event) => {
+            const button = event.target instanceof appWindow.Element
+              ? event.target.closest(selector)
+              : null;
+            if (!button || pendingMarqueeTimers.has(button)) return;
+            if (event.relatedTarget instanceof appWindow.Node && button.contains(event.relatedTarget)) return;
+            const timer = appWindow.setTimeout(() => {
+              pendingMarqueeTimers.delete(button);
+              updateButton(button);
+            }, 500);
+            pendingMarqueeTimers.set(button, timer);
+          };
+
+          const handlePointerOut = (event) => {
+            const button = event.target instanceof appWindow.Element
+              ? event.target.closest(selector)
+              : null;
+            if (!button || (event.relatedTarget instanceof appWindow.Node && button.contains(event.relatedTarget))) return;
+            const timer = pendingMarqueeTimers.get(button);
+            if (timer !== undefined) {
+              appWindow.clearTimeout(timer);
+              pendingMarqueeTimers.delete(button);
+            }
+          };
+
+          const scheduleUpdate = () => {
+            if (scheduledFrame !== null) appWindow.cancelAnimationFrame(scheduledFrame);
+            scheduledFrame = appWindow.requestAnimationFrame(() => {
+              scheduledFrame = null;
+              updateLabels();
+            });
+          };
+
+          appWindow.__studioNavigationMutationObserver?.disconnect();
+          appWindow.__studioNavigationResizeObserver?.disconnect();
+          if (appWindow.__studioNavigationResize) {
+            appWindow.removeEventListener('resize', appWindow.__studioNavigationResize);
+          }
+          const resizeObserver = new appWindow.ResizeObserver(scheduleUpdate);
+          appWindow.__studioNavigationResizeObserver = resizeObserver;
+          resizeObserver.observe(navigation);
+
+          const mutationObserver = new appWindow.MutationObserver(scheduleUpdate);
+          appWindow.__studioNavigationMutationObserver = mutationObserver;
+          mutationObserver.observe(navigation, {
+            childList: true,
+            subtree: true,
+            characterData: true
+          });
+
+          if (appWindow.__studioNavigationPointerOver) {
+            navigation.removeEventListener('pointerover', appWindow.__studioNavigationPointerOver);
+          }
+          if (appWindow.__studioNavigationPointerOut) {
+            navigation.removeEventListener('pointerout', appWindow.__studioNavigationPointerOut);
+          }
+          appWindow.__studioNavigationPointerOver = handlePointerOver;
+          appWindow.__studioNavigationPointerOut = handlePointerOut;
+          navigation.addEventListener('pointerover', handlePointerOver);
+          navigation.addEventListener('pointerout', handlePointerOut);
+
+          appWindow.__studioNavigationResize = scheduleUpdate;
+          appWindow.addEventListener('resize', scheduleUpdate, { passive: true });
+          scheduleUpdate();
+          appWindow.setTimeout(scheduleUpdate, 180);
+          appWindow.setTimeout(scheduleUpdate, 500);
+        })();
+      </script>
+    """
+    try:
+        st.html(script, unsafe_allow_javascript=True)
+    except TypeError as error:
+        if "unsafe_allow_javascript" not in str(error):
+            raise
+        components.html(script, width=1, height=0, scrolling=False)
+
+
 def render_studio(services, user_id):
     """Render the three-panel Studio and initialize its story on first entry."""
     _render_studio_styles()
@@ -2159,30 +4769,40 @@ def render_studio(services, user_id):
 
     if st.session_state.get("_studio_loaded_project_id") != str(project.id):
         st.session_state["_studio_loaded_project_id"] = str(project.id)
-        st.session_state["studio_right_panel_tab"] = "ai"
+        st.session_state.pop("studio_illustration_preview_open", None)
         st.session_state.pop("studio_chapter_id", None)
         st.session_state.pop("studio_scene_id", None)
         st.session_state.pop("studio_chapter_picker", None)
         st.session_state.pop("studio_scene_picker", None)
         st.session_state.pop("_studio_active_chapter_id", None)
+        st.session_state.pop("studio_structure_detail", None)
+        st.session_state.pop("studio_structure_pending_action", None)
+        st.session_state.pop("studio_selected_scene_element", None)
+        st.session_state.pop("studio_coauthor_current_output", None)
 
     project_creation_service = services["project_creation_service"]
+    story_repository = project_creation_service.story_repository
     chapters = story.chapters or []
     chapter, scene = _get_scene_selection(story)
     chapter_count = len(chapters)
+    project_title = _studio_header_title(
+        project=project,
+        story=story,
+        services=services,
+        project_id=project_id,
+        user_id=user_id,
+    )
 
     _render_studio_header(chapter_count=chapter_count)
 
     with st.container(key="studio_workspace"):
-        genre = getattr(getattr(story, "settings", None), "genre", "")
         with st.container(key="studio_project_header"):
             st.markdown(
                 f"""
                 <div class="studio-project-header-content">
                     <div>
                         <div class="studio-eyebrow">STORYTELLING STUDIO · STEP THREE</div>
-                        <div class="studio-project-title">{_safe_text(project.title or story.title)}</div>
-                        <div class="studio-project-subtitle">{_safe_text(genre)} · Your story workspace</div>
+                        <div class="studio-project-title">{_safe_text(project_title)}</div>
                     </div>
                     <div class="studio-project-status">
                         <span class="studio-project-status-dot"></span>
@@ -2199,7 +4819,12 @@ def render_studio(services, user_id):
                 gap="small",
             )
             with structure_column:
-                _render_story_structure(story, chapter, scene)
+                _render_story_structure(
+                    story,
+                    chapter,
+                    scene,
+                    story_repository=story_repository,
+                )
             with scene_column:
                 _render_scene_workspace(
                     story=story,
@@ -2215,6 +4840,44 @@ def render_studio(services, user_id):
                     project_id=project_id,
                 )
 
-    # Keep the history panel as the height source; only match the side panels.
-    _sync_studio_side_panel_heights()
-    _sync_studio_coauthor_workspace_layout()
+    # Keep nonvisual layout helpers out of the document's scrollable flow.
+    with st.container(key="studio_layout_helpers"):
+        _restore_previous_studio_scroll_lock()
+        _sync_studio_side_panel_heights()
+        _sync_studio_coauthor_workspace_layout()
+        _sync_studio_scene_panel_to_image()
+        _sync_studio_structure_panel_to_scene()
+        _sync_studio_structure_navigation_labels()
+        _sync_studio_fullscreen_workbench_height()
+
+    structure_feedback = st.session_state.pop("studio_structure_feedback", None)
+    if structure_feedback:
+        st.error(structure_feedback)
+
+    pending_action = st.session_state.get("studio_structure_pending_action")
+    if pending_action:
+        if pending_action.get("action") == "add":
+            _show_structure_add_dialog(
+                story,
+                story_repository,
+                pending_action,
+            )
+        elif pending_action.get("action") == "delete":
+            _show_structure_delete_dialog(
+                story,
+                story_repository,
+                pending_action,
+            )
+    elif st.session_state.get("studio_illustration_preview_open"):
+        illustration = (
+            story.get_illustration(scene.illustration_id)
+            if scene is not None and scene.illustration_id is not None
+            else None
+        )
+        if illustration is not None:
+            preview_image = project_creation_service.image_storage.get(
+                illustration.storage_key
+            )
+            _render_studio_illustration_preview(preview_image)
+        else:
+            st.session_state.pop("studio_illustration_preview_open", None)

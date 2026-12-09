@@ -24,6 +24,8 @@ BUTTON_BLUEPRINT_RED = "blueprint_red"
 BUTTON_BLUEPRINT_RED_INACTIVE = "blueprint_red_inactive"
 BUTTON_INACTIVE = "inactive"
 BUTTON_ICON_CLOSE = "icon_close"
+BUTTON_ICON_INFO = "icon_info"
+BUTTON_ICON_DELETE = "icon_delete"
 BUTTON_TILE = "tile"
 BUTTON_TILE_ACTIVE_CLASS = "fable-button--tile-active"
 BUTTON_TILE_INACTIVE_CLASS = "fable-button--tile-inactive"
@@ -35,6 +37,8 @@ BUTTON_CLASSES = {
     BUTTON_BLUEPRINT_RED_INACTIVE: "fable-button--blueprint-red-inactive",
     BUTTON_INACTIVE: "fable-button--inactive",
     BUTTON_ICON_CLOSE: "fable-button--icon-close",
+    BUTTON_ICON_INFO: "fable-button--icon-info",
+    BUTTON_ICON_DELETE: "fable-button--icon-delete",
     BUTTON_TILE: "fable-button--tile",
 }
 
@@ -96,6 +100,21 @@ BUTTON_TOKENS = {
     ),
     "red_active_glow": "none",
 
+    # Compact info action: use the AI CO-AUTHOR center blue on the border only.
+    "blue_text": "#2638CC",
+    "blue_text_hover": "#6573F0",
+    "blue_border": "#1828B0",
+    "blue_border_hover": "#5264E8",
+    "blue_fill": "#0D1020",
+    "blue_fill_hover": "#151A35",
+    "blue_inner_glow": "inset 0 0 8px rgba(38,56,204,.08)",
+    "blue_hover_glow": "inset 0 0 11px rgba(38,56,204,.20), inset 0 1px rgba(205,211,255,.12)",
+    "blue_hover_outer_glow": "0 0 10px rgba(38,56,204,.22), 0 0 18px rgba(38,56,204,.14)",
+    "blue_active_glow": "inset 0 0 8px rgba(38,56,204,.16)",
+    "blue_inactive_text": "#7279B5",
+    "blue_inactive_border": "rgba(94,103,179,.38)",
+    "blue_inactive_fill": "#0D1020",
+
     # Inactive / locked controls.
     "inactive_text": "#8E8A83",
     "inactive_border": "rgba(142,138,131,.38)",
@@ -135,6 +154,19 @@ _TOKEN_CSS_NAMES = {
     "red_hover_glow": "--fable-button-red-hover-glow",
     "red_hover_outer_glow": "--fable-button-red-hover-outer-glow",
     "red_active_glow": "--fable-button-red-active-glow",
+    "blue_text": "--fable-button-blue-text",
+    "blue_text_hover": "--fable-button-blue-text-hover",
+    "blue_border": "--fable-button-blue-border",
+    "blue_border_hover": "--fable-button-blue-border-hover",
+    "blue_fill": "--fable-button-blue-fill",
+    "blue_fill_hover": "--fable-button-blue-fill-hover",
+    "blue_inner_glow": "--fable-button-blue-inner-glow",
+    "blue_hover_glow": "--fable-button-blue-hover-glow",
+    "blue_hover_outer_glow": "--fable-button-blue-hover-outer-glow",
+    "blue_active_glow": "--fable-button-blue-active-glow",
+    "blue_inactive_text": "--fable-button-blue-inactive-text",
+    "blue_inactive_border": "--fable-button-blue-inactive-border",
+    "blue_inactive_fill": "--fable-button-blue-inactive-fill",
     "inactive_text": "--fable-button-inactive-text",
     "inactive_border": "--fable-button-inactive-border",
     "inactive_fill": "--fable-button-inactive-fill",
@@ -163,7 +195,9 @@ BUTTON_STYLES = _build_token_css() + r"""
    ------------------------------------------------------------ */
 .fable-button--gold,
 .fable-button--gold-moving,
-.fable-button--blueprint-red {
+.fable-button--blueprint-red,
+.fable-button--icon-info,
+.fable-button--icon-delete {
     box-sizing: border-box !important;
     position: relative !important;
     isolation: isolate !important;
@@ -323,7 +357,11 @@ BUTTON_STYLES = _build_token_css() + r"""
 .fable-button--gold-moving > div:first-child,
 .fable-button--gold-moving > div:first-child *,
 .fable-button--blueprint-red > div:first-child,
-.fable-button--blueprint-red > div:first-child * {
+.fable-button--blueprint-red > div:first-child *,
+.fable-button--icon-info > div:first-child,
+.fable-button--icon-info > div:first-child *,
+.fable-button--icon-delete > div:first-child,
+.fable-button--icon-delete > div:first-child * {
     position: relative !important;
     z-index: 2 !important;
     background: transparent !important;
@@ -340,7 +378,11 @@ BUTTON_STYLES = _build_token_css() + r"""
 .fable-button--gold-moving [data-testid="stMarkdownContainer"],
 .fable-button--gold-moving [data-testid="stMarkdownContainer"] *,
 .fable-button--blueprint-red [data-testid="stMarkdownContainer"],
-.fable-button--blueprint-red [data-testid="stMarkdownContainer"] * {
+.fable-button--blueprint-red [data-testid="stMarkdownContainer"] *,
+.fable-button--icon-info [data-testid="stMarkdownContainer"],
+.fable-button--icon-info [data-testid="stMarkdownContainer"] *,
+.fable-button--icon-delete [data-testid="stMarkdownContainer"],
+.fable-button--icon-delete [data-testid="stMarkdownContainer"] * {
     margin: 0 !important;
     color: inherit !important;
     -webkit-text-fill-color: currentColor !important;
@@ -676,6 +718,175 @@ BUTTON_STYLES = _build_token_css() + r"""
     letter-spacing: 0 !important;
 }
 
+/* Small structure controls use cream outlines and glyphs on a dark face,
+   with shared hover/press feedback and no moving edge reflection. */
+.fable-button--icon-info,
+.fable-button--icon-delete {
+    appearance: none !important;
+    -webkit-appearance: none !important;
+    display: inline-grid !important;
+    place-items: center !important;
+    box-sizing: border-box !important;
+    width: 20px !important;
+    min-width: 20px !important;
+    max-width: 20px !important;
+    height: 20px !important;
+    min-height: 20px !important;
+    max-height: 20px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border-radius: 4px !important;
+    background-image: none !important;
+    font: 700 10px/1 Arial, sans-serif !important;
+    letter-spacing: 0 !important;
+    text-align: center !important;
+    text-transform: none !important;
+    text-shadow: none !important;
+    filter: none !important;
+    opacity: 1 !important;
+    cursor: pointer !important;
+    transition:
+        color .22s ease,
+        border-color .22s ease,
+        background .22s ease,
+        box-shadow .22s ease,
+        transform .22s ease !important;
+}
+
+.fable-button--icon-info,
+.fable-button--icon-delete {
+    border: 1.5px solid transparent !important;
+    background: transparent !important;
+    color: #F1E6D2 !important;
+    -webkit-text-fill-color: #F1E6D2 !important;
+    box-shadow: none !important;
+}
+
+.fable-button--icon-info::before,
+.fable-button--icon-delete::before {
+    content: "" !important;
+    position: absolute !important;
+    inset: 0 !important;
+    z-index: 1 !important;
+    border-radius: 4px !important;
+    background: transparent !important;
+    pointer-events: none !important;
+    transition: none !important;
+}
+
+.fable-button--icon-info:hover:not(:disabled):not([aria-disabled="true"]):not([data-disabled="true"]) {
+    border-color: #F1E6D2 !important;
+    color: #FFF8EA !important;
+    -webkit-text-fill-color: #FFF8EA !important;
+    background: #1828B0 !important;
+    transform: translateY(-1px) !important;
+    box-shadow: 0 0 9px rgba(24,40,176,.34) !important;
+}
+
+.fable-button--icon-delete:hover:not(:disabled):not([aria-disabled="true"]):not([data-disabled="true"]) {
+    border-color: #F1E6D2 !important;
+    color: #FFF8EA !important;
+    -webkit-text-fill-color: #FFF8EA !important;
+    background: #B74340 !important;
+    transform: translateY(-1px) !important;
+    box-shadow: 0 0 9px rgba(183,67,64,.28) !important;
+}
+
+.fable-button--icon-info:hover:not(:disabled):not([aria-disabled="true"]):not([data-disabled="true"])::before {
+    box-shadow: inset 0 0 7px rgba(205,211,255,.16) !important;
+}
+
+.fable-button--icon-delete:hover:not(:disabled):not([aria-disabled="true"]):not([data-disabled="true"])::before {
+    box-shadow: inset 0 0 7px rgba(255,230,220,.12) !important;
+}
+
+.fable-button--icon-info:active:not(:disabled),
+.fable-button--icon-delete:active:not(:disabled) {
+    transform: translateY(0) scale(.97) !important;
+    box-shadow: none !important;
+}
+
+.fable-button--icon-info:active:not(:disabled)::before,
+.fable-button--icon-delete:active:not(:disabled)::before {
+    box-shadow: var(--fable-button-gold-active-glow) !important;
+}
+
+.fable-button--icon-info:focus,
+.fable-button--icon-delete:focus,
+.fable-button--icon-info:focus-visible,
+.fable-button--icon-delete:focus-visible {
+    outline: none !important;
+}
+
+.fable-button--icon-info:focus-visible,
+.fable-button--icon-delete:focus-visible {
+    border-color: #F1E6D2 !important;
+}
+
+.fable-button--icon-info:disabled,
+.fable-button--icon-info[aria-disabled="true"],
+.fable-button--icon-info[data-disabled="true"] {
+    border-color: var(--fable-button-blue-inactive-border) !important;
+    background: var(--fable-button-blue-inactive-fill) !important;
+    color: var(--fable-button-blue-inactive-text) !important;
+    -webkit-text-fill-color: var(--fable-button-blue-inactive-text) !important;
+}
+
+.fable-button--icon-delete:disabled,
+.fable-button--icon-delete[aria-disabled="true"],
+.fable-button--icon-delete[data-disabled="true"] {
+    border-color: var(--fable-button-red-inactive-border) !important;
+    background: var(--fable-button-red-inactive-fill) !important;
+    color: var(--fable-button-red-inactive-text) !important;
+    -webkit-text-fill-color: var(--fable-button-red-inactive-text) !important;
+}
+
+.fable-button--icon-info:disabled,
+.fable-button--icon-info[aria-disabled="true"],
+.fable-button--icon-info[data-disabled="true"],
+.fable-button--icon-delete:disabled,
+.fable-button--icon-delete[aria-disabled="true"],
+.fable-button--icon-delete[data-disabled="true"] {
+    box-shadow: none !important;
+    cursor: not-allowed !important;
+    transform: none !important;
+}
+
+.fable-button--icon-info:disabled::before,
+.fable-button--icon-info[aria-disabled="true"]::before,
+.fable-button--icon-info[data-disabled="true"]::before,
+.fable-button--icon-delete:disabled::before,
+.fable-button--icon-delete[aria-disabled="true"]::before,
+.fable-button--icon-delete[data-disabled="true"]::before {
+    box-shadow: none !important;
+}
+
+.fable-button--icon-info > div:first-child,
+.fable-button--icon-info > div:first-child *,
+.fable-button--icon-delete > div:first-child,
+.fable-button--icon-delete > div:first-child * {
+    position: relative !important;
+    z-index: 2 !important;
+    margin: 0 !important;
+    color: inherit !important;
+    -webkit-text-fill-color: currentColor !important;
+    font: inherit !important;
+    letter-spacing: 0 !important;
+    text-transform: none !important;
+}
+
+.fable-button--icon-info > svg.fable-button-border-reflection,
+.fable-button--icon-delete > svg.fable-button-border-reflection {
+    position: absolute !important;
+    inset: 0 !important;
+    z-index: 3 !important;
+    display: block !important;
+    width: 100% !important;
+    height: 100% !important;
+    overflow: visible !important;
+    pointer-events: none !important;
+}
+
 /* ------------------------------------------------------------
    ICON CLOSE — compact popup close control.
    This deliberately does NOT inherit the 42px utility-button size,
@@ -990,6 +1201,8 @@ BUTTON_RUNTIME_JS = r"""
       blueprint_red_inactive: "fable-button--blueprint-red-inactive",
       inactive: "fable-button--inactive",
       icon_close: "fable-button--icon-close",
+      icon_info: "fable-button--icon-info",
+      icon_delete: "fable-button--icon-delete",
       tile: "fable-button--tile"
     });
 
@@ -1005,6 +1218,11 @@ BUTTON_RUNTIME_JS = r"""
       "#7F202B", "#8D2631", "#9B2D38", "#A9343F",
       "#B73B46", "#C4424D", "#D04A55", "#DC525D",
       "#E65A65", "#EF6570", "#F77982", "#FF9299"
+    ];
+    const bluePalette = [
+      "#151C61", "#1A267E", "#202F9D", "#2638CC",
+      "#3144D6", "#3C50DF", "#485DE8", "#5369EF",
+      "#6573F0", "#7F8AF4", "#A1A9FA", "#C8CDFF"
     ];
     const variableNames = [
       "--fable-button-fill",
@@ -1024,7 +1242,12 @@ BUTTON_RUNTIME_JS = r"""
     }
 
     function buttonIsActive(button, config) {
-      if (!button.isConnected || button.disabled) return false;
+      if (
+        !button.isConnected ||
+        button.disabled ||
+        button.getAttribute("aria-disabled") === "true" ||
+        button.getAttribute("data-disabled") === "true"
+      ) return false;
       if (config.activeSelector && !parentDocument.querySelector(config.activeSelector)) return false;
       return true;
     }
@@ -1104,12 +1327,13 @@ BUTTON_RUNTIME_JS = r"""
         `Q ${left} ${top} ${left+radius} ${top}`, "Z"
       ].join(" ");
 
-      const isRed = entry.variant === "blueprint_red";
+      const isRed = entry.variant === "blueprint_red" || entry.variant === "icon_delete";
+      const isBlue = entry.variant === "icon_info";
       [0,500].forEach(phase => layers.forEach(([length, strokeWidth, goldColor, opacity, blur], index) => {
         const path = parentDocument.createElementNS(svgNS, "path");
         path.setAttribute("d", d);
         path.setAttribute("fill", "none");
-        path.setAttribute("stroke", isRed ? redPalette[index] : goldColor);
+        path.setAttribute("stroke", isRed ? redPalette[index] : (isBlue ? bluePalette[index] : goldColor));
         path.setAttribute("stroke-width", String(strokeWidth));
         path.setAttribute("stroke-opacity", String(opacity));
         path.setAttribute("stroke-linecap", "round");
@@ -1283,7 +1507,7 @@ BUTTON_RUNTIME_JS = r"""
       childList:true,
       subtree:true,
       attributes:true,
-      attributeFilter:["class","style","disabled","kind"]
+      attributeFilter:["class","style","disabled","aria-disabled","data-disabled","kind"]
     });
     attachAll();
 
@@ -1391,6 +1615,14 @@ def _build_scoped_button_styles(targets):
             fill = "var(--fable-button-fill)"
             hover_fill = "var(--fable-button-hover-fill)"
             active_fill = "var(--fable-button-active-fill)"
+        elif variant == BUTTON_ICON_INFO:
+            fill = "transparent"
+            hover_fill = "#1828B0"
+            active_fill = "#1828B0"
+        elif variant == BUTTON_ICON_DELETE:
+            fill = "transparent"
+            hover_fill = "#B74340"
+            active_fill = "#B74340"
         else:
             continue
 
@@ -1434,6 +1666,64 @@ def _build_scoped_button_styles(targets):
     if mask_overrides:
         scoped_css += "\n/* HIGH-SPECIFICITY MASK PROTECTION — visual states only */\n"
         scoped_css += "\n".join(mask_overrides)
+
+    # Native Streamlit disabled styling must not erase the blue/red icon
+    # palettes. Keep them muted and stop their lift/reflection while disabled.
+    icon_disabled_overrides = []
+    for target in targets:
+        selector = target["selector"]
+        variant = target["variant"]
+        if variant in (BUTTON_ICON_INFO, BUTTON_ICON_DELETE):
+            inactive_text = "#9A927F"
+            inactive_border = "transparent"
+            inactive_fill = "transparent"
+        else:
+            continue
+
+        disabled_states = [
+            f"{selector}:disabled",
+            f'{selector}[aria-disabled="true"]',
+            f'{selector}[data-disabled="true"]',
+        ]
+        disabled_interactions = [
+            f"{state}:{interaction}"
+            for state in disabled_states
+            for interaction in ("hover", "focus", "focus-visible", "active")
+        ]
+        disabled_selectors = ",\n".join(disabled_states + disabled_interactions)
+        disabled_pseudo_selectors = ",\n".join(
+            f"{state}::before" for state in disabled_states
+        )
+        disabled_reflections = ",\n".join(
+            f"{state} > svg.fable-button-border-reflection"
+            for state in disabled_states
+        )
+        icon_disabled_overrides.append(f"""
+{disabled_selectors} {{
+    color: {inactive_text} !important;
+    -webkit-text-fill-color: {inactive_text} !important;
+    border-color: {inactive_border} !important;
+    background: {inactive_fill} !important;
+    background-image: none !important;
+    box-shadow: none !important;
+    filter: none !important;
+    opacity: 1 !important;
+    cursor: not-allowed !important;
+    transform: none !important;
+}}
+{disabled_pseudo_selectors} {{
+    background: transparent !important;
+    box-shadow: none !important;
+}}
+{disabled_reflections} {{
+    display: none !important;
+    opacity: 0 !important;
+}}
+""")
+
+    if icon_disabled_overrides:
+        scoped_css += "\n/* MUTED ICON ACTIONS — preserve blue/red disabled colors */\n"
+        scoped_css += "\n".join(icon_disabled_overrides)
 
     # Some Streamlit actions use a native disabled attribute after completion.
     # The normal gold :disabled rules intentionally preserve a bright processing
@@ -1504,9 +1794,11 @@ def render_button_system(targets, helper_key):
     Each target accepts:
       selector: CSS selector for a Streamlit button element.
       variant: BUTTON_GOLD, BUTTON_GOLD_MOVING, BUTTON_BLUEPRINT_RED,
-               BUTTON_BLUEPRINT_RED_INACTIVE, BUTTON_INACTIVE, BUTTON_ICON_CLOSE
+               BUTTON_BLUEPRINT_RED_INACTIVE, BUTTON_INACTIVE, BUTTON_ICON_CLOSE,
+               BUTTON_ICON_INFO, BUTTON_ICON_DELETE
                or BUTTON_TILE.
-      moving_light: optional bool; defaults to True for moving gold and red.
+      moving_light: optional bool; defaults to True for moving gold, Blueprint
+                    red and tiles, and False for the static icon variants.
       inactive_when: optional selector; uses the inactive variant while present.
       inactive_style_selector: optional CSS selector for a state-specific inactive override.
       active_selector: optional selector that gates the moving SVG reflection.
@@ -1680,4 +1972,5 @@ def render_gold_button_border(selector: str, helper_key: str) -> None:
         [{"selector": selector, "variant": BUTTON_GOLD_MOVING}],
         helper_key,
     )
+
 
