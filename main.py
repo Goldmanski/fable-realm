@@ -233,9 +233,22 @@ body {
       .st-key-blueprint_topbar > [data-testid="stVerticalBlock"] { gap:0 !important; }
       div[data-testid="stHorizontalBlock"]:has(.st-key-blueprint_studio_action) { align-items:center !important; gap:26px !important; }
       div[data-testid="stHorizontalBlock"]:has(.st-key-blueprint_studio_action) > [data-testid="column"] { display:flex; flex-direction:column; justify-content:center; min-width:0; }
-      .blueprint-page-head { scroll-margin-top:230px; display:block; margin:0; }
+      div[data-testid="stHorizontalBlock"]:has(.st-key-blueprint_studio_action) > [data-testid="column"]:has(.blueprint-page-head) { justify-content:flex-start !important; }
+      .blueprint-page-head { scroll-margin-top:230px; display:block; margin:-6px 0 0 -9px; }
       .blueprint-top-progress { width:100%; min-width:0; }
-      .blueprint-eyebrow { color:#D6B77E; font:700 10px Arial,sans-serif; letter-spacing:2px; text-transform:uppercase; }
+      @media (min-width:1280px) {
+        /* Center the top progress block in the visible gap between the title and action,
+           using the same relative-offset technique as the lower approval bar. */
+        .blueprint-top-progress { position:relative; left:min(0px,calc(184px - 14.7vw)); }
+      }
+      @media (min-width:1600px) {
+        /* Match the lower approval bar's longer track while preserving its center. */
+        .blueprint-top-progress {
+          width:calc(100% + 4.25vw);
+          left:calc(min(0px,calc(184px - 14.7vw)) - 3.8vw);
+        }
+      }
+      .blueprint-eyebrow { color:#D6B77E; font:700 9px Arial,sans-serif; letter-spacing:1.5px; text-transform:uppercase; }
       .blueprint-heading { margin-top:7px; color:#F1E6D2; font:28px Georgia,serif; }
       .blueprint-summary { min-width:300px; display:flex; justify-content:flex-end; gap:25px; color:rgba(224,214,196,.68); font:12px/1.45 Georgia,serif; }
       .blueprint-summary strong { display:block; color:#D6B77E; font:22px Georgia,serif; text-align:right; }

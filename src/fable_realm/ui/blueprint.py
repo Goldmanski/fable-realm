@@ -563,8 +563,7 @@ def render_blueprint(services, user_id):
             st.html("""
               <div class="blueprint-page-head">
                 <div class="blueprint-eyebrow">STORY DEVELOPMENT · STEP TWO</div>
-                <div class="blueprint-heading">Shape the story blueprint</div>
-                <p class="blueprint-map-copy">Select a section to edit its draft, revisit its original concept, or ask AI to refine it.</p>
+                <div class="blueprint-heading">The Story Blueprint</div>
               </div>
             """)
 

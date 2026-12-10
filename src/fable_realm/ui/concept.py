@@ -3988,21 +3988,27 @@ button.concept-process-card.fable-button--tile[data-selected="true"]:focus-visib
         grid-area: title;
         min-width: 0;
         margin-top: 0;
+        font-size: 28px;
         transform: translateY(10px);
     }
 
     .concept-sidebar-count {
         grid-area: count;
         display: flex;
-        align-items: baseline;
+        align-items: center;
+        align-self: center;
+        justify-self: end;
         justify-content: flex-end;
         flex: 0 0 auto;
         gap: 7px;
         color: #D6B77E;
         font-family: Georgia, serif;
-        font-size: 22px;
+        font-size: 28px;
+        line-height: 1;
         text-align: right;
         white-space: nowrap;
+        /* Center the total over the ✓ CONFIRMED status group in each tile. */
+        translate: -17px 0;
         transform: translateY(10px);
     }
 
@@ -4628,6 +4634,10 @@ button.concept-process-card.fable-button--tile[data-selected="true"]:focus-visib
             font-size: 7px;
         }
 
+        .concept-sidebar-count {
+            translate: -14px 0;
+        }
+
         .st-key-concept_conversation {
             padding: 14px 12px 10px !important;
         }
@@ -4957,6 +4967,9 @@ button.concept-process-card.fable-button--tile[data-selected="true"]:focus-visib
         .st-key-concept_sidebar .concept-sidebar-count {
             position: static !important;
             margin: 0 !important;
+            align-self: center !important;
+            justify-self: end !important;
+            line-height: 1 !important;
         }
 
         .st-key-concept_sidebar .concept-section-list {
@@ -5296,11 +5309,10 @@ button.concept-process-card.fable-button--tile[data-selected="true"]:focus-visib
                     <div class="concept-sidebar-heading">
                         <div>
                             <div class="concept-eyebrow">STORY DEVELOPMENT · STEP ONE</div>
-                            <div class="concept-sidebar-title">The Concept outline</div>
+                            <div class="concept-sidebar-title">The Concept Outline</div>
                         </div>
                         <div class="concept-sidebar-count">
                             <span class="concept-sidebar-count-value">{completed_sections}/{len(CONCEPT_SECTIONS)}</span>
-                            <span class="concept-sidebar-count-label">CONFIRMED</span>
                         </div>
                     </div>
                     """
