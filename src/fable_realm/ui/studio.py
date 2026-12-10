@@ -362,7 +362,7 @@ def _render_studio_styles():
             min-width: 0;
             height: max(520px, min(760px, calc(100vh - 365px))) !important;
             min-height: 520px !important;
-            padding: 15px 15px 17px;
+            padding: 15px;
             overflow-y: auto;
             scrollbar-width: thin;
             scrollbar-color: rgba(214,183,126,.26) transparent;
@@ -1218,7 +1218,7 @@ def _render_studio_styles():
         .st-key-studio_scene_toolbar_title {
             position: absolute !important;
             z-index: 1;
-            top: calc(50% + 4px);
+            top: 50%;
             left: 50%;
             width: calc(100% - 112px);
             box-sizing: border-box;
@@ -1299,7 +1299,7 @@ def _render_studio_styles():
             height: auto !important;
             min-width: 0 !important;
             min-height: 0 !important;
-            max-height: min(60vh, 480px) !important;
+            max-height: min(80vh, 520px) !important;
             aspect-ratio: 1 / 1 !important;
             margin: 0 !important;
             padding: 0 !important;
@@ -1397,11 +1397,11 @@ def _render_studio_styles():
         .st-key-studio_illustration_preview_minimize {
             position: fixed !important;
             z-index: 2147483647 !important;
-            top: 18px !important;
-            right: 18px !important;
-            width: 42px !important;
-            min-width: 42px !important;
-            max-width: 42px !important;
+            top: 30px !important;
+            right: 20px !important;
+            width: 48px !important;
+            min-width: 48px !important;
+            max-width: 48px !important;
             margin: 0 !important;
             padding: 0 !important;
         }
@@ -1434,27 +1434,43 @@ def _render_studio_styles():
             box-sizing: border-box !important;
             min-width: 0 !important;
             min-height: 0 !important;
-            overflow-x: hidden !important;
-            overflow-y: auto !important;
-            scrollbar-width: thin;
-            scrollbar-color: rgba(214,183,126,.28) transparent;
+            overflow: hidden !important;
         }
 
         .st-key-studio_scene_narrative > [data-testid="stVerticalBlock"] {
+            position: relative !important;
             display: block !important;
+            box-sizing: border-box !important;
             width: 100% !important;
             height: auto !important;
             min-height: 0 !important;
             max-height: none !important;
-            overflow: visible !important;
+            overflow-x: hidden !important;
+            overflow-y: hidden !important;
+            scrollbar-width: thin;
+            scrollbar-color: rgba(214,183,126,.28) transparent;
         }
 
         .studio-scene-narrative {
             min-width: 0;
+            box-sizing: border-box;
+            padding-bottom: 24px;
             color: #D9D3C8;
             font: 13px/1.72 Georgia, serif;
             white-space: pre-wrap;
             overflow-wrap: anywhere;
+        }
+
+        .st-key-studio_scene_narrative > [data-testid="stVerticalBlock"] > [data-testid="stElementContainer"] {
+            margin: 0 !important;
+        }
+
+        .st-key-studio_scene_narrative .studio-section-heading {
+            display: block !important;
+            box-sizing: border-box !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            line-height: 1.2 !important;
         }
 
         .studio-scene-narrative-empty {
@@ -1554,10 +1570,29 @@ def _render_studio_styles():
             animation: studio-context-blue-pulse 1.9s ease-in-out infinite;
         }
 
+        /* Tighten space between dialogue cards without stretching the cards themselves. */
         .st-key-studio_scene_narrative [class*="st-key-studio_dialogue_item_"] {
             position: relative !important;
             margin: 0 !important;
             padding: 0 !important;
+            gap: 8px !important;
+        }
+
+        .st-key-studio_scene_narrative .st-key-studio_dialogue_item_0 {
+            padding-top: 20px !important;
+        }
+
+        .st-key-studio_scene_narrative .st-key-studio_dialogue_item_0 .st-key-studio_dialogue_delete_control_0 {
+            top: 30px !important;
+        }
+
+        .st-key-studio_scene_narrative > [data-testid="stVerticalBlockBorderWrapper"]:has([class*="st-key-studio_dialogue_item_"]) {
+            margin: 0 !important;
+        }
+
+        /* Add 4px to Streamlit's existing card spacing without changing card size. */
+        .st-key-studio_scene_narrative > [data-testid="stVerticalBlockBorderWrapper"]:has([class*="st-key-studio_dialogue_item_"]) + [data-testid="stVerticalBlockBorderWrapper"]:has([class*="st-key-studio_dialogue_item_"]) {
+            margin-top: 4px !important;
         }
 
         .st-key-studio_scene_narrative [class*="st-key-studio_dialogue_item_"] > [data-testid="stVerticalBlock"] {
@@ -1580,7 +1615,7 @@ def _render_studio_styles():
 
         .st-key-studio_scene_narrative [class*="st-key-studio_dialogue_card_button_"] {
             width: 100% !important;
-            margin: 8px 0 !important;
+            margin: 0 !important;
             padding: 0 !important;
         }
 
@@ -1592,6 +1627,11 @@ def _render_studio_styles():
             min-height: 0 !important;
             margin: 0 !important;
             padding: 0 !important;
+        }
+
+        .st-key-studio_scene_narrative [class*="st-key-studio_dialogue_card_button_"] [data-testid="stElementContainer"],
+        .st-key-studio_scene_narrative [class*="st-key-studio_dialogue_delete_control_"] [data-testid="stElementContainer"] {
+            margin: 0 !important;
         }
 
         .st-key-studio_scene_narrative [class*="st-key-studio_dialogue_card_button_"] [data-testid="stButton"] button {
@@ -1660,6 +1700,25 @@ def _render_studio_styles():
             margin: 0 !important;
             padding: 0 !important;
             overflow: hidden !important;
+        }
+
+        .st-key-studio_scene_narrative > [data-testid="stVerticalBlock"] > [data-testid="stElementContainer"]:has(.studio-dialogue-scroll-end) {
+            display: block !important;
+            box-sizing: border-box !important;
+            height: 0 !important;
+            min-height: 0 !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            overflow: hidden !important;
+        }
+
+        .st-key-studio_scene_narrative > [data-testid="stVerticalBlock"] > [data-testid="stElementContainer"]:has([class*="st-key-studio_dialogue_item_"]):has(+ [data-testid="stElementContainer"]:has(.studio-dialogue-scroll-end)) {
+            margin-bottom: 0 !important;
+        }
+
+        .st-key-studio_scene_narrative > [data-testid="stVerticalBlock"] > [data-testid="stElementContainer"]:has([class*="st-key-studio_dialogue_item_"]):has(+ [data-testid="stElementContainer"]:has(.studio-dialogue-scroll-end)) [class*="st-key-studio_dialogue_item_"] {
+            padding-bottom: 0 !important;
+            gap: 0 !important;
         }
 
         .studio-scene-element-card {
@@ -2194,6 +2253,96 @@ def _render_studio_styles():
             content: none !important;
             display: none !important;
             background: none !important;
+        }
+
+        /* Windowed Studio uses content-sized panels and the page scrolls.
+           Fullscreen keeps the viewport-filling workbench above. */
+        @media (min-width: 1281px) {
+            :root:not(:fullscreen) .st-key-studio_workbench [data-testid="stHorizontalBlock"]:has(.st-key-studio_story_structure) {
+                align-items: flex-start !important;
+            }
+
+            :root:not(:fullscreen) .st-key-studio_workbench [data-testid="stHorizontalBlock"]:has(.st-key-studio_story_structure) > [data-testid="column"] {
+                height: auto !important;
+                min-height: 0 !important;
+            }
+
+            :root:not(:fullscreen) .st-key-studio_story_structure,
+            :root:not(:fullscreen) .st-key-studio_scene_workspace,
+            :root:not(:fullscreen) .st-key-studio_right_panel {
+                height: auto !important;
+                min-height: 0 !important;
+                max-height: none !important;
+                flex: 0 0 auto !important;
+                align-self: stretch !important;
+            }
+
+            :root:not(:fullscreen) .st-key-studio_story_structure > [data-testid="stVerticalBlock"] {
+                height: auto !important;
+                min-height: 0 !important;
+                flex: 0 0 auto !important;
+            }
+
+            :root:not(:fullscreen) .st-key-studio_right_panel:has(.st-key-studio_coauthor_frame) > [data-testid="stVerticalBlock"] {
+                height: 100% !important;
+                min-height: 0 !important;
+                flex: 1 1 auto !important;
+            }
+
+            :root:not(:fullscreen) .st-key-studio_right_panel:has(.st-key-studio_coauthor_frame) > [data-testid="stVerticalBlock"] > [data-testid="stElementContainer"]:has(.st-key-studio_coauthor_frame) {
+                display: flex !important;
+                height: 100% !important;
+                min-height: 0 !important;
+                flex: 1 1 auto !important;
+            }
+
+            :root:not(:fullscreen) .st-key-studio_coauthor_frame {
+                display: flex !important;
+                height: 100% !important;
+                min-height: 0 !important;
+                max-height: 100% !important;
+                flex: 1 1 auto !important;
+                overflow: hidden !important;
+            }
+
+            :root:not(:fullscreen) .st-key-studio_coauthor_frame > [data-testid="stVerticalBlock"] {
+                height: 100% !important;
+                min-height: 0 !important;
+                max-height: 100% !important;
+                flex: 1 1 auto !important;
+            }
+
+            :root:not(:fullscreen) .st-key-studio_coauthor_frame > [data-testid="stVerticalBlock"] > [data-testid="stElementContainer"]:has([class*="st-key-fable-coauthor-workspace-studio-"]) {
+                display: flex !important;
+                height: 0 !important;
+                min-height: 0 !important;
+                flex: 1 1 auto !important;
+                margin-top: 16px !important;
+                overflow: hidden !important;
+            }
+
+            :root:not(:fullscreen) .st-key-studio_coauthor_frame [class*="st-key-fable-coauthor-workspace-studio-"] {
+                box-sizing: border-box !important;
+                height: 100% !important;
+                min-height: 0 !important;
+                max-height: 100% !important;
+            }
+
+            :root:not(:fullscreen) .st-key-studio_coauthor_frame [class*="st-key-fable-coauthor-workspace-studio-"][data-testid="stVerticalBlock"] {
+                grid-template-rows: 22px minmax(0, 2fr) 21px 22px minmax(70px, 1fr) !important;
+                grid-auto-rows: 0 !important;
+            }
+        }
+
+        /* Match Studio's gold micro-headings to workflow state labels. */
+        .studio-eyebrow,
+        .studio-panel-kicker,
+        .studio-section-heading,
+        .studio-project-status {
+            color: #D6B77E !important;
+            font: 700 9px Arial, sans-serif !important;
+            letter-spacing: 1.5px !important;
+            text-transform: uppercase !important;
         }
         """
         + "\n</style>",
@@ -2881,11 +3030,15 @@ def _render_scene_toolbar(story, chapter, scene):
                 "selector": ".st-key-studio_scene_previous [data-testid='stButton'] button",
                 "variant": BUTTON_GOLD,
                 "moving_light": False,
+                "inactive_when": ".st-key-studio_scene_previous [data-testid='stButton'] button:disabled",
+                "inactive_style_selector": ".st-key-studio_scene_previous [data-testid='stButton'] button:disabled",
             },
             {
                 "selector": ".st-key-studio_scene_next [data-testid='stButton'] button",
                 "variant": BUTTON_GOLD,
                 "moving_light": False,
+                "inactive_when": ".st-key-studio_scene_next [data-testid='stButton'] button:disabled",
+                "inactive_style_selector": ".st-key-studio_scene_next [data-testid='stButton'] button:disabled",
             },
             {
                 "selector": ".st-key-studio_image_fullscreen_control [data-testid='stButton'] button",
@@ -2895,6 +3048,7 @@ def _render_scene_toolbar(story, chapter, scene):
             {
                 "selector": ".st-key-studio_illustration_preview_minimize [data-testid='stButton'] button",
                 "variant": BUTTON_GOLD,
+                "icon": True,
                 "moving_light": False,
             },
         ],
@@ -2945,7 +3099,9 @@ def _render_scene_workspace(story, project_creation_service, chapter, scene):
             unsafe_allow_html=True,
         )
 
-        image_column, narrative_column = st.columns([1.08, .92], gap="small")
+        # Give the square illustration enough width to use the scene panel's
+        # lower space while keeping its proportions and the row's top edge.
+        image_column, narrative_column = st.columns([1.15, .85], gap="small")
         with image_column:
             if scene.illustration_id is not None:
                 illustration = story.get_illustration(scene.illustration_id)
@@ -3717,7 +3873,7 @@ def _render_studio_header(chapter_count=None):
 
 
 def _sync_studio_side_panel_heights():
-    """Keep the right panel height in sync with the scene workspace."""
+    """Match the Co-Author panel to the scene height in window mode."""
     script = r"""
       <script>
         (() => {
@@ -3733,6 +3889,7 @@ def _sync_studio_side_panel_heights():
             if (doc.defaultView.matchMedia('(max-width: 1280px)').matches) {
               rightPanel.style.removeProperty('height');
               rightPanel.style.removeProperty('min-height');
+              rightPanel.style.removeProperty('box-sizing');
               return;
             }
             if (doc.fullscreenElement || doc.documentElement.matches(':fullscreen')) {
@@ -3741,7 +3898,7 @@ def _sync_studio_side_panel_heights():
             }
             const height = scene.getBoundingClientRect().height;
             if (!height) return;
-            rightPanel.style.setProperty('box-sizing', 'border-box');
+            rightPanel.style.setProperty('box-sizing', 'border-box', 'important');
             rightPanel.style.setProperty('height', `${height}px`, 'important');
             rightPanel.style.setProperty('min-height', `${height}px`, 'important');
           };
@@ -3778,15 +3935,13 @@ def _sync_studio_coauthor_workspace_layout():
             catch (error) { return document; }
           })();
           const appWindow = appDocument.defaultView || window;
-          const panel = appDocument.querySelector('.st-key-studio_right_panel');
           const scenePanel = appDocument.querySelector('.st-key-studio_scene_workspace');
           const frame = appDocument.querySelector('.st-key-studio_coauthor_frame');
-          const controls = panel?.querySelector('.st-key-studio_right_controls');
           const workspace = frame?.querySelector(
             '[class*="st-key-fable-coauthor-workspace-studio-"]'
           );
           const biosHeader = frame?.querySelector('.fable-coauthor-heading--bios');
-          if (!panel || !scenePanel || !frame || !workspace || !biosHeader) return;
+          if (!scenePanel || !frame || !workspace || !biosHeader) return;
 
           const workspaceProperties = [
             'position', 'top', 'right', 'bottom', 'left', 'width', 'height',
@@ -3823,11 +3978,49 @@ def _sync_studio_coauthor_workspace_layout():
               frame.style.removeProperty(property);
             });
             restoreWrapperStyles();
-            setImportant(workspace, 'height', '360px');
-            setImportant(workspace, 'min-height', '360px');
-            setImportant(workspace, 'max-height', '360px');
-          };
 
+            // Use explicit top and bottom anchors: percentage height can stay
+            // intrinsic when the narrow layout's flex parents have auto height.
+            let ancestor = workspace.parentElement;
+            while (ancestor && ancestor !== frame) {
+              ['position', 'overflow'].forEach((property) => {
+                const key = property === 'position' ? 'Position' : 'Overflow';
+                const capturedKey = `studioCoauthor${key}Captured`;
+                if (ancestor.dataset[capturedKey] !== 'true') {
+                  ancestor.dataset[`studioCoauthor${key}Value`] =
+                    ancestor.style.getPropertyValue(property);
+                  ancestor.dataset[`studioCoauthor${key}Priority`] =
+                    ancestor.style.getPropertyPriority(property);
+                  ancestor.dataset[capturedKey] = 'true';
+                }
+              });
+              setImportant(ancestor, 'position', 'static');
+              setImportant(ancestor, 'overflow', 'visible');
+              ancestor = ancestor.parentElement;
+            }
+            if (ancestor !== frame || workspace.offsetParent !== frame) return;
+
+            const frameRect = frame.getBoundingClientRect();
+            const headerRect = biosHeader.getBoundingClientRect();
+            const frameBorderTop = Number.parseFloat(
+              appWindow.getComputedStyle(frame).borderTopWidth || '0'
+            ) || 0;
+            const workspaceTop = Math.max(
+              0,
+              Math.round(headerRect.bottom - frameRect.top - frameBorderTop + 16)
+            );
+            workspace.style.setProperty('position', 'absolute', 'important');
+            workspace.style.setProperty('top', `${workspaceTop}px`, 'important');
+            workspace.style.setProperty('right', '0', 'important');
+            workspace.style.setProperty('bottom', '0', 'important');
+            workspace.style.setProperty('left', '0', 'important');
+            workspace.style.setProperty('width', 'auto', 'important');
+            workspace.style.setProperty('height', 'auto', 'important');
+            workspace.style.setProperty('min-height', '0', 'important');
+            workspace.style.setProperty('max-height', 'none', 'important');
+            workspace.style.setProperty('box-sizing', 'border-box', 'important');
+            workspace.style.setProperty('overflow', 'hidden', 'important');
+          };
           const sync = () => {
             if (!frame.isConnected || !workspace.isConnected) return;
             if (appWindow.matchMedia('(max-width: 1280px)').matches) {
@@ -3835,23 +4028,21 @@ def _sync_studio_coauthor_workspace_layout():
               return;
             }
 
-            const panelRect = panel.getBoundingClientRect();
+            const fullscreen = Boolean(
+              appDocument.fullscreenElement
+              || appDocument.documentElement.matches(':fullscreen')
+            );
             const sceneRect = scenePanel.getBoundingClientRect();
-            const frameRectBeforeSizing = frame.getBoundingClientRect();
-            if (!panelRect.height || !sceneRect.height || frameRectBeforeSizing.top < panelRect.top) return;
+            if (!sceneRect.height) return;
+            if (!fullscreen) {
+              // The scene card is content-sized in window mode, so matching
+              // its height aligns the side table without filling the viewport.
+              setImportant(frame, 'box-sizing', 'border-box');
+              setImportant(frame, 'height', `${Math.round(sceneRect.height)}px`);
+              setImportant(frame, 'min-height', `${Math.round(sceneRect.height)}px`);
+              setImportant(frame, 'max-height', `${Math.round(sceneRect.height)}px`);
+            }
 
-            // Use the lower edge shared by the scene and right panel. The
-            // right panel can briefly report a shorter intrinsic height while
-            // Streamlit is laying out the nested Co-Author frame.
-            const targetBottom = Math.max(sceneRect.bottom, panelRect.bottom);
-            const frameHeight = Math.round(targetBottom - frameRectBeforeSizing.top);
-            if (frameHeight <= 0) return;
-            setImportant(frame, 'box-sizing', 'border-box');
-            setImportant(frame, 'height', `${frameHeight}px`);
-            setImportant(frame, 'min-height', `${frameHeight}px`);
-            setImportant(frame, 'max-height', `${frameHeight}px`);
-
-            const initialWorkspaceRect = workspace.getBoundingClientRect();
             const legacyFrameBlock = frame.querySelector('[data-testid="stVerticalBlock"]');
             if (legacyFrameBlock && legacyFrameBlock !== workspace) {
               [
@@ -3860,7 +4051,7 @@ def _sync_studio_coauthor_workspace_layout():
               ].forEach((property) => legacyFrameBlock.style.removeProperty(property));
             }
 
-            // Match Blueprint's measured BIOS gap and remaining-height grid,
+            // Anchor the existing Co-Author workspace below its BIOS header,
             // with the Studio card itself as the containing block.
             let ancestor = workspace.parentElement;
             while (ancestor && ancestor !== frame) {
@@ -3894,9 +4085,10 @@ def _sync_studio_coauthor_workspace_layout():
             const frameBorderTop = Number.parseFloat(
               appWindow.getComputedStyle(frame).borderTopWidth || '0'
             ) || 0;
-            const workspaceGap = headerRect.height > 0 && initialWorkspaceRect.height > 0
-              ? Math.max(0, initialWorkspaceRect.top - headerRect.bottom)
-              : 16;
+            // Keep the workspace anchored with a fixed BIOS gap. Measuring its
+            // natural flow position made this offset vary when Streamlit
+            // replaced the message-specific workspace during interactions.
+            const workspaceGap = 16;
             const workspaceTop = headerRect.height > 0
               ? Math.max(
                   0,
@@ -3931,7 +4123,7 @@ def _sync_studio_coauthor_workspace_layout():
           if (appWindow.ResizeObserver) {
             const observer = new appWindow.ResizeObserver(scheduleSync);
             appWindow.__studioCoauthorWorkspaceObserver = observer;
-            [frame, biosHeader, panel, scenePanel, controls].filter(Boolean).forEach(
+            [biosHeader, scenePanel].forEach(
               (element) => observer.observe(element)
             );
           }
@@ -4049,38 +4241,194 @@ def _sync_studio_scene_panel_to_image():
           try { doc = window.parent.document; }
           catch (error) { doc = document; }
           const appWindow = doc.defaultView || window;
-          const scene = doc.querySelector('.st-key-studio_scene_workspace');
-          const rightPanel = doc.querySelector('.st-key-studio_right_panel');
-          if (!scene) return;
-
-          const sceneHeading = scene.querySelector('.studio-section-heading');
-          const sceneHeadingContainer = sceneHeading?.closest(
-            '[data-testid="stElementContainer"]'
-          ) || sceneHeading;
-          const sceneToolbarTitle = scene.querySelector('.studio-scene-toolbar-title');
-
-          const coauthor = doc.querySelector('.st-key-studio_coauthor_frame');
-          const image = scene.querySelector(
-            '.st-key-studio_illustration_selection_control [data-testid="stButton"] button'
-          );
-          const sceneContentRow = image?.closest('[data-testid="stHorizontalBlock"]');
-          const narrative = scene.querySelector('.st-key-studio_scene_narrative');
-          if (!narrative) return;
+          let scene;
+          let sceneHeadingContainer;
+          let sceneToolbarControls;
+          let coauthor;
+          let image;
+          let sceneContentRow;
+          let narrative;
+          let narrativeViewport;
+          let narrativeColumn;
+          const resolveElements = () => {
+            // Streamlit may replace the scene row on every widget interaction.
+            // Always bind measurements to the currently rendered nodes.
+            scene = doc.querySelector('.st-key-studio_scene_workspace');
+            sceneHeadingContainer = scene?.querySelector('.studio-section-heading')
+              ?.closest('[data-testid="stElementContainer"]')
+              || scene?.querySelector('.studio-section-heading');
+            sceneToolbarControls = scene?.querySelector(
+              '.st-key-studio_scene_toolbar [data-testid="stHorizontalBlock"]'
+            );
+            coauthor = doc.querySelector('.st-key-studio_coauthor_frame');
+            image = scene?.querySelector(
+              '.st-key-studio_illustration_selection_control [data-testid="stButton"] button'
+            );
+            sceneContentRow = image?.closest('[data-testid="stHorizontalBlock"]');
+            narrative = scene?.querySelector('.st-key-studio_scene_narrative');
+            narrativeViewport = narrative?.querySelector(
+              ':scope > [data-testid="stVerticalBlock"]'
+            ) || narrative;
+            // Streamlit renders this parent with the `.stColumn` class; the
+            // `data-testid="column"` selector does not match the live DOM.
+            narrativeColumn = narrative?.closest(
+              '[data-testid="column"], [data-testid="stColumn"], .stColumn'
+            );
+            return Boolean(scene && narrative && narrativeViewport);
+          };
+          const clearLegacySceneContentRowShift = () => {
+            if (!sceneContentRow?.isConnected) return;
+            if (sceneContentRow.dataset.studioBottomAlignCaptured === 'true') {
+              const originalTranslate =
+                sceneContentRow.dataset.studioBottomAlignTranslateValue || '';
+              const originalPriority =
+                sceneContentRow.dataset.studioBottomAlignTranslatePriority || '';
+              if (originalTranslate) {
+                sceneContentRow.style.setProperty(
+                  'translate',
+                  originalTranslate,
+                  originalPriority
+                );
+              } else {
+                sceneContentRow.style.removeProperty('translate');
+              }
+              delete sceneContentRow.dataset.studioBottomAlignCaptured;
+              delete sceneContentRow.dataset.studioBottomAlignTranslateValue;
+              delete sceneContentRow.dataset.studioBottomAlignTranslatePriority;
+            }
+            delete sceneContentRow.dataset.studioBottomAlignShift;
+          };
 
           const clearSceneSizing = () => {
+            clearLegacySceneContentRowShift();
             ['box-sizing', 'height', 'min-height', 'max-height', 'transform', 'overflow']
               .forEach((property) => scene.style.removeProperty(property));
             delete scene.dataset.studioImagePanelShift;
             delete scene.dataset.studioCoauthorBottomShift;
           };
+          const updateNarrativeScrollMode = () => {
+            const viewportRect = narrativeViewport.getBoundingClientRect();
+            const dialogueCards = narrative.querySelectorAll(
+              '[class*="st-key-studio_dialogue_card_button_"] [data-testid="stButton"] button'
+            );
+            const lastDialogueCard = dialogueCards[dialogueCards.length - 1];
+            const narrativeText = narrative.querySelector(
+              '.studio-scene-narrative, .studio-scene-narrative-empty'
+            );
+            let contentBottom = lastDialogueCard
+              ? lastDialogueCard.getBoundingClientRect().bottom + narrativeViewport.scrollTop
+              : narrativeText
+                ? narrativeText.getBoundingClientRect().bottom + narrativeViewport.scrollTop
+                : viewportRect.top;
+            if (!lastDialogueCard && narrativeText?.classList.contains('studio-scene-narrative')) {
+              const narrativeStyle = appWindow.getComputedStyle(narrativeText);
+              contentBottom -= Number.parseFloat(narrativeStyle.paddingBottom || '0') || 0;
+            }
+            const needsScroll = contentBottom - viewportRect.bottom > 1;
+            narrativeViewport.style.setProperty(
+              'overflow-y',
+              needsScroll ? 'auto' : 'hidden',
+              'important'
+            );
+            if (!needsScroll && narrativeViewport.scrollTop !== 0) {
+              narrativeViewport.scrollTop = 0;
+            }
+          };
           const setNarrativeFallback = () => {
-            ['box-sizing', 'height', 'min-height', 'max-height', 'overflow-x', 'overflow-y']
+            if (narrativeColumn?.isConnected) {
+              [
+                'box-sizing', 'height', 'min-height', 'max-height',
+                'overflow', 'position', 'clip-path'
+              ].forEach((property) => narrativeColumn.style.removeProperty(property));
+            }
+            [
+              'box-sizing', 'height', 'min-height', 'max-height', 'overflow-x',
+              'overflow-y', 'flex', 'position', 'top', 'right', 'bottom',
+              'left', 'width', 'transform'
+            ]
               .forEach((property) => narrative.style.removeProperty(property));
             const fallbackHeight = 'min(65vh, 520px)';
             narrative.style.setProperty('height', fallbackHeight, 'important');
             narrative.style.setProperty('max-height', fallbackHeight, 'important');
-            narrative.style.setProperty('overflow-x', 'hidden', 'important');
-            narrative.style.setProperty('overflow-y', 'auto', 'important');
+            narrative.style.setProperty('overflow', 'hidden', 'important');
+            narrativeViewport.style.setProperty('box-sizing', 'border-box', 'important');
+            narrativeViewport.style.setProperty('position', 'relative', 'important');
+            ['top', 'right', 'bottom', 'left'].forEach((property) =>
+              narrativeViewport.style.removeProperty(property)
+            );
+            narrativeViewport.style.setProperty('height', '100%', 'important');
+            narrativeViewport.style.setProperty('min-height', '0', 'important');
+            narrativeViewport.style.setProperty('max-height', '100%', 'important');
+            narrativeViewport.style.setProperty('overflow-x', 'hidden', 'important');
+            updateNarrativeScrollMode();
+            narrativeViewport.style.removeProperty('clip-path');
+          };
+          const setNarrativeBounds = (imageRect) => {
+            if (!narrativeColumn?.isConnected) return;
+            // Restore the column's natural layout; only the dialogue viewport
+            // itself is bounded to the illustration.
+            [
+              'box-sizing', 'height', 'min-height', 'max-height', 'overflow'
+            ].forEach((property) => narrativeColumn.style.removeProperty(property));
+            narrativeColumn.style.setProperty('position', 'relative', 'important');
+            narrativeColumn.style.setProperty('overflow', 'visible', 'important');
+            const columnRect = narrativeColumn.getBoundingClientRect();
+            if (imageRect.bottom <= columnRect.top) {
+              setNarrativeFallback();
+              return;
+            }
+            const bottomClip = columnRect.bottom - imageRect.bottom;
+            narrativeColumn.style.setProperty(
+              'clip-path',
+              `inset(0px 0px ${bottomClip}px 0px)`,
+              'important'
+            );
+            const top = imageRect.top - columnRect.top;
+            let narrativeHeight = Math.max(1, imageRect.height);
+            narrative.style.setProperty('position', 'absolute', 'important');
+            narrative.style.setProperty('top', `${top}px`, 'important');
+            narrative.style.setProperty('right', '0', 'important');
+            narrative.style.setProperty('bottom', 'auto', 'important');
+            narrative.style.setProperty('left', '0', 'important');
+            narrative.style.setProperty('width', 'auto', 'important');
+            narrative.style.setProperty('margin', '0', 'important');
+            narrative.style.setProperty('box-sizing', 'border-box', 'important');
+            narrative.style.removeProperty('transform');
+            narrative.style.setProperty('height', `${narrativeHeight}px`, 'important');
+            narrative.style.setProperty('min-height', '0', 'important');
+            narrative.style.setProperty('max-height', 'none', 'important');
+            narrative.style.setProperty('flex', 'none', 'important');
+            narrative.style.setProperty('padding', '0', 'important');
+            narrative.style.setProperty('overflow', 'hidden', 'important');
+            narrativeViewport.style.setProperty('box-sizing', 'border-box', 'important');
+            narrativeViewport.style.setProperty('position', 'relative', 'important');
+            ['top', 'right', 'bottom', 'left'].forEach((property) =>
+              narrativeViewport.style.removeProperty(property)
+            );
+            narrativeViewport.style.setProperty('width', '100%', 'important');
+            narrativeViewport.style.setProperty('height', '100%', 'important');
+            narrativeViewport.style.setProperty('min-height', '0', 'important');
+            narrativeViewport.style.setProperty('max-height', '100%', 'important');
+            narrativeViewport.style.setProperty('flex', 'none', 'important');
+            narrativeViewport.style.setProperty('overflow-x', 'hidden', 'important');
+            narrativeViewport.style.removeProperty('clip-path');
+
+            // Keep the measured top fixed and correct only the lower edge.
+            for (let pass = 0; pass < 2; pass += 1) {
+              const bottomCorrection = imageRect.bottom
+                - narrative.getBoundingClientRect().bottom;
+              if (Math.abs(bottomCorrection) < 0.25) break;
+              narrativeHeight = Math.max(
+                1,
+                narrativeHeight + bottomCorrection
+              );
+              narrative.style.setProperty(
+                'height',
+                `${narrativeHeight}px`,
+                'important'
+              );
+            }
+            updateNarrativeScrollMode();
           };
 
           // Retire the earlier co-author-height synchronizer if this page hot-reloads.
@@ -4091,28 +4439,33 @@ def _sync_studio_scene_panel_to_image():
           }
 
           let shouldScrollToEnd = false;
-          const marker = narrative.querySelector('.studio-dialogue-scroll-end');
-          if (marker) {
+          const updateDialogueScrollState = () => {
+            const marker = narrative?.querySelector('.studio-dialogue-scroll-end');
+            if (!marker) return;
             const sceneId = marker.dataset.sceneId || '';
             const signature = marker.dataset.signature || '';
             const signatures = appWindow.__studioDialogueSignatures || {};
             const previousSignature = signatures[sceneId];
             const previousSceneId = appWindow.__studioActiveDialogueScene || '';
             if (previousSceneId && previousSceneId !== sceneId) {
-              narrative.scrollTop = 0;
+              if (narrativeViewport) narrativeViewport.scrollTop = 0;
             }
-            shouldScrollToEnd =
-              previousSignature !== undefined && previousSignature !== signature;
+            shouldScrollToEnd = shouldScrollToEnd || (
+              previousSignature !== undefined && previousSignature !== signature
+            );
             signatures[sceneId] = signature;
             appWindow.__studioDialogueSignatures = signatures;
             appWindow.__studioActiveDialogueScene = sceneId;
-          }
+          };
+          updateDialogueScrollState();
 
           const scrollToEnd = () => {
             if (!shouldScrollToEnd) return;
             shouldScrollToEnd = false;
             const scroll = () => {
-              narrative.scrollTop = narrative.scrollHeight;
+              if (narrativeViewport?.isConnected) {
+                narrativeViewport.scrollTop = narrativeViewport.scrollHeight;
+              }
             };
             appWindow.requestAnimationFrame(() =>
               appWindow.requestAnimationFrame(scroll)
@@ -4120,40 +4473,83 @@ def _sync_studio_scene_panel_to_image():
             appWindow.setTimeout(scroll, 120);
           };
 
+          let resizeObserver = null;
+          let observedImage = null;
+          let observedCoauthor = null;
+          const refreshResizeTargets = () => {
+            if (!resizeObserver
+                || (observedImage === image && observedCoauthor === coauthor)) return;
+            resizeObserver.disconnect();
+            observedImage = image;
+            observedCoauthor = coauthor;
+            [image, coauthor].filter(Boolean).forEach((element) => {
+              if (element.isConnected) resizeObserver.observe(element);
+            });
+          };
+
           const sync = () => {
-            if (!scene.isConnected || !narrative.isConnected) return;
+            if (!resolveElements()) return;
+            refreshResizeTargets();
+            updateDialogueScrollState();
+            // Clear any translate left by the previous bottom-align script.
+            clearLegacySceneContentRowShift();
             if (sceneHeadingContainer?.isConnected) {
               const canBalanceSceneSpacing = appWindow.matchMedia('(min-width: 761px)').matches
-                && sceneToolbarTitle?.isConnected
+                && sceneToolbarControls?.isConnected
                 && image?.isConnected
                 && sceneContentRow?.isConnected;
               if (!canBalanceSceneSpacing) {
                 sceneHeadingContainer.style.removeProperty('margin-top');
               } else {
                 const panelRect = scene.getBoundingClientRect();
-                const titleRect = sceneToolbarTitle.getBoundingClientRect();
-                const contentRowRect = sceneContentRow.getBoundingClientRect();
+                const toolbarRect = sceneToolbarControls.getBoundingClientRect();
+                let contentRowTop = sceneContentRow.getBoundingClientRect().top;
                 const panelStyle = appWindow.getComputedStyle(scene);
                 const borderTop = Number.parseFloat(panelStyle.borderTopWidth || '0') || 0;
-                const topGap = titleRect.top - panelRect.top - borderTop;
-                const contentGap = contentRowRect.top - titleRect.bottom;
-                const currentMargin = Number.parseFloat(
+                const borderBottom = Number.parseFloat(panelStyle.borderBottomWidth || '0') || 0;
+                // Balance against the entire navigation strip (both arrows),
+                // not only the centered chapter title. Then use at most half
+                // of the extra bottom clearance, capped at 10px, to lower the
+                // section heading and the two content columns together.
+                const topGap = toolbarRect.top - panelRect.top - borderTop;
+                const bottomGap = panelRect.bottom - borderBottom
+                  - sceneContentRow.getBoundingClientRect().bottom;
+                const lowerBias = Math.max(
+                  0,
+                  Math.min(10, Math.round((bottomGap - topGap) / 2))
+                );
+                const desiredContentGap = topGap + lowerBias;
+                let currentMargin = Number.parseFloat(
                   appWindow.getComputedStyle(sceneHeadingContainer).marginTop || '0'
                 ) || 0;
-                const correction = topGap - contentGap;
-                const nextMargin = Math.max(-48, Math.min(32, currentMargin + correction));
-                if (Math.abs(nextMargin - currentMargin) > 1) {
+                for (let pass = 0; pass < 2; pass += 1) {
+                  const contentGap = contentRowTop - toolbarRect.bottom;
+                  const correction = desiredContentGap - contentGap;
+                  if (Math.abs(correction) <= 0.5) break;
+                  const nextMargin = Math.max(
+                    -96,
+                    Math.min(48, currentMargin + correction)
+                  );
+                  if (Math.abs(nextMargin - currentMargin) <= 0.5) break;
                   sceneHeadingContainer.style.setProperty(
                     'margin-top',
                     `${Math.round(nextMargin)}px`,
                     'important'
                   );
+                  currentMargin = nextMargin;
+                  contentRowTop = sceneContentRow.getBoundingClientRect().top;
                 }
               }
             }
             if (appWindow.matchMedia('(max-width: 1280px)').matches) {
               clearSceneSizing();
-              setNarrativeFallback();
+              const imageRect = image?.isConnected
+                ? image.getBoundingClientRect()
+                : null;
+              if (imageRect?.height > 0) {
+                setNarrativeBounds(image.getBoundingClientRect());
+              }
+              else setNarrativeFallback();
               scrollToEnd();
               return;
             }
@@ -4166,15 +4562,7 @@ def _sync_studio_scene_panel_to_image():
                 return;
               }
               const imageRect = image.getBoundingClientRect();
-              if (imageRect.height > 0) {
-                const narrativeHeight = Math.round(imageRect.height);
-                narrative.style.setProperty('box-sizing', 'border-box', 'important');
-                narrative.style.setProperty('height', `${narrativeHeight}px`, 'important');
-                narrative.style.setProperty('min-height', '0', 'important');
-                narrative.style.setProperty('max-height', `${narrativeHeight}px`, 'important');
-                narrative.style.setProperty('overflow-x', 'hidden', 'important');
-                narrative.style.setProperty('overflow-y', 'auto', 'important');
-              }
+              if (imageRect.height > 0) setNarrativeBounds(imageRect);
               scrollToEnd();
               return;
             }
@@ -4192,10 +4580,9 @@ def _sync_studio_scene_panel_to_image():
             const sceneStyle = appWindow.getComputedStyle(scene);
             const paddingBottom = Number.parseFloat(sceneStyle.paddingBottom || '0') || 0;
             const borderBottom = Number.parseFloat(sceneStyle.borderBottomWidth || '0') || 0;
-            const panelHeight = Math.round(
+            const imageBasedHeight = Math.round(
               imageRect.bottom - sceneRect.top + paddingBottom + borderBottom
             );
-            if (panelHeight <= 0) return;
 
             const previousShift = Number(scene.dataset.studioImagePanelShift || 0);
             const sceneBaseTop = sceneRect.top - previousShift;
@@ -4205,6 +4592,12 @@ def _sync_studio_scene_panel_to_image():
             const targetTop = coauthorRect && coauthorRect.height
               ? coauthorRect.top
               : sceneRect.top;
+            // In windowed mode the illustration defines the scene card's
+            // height. The page itself scrolls instead of stretching panels
+            // down to the viewport's bottom edge.
+            const panelHeight = imageBasedHeight;
+            if (panelHeight <= 0) return;
+
             const nextShift = Math.round(targetTop - sceneBaseTop);
 
             scene.style.setProperty('box-sizing', 'border-box', 'important');
@@ -4212,11 +4605,6 @@ def _sync_studio_scene_panel_to_image():
             scene.style.setProperty('min-height', String(panelHeight) + 'px', 'important');
             scene.style.setProperty('max-height', String(panelHeight) + 'px', 'important');
             scene.style.setProperty('overflow', 'hidden', 'important');
-            if (rightPanel) {
-              rightPanel.style.setProperty('box-sizing', 'border-box', 'important');
-              rightPanel.style.setProperty('height', String(panelHeight) + 'px', 'important');
-              rightPanel.style.setProperty('min-height', String(panelHeight) + 'px', 'important');
-            }
             if (nextShift) {
               scene.style.setProperty(
                 'transform',
@@ -4228,13 +4616,9 @@ def _sync_studio_scene_panel_to_image():
             }
             scene.dataset.studioImagePanelShift = String(nextShift);
 
-            const narrativeHeight = Math.round(imageRect.height);
-            narrative.style.setProperty('box-sizing', 'border-box', 'important');
-            narrative.style.setProperty('height', String(narrativeHeight) + 'px', 'important');
-            narrative.style.setProperty('min-height', '0', 'important');
-            narrative.style.setProperty('max-height', String(narrativeHeight) + 'px', 'important');
-            narrative.style.setProperty('overflow-x', 'hidden', 'important');
-            narrative.style.setProperty('overflow-y', 'auto', 'important');
+            // Keep the content row at its natural top position. Only adjust
+            // the dialogue viewport to the illustration's measured bounds.
+            setNarrativeBounds(image.getBoundingClientRect());
             scrollToEnd();
           };
 
@@ -4246,18 +4630,37 @@ def _sync_studio_scene_panel_to_image():
               sync();
             });
           };
+          const scheduleResizeSync = () => {
+            scheduleSync();
+          };
 
           appWindow.__studioSceneImageLayoutObserver?.disconnect();
           if (appWindow.ResizeObserver) {
-            const observer = new appWindow.ResizeObserver(scheduleSync);
-            appWindow.__studioSceneImageLayoutObserver = observer;
-            [image, coauthor].filter(Boolean).forEach((element) => observer.observe(element));
+            resizeObserver = new appWindow.ResizeObserver(scheduleSync);
+            appWindow.__studioSceneImageLayoutObserver = resizeObserver;
+            refreshResizeTargets();
+          }
+          appWindow.__studioSceneImageMutationObserver?.disconnect();
+          if (appWindow.MutationObserver && doc.body) {
+            const mutationObserver = new appWindow.MutationObserver(() => {
+              resolveElements();
+              refreshResizeTargets();
+              scheduleSync();
+            });
+            appWindow.__studioSceneImageMutationObserver = mutationObserver;
+            mutationObserver.observe(doc.body, {
+              childList: true,
+              subtree: true,
+              characterData: true,
+              attributes: true,
+              attributeFilter: ['class', 'kind']
+            });
           }
           if (appWindow.__studioSceneImageLayoutResize) {
             appWindow.removeEventListener('resize', appWindow.__studioSceneImageLayoutResize);
           }
-          appWindow.__studioSceneImageLayoutResize = scheduleSync;
-          appWindow.addEventListener('resize', scheduleSync, { passive: true });
+          appWindow.__studioSceneImageLayoutResize = scheduleResizeSync;
+          appWindow.addEventListener('resize', scheduleResizeSync, { passive: true });
           image?.addEventListener('load', scheduleSync, { once: true });
           appWindow.requestAnimationFrame(() =>
             appWindow.requestAnimationFrame(scheduleSync)
@@ -4276,7 +4679,7 @@ def _sync_studio_scene_panel_to_image():
 
 
 def _sync_studio_structure_panel_to_scene():
-    """Match Story Structure's height and bottom edge to the scene workspace."""
+    """Match Story Structure's height to the content-sized scene in window mode."""
     script = r"""
       <script>
         (() => {
@@ -4288,41 +4691,18 @@ def _sync_studio_structure_panel_to_scene():
           const scene = doc.querySelector('.st-key-studio_scene_workspace');
           if (!structure || !scene) return;
 
-          const clearSizing = () => {
-            ['box-sizing', 'height', 'min-height', 'max-height', 'transform'].forEach(
-              (property) => structure.style.removeProperty(property)
-            );
-            delete structure.dataset.studioScenePanelShift;
-            delete structure.dataset.studioCoauthorBottomShift;
-          };
           const sync = () => {
             if (!structure.isConnected || !scene.isConnected) return;
-            if (
-              appWindow.matchMedia('(max-width: 1280px)').matches
-            ) {
-              clearSizing();
-              return;
-            }
             if (doc.fullscreenElement || doc.documentElement.matches(':fullscreen')) return;
-            const sceneRect = scene.getBoundingClientRect();
-            const targetHeight = Math.round(sceneRect.height);
-            if (!targetHeight) return;
-            const previousShift = Number(
-              structure.dataset.studioScenePanelShift
-              || structure.dataset.studioCoauthorBottomShift
-              || 0
-            );
-            const structureTop = structure.getBoundingClientRect().top - previousShift;
-            const nextShift = Math.round(sceneRect.top - structureTop);
+            const height = Math.round(scene.getBoundingClientRect().height);
+            if (!height) return;
+            structure.style.removeProperty('transform');
             structure.style.setProperty('box-sizing', 'border-box', 'important');
-            structure.style.setProperty('height', `${targetHeight}px`, 'important');
-            structure.style.setProperty('min-height', `${targetHeight}px`, 'important');
-            if (nextShift) {
-              structure.style.setProperty('transform', `translateY(${nextShift}px)`, 'important');
-            } else {
-              structure.style.removeProperty('transform');
-            }
-            structure.dataset.studioScenePanelShift = String(nextShift);
+            structure.style.setProperty('height', `${height}px`, 'important');
+            structure.style.setProperty('min-height', `${height}px`, 'important');
+            structure.style.setProperty('max-height', `${height}px`, 'important');
+            delete structure.dataset.studioScenePanelShift;
+            delete structure.dataset.studioCoauthorBottomShift;
           };
 
           let scheduledFrame = null;
@@ -4359,7 +4739,7 @@ def _sync_studio_structure_panel_to_scene():
 
 
 def _sync_studio_fullscreen_workbench_height():
-    """Keep all three Studio panels inside the fullscreen viewport margins."""
+    """Extend all three fullscreen Studio panels to the viewport's bottom margin."""
     script = r"""
       <script>
         (() => {
@@ -4456,32 +4836,18 @@ def _sync_studio_fullscreen_workbench_height():
             const rightPanel = panels.find((panel) =>
               panel.matches('.st-key-studio_right_panel')
             );
-            const scenePanel = panels.find((panel) =>
-              panel.matches('.st-key-studio_scene_workspace')
-            );
             const coauthorFrame = rightPanel?.querySelector(
               '.st-key-studio_coauthor_frame'
-            );
-            const illustration = scenePanel?.querySelector(
-              '.st-key-studio_illustration_selection_control [data-testid="stButton"] button'
             );
 
             const rowTop = row.getBoundingClientRect().top;
             if (!Number.isFinite(rowTop) || rowTop <= 0) return;
-            let panelHeight = Math.floor(
-              appWindow.innerHeight - rowTop - Math.max(24, Math.round(appWindow.innerHeight * 0.025))
+            const viewportHeight = Math.floor(
+              appWindow.innerHeight
+                - rowTop
+                - Math.max(24, Math.round(appWindow.innerHeight * 0.025))
             );
-            if (scenePanel && illustration?.isConnected) {
-              const illustrationRect = illustration.getBoundingClientRect();
-              const sceneStyle = appWindow.getComputedStyle(scenePanel);
-              const paddingBottom = Number.parseFloat(sceneStyle.paddingBottom || '0') || 0;
-              const borderBottom = Number.parseFloat(sceneStyle.borderBottomWidth || '0') || 0;
-              if (illustrationRect.height > 0) {
-                panelHeight = Math.floor(
-                  illustrationRect.bottom - rowTop + paddingBottom + borderBottom
-                );
-              }
-            }
+            const panelHeight = viewportHeight;
             if (panelHeight < 240) return;
             const height = `${panelHeight}px`;
             const fillHeight = {
@@ -4491,8 +4857,7 @@ def _sync_studio_fullscreen_workbench_height():
               'box-sizing': 'border-box'
             };
 
-            // End the shared workbench shortly below the illustration instead
-            // of stretching every panel to the bottom of the fullscreen viewport.
+            // Fit the outer cards to the viewport's safe bottom margin.
             setStyles(workbench, { ...fillHeight, overflow: 'visible' });
             setStyles(row, { ...fillHeight, display: 'flex', 'align-items': 'stretch' });
 
