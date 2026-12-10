@@ -36,6 +36,31 @@ WORKFLOW_PROGRESS_STYLES = """
     box-sizing: border-box;
 }
 
+/*
+ * Keep the progress component at the same viewport position on all stages.
+ * At wide desktop sizes, its midpoint is aligned to the midpoint between the
+ * navigation buttons' bottom edge (72px) and the Studio header card's top
+ * edge (222px). Medium-width layouts use a larger correction because the
+ * Studio card shifts upward at that responsive breakpoint.
+ */
+@media (min-width: 1281px) {
+    .fable-workflow-progress[data-active-step="1"],
+    .fable-workflow-progress[data-active-step="2"],
+    .fable-workflow-progress[data-active-step="3"] {
+        position: relative !important;
+        top: -11.25px !important;
+    }
+}
+
+@media (min-width: 601px) and (max-width: 1280px) {
+    .fable-workflow-progress[data-active-step="1"],
+    .fable-workflow-progress[data-active-step="2"],
+    .fable-workflow-progress[data-active-step="3"] {
+        position: relative !important;
+        top: -15px !important;
+    }
+}
+
 /* The route starts above Concept and ends above Studio. */
 .fable-workflow-progress__direction {
     position: relative;
@@ -218,7 +243,7 @@ WORKFLOW_PROGRESS_STYLES = """
 
 @media (max-width: 600px) {
     .fable-workflow-progress {
-        margin-bottom: 22px;
+        margin-bottom: var(--fable-workflow-content-gap, 16px);
         padding: 0 2px;
     }
 

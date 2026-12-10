@@ -52,7 +52,10 @@ footer {
 }
 
 /* GENERAL APP BACKGROUND */
-:root { --fable-workspace-content-offset: 140px; }
+:root {
+    --fable-workflow-content-gap: 16px;
+    --fable-workspace-content-offset: calc(124px + var(--fable-workflow-content-gap));
+}
 
 
 html,
@@ -1059,6 +1062,11 @@ function updateButton() {
 
     const fullscreenActive = Boolean(
         parentDocument.fullscreenElement
+    );
+
+    parentDocument.documentElement.classList.toggle(
+        "fable-app-fullscreen",
+        fullscreenActive
     );
 
     if (fullscreenActive) {

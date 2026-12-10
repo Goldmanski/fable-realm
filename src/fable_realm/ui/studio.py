@@ -183,7 +183,7 @@ def _render_studio_styles():
                 height: 100vh !important;
                 max-height: 100vh !important;
                 box-sizing: border-box !important;
-                padding: clamp(235px, 26vh, 278px) clamp(12px, .9vw, 18px) 22px !important;
+                padding: calc(206px + var(--fable-workflow-content-gap, 16px)) clamp(12px, .9vw, 18px) 22px !important;
                 margin: 0 auto !important;
                 overflow: hidden !important;
             }

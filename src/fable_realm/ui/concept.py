@@ -624,7 +624,7 @@ def render_concept(services, user_id):
              * original fixed, non-scrolling composition.
              */
             @media screen and (min-width: 801px) {{
-                :root:not(:fullscreen) .st-key-concept_start_screen {{
+                html:not(.fable-app-fullscreen) .st-key-concept_start_screen {{
                     overflow-x: hidden !important;
                     overflow-y: auto !important;
                     overscroll-behavior-y: contain;
@@ -633,7 +633,7 @@ def render_concept(services, user_id):
                     padding-bottom: clamp(360px, 45vh, 440px) !important;
                 }}
 
-                :root:not(:fullscreen) .st-key-concept_start_screen > [data-testid="stVerticalBlock"] {{
+                html:not(.fable-app-fullscreen) .st-key-concept_start_screen > [data-testid="stVerticalBlock"] {{
                     height: auto !important;
                     min-height: 100vh !important;
                     overflow: visible !important;
@@ -3769,7 +3769,7 @@ button.concept-process-card.fable-button--tile[data-selected="true"]:focus-visib
         height: 100vh !important;
         max-height: 100vh !important;
         box-sizing: border-box !important;
-        padding: 28px clamp(24px, 4vw, 64px) 34px !important;
+        padding: 28px clamp(24px, 3vw, 48px) 22px !important;
         overflow: hidden !important;
         background: #080b11;
     }
@@ -3789,9 +3789,10 @@ button.concept-process-card.fable-button--tile[data-selected="true"]:focus-visib
     .st-key-concept_workspace_top {
         position: relative !important;
         z-index: 2;
-        flex: 0 0 190px !important;
-        height: 190px !important;
-        max-height: 190px !important;
+        /* Reserve the progress footer and one shared gap before the panels. */
+        flex: 0 0 calc(162px + var(--fable-workflow-content-gap, 16px)) !important;
+        height: calc(162px + var(--fable-workflow-content-gap, 16px)) !important;
+        max-height: calc(162px + var(--fable-workflow-content-gap, 16px)) !important;
         min-height: 0 !important;
         padding: 0 0 14px !important;
         box-sizing: border-box !important;
@@ -3812,15 +3813,15 @@ button.concept-process-card.fable-button--tile[data-selected="true"]:focus-visib
         height: 40px !important;
     }
 
-    .st-key-concept_workspace > [data-testid="stVerticalBlock"] > [data-testid="stHorizontalBlock"] {
-        flex: 0 0 calc(100vh - 268px) !important;
-        height: calc(100vh - 268px) !important;
+    .st-key-concept_workspace [data-testid="stHorizontalBlock"]:has(.st-key-concept_sidebar) {
+        flex: 0 0 calc(100vh - 228px - var(--fable-workflow-content-gap, 16px)) !important;
+        height: calc(100vh - 228px - var(--fable-workflow-content-gap, 16px)) !important;
         min-height: 0 !important;
         align-items: stretch !important;
-        gap: 20px !important;
+        gap: 16px !important;
     }
 
-    .st-key-concept_workspace > [data-testid="stVerticalBlock"] > [data-testid="stHorizontalBlock"] > [data-testid="column"] {
+    .st-key-concept_workspace [data-testid="stHorizontalBlock"]:has(.st-key-concept_sidebar) > [data-testid="column"] {
         min-height: 0 !important;
         height: 100% !important;
         display: flex !important;
@@ -3831,8 +3832,8 @@ button.concept-process-card.fable-button--tile[data-selected="true"]:focus-visib
     .st-key-concept_sidebar,
     .st-key-concept_conversation {
         position: relative !important;
-        flex: 0 0 calc(100vh - 268px) !important;
-        height: calc(100vh - 268px) !important;
+        flex: 0 0 calc(100vh - 228px - var(--fable-workflow-content-gap, 16px)) !important;
+        height: calc(100vh - 228px - var(--fable-workflow-content-gap, 16px)) !important;
         min-height: 0 !important;
         box-sizing: border-box !important;
         border: 1px solid rgba(184,154,98,.28);
@@ -3930,11 +3931,27 @@ button.concept-process-card.fable-button--tile[data-selected="true"]:focus-visib
     }
 
     .concept-sidebar-heading {
-        align-items: flex-start;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) max-content;
+        grid-template-rows: max-content max-content;
+        grid-template-areas: "eyebrow ." "title count";
+        align-items: baseline;
+        align-content: start;
+        column-gap: 12px;
+        row-gap: 0;
         margin: -22px -22px 12px;
         padding: 18px 22px;
         border-radius: 11px 11px 0 0;
-        min-height: 112px;
+        min-height: 58px;
+    }
+
+    .concept-sidebar-heading > div:first-child {
+        display: contents;
+    }
+
+    .concept-sidebar-heading .concept-eyebrow {
+        grid-area: eyebrow;
+        transform: translateY(10px);
     }
 
     .concept-conversation-heading > div {
@@ -3953,9 +3970,8 @@ button.concept-process-card.fable-button--tile[data-selected="true"]:focus-visib
 
     .concept-eyebrow {
         color: #D6B77E;
-        font-size: 9px;
-        font-weight: 700;
-        letter-spacing: 1.8px;
+        font: 700 9px Arial, sans-serif;
+        letter-spacing: 1.5px;
         text-transform: uppercase;
     }
 
@@ -3968,22 +3984,34 @@ button.concept-process-card.fable-button--tile[data-selected="true"]:focus-visib
         font-weight: 500;
     }
 
+    .concept-sidebar-title {
+        grid-area: title;
+        min-width: 0;
+        margin-top: 0;
+        transform: translateY(10px);
+    }
+
     .concept-sidebar-count {
+        grid-area: count;
+        display: flex;
+        align-items: baseline;
+        justify-content: flex-end;
+        flex: 0 0 auto;
+        gap: 7px;
         color: #D6B77E;
         font-family: Georgia, serif;
         font-size: 22px;
         text-align: right;
         white-space: nowrap;
+        transform: translateY(10px);
     }
 
-    .concept-sidebar-count span {
-        display: block;
-        margin-top: 2px;
-        color: #8E8A83;
-        font-family: Arial, sans-serif;
-        font-size: 8px;
-        font-weight: 700;
-        letter-spacing: 1px;
+    .concept-sidebar-count-label {
+        display: inline;
+        margin-top: 0;
+        color: #D6B77E;
+        font: 700 9px Arial, sans-serif;
+        letter-spacing: 1.5px;
     }
 
     .concept-sidebar-progress {
@@ -4015,11 +4043,11 @@ button.concept-process-card.fable-button--tile[data-selected="true"]:focus-visib
         grid-template-columns: 30px minmax(0, 1fr) auto;
         align-items: center;
         gap: 9px;
-        min-height: 32px;
+        min-height: 48px;
         padding: 6px 9px;
-        border: 1px solid transparent;
-        border-radius: 7px;
-        background: linear-gradient(145deg,rgba(24,29,38,.96),rgba(15,20,28,.98));
+        border: 0;
+        border-radius: 9px;
+        background: #151B25;
     }
 
     .concept-section-number {
@@ -4059,11 +4087,6 @@ button.concept-process-card.fable-button--tile[data-selected="true"]:focus-visib
         line-height: 1;
     }
 
-    .concept-section-row.accepted {
-        border-color: rgba(214,183,126,.12);
-        background: linear-gradient(145deg,rgba(24,29,38,.96),rgba(15,20,28,.98));
-    }
-
     .concept-section-row.accepted .concept-section-number,
     .concept-section-row.accepted .concept-section-name,
     .concept-section-row.accepted .concept-section-state {
@@ -4072,11 +4095,6 @@ button.concept-process-card.fable-button--tile[data-selected="true"]:focus-visib
 
     .concept-section-row.accepted .concept-section-icon {
         color: #59B96D;
-    }
-
-    .concept-section-row.review {
-        border-color: rgba(214,183,126,.26);
-        background: linear-gradient(145deg,rgba(24,29,38,.96),rgba(15,20,28,.98));
     }
 
     .concept-section-row.review .concept-section-state {
@@ -4193,20 +4211,11 @@ button.concept-process-card.fable-button--tile[data-selected="true"]:focus-visib
     }
 
     @media (min-width: 981px) {
-        .concept-sidebar-heading {
-            justify-content: flex-start;
-        }
-
-        .concept-sidebar-heading > div:first-child {
-            width: calc(100% - 76px);
-            text-align: left;
-        }
-
         .concept-sidebar-count {
-            position: absolute;
-            top: 50%;
-            right: 22px;
-            transform: translateY(-50%);
+            position: static;
+            top: auto;
+            right: auto;
+            transform: none;
         }
 
         .st-key-concept_blueprint_action {
@@ -4495,7 +4504,13 @@ button.concept-process-card.fable-button--tile[data-selected="true"]:focus-visib
             flex: 0 0 auto !important;
             height: auto !important;
             max-height: none !important;
-            padding-bottom: 18px !important;
+            padding-bottom: var(--fable-workflow-content-gap, 16px) !important;
+        }
+
+        @media (max-width: 600px) {
+            .st-key-concept_workspace_top {
+                padding-bottom: 0 !important;
+            }
         }
 
         .st-key-concept_workspace > [data-testid="stVerticalBlock"] > [data-testid="stHorizontalBlock"] {
@@ -4560,8 +4575,8 @@ button.concept-process-card.fable-button--tile[data-selected="true"]:focus-visib
         }
 
         .concept-section-row {
-            flex: 0 0 56px !important;
-            height: 56px !important;
+            flex: 0 0 48px !important;
+            height: 48px !important;
         }
 
         .st-key-concept_conversation {
@@ -4598,8 +4613,8 @@ button.concept-process-card.fable-button--tile[data-selected="true"]:focus-visib
         }
 
         .concept-section-row {
-            flex: 0 0 56px;
-            height: 56px;
+            flex: 0 0 48px;
+            height: 48px;
             grid-template-columns: 25px minmax(0, 1fr) auto;
             gap: 6px;
             padding: 6px;
@@ -4631,13 +4646,13 @@ button.concept-process-card.fable-button--tile[data-selected="true"]:focus-visib
     /* Keep the header content inside the panel frame. */
     .concept-sidebar-heading {
         margin: 0 -22px !important;
-        padding: 18px 22px 0 !important;
+        padding: 15px 22px 0 !important;
     }
 
     @media (max-width: 980px) {
         .concept-sidebar-heading {
             margin: 0 -12px !important;
-            padding: 18px 12px 0 !important;
+            padding: 15px 12px 0 !important;
         }
     }    </style>
     """)
@@ -4650,7 +4665,7 @@ button.concept-process-card.fable-button--tile[data-selected="true"]:focus-visib
             flex-direction: column !important;
             justify-content: flex-start !important;
             gap: 0 !important;
-            height: calc(100vh - 268px) !important;
+            height: calc(100vh - 228px - var(--fable-workflow-content-gap, 16px)) !important;
             min-height: 0 !important;
             box-sizing: border-box !important;
             padding: 0 22px !important;
@@ -4685,14 +4700,14 @@ button.concept-process-card.fable-button--tile[data-selected="true"]:focus-visib
                 width: 100% !important;
                 height: 100% !important;
                 min-height: 0 !important;
-                transform: translateY(-12px) !important;
+                transform: translateY(-2px) !important;
             }
 
         /* FIXED SIZE OF ALL SEVEN ROWS */
         .concept-section-row {
-            flex: 0 0 42px !important;
-            height: 42px !important;
-            min-height: 42px !important;
+            flex: 0 0 48px !important;
+            height: 48px !important;
+            min-height: 48px !important;
             box-sizing: border-box !important;
         }
 
@@ -4703,7 +4718,7 @@ button.concept-process-card.fable-button--tile[data-selected="true"]:focus-visib
             height: auto !important;
             min-height: 0 !important;
             margin-top: auto !important;
-            margin-bottom: 40px !important;
+            margin-bottom: 38px !important;
         }
 
         .st-key-concept_sidebar .st-key-concept_blueprint_action {
@@ -4725,7 +4740,7 @@ button.concept-process-card.fable-button--tile[data-selected="true"]:focus-visib
          * remain outside the scroll area.
          */
         @media screen and (min-width: 981px) {
-            :root:not(:fullscreen) .st-key-concept_sidebar > [data-testid="stElementContainer"]:nth-child(2) {
+            html:not(.fable-app-fullscreen) .st-key-concept_sidebar > [data-testid="stElementContainer"]:nth-child(2) {
                 display: block !important;
                 flex: 1 1 0% !important;
                 width: 100% !important;
@@ -4738,7 +4753,7 @@ button.concept-process-card.fable-button--tile[data-selected="true"]:focus-visib
                 scrollbar-color: rgba(214,183,126,.42) transparent;
             }
 
-            :root:not(:fullscreen) .st-key-concept_sidebar > [data-testid="stElementContainer"]:nth-child(2) [data-testid="stHtml"] {
+            html:not(.fable-app-fullscreen) .st-key-concept_sidebar > [data-testid="stElementContainer"]:nth-child(2) [data-testid="stHtml"] {
                 display: block !important;
                 width: 100% !important;
                 height: auto !important;
@@ -4746,7 +4761,7 @@ button.concept-process-card.fable-button--tile[data-selected="true"]:focus-visib
                 overflow: visible !important;
             }
 
-            :root:not(:fullscreen) .concept-section-list {
+            html:not(.fable-app-fullscreen) .concept-section-list {
                 display: flex !important;
                 flex-direction: column !important;
                 flex: 0 0 auto !important;
@@ -4757,14 +4772,14 @@ button.concept-process-card.fable-button--tile[data-selected="true"]:focus-visib
                 min-height: 0 !important;
                 padding: 2px 6px 10px 0 !important;
                 box-sizing: border-box !important;
-                transform: none !important;
+                transform: translateY(10px) !important;
                 overflow: visible !important;
             }
 
-            :root:not(:fullscreen) .concept-section-row {
-                flex: 0 0 42px !important;
-                height: 42px !important;
-                min-height: 42px !important;
+            html:not(.fable-app-fullscreen) .concept-section-row {
+                flex: 0 0 48px !important;
+                height: 48px !important;
+                min-height: 48px !important;
             }
         }
 
@@ -4773,6 +4788,12 @@ button.concept-process-card.fable-button--tile[data-selected="true"]:focus-visib
                 height: calc(100vh - 80px) !important;
                 min-height: calc(100vh - 80px) !important;
                 padding: 0 12px !important;
+            }
+        }
+
+        @media screen and (max-width: 980px) {
+            html:not(.fable-app-fullscreen) .concept-section-list {
+                transform: translateY(10px) !important;
             }
         }
 
@@ -4906,6 +4927,334 @@ button.concept-process-card.fable-button--tile[data-selected="true"]:focus-visib
     concept_layout_styles = concept_layout_styles.replace(
         "</style>",
         gold_frame_corner_css((".st-key-concept_sidebar",), inner_radius=12)
+        + """
+        /* Match the Blueprint editor's header inset and keep a fixed rhythm. */
+        .st-key-concept_sidebar .concept-sidebar-heading {
+            display: grid !important;
+            grid-template-columns: minmax(0, 1fr) max-content !important;
+            grid-template-rows: max-content max-content !important;
+            grid-template-areas: "eyebrow ." "title count" !important;
+            align-items: baseline !important;
+            align-content: start !important;
+            row-gap: 6px !important;
+            min-height: 0 !important;
+            height: auto !important;
+            margin: 0 -22px !important;
+            padding: 18px 22px 0 !important;
+            box-sizing: border-box !important;
+        }
+
+        .st-key-concept_sidebar .concept-sidebar-heading .concept-eyebrow,
+        .st-key-concept_sidebar .concept-sidebar-heading .concept-sidebar-title,
+        .st-key-concept_sidebar .concept-sidebar-heading .concept-sidebar-count {
+            transform: none !important;
+        }
+
+        .st-key-concept_sidebar .concept-sidebar-title {
+            margin: 0 !important;
+        }
+
+        .st-key-concept_sidebar .concept-sidebar-count {
+            position: static !important;
+            margin: 0 !important;
+        }
+
+        .st-key-concept_sidebar .concept-section-list {
+            justify-content: flex-start !important;
+            gap: 12px !important;
+            padding: 18px 0 10px !important;
+            transform: none !important;
+            box-sizing: border-box !important;
+        }
+
+        .st-key-concept_sidebar .concept-section-row {
+            width: 100% !important;
+            box-sizing: border-box !important;
+        }
+
+        html:not(.fable-app-fullscreen) .st-key-concept_sidebar .concept-section-list {
+            padding-top: 18px !important;
+            padding-right: 0 !important;
+            transform: none !important;
+        }
+
+        .st-key-concept_sidebar [data-testid="stElementContainer"]:has(.concept-spacing-end) {
+            display: none !important;
+        }
+
+        /* Distribute only the three outer gaps around the complete tile block.
+           The tile-to-tile rhythm stays at 12px and the header stays put. */
+        @media screen and (min-width: 981px) and (min-height: 780px) {
+            .st-key-concept_sidebar,
+            .st-key-concept_sidebar > [data-testid="stVerticalBlock"] {
+                justify-content: space-between !important;
+            }
+
+            :is(.st-key-concept_sidebar, .st-key-concept_sidebar > [data-testid="stVerticalBlock"]) > [data-testid="stElementContainer"],
+            :is(.st-key-concept_sidebar, .st-key-concept_sidebar > [data-testid="stVerticalBlock"]) > [data-testid="stVerticalBlockBorderWrapper"] {
+                margin-top: 0 !important;
+                margin-bottom: 0 !important;
+            }
+
+            :is(.st-key-concept_sidebar, .st-key-concept_sidebar > [data-testid="stVerticalBlock"]) > [data-testid="stElementContainer"]:has(.concept-section-list),
+            html:not(.fable-app-fullscreen) :is(.st-key-concept_sidebar, .st-key-concept_sidebar > [data-testid="stVerticalBlock"]) > [data-testid="stElementContainer"]:has(.concept-section-list) {
+                display: block !important;
+                flex: 0 0 auto !important;
+                width: 100% !important;
+                height: auto !important;
+                min-height: 0 !important;
+                overflow: visible !important;
+            }
+
+            :is(.st-key-concept_sidebar, .st-key-concept_sidebar > [data-testid="stVerticalBlock"]) > [data-testid="stElementContainer"]:has(.concept-section-list) [data-testid="stHtml"],
+            html:not(.fable-app-fullscreen) :is(.st-key-concept_sidebar, .st-key-concept_sidebar > [data-testid="stVerticalBlock"]) > [data-testid="stElementContainer"]:has(.concept-section-list) [data-testid="stHtml"] {
+                display: block !important;
+                width: 100% !important;
+                height: auto !important;
+                min-height: 0 !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                overflow: visible !important;
+            }
+
+            :is(.st-key-concept_sidebar, .st-key-concept_sidebar > [data-testid="stVerticalBlock"]) .concept-section-list,
+            html:not(.fable-app-fullscreen) :is(.st-key-concept_sidebar, .st-key-concept_sidebar > [data-testid="stVerticalBlock"]) .concept-section-list {
+                flex: 0 0 auto !important;
+                justify-content: flex-start !important;
+                gap: 12px !important;
+                width: 100% !important;
+                height: auto !important;
+                min-height: 0 !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                transform: none !important;
+                overflow: visible !important;
+            }
+
+            :is(.st-key-concept_sidebar, .st-key-concept_sidebar > [data-testid="stVerticalBlock"]) .concept-section-row {
+                flex: 0 0 48px !important;
+                height: 48px !important;
+                min-height: 48px !important;
+            }
+
+            :is(.st-key-concept_sidebar, .st-key-concept_sidebar > [data-testid="stVerticalBlock"]) > [data-testid="stVerticalBlockBorderWrapper"]:has(.st-key-concept_blueprint_action),
+            html:not(.fable-app-fullscreen) :is(.st-key-concept_sidebar, .st-key-concept_sidebar > [data-testid="stVerticalBlock"]) > [data-testid="stVerticalBlockBorderWrapper"]:has(.st-key-concept_blueprint_action) {
+                flex: 0 0 auto !important;
+                height: auto !important;
+                min-height: 0 !important;
+                margin-top: 0 !important;
+                margin-bottom: 0 !important;
+            }
+
+            :is(.st-key-concept_sidebar, .st-key-concept_sidebar > [data-testid="stVerticalBlock"]) .st-key-concept_blueprint_action {
+                position: static !important;
+                left: auto !important;
+                right: auto !important;
+                bottom: auto !important;
+                width: 100% !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                transform: none !important;
+            }
+
+            :is(.st-key-concept_sidebar, .st-key-concept_sidebar > [data-testid="stVerticalBlock"]) [data-testid="stElementContainer"]:has(.concept-spacing-end),
+            html:not(.fable-app-fullscreen) :is(.st-key-concept_sidebar, .st-key-concept_sidebar > [data-testid="stVerticalBlock"]) [data-testid="stElementContainer"]:has(.concept-spacing-end) {
+                display: block !important;
+                flex: 0 0 0px !important;
+                width: 100% !important;
+                height: 0 !important;
+                min-height: 0 !important;
+                padding: 0 !important;
+                overflow: hidden !important;
+            }
+
+            :is(.st-key-concept_sidebar, .st-key-concept_sidebar > [data-testid="stVerticalBlock"]) .concept-spacing-end {
+                display: block !important;
+                width: 100% !important;
+                height: 0 !important;
+                margin: 0 !important;
+                padding: 0 !important;
+            }
+        }
+
+        /* In a browser window, keep the Concept header fixed like Blueprint
+           and let the content below it be the page's scrollable area. */
+        @media screen and (min-width: 981px) {
+            /* Shared fixed header containing the global navigation spacer
+               and workflow progress, matching Blueprint's top rail. */
+            html:not(.fable-app-fullscreen) .st-key-concept_workspace_top {
+                position: fixed !important;
+                z-index: 1000000 !important;
+                top: 0 !important;
+                left: 0 !important;
+                right: 0 !important;
+                width: 100vw !important;
+                flex: 0 0 190px !important;
+                height: 190px !important;
+                min-height: 190px !important;
+                max-height: 190px !important;
+                padding: 28px clamp(24px, 3vw, 48px) 14px !important;
+                box-sizing: border-box !important;
+                background: #080b11 !important;
+                overflow: visible !important;
+            }
+
+            html:not(.fable-app-fullscreen) [data-testid="stMain"] {
+                height: auto !important;
+                min-height: 100vh !important;
+                max-height: none !important;
+                overflow-x: hidden !important;
+                overflow-y: auto !important;
+                overscroll-behavior-y: auto !important;
+            }
+
+            html:not(.fable-app-fullscreen) [data-testid="stAppViewContainer"],
+            html:not(.fable-app-fullscreen) [data-testid="stMainBlockContainer"],
+            html:not(.fable-app-fullscreen) .block-container {
+                height: auto !important;
+                min-height: 100vh !important;
+                max-height: none !important;
+                overflow: visible !important;
+            }
+
+            html:not(.fable-app-fullscreen) .st-key-concept_workspace {
+                position: relative !important;
+                inset: auto !important;
+                width: 100% !important;
+                height: auto !important;
+                min-height: 100vh !important;
+                max-height: none !important;
+                margin: 0 !important;
+                overflow: visible !important;
+            }
+
+            html:not(.fable-app-fullscreen) .st-key-concept_workspace > [data-testid="stVerticalBlock"] {
+                height: auto !important;
+                min-height: 100vh !important;
+                overflow: visible !important;
+            }
+
+            html:not(.fable-app-fullscreen) .st-key-concept_workspace [data-testid="stHorizontalBlock"]:has(.st-key-concept_sidebar) {
+                flex: 0 0 auto !important;
+                height: auto !important;
+                margin-top: calc(78px + var(--fable-workflow-content-gap, 16px)) !important;
+                min-height: max(565px, calc(100vh - 228px - var(--fable-workflow-content-gap, 16px))) !important;
+                overflow: visible !important;
+            }
+
+            html:not(.fable-app-fullscreen) .st-key-concept_workspace [data-testid="stHorizontalBlock"]:has(.st-key-concept_sidebar) > [data-testid="column"] {
+                flex: 1 1 auto !important;
+                height: auto !important;
+                min-height: 0 !important;
+                overflow: visible !important;
+            }
+
+            html:not(.fable-app-fullscreen) .st-key-concept_sidebar,
+            html:not(.fable-app-fullscreen) .st-key-concept_conversation {
+                flex: 1 0 auto !important;
+                height: auto !important;
+                min-height: max(565px, calc(100vh - 228px - var(--fable-workflow-content-gap, 16px))) !important;
+                max-height: none !important;
+            }
+
+            html:not(.fable-app-fullscreen) .st-key-concept_sidebar {
+                justify-content: space-between !important;
+                overflow: hidden !important;
+            }
+
+            html:not(.fable-app-fullscreen) .st-key-concept_sidebar > [data-testid="stVerticalBlock"] {
+                display: flex !important;
+                flex-direction: column !important;
+                height: auto !important;
+                min-height: inherit !important;
+                justify-content: space-between !important;
+                overflow: visible !important;
+            }
+
+            html:not(.fable-app-fullscreen) .st-key-concept_sidebar > [data-testid="stElementContainer"]:has(.concept-section-list),
+            html:not(.fable-app-fullscreen) .st-key-concept_sidebar > [data-testid="stVerticalBlock"] > [data-testid="stElementContainer"]:has(.concept-section-list) {
+                display: block !important;
+                flex: 0 0 auto !important;
+                width: 100% !important;
+                height: auto !important;
+                min-height: 0 !important;
+                margin: 0 !important;
+                overflow: visible !important;
+            }
+
+            html:not(.fable-app-fullscreen) .st-key-concept_sidebar [data-testid="stElementContainer"]:has(.concept-section-list) [data-testid="stHtml"] {
+                display: block !important;
+                width: 100% !important;
+                height: auto !important;
+                min-height: 0 !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                overflow: visible !important;
+            }
+
+            html:not(.fable-app-fullscreen) .st-key-concept_sidebar .concept-section-list {
+                flex: 0 0 auto !important;
+                justify-content: flex-start !important;
+                gap: 12px !important;
+                width: 100% !important;
+                height: auto !important;
+                min-height: 0 !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                transform: none !important;
+                overflow: visible !important;
+            }
+
+            html:not(.fable-app-fullscreen) .st-key-concept_sidebar .concept-section-row {
+                flex: 0 0 48px !important;
+                height: 48px !important;
+                min-height: 48px !important;
+            }
+
+            html:not(.fable-app-fullscreen) .st-key-concept_sidebar > [data-testid="stVerticalBlockBorderWrapper"]:has(.st-key-concept_blueprint_action),
+            html:not(.fable-app-fullscreen) .st-key-concept_sidebar > [data-testid="stVerticalBlock"] > [data-testid="stVerticalBlockBorderWrapper"]:has(.st-key-concept_blueprint_action) {
+                flex: 0 0 auto !important;
+                height: auto !important;
+                min-height: 0 !important;
+                margin: 0 !important;
+            }
+
+            html:not(.fable-app-fullscreen) .st-key-concept_sidebar .st-key-concept_blueprint_action {
+                position: static !important;
+                inset: auto !important;
+                width: 100% !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                transform: none !important;
+            }
+
+            html:not(.fable-app-fullscreen) .st-key-concept_sidebar [data-testid="stElementContainer"]:has(.concept-spacing-end) {
+                display: block !important;
+                flex: 0 0 0px !important;
+                width: 100% !important;
+                height: 0 !important;
+                min-height: 0 !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                overflow: hidden !important;
+            }
+
+            html:not(.fable-app-fullscreen) .st-key-concept_sidebar .concept-spacing-end {
+                display: block !important;
+                width: 100% !important;
+                height: 0 !important;
+                margin: 0 !important;
+                padding: 0 !important;
+            }
+        }
+
+        @media (max-width: 980px) {
+            .st-key-concept_sidebar .concept-sidebar-heading {
+                margin: 0 -12px !important;
+                padding: 18px 12px 0 !important;
+            }
+        }
+        """
         + "\n</style>",
         1,
     )
@@ -4935,7 +5284,7 @@ button.concept-process-card.fable-button--tile[data-selected="true"]:focus-visib
 
         sidebar_column, conversation_column = st.columns(
             [0.28, 0.72],
-            gap="medium",
+            gap="small",
         )
 
         with sidebar_column:
@@ -4947,11 +5296,11 @@ button.concept-process-card.fable-button--tile[data-selected="true"]:focus-visib
                     <div class="concept-sidebar-heading">
                         <div>
                             <div class="concept-eyebrow">STORY DEVELOPMENT · STEP ONE</div>
-                            <div class="concept-sidebar-title">Concept outline</div>
+                            <div class="concept-sidebar-title">The Concept outline</div>
                         </div>
                         <div class="concept-sidebar-count">
-                            {completed_sections}/{len(CONCEPT_SECTIONS)}
-                            <span>CONFIRMED</span>
+                            <span class="concept-sidebar-count-value">{completed_sections}/{len(CONCEPT_SECTIONS)}</span>
+                            <span class="concept-sidebar-count-label">CONFIRMED</span>
                         </div>
                     </div>
                     """
@@ -4985,6 +5334,8 @@ button.concept-process-card.fable-button--tile[data-selected="true"]:focus-visib
                             use_container_width=True,
                             on_click=_continue_to_blueprint,
                         )
+
+                st.html('<div class="concept-spacing-end" aria-hidden="true"></div>')
 
         with conversation_column:
 
