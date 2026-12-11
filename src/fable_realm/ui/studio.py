@@ -26,6 +26,7 @@ from src.fable_realm.domain.scene import Scene
 
 from src.fable_realm.ui.navigation import render_navigation
 from src.fable_realm.ui.typography import render_typography_system
+from src.fable_realm.ui.scrollbars import render_scrollbar_system
 from src.fable_realm.ui.story_navigation import StoryNavigation
 from src.fable_realm.ui.loading_screen import fullscreen_loading_screen
 from src.fable_realm.ui.workflow_progress import (
@@ -360,8 +361,6 @@ def _render_studio_styles():
             min-height: 520px !important;
             padding: 15px;
             overflow-y: auto;
-            scrollbar-width: thin;
-            scrollbar-color: rgba(214,183,126,.26) transparent;
             border: 1px solid rgba(184,154,98,.36);
             border-radius: 12px;
             background:
@@ -1243,6 +1242,10 @@ def _render_studio_styles():
             width: 100%;
         }
 
+        .studio-scene-title-text {
+            margin-top: 3px;
+        }
+
         .studio-scene-toolbar-title {
             min-width: 0;
             display: block;
@@ -1460,8 +1463,6 @@ def _render_studio_styles():
             max-height: none !important;
             overflow-x: hidden !important;
             overflow-y: auto !important;
-            scrollbar-width: thin;
-            scrollbar-color: rgba(214,183,126,.28) transparent;
         }
 
         .studio-scene-narrative {
@@ -2940,10 +2941,13 @@ def _render_scene_toolbar(story, chapter, scene):
             1,
         ) if chapter is not None and scene is not None else 1
         scene_label = _studio_scene_title(scene, scene_number) if scene is not None else "No scene selected"
+        scene_label = re.sub(r"^Scene\s+\d+\s*[:.\-–—]\s*", "", scene_label, flags=re.IGNORECASE).strip() or "Untitled Scene"
         with st.container(key="studio_scene_toolbar_title"):
             scene_token = _structure_token(chapter.id, scene.id) if chapter and scene else ""
             st.markdown(
-                f'<div class="studio-scene-toolbar-title" data-scene-toolbar="{scene_token}">{chapter_label} · {_safe_text(scene_label)}</div>',
+                f'<div class="studio-scene-toolbar-title" data-scene-toolbar="{scene_token}" data-transition-scene="{scene_token}">'
+                f'<div class="fable-section-label">{chapter_label} · SCENE {scene_number:02d}</div>'
+                f'<div class="studio-scene-title-text">{_safe_text(scene_label)}</div></div>',
                 unsafe_allow_html=True,
             )
 
@@ -3058,13 +3062,6 @@ def _render_studio_scene_transition():
 
       const pendingStyle = doc.createElement('style');
       pendingStyle.textContent = `
-        /* Streamlit versions may use either the narrative container itself or
-           its inner vertical block as the scrolling viewport. */
-        .st-key-studio_scene_narrative,
-        .st-key-studio_scene_narrative > [data-testid="stVerticalBlock"] {
-          scrollbar-width: thin !important;
-          scrollbar-color: rgba(214,183,126,.28) transparent !important;
-        }
         /* Streamlit dims stale elements during reruns; that creates a flash
            before the scene transition can start. Keep Studio visually stable. */
         body:has(.st-key-studio_scene_workspace) [data-testid="stElementContainer"][data-stale="true"] {
@@ -3092,7 +3089,7 @@ def _render_studio_scene_transition():
         const row = marker?.closest('[data-testid="stHorizontalBlock"]') ||
           panel?.querySelector('.st-key-studio_scene_narrative')?.closest('[data-testid="stHorizontalBlock"]');
         const id = title?.dataset.sceneToolbar;
-        const pieces = [title, heading, row].filter(Boolean);
+        const pieces = [title, row].filter(Boolean);
         if (!id || id !== heading?.dataset.transitionScene ||
             id !== marker?.dataset.transitionSceneReady || !row) {
           return {id, pieces, ready: false};
@@ -3308,15 +3305,6 @@ def _render_scene_workspace(story, project_creation_service, chapter, scene):
                 unsafe_allow_html=True,
             )
             return
-
-        scene_number = next(
-            (index for index, item in enumerate(chapter.scenes or [], start=1) if item.id == scene.id),
-            1,
-        )
-        st.markdown(
-            f'<div class="studio-section-heading fable-section-label" data-transition-scene="{escape(_structure_token(chapter.id, scene.id), quote=True)}">CHAPTER {chapter.number:02d} · SCENE {scene_number:02d}</div>',
-            unsafe_allow_html=True,
-        )
 
         # Give the square illustration enough width to use the scene panel's
         # lower space while keeping its proportions and the row's top edge.
@@ -5157,6 +5145,13 @@ def render_studio(services, user_id):
     """Render the three-panel Studio and initialize its story on first entry."""
     render_typography_system()
     _render_studio_styles()
+    render_scrollbar_system(
+        '.st-key-studio_scene_workspace',
+        '.st-key-studio_scene_narrative',
+        '.st-key-studio_scene_narrative > [data-testid="stVerticalBlock"]',
+        '.st-key-studio_right_panel .fable-coauthor-bubble',
+        '.st-key-studio_right_panel textarea',
+    )
 
     project_id = st.session_state.get("concept_project_id")
     if project_id is None:

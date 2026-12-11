@@ -4,6 +4,12 @@ import re
 import streamlit as st
 import streamlit.components.v1 as components
 
+from src.fable_realm.ui.scrollbars import (
+    SCROLLBAR_WIDTH,
+    SCROLLBAR_COLOR,
+    SCROLLBAR_HOVER_COLOR,
+)
+
 _navigation = components.declare_component(
     "fable_story_navigation", path=str(Path(__file__).parent / "story_navigation_frontend")
 )
@@ -60,7 +66,16 @@ class StoryNavigation:
         tree.append(add("story:add:chapter", "Add chapter", {"action":"add","kind":"chapter"}))
 
         with st.container(key="story_nav_tree"):
-            event = _navigation(tree=tree, key="fable_navigation", default=None)
+            event = _navigation(
+                tree=tree,
+                scrollbar={
+                    "width": SCROLLBAR_WIDTH,
+                    "color": SCROLLBAR_COLOR,
+                    "hover_color": SCROLLBAR_HOVER_COLOR,
+                },
+                key="fable_navigation",
+                default=None,
+            )
         if isinstance(event, dict) and event.get("nonce") != state.get("story_nav_last_event"):
             state["story_nav_last_event"] = event.get("nonce")
             action = actions.get(event.get("key"))

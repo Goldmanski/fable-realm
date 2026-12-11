@@ -1,3 +1,4 @@
+
 <!doctype html>
 <html>
 <head>
@@ -118,18 +119,28 @@
             position: absolute;
             top: 0;
             right: 1px;
-            width: 5px;
-            border-radius: 6px;
-            background: #65563c;
-            cursor: grab;
+            width: var(--fable-scrollbar-width);
+            border-radius: 999px;
+            background: var(--fable-scrollbar-color);
+            transition:
+                background 150ms ease,
+                box-shadow 150ms ease;
+            cursor: default;
+        }
+
+        .story-scroll-thumb:hover,
+        .story-scroll-thumb:active {
+            background: var(--fable-scrollbar-hover-color);
+            box-shadow: inset 0 0 2px rgba(214, 183, 126, .25);
         }
 
         .story-scroll-thumb:active {
-            cursor: grabbing;
+            cursor: default;
         }
 
         @media (prefers-reduced-motion: reduce) {
-            .story-scroll-track {
+            .story-scroll-track,
+            .story-scroll-thumb {
                 transition: none;
             }
         }
@@ -691,7 +702,7 @@
         `,
 
         scene: `
-            <path d="m12 3 9 5-9 5-9-5 9-5z"/>
+            <path d="m12 3 9 5-9 5-9-5z"/>
             <path d="m3 12 9 5 9-5"/>
             <path d="m3 16 9 5 9-5"/>
         `,
@@ -1117,6 +1128,27 @@
             e.data?.type !== "streamlit:render"
         ) {
             return;
+        }
+
+        const scrollbar = e.data.args.scrollbar;
+
+        if (scrollbar) {
+            const style = document.documentElement.style;
+
+            style.setProperty(
+                "--fable-scrollbar-width",
+                `${scrollbar.width}px`
+            );
+
+            style.setProperty(
+                "--fable-scrollbar-color",
+                scrollbar.color
+            );
+
+            style.setProperty(
+                "--fable-scrollbar-hover-color",
+                scrollbar.hover_color
+            );
         }
 
         tree = e.data.args.tree || [];
