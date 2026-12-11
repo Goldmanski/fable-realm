@@ -1,3 +1,4 @@
+import json
 """Fable Realm — Storytelling Studio interface.
 
 Studio uses a three-panel creative workspace: story structure, the selected
@@ -2940,8 +2941,9 @@ def _render_scene_toolbar(story, chapter, scene):
         ) if chapter is not None and scene is not None else 1
         scene_label = _studio_scene_title(scene, scene_number) if scene is not None else "No scene selected"
         with st.container(key="studio_scene_toolbar_title"):
+            scene_token = _structure_token(chapter.id, scene.id) if chapter and scene else ""
             st.markdown(
-                f'<div class="studio-scene-toolbar-title">{chapter_label} · {_safe_text(scene_label)}</div>',
+                f'<div class="studio-scene-toolbar-title" data-scene-toolbar="{scene_token}">{chapter_label} · {_safe_text(scene_label)}</div>',
                 unsafe_allow_html=True,
             )
 
@@ -3022,6 +3024,280 @@ def _render_studio_illustration_preview(image_bytes):
                 st.rerun()
 
 
+def _render_studio_scene_transition():
+    """Animate only fully rendered scene changes, keeping Streamlit's row intact."""
+    script = r"""
+    <script>
+    (() => {
+      const win = window.parent;
+      const doc = win.document;
+      const controllerKey = '__fableStudioSceneFadeV5';
+      if (win[controllerKey]) {
+        win[controllerKey]();
+        return;
+      }
+
+      const workspaceSelector = '.st-key-studio_scene_workspace';
+      const reducedMotion = win.matchMedia('(prefers-reduced-motion: reduce)');
+      const fadeOut = 440;
+      const fadeIn = 440;
+      const easing = 'ease-in-out';
+      const paintProperties = [
+        'display', 'box-sizing', 'width', 'height', 'min-width', 'min-height',
+        'max-width', 'max-height', 'position', 'inset', 'z-index', 'overflow',
+        'top', 'right', 'bottom', 'left', 'aspect-ratio', 'visibility',
+        'margin', 'padding', 'border', 'border-radius', 'box-shadow',
+        'background', 'background-size', 'background-position', 'background-repeat',
+        'color', 'font', 'line-height', 'letter-spacing', 'text-align',
+        'white-space', 'overflow-wrap', 'text-transform', 'opacity', 'visibility',
+        'flex', 'flex-grow', 'flex-shrink', 'flex-basis', 'flex-direction', 'flex-wrap', 'gap', 'justify-content',
+        'align-items', 'align-self', 'grid-template-columns', 'grid-template-rows',
+        'object-fit', 'object-position', 'transform', 'translate', 'filter',
+        'scrollbar-width', 'scrollbar-color', 'color-scheme',
+      ];
+
+      const pendingStyle = doc.createElement('style');
+      pendingStyle.textContent = `
+        /* Streamlit versions may use either the narrative container itself or
+           its inner vertical block as the scrolling viewport. */
+        .st-key-studio_scene_narrative,
+        .st-key-studio_scene_narrative > [data-testid="stVerticalBlock"] {
+          scrollbar-width: thin !important;
+          scrollbar-color: rgba(214,183,126,.28) transparent !important;
+        }
+        /* Streamlit dims stale elements during reruns; that creates a flash
+           before the scene transition can start. Keep Studio visually stable. */
+        body:has(.st-key-studio_scene_workspace) [data-testid="stElementContainer"][data-stale="true"] {
+          opacity: 1 !important;
+          transition: none !important;
+        }
+        .st-key-studio_scene_workspace.fable-scene-changing [data-scene-toolbar],
+        .st-key-studio_scene_workspace.fable-scene-changing [data-transition-scene],
+        .st-key-studio_scene_workspace.fable-scene-changing [data-testid="stHorizontalBlock"]:has(.st-key-studio_scene_narrative) {
+          opacity: 0;
+        }
+      `;
+      doc.head.append(pendingStyle);
+
+      let workspace = null;
+      let current = null;
+      let snapshot = [];
+      let job = null;
+      let refreshTimer = 0;
+
+      function read(panel) {
+        const title = panel?.querySelector('[data-scene-toolbar]');
+        const heading = panel?.querySelector('[data-transition-scene]');
+        const marker = panel?.querySelector('.studio-dialogue-scroll-end');
+        const row = marker?.closest('[data-testid="stHorizontalBlock"]') ||
+          panel?.querySelector('.st-key-studio_scene_narrative')?.closest('[data-testid="stHorizontalBlock"]');
+        const id = title?.dataset.sceneToolbar;
+        const pieces = [title, heading, row].filter(Boolean);
+        if (!id || id !== heading?.dataset.transitionScene ||
+            id !== marker?.dataset.transitionSceneReady || !row) {
+          return {id, pieces, ready: false};
+        }
+        const token = marker.dataset.transitionImage;
+        const button = row.querySelector('.st-key-studio_illustration_selection_control button');
+        if (!token) return {id, pieces, ready: !button};
+        if (!button?.closest('.st-key-studio_select_illustration_' + token)) {
+          return {id, pieces, ready: false};
+        }
+        return {id, pieces, ready: true, button};
+      }
+
+      function capture(element) {
+        const copy = element.cloneNode(true);
+        const from = [element, ...element.querySelectorAll('*')];
+        const to = [copy, ...copy.querySelectorAll('*')];
+        const scroll = [];
+        from.forEach((node, index) => {
+          const target = to[index];
+          if (!target.style) return;
+          const style = win.getComputedStyle(node);
+          for (const property of paintProperties) {
+            const value = style.getPropertyValue(property);
+            if (value) target.style.setProperty(property, value);
+          }
+          target.removeAttribute('id');
+          if (node.scrollTop || node.scrollLeft) scroll.push([target, node.scrollTop, node.scrollLeft]);
+        });
+        copy.querySelectorAll('style, script, iframe, link').forEach(node => node.remove());
+        return {copy, scroll, bounds: element.getBoundingClientRect(), panelBounds: workspace.getBoundingClientRect()};
+      }
+
+      function cancel(active = job) {
+        if (!active) return;
+        if (job === active) job = null;
+        workspace?.classList.remove('fable-scene-changing');
+        win.clearTimeout(active.timer);
+        for (const animation of active.holds.values()) animation.cancel();
+        for (const animation of active.animations) animation.cancel();
+        active.host.remove();
+      }
+
+      function mount(old) {
+        const host = doc.createElement('div');
+        host.dataset.studioOutgoingScene = '';
+        host.setAttribute('aria-hidden', 'true');
+        host.inert = true;
+        Object.assign(host.style, {
+          position: 'fixed', inset: '0', pointerEvents: 'none', zIndex: '100',
+        });
+        const shadow = host.attachShadow({mode: 'closed'});
+        const panelBounds = workspace.getBoundingClientRect();
+        for (const {copy, bounds, panelBounds: originalPanel} of old) {
+          const x = bounds.left + panelBounds.left - originalPanel.left;
+          const y = bounds.top + panelBounds.top - originalPanel.top;
+          Object.assign(copy.style, {
+            position: 'absolute', inset: 'auto', left: x + 'px', top: y + 'px',
+            width: bounds.width + 'px', height: bounds.height + 'px',
+            minWidth: bounds.width + 'px', maxWidth: bounds.width + 'px',
+            minHeight: bounds.height + 'px', maxHeight: bounds.height + 'px',
+            boxSizing: 'border-box', margin: '0', transform: 'none', translate: 'none', opacity: '1',
+          });
+          shadow.append(copy);
+        }
+        (doc.fullscreenElement || doc.body).append(host);
+        for (const {scroll} of old) {
+          for (const [element, top, left] of scroll) {
+            element.scrollTop = top;
+            element.scrollLeft = left;
+          }
+        }
+        return host;
+      }
+
+      function hold(active, pieces) {
+        for (const piece of pieces) {
+          if (active.holds.has(piece)) continue;
+          active.holds.set(piece, piece.animate([{opacity: 0}, {opacity: 0}], {
+            duration: Math.max(1, active.deadline - win.performance.now()),
+          }));
+        }
+      }
+
+      function reveal(active) {
+        if (job !== active || active.playing) return;
+        const ready = read(workspace);
+        if (!ready.ready || ready.id !== active.id || ready.button !== active.button) {
+          active.decoding = false;
+          scan();
+          return;
+        }
+        active.playing = true;
+        win.clearTimeout(active.timer);
+        // Start both phases on the same timeline once the next scene is ready.
+        active.outgoing = active.host.animate([{opacity: 1}, {opacity: 0}], {
+          duration: fadeOut, easing, fill: 'forwards',
+        });
+        active.animations.push(active.outgoing);
+        for (const piece of ready.pieces) {
+          const incoming = piece.animate([{opacity: 0}, {opacity: 1}], {
+            delay: fadeOut * 0.65,
+            duration: fadeIn, easing, fill: 'backwards',
+          });
+          active.animations.push(incoming);
+        }
+        workspace.classList.remove('fable-scene-changing');
+        for (const animation of active.holds.values()) animation.cancel();
+        active.holds.clear();
+        Promise.all(active.animations.map(animation => animation.finished)).then(() => {
+          if (job !== active) return;
+          cancel(active);
+          const latest = read(workspace);
+          if (latest.ready && latest.id === current) snapshot = latest.pieces.map(capture);
+        }, () => cancel(active));
+      }
+
+      function scan() {
+        const panel = doc.querySelector(workspaceSelector);
+        if (workspace !== panel) {
+          cancel();
+          win.clearTimeout(refreshTimer);
+          workspace = panel;
+          current = null;
+          snapshot = [];
+        }
+        const next = read(panel);
+        if (!next.id) return;
+        win.clearTimeout(refreshTimer);
+        if (reducedMotion.matches || typeof panel.animate !== 'function') {
+          cancel();
+          current = next.id;
+          snapshot = [];
+          return;
+        }
+        if (next.id !== current) {
+          cancel();
+          current = next.id;
+          if (snapshot.length) {
+            const old = snapshot;
+            snapshot = [];
+            const active = {id: current, host: mount(old), holds: new Map(), animations: [],
+              started: win.performance.now(), deadline: win.performance.now() + 1400};
+            job = active;
+            workspace.classList.add('fable-scene-changing');
+            // Hold the previous scene until the next illustration is ready.
+            
+            active.timer = win.setTimeout(() => {
+              if (job !== active) return;
+              cancel(active);
+              scan();
+            }, 1400);
+          }
+        }
+        if (!job) {
+          if (next.ready) {
+            if (!snapshot.length) {
+              snapshot = next.pieces.map(capture);
+              return;
+            }
+            const id = next.id;
+            refreshTimer = win.setTimeout(() => {
+              const latest = read(workspace);
+              if (!job && latest.ready && latest.id === id) snapshot = latest.pieces.map(capture);
+            }, 100);
+          }
+          return;
+        }
+        if (job.playing) return;
+        hold(job, next.pieces);
+        if (!next.ready || job.decoding) return;
+        const background = next.button && win.getComputedStyle(next.button).backgroundImage;
+        if (next.button && !background.startsWith('url("')) return;
+        const active = job;
+        active.decoding = true;
+        active.button = next.button;
+        if (!next.button) {
+          reveal(active);
+        } else {
+          const image = new win.Image();
+          image.src = background.slice(5, -2);
+          const finishDecode = () => {
+            win.requestAnimationFrame(() => win.requestAnimationFrame(() => reveal(active)));
+          };
+          image.decode().then(finishDecode, finishDecode);
+        }
+      }
+
+      const observer = new win.MutationObserver(records => {
+        if (doc.querySelector(workspaceSelector) !== workspace ||
+            records.some(record => workspace?.contains(record.target))) scan();
+      });
+      observer.observe(doc.body, {
+        childList: true, subtree: true, characterData: true,
+        attributes: true, attributeFilter: ['data-scene-toolbar', 'data-transition-scene', 'data-transition-scene-ready', 'data-transition-image'],
+      });
+      win[controllerKey] = scan;
+      scan();
+    })();
+    </script>
+    """
+    with st.container(key="studio_scene_transition_helper"):
+        components.html(script, width=1, height=0, scrolling=False)
+
+
 def _render_scene_workspace(story, project_creation_service, chapter, scene):
     with st.container(key="studio_scene_workspace"):
         _render_scene_toolbar(story, chapter, scene)
@@ -3038,13 +3314,14 @@ def _render_scene_workspace(story, project_creation_service, chapter, scene):
             1,
         )
         st.markdown(
-            f'<div class="studio-section-heading fable-section-label">CHAPTER {chapter.number:02d} · SCENE {scene_number:02d}</div>',
+            f'<div class="studio-section-heading fable-section-label" data-transition-scene="{escape(_structure_token(chapter.id, scene.id), quote=True)}">CHAPTER {chapter.number:02d} · SCENE {scene_number:02d}</div>',
             unsafe_allow_html=True,
         )
 
         # Give the square illustration enough width to use the scene panel's
         # lower space while keeping its proportions and the row's top edge.
         image_column, narrative_column = st.columns([1.15, .85], gap="small")
+        illustration_token = ""
         with image_column:
             if scene.illustration_id is not None:
                 illustration = story.get_illustration(scene.illustration_id)
@@ -3068,12 +3345,13 @@ def _render_scene_workspace(story, project_creation_service, chapter, scene):
                                 and selected_context.get("scene_id") == str(scene.id)
                                 and selected_context.get("element_id") == str(illustration.id)
                             )
+                            image_token = _structure_token(chapter.id, scene.id, illustration.id)
                             with st.container(key="studio_illustration_selection_control"):
                                 st.markdown(
                                     "<style>"
                                     ".st-key-studio_scene_illustration "
                                     ".st-key-studio_illustration_selection_control "
-                                    '[data-testid="stButton"] button {'
+                                    f'.st-key-studio_select_illustration_{image_token} button {{'
                                     f'background-image: url("{image_data_uri}") !important;'
                                     "}"
                                     "</style>",
@@ -3081,12 +3359,13 @@ def _render_scene_workspace(story, project_creation_service, chapter, scene):
                                 )
                                 st.button(
                                     "Select illustration for AI Co-Author",
-                                    key=f"studio_select_illustration_{scene.id}",
+                                    key=f"studio_select_illustration_{image_token}",
                                     type="primary" if illustration_selected else "secondary",
                                     use_container_width=True,
                                     on_click=_select_studio_scene_context,
                                     args=(str(chapter.id), str(scene.id), "illustration", str(illustration.id)),
                                 )
+                            illustration_token = image_token
                             with st.container(key="studio_image_fullscreen_control"):
                                 if st.button(
                                     "⛶",
@@ -3167,6 +3446,8 @@ def _render_scene_workspace(story, project_creation_service, chapter, scene):
                 st.markdown(
                     "<div class=\"studio-dialogue-scroll-end\" "
                     f"data-scene-id=\"{escape(str(scene.id), quote=True)}\" "
+                    f'data-transition-scene-ready="{_structure_token(chapter.id, scene.id)}" '
+                    f'data-transition-image="{illustration_token}" ' 
                     f"data-signature=\"{dialogue_signature}\"></div>",
                     unsafe_allow_html=True,
                 )
@@ -4973,6 +5254,7 @@ def render_studio(services, user_id):
 
     # Keep nonvisual layout helpers out of the document's scrollable flow.
     with st.container(key="studio_layout_helpers"):
+        _render_studio_scene_transition()
         StoryNavigation.styles()
         _restore_previous_studio_scroll_lock()
         _sync_studio_side_panel_heights()

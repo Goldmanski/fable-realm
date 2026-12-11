@@ -239,12 +239,17 @@ class StoryNavigation:
             try { doc = window.parent.document; }
             catch (_) { doc = document; }
             const win = doc.defaultView;
+            let attempts = 0;
+            const initialize = () => {
             const panel = doc.querySelector('.st-key-studio_story_structure');
             const layout = panel?.querySelector('.st-key-story_nav_layout');
             const tree = layout?.querySelector('.st-key-story_nav_tree');
             const review = layout?.querySelector('.st-key-story_nav_review');
             const frame = tree?.querySelector('iframe');
-            if (!panel || !layout || !tree || !review || !frame) return;
+            if (!panel || !layout || !tree || !review || !frame) {
+                if (++attempts < 120) win.setTimeout(initialize, 50);
+                return;
+            }
 
             win.__fableNavSizingCleanup?.();
             let pending = 0;
@@ -261,6 +266,98 @@ class StoryNavigation:
                 set(el, 'max-height', px);
                 set(el, 'flex', '0 0 auto');
             };
+            // Animate the measured review height so the navigation above it
+            // receives the freed space continuously, not in a single jump.
+            let reviewStyle = doc.getElementById('fable-review-motion-style');
+            if (!reviewStyle) {
+                reviewStyle = doc.createElement('style');
+                reviewStyle.id = 'fable-review-motion-style';
+                reviewStyle.textContent = `body .st-key-studio_story_structure .st-key-story_nav_review {
+                    height: var(--fable-review-height, auto) !important;
+                    box-sizing: border-box !important;
+                }`;
+                doc.head.append(reviewStyle);
+            }
+            const root = doc.documentElement;
+            const motion = win.matchMedia('(prefers-reduced-motion: reduce)');
+            const reviewState = win.__fableReviewMotion ||= {};
+            let motionFrame = 0;
+            let motionTarget = null;
+            let transitionAnchor = null;
+            let drawerTransition = null;
+            let resizeQueued = 0;
+            const naturalReviewHeight = () => {
+                const previous = root.style.getPropertyValue('--fable-review-height');
+                root.style.setProperty('--fable-review-height', 'auto');
+                const height = review.getBoundingClientRect().height;
+                if (previous) root.style.setProperty('--fable-review-height', previous);
+                else root.style.removeProperty('--fable-review-height');
+                return height;
+            };
+            const setReviewHeight = value => {
+                root.style.setProperty('--fable-review-height', Math.max(0, value) + 'px');
+                reviewState.height = value;
+            };
+            const animateReview = () => {
+                resizeQueued = 0;
+                if (!review.isConnected) return;
+                const measured = drawerTransition?.target ?? naturalReviewHeight();
+                const maximum = Math.max(34, panel.getBoundingClientRect().height - 75);
+                const target = Math.min(measured, maximum);
+                if (!Number.isFinite(target) || target <= 0) return;
+                const start = review.getBoundingClientRect().height;
+                if (motionFrame) win.cancelAnimationFrame(motionFrame);
+                motionFrame = 0;
+                motionTarget = target;
+                if (motion.matches || Math.abs(target - start) < 1) {
+                    setReviewHeight(target);
+                    motionTarget = null;
+                    transitionAnchor = null;
+                    if (measured > maximum) set(review, 'overflow', 'auto');
+                    else review.style.removeProperty('overflow');
+                    schedule();
+                    return;
+                }
+                const initial = win.performance.now();
+                // Drawer clicks use a slower, soft start and finish. Changes
+                // to the selected review path keep their existing timing.
+                const drawerToggle = Boolean(transitionAnchor);
+                const duration = drawerToggle ? 520 : 320;
+                set(review, 'overflow', 'hidden');
+                setReviewHeight(start);
+                const tick = now => {
+                    const progress = Math.max(0, Math.min(1, (now - initial) / duration));
+                    const eased = drawerToggle
+                        ? (1 - Math.cos(Math.PI * progress)) / 2
+                        : 1 - Math.pow(1 - progress, 3);
+                    setReviewHeight(start + (target - start) * eased);
+                    sync();
+                    if (progress < 1) motionFrame = win.requestAnimationFrame(tick);
+                    else {
+                        motionFrame = 0;
+                        const completedDrawer = drawerTransition;
+                        drawerTransition = null;
+                        if (completedDrawer?.closing && completedDrawer.drawer.isConnected) {
+                            completedDrawer.drawer.open = false;
+                            completedDrawer.fade?.cancel();
+                            const handle = completedDrawer.drawer.querySelector('.studio-review-drawer-handle');
+                            handle?.animate([{opacity:0},{opacity:1}], {duration:220, easing:'ease-out'});
+                        }
+                        motionTarget = null;
+                        transitionAnchor = null;
+                        setReviewHeight(target);
+                        if (measured > maximum) set(review, 'overflow', 'auto');
+                        else review.style.removeProperty('overflow');
+                        schedule();
+                    }
+                };
+                motionFrame = win.requestAnimationFrame(tick);
+            };
+            const queueReview = () => {
+                if (drawerTransition) return;
+                win.clearTimeout(resizeQueued);
+                resizeQueued = win.setTimeout(animateReview, 110);
+            };
             const sync = () => {
                 pending = 0;
                 if (!panel.isConnected || !frame.isConnected) return;
@@ -275,15 +372,24 @@ class StoryNavigation:
                 // Keep the existing spacing between the two sections.
                 const gap = 8;
                 const reviewHeight = review.getBoundingClientRect().height;
-                const collapsed = review.querySelector('.studio-review-drawer:not([open])');
+                const collapsed = review.querySelector('.studio-review-drawer:not([open])') || (drawerTransition?.closing ? drawerTransition.drawer : null);
                 // The collapsed tab is positioned independently at the border.
                 // Reserve only its visible height and a small clearance.
                 const innerBottom = panel.getBoundingClientRect().bottom
                     - (parseFloat(style.borderBottomWidth) || 0);
                 const tabHeight = collapsed?.querySelector('.studio-review-drawer-handle')?.offsetHeight || 16;
-                const height = Math.max(40, collapsed
+                let height = Math.max(40, collapsed
                     ? innerBottom - top - tabHeight - 10 - gap
                     : available - reviewHeight - gap - 4);
+                if (transitionAnchor) {
+                    const end = collapsed
+                        ? innerBottom - top - tabHeight - 10 - gap
+                        : available - (motionTarget ?? reviewHeight) - gap - 4;
+                    const delta = (motionTarget ?? transitionAnchor.review) - transitionAnchor.review;
+                    const progress = Math.abs(delta) < 1 ? 0 :
+                        Math.max(0, Math.min(1, (reviewHeight - transitionAnchor.review) / delta));
+                    height = Math.max(40, transitionAnchor.tree + (end - transitionAnchor.tree) * progress);
+                }
                 size(layout, (collapsed ? innerBottom : bottom) - layoutTop);
                 for (let el = frame; el && el !== layout; el = el.parentElement) {
                     size(el, height);
@@ -302,23 +408,83 @@ class StoryNavigation:
                 if (!pending) pending = win.requestAnimationFrame(sync);
             };
             const toggle = event => {
-                if (event.target.matches('.studio-review-drawer')) schedule();
+                if (event.target.matches('.studio-review-drawer')) { if (!drawerTransition) queueReview(); schedule(); }
             };
+            const freezeBeforeToggle = event => {
+                const summary = event.target.closest('.studio-review-drawer > summary');
+                if (!summary || motion.matches) return;
+                const drawer = summary.parentElement;
+                event.preventDefault();
+                if (drawerTransition || motionFrame) return;
+                win.clearTimeout(resizeQueued);
+                resizeQueued = 0;
+                const start = review.getBoundingClientRect().height;
+                const closing = drawer.open;
+                transitionAnchor = {review: start, tree: tree.getBoundingClientRect().height};
+                setReviewHeight(start);
+                set(review, 'overflow', 'hidden');
+                if (closing) {
+                    // Measure the closed height without painting the closed state.
+                    drawer.open = false;
+                    const target = naturalReviewHeight();
+                    drawer.open = true;
+                    drawerTransition = {drawer, closing, target};
+                    const content = drawer.querySelector('.studio-review-cascade-path');
+                    if (content) drawerTransition.fade = content.animate([{opacity: 1}, {opacity: 0}], {
+                        duration: 520, easing: 'ease-in-out', fill: 'forwards'
+                    });
+                } else {
+                    // Keep the handle visible as the open content fades in.
+                    const handle = drawer.querySelector('.studio-review-drawer-handle');
+                    const rect = handle?.getBoundingClientRect();
+                    let ghost;
+                    if (handle && rect?.width) {
+                        ghost = handle.cloneNode(true);
+                        Object.assign(ghost.style, {position:'fixed', left:rect.left+'px', top:rect.top+'px',
+                            width:rect.width+'px', height:rect.height+'px', zIndex:'100', pointerEvents:'none',
+                            display:'block', boxSizing:'border-box', border:'1px solid #5264E8',
+                            borderRadius:'7px 7px 0 0', background:'#101725', color:'#d6dfff',
+                            textAlign:'center', transform:'none'});
+                        doc.body.append(ghost);
+                        ghost.animate([{opacity:1},{opacity:0}], {duration:220, easing:'ease-out'}).finished.then(() => ghost.remove(), () => ghost.remove());
+                    }
+                    drawer.open = true;
+                    const target = naturalReviewHeight();
+                    drawerTransition = {drawer, closing, target};
+                    const content = drawer.querySelector('.studio-review-cascade-path');
+                    if (content) content.animate([{opacity:0},{opacity:1}], {duration:480, easing:'ease-in-out'});
+                }
+                animateReview();
+            };
+            review.addEventListener('click', freezeBeforeToggle, true);
             review.addEventListener('toggle', toggle, true);
             const observer = new win.ResizeObserver(schedule);
             [panel, review, frame, tree].forEach(el => observer.observe(el));
+            const drawer = review.querySelector('.studio-review-drawer');
+            const drawerObserver = new win.ResizeObserver(queueReview);
+            if (drawer) drawerObserver.observe(drawer);
+            const contentObserver = new win.MutationObserver(queueReview);
+            contentObserver.observe(review, {subtree:true, childList:true, characterData:true, attributes:true, attributeFilter:['open']});
+            queueReview();
             // Streamlit can reset the iframe height after a render message.
             const frameObserver = new win.MutationObserver(schedule);
             frameObserver.observe(frame, {attributes:true, attributeFilter:['style','height']});
             win.addEventListener('resize', schedule);
             win.__fableNavSizingCleanup = () => {
                 observer.disconnect();
+                drawerObserver.disconnect();
+                contentObserver.disconnect();
+                if (motionFrame) win.cancelAnimationFrame(motionFrame);
+                if (resizeQueued) win.clearTimeout(resizeQueued);
                 frameObserver.disconnect();
                 review.removeEventListener('toggle', toggle, true);
+                review.removeEventListener('click', freezeBeforeToggle, true);
                 win.removeEventListener('resize', schedule);
                 if (pending) win.cancelAnimationFrame(pending);
             };
             schedule();
+            };
+            initialize();
         })();
         </script>
         """
