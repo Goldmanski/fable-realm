@@ -3410,24 +3410,11 @@ def _render_right_ai_panel(story, selected_scene, story_ai_service, project_id):
 
     suggestion_cache = st.session_state.setdefault("studio_coauthor_suggestions", {})
     suggestion = suggestion_cache.get(context_signature)
-    if suggestion is None:
-        if selected_element is None:
-            suggestion = (
-                "Choose a story element, the illustration, or a dialogue line for a focused review, or send me a message about the whole scene."
-            )
-        else:
-            try:
-                with st.spinner("Co-Author is reviewing the selected scene element…"):
-                    suggestion = _generate_studio_coauthor_response(
-                        story_ai_service=story_ai_service,
-                        project_id=project_id,
-                        story=story,
-                        scene=selected_scene,
-                        selected_element=selected_element,
-                    )
-            except Exception:
-                logging.exception("Studio Co-Author suggestion failed")
-                suggestion = "I couldn't review this scene element just now; please try again."
+    needs_review = suggestion is None and selected_element is not None
+    if suggestion is None and not needs_review:
+        suggestion = (
+            "Choose a story element, the illustration, or a dialogue line for a focused review, or send me a message about the whole scene."
+        )
         suggestion_cache[context_signature] = suggestion
 
     current_output = st.session_state.get("studio_coauthor_current_output") or {}
@@ -3461,7 +3448,7 @@ def _render_right_ai_panel(story, selected_scene, story_ai_service, project_id):
             command_label="USER INPUT TERMINAL · STUDIO",
             submit_label="SEND  ↵",
             animate=should_animate,
-            thinking=False,
+            thinking=needs_review,
             min_height=0,
             workspace_height="fill",
             workspace_id="studio-main",
@@ -3470,31 +3457,54 @@ def _render_right_ai_panel(story, selected_scene, story_ai_service, project_id):
             frame_mode="none",
         )
 
-    if should_animate:
+    if should_animate and not needs_review:
         animated_signatures.add(message_signature)
+
+    # Render the terminal before starting the automatic review.
+    if needs_review and instruction is None:
+        try:
+            suggestion = _generate_studio_coauthor_response(
+                story_ai_service=story_ai_service,
+                project_id=project_id,
+                story=story,
+                scene=selected_scene,
+                selected_element=selected_element,
+            )
+        except Exception:
+            logging.exception("Studio Co-Author suggestion failed")
+            suggestion = "I couldn't review this scene element just now; please try again."
+        suggestion_cache[context_signature] = suggestion
+        st.rerun()
 
     if instruction is not None:
         if not instruction.strip():
             st.warning("Add a message for your Co-Author first.")
             return
         try:
-            with st.spinner("Co-Author is preparing a response…"):
-                response_text = _generate_studio_coauthor_response(
-                    story_ai_service=story_ai_service,
-                    project_id=project_id,
-                    story=story,
-                    scene=selected_scene,
-                    selected_element=selected_element,
-                    author_message=instruction,
-                )
+            response_text = _generate_studio_coauthor_response(
+                story_ai_service=story_ai_service,
+                project_id=project_id,
+                story=story,
+                scene=selected_scene,
+                selected_element=selected_element,
+                author_message=instruction,
+            )
+            if needs_review:
+                suggestion_cache[context_signature] = response_text
             st.session_state["studio_coauthor_current_output"] = {
                 "context_signature": context_signature,
                 "text": response_text,
             }
             st.rerun()
-        except Exception as error:
+        except Exception:
             logging.exception("Studio Co-Author message failed")
-            st.error(f"Could not get a Co-Author response: {error}")
+            if needs_review:
+                suggestion_cache[context_signature] = "I couldn't review this scene element just now; please try again."
+            st.session_state["studio_coauthor_current_output"] = {
+                "context_signature": context_signature,
+                "text": "I couldn't prepare a response just now; please try again.",
+            }
+            st.rerun()
 
 
 def _persist_structure_story(story, story_repository):

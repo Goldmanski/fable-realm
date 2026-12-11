@@ -1215,20 +1215,14 @@ def render_coauthor_typewriter_runtime():
             ? String(input.value || "").length
             : Number(output.getAttribute("data-input-length") || 0);
           const source = [
-            "FABLE REALM // STORY COMPILER v1.4",
-            "$ kernel.load --profile=co-author",
-            `[OK] context attached | input=${inputLength} chars`,
-            "scene = await weave(context, prompt);",
-            "continuity.check(scene);",
-          ].join("\n");
+            "Initializing narrative interface...",
+            "Establishing context connection...",
+            "Loading story context...",
+            "Preparing creative feedback...",
+          ];
           state = {
-            messageId,
-            source,
-            displayText: "",
-            index: 0,
-            statusIndex: 0,
-            timerId: null,
-            output,
+            messageId, source, displayText: "", line: 0, word: 0,
+            beat: 0, completed: [], timerId: null, output,
           };
           compilerStates.set(messageId, state);
         }
@@ -1250,46 +1244,37 @@ def render_coauthor_typewriter_runtime():
         if (output.textContent !== state.displayText) {
           output.textContent = state.displayText;
         }
-        const statuses = [
-          "> waiting for language core",
-          "> aligning story continuity",
-          "> compiling response",
-        ];
-
         const tick = () => {
           state.timerId = null;
           const currentOutput = state.output;
-          // The server removes data-thinking when the real AI response arrives.
-          // Stop immediately so the compiler animation cannot overwrite it.
-          if (
-            !currentOutput ||
-            !currentOutput.isConnected ||
-            currentOutput.getAttribute("data-thinking") !== "true"
-          ) {
+          if (!currentOutput || !currentOutput.isConnected ||
+              currentOutput.getAttribute("data-thinking") !== "true") {
             if (currentOutput) currentOutput.__fableCoauthorCompiling = false;
             compilerStates.delete(messageId);
             return;
           }
-          if (state.index < state.source.length) {
-            const char = state.source.charAt(state.index);
-            state.displayText += char;
+          const words = state.source[state.line].split(" ");
+          const decoded = words.slice(0, state.word).join(" ");
+          const binary = words.slice(state.word).join(" ").replace(/[^ ]/g,
+            () => Math.random() < .5 ? "0" : "1");
+          state.displayText = [...state.completed,
+            "> " + [decoded, binary].filter(Boolean).join(" ") + " ▌"].join("\n");
+          if (currentOutput.textContent !== state.displayText) {
             currentOutput.textContent = state.displayText;
-            state.index += 1;
-            const delay = coauthorCharacterDelay(char);
-            state.timerId = appWindow.setTimeout(tick, delay);
-            return;
           }
-
-          state.displayText = `${state.source}\n${statuses[state.statusIndex]}`;
-          currentOutput.textContent = state.displayText;
-          state.statusIndex = (state.statusIndex + 1) % statuses.length;
-          state.timerId = appWindow.setTimeout(
-            tick,
-            scaleCoauthorDelay(
-              COAUTHOR_TIMING.statusBase +
-                Math.floor(Math.random() * COAUTHOR_TIMING.statusJitter)
-            )
-          );
+          let delay = 45 + Math.random() * 65;
+          if (++state.beat >= 3) {
+            state.beat = 0;
+            if (state.word < words.length) state.word++;
+            else {
+              state.completed.push("> " + state.source[state.line]);
+              state.line = (state.line + 1) % state.source.length;
+              if (state.line === 0) state.completed = [];
+              state.word = 0;
+              delay = 350 + Math.random() * 250;
+            }
+          }
+          state.timerId = appWindow.setTimeout(tick, delay);
         };
 
         if (state.timerId === null) tick();
@@ -1356,7 +1341,7 @@ def render_coauthor_typewriter_runtime():
         });
       };
 
-      const runtimeVersion = "coauthor-main-document-v2";
+      const runtimeVersion = "coauthor-main-document-v3";
       if (appWindow.__fableCoauthorTypingObserverVersion !== runtimeVersion) {
         appWindow.__fableCoauthorTypingObserver?.disconnect();
         const observer = new appWindow.MutationObserver(() => scanTargets());
