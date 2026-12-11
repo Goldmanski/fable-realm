@@ -7,6 +7,8 @@ the separate Blueprint approval indicators.
 
 import streamlit as st
 
+from src.fable_realm.ui.typography import TYPOGRAPHY_STYLES
+
 
 WORKFLOW_STAGES = (
     (1, "CONCEPT"),
@@ -199,9 +201,6 @@ WORKFLOW_PROGRESS_STYLES = """
     justify-content: center;
     gap: 5px;
     margin-top: 5px;
-    color: #D6B77E;
-    font: 700 9px Arial, sans-serif;
-    letter-spacing: 1.5px;
     white-space: nowrap;
 }
 
@@ -273,8 +272,6 @@ WORKFLOW_PROGRESS_STYLES = """
 
     .fable-workflow-progress__state {
         gap: 3px;
-        font-size: 7px;
-        letter-spacing: .6px;
     }
 }
 
@@ -396,7 +393,7 @@ def render_workflow_progress(active_step, completed_items, total_items):
             f'<span class="fable-workflow-progress__number">STEP {number}</span>'
             f'<span class="fable-workflow-progress__name">{name}</span>'
             '</div>'
-            '<div class="fable-workflow-progress__state">'
+            '<div class="fable-workflow-progress__state fable-section-label">'
             f'{state_icon}'
             f'<span>{state_label}</span>'
             '</div>'
@@ -405,7 +402,8 @@ def render_workflow_progress(active_step, completed_items, total_items):
         )
 
     markup = (
-        WORKFLOW_PROGRESS_STYLES
+        TYPOGRAPHY_STYLES
+        + WORKFLOW_PROGRESS_STYLES
         + f'<div class="fable-workflow-progress" '
         f'data-active-step="{active_step}" '
         f'data-progress-percentage="{progress_percentage}">'

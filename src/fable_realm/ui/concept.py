@@ -4920,6 +4920,7 @@ button.concept-process-card.fable-button--tile[data-selected="true"]:focus-visib
         /* Match the Blueprint editor's header inset and keep a fixed rhythm. */
         .st-key-concept_sidebar .concept-sidebar-heading {
             display: grid !important;
+            overflow: visible !important;
             grid-template-columns: minmax(0, 1fr) max-content !important;
             grid-template-rows: max-content max-content !important;
             grid-template-areas: "eyebrow ." "title count" !important;
@@ -5111,7 +5112,7 @@ button.concept-process-card.fable-button--tile[data-selected="true"]:focus-visib
                 flex: 0 0 auto !important;
                 height: auto !important;
                 margin-top: 0 !important;
-                min-height: max(565px, calc(100dvh - var(--fable-stage-content-top) - var(--fable-stage-bottom-gap))) !important;
+                min-height: max(640px, calc(100dvh - var(--fable-stage-content-top) - var(--fable-stage-bottom-gap))) !important;
                 overflow: visible !important;
             }
 
@@ -5126,7 +5127,7 @@ button.concept-process-card.fable-button--tile[data-selected="true"]:focus-visib
             html:not(.fable-app-fullscreen) .st-key-concept_conversation {
                 flex: 1 0 auto !important;
                 height: auto !important;
-                min-height: max(565px, calc(100dvh - var(--fable-stage-content-top) - var(--fable-stage-bottom-gap))) !important;
+                min-height: max(640px, calc(100dvh - var(--fable-stage-content-top) - var(--fable-stage-bottom-gap))) !important;
                 max-height: none !important;
             }
 
@@ -5227,6 +5228,32 @@ button.concept-process-card.fable-button--tile[data-selected="true"]:focus-visib
                 padding: 18px 12px 0 !important;
             }
         }
+
+        /* Fullscreen: reserve the same subtitle space inside the fixed panel.
+           The outer panel dimensions and workspace margins stay unchanged. */
+        html.fable-app-fullscreen .st-key-concept_sidebar .concept-sidebar-heading {
+            padding-bottom: 24px !important;
+        }
+
+        /* Reserve space for the subtitle in windowed mode only. */
+        html:not(.fable-app-fullscreen) .st-key-concept_sidebar .concept-sidebar-heading {
+            padding-bottom: 24px !important;
+        }
+
+        @media screen and (min-width: 981px) {
+            html:not(.fable-app-fullscreen) .st-key-concept_sidebar {
+                padding-bottom: 22px !important;
+            }
+
+            html:not(.fable-app-fullscreen) .st-key-concept_sidebar > [data-testid="stVerticalBlock"] {
+                min-height: 0 !important;
+                flex: 1 0 auto !important;
+            }
+
+            html:not(.fable-app-fullscreen) .st-key-concept_sidebar .concept-section-list {
+                padding-bottom: 16px !important;
+            }
+        }
         """
         + "\n</style>",
         1,
@@ -5269,7 +5296,7 @@ button.concept-process-card.fable-button--tile[data-selected="true"]:focus-visib
                     <div class="concept-sidebar-heading">
                         <div>
                             <div class="concept-eyebrow">STORY DEVELOPMENT · STEP ONE</div>
-                            <div class="concept-sidebar-title">The Concept Outline</div>
+                            <div class="concept-sidebar-title" style="position: relative; overflow: visible;">The Concept Outline<span class="fable-stage-subtitle" style="position: absolute; top: calc(100% + 6px); left: 0; display: block; font: 400 11px/1.4 Georgia, serif; color: rgba(224,214,196,.55); letter-spacing: normal; margin: 0; white-space: nowrap; pointer-events: none;">Define your story’s vision.</span></div>
                         </div>
                         <div class="concept-sidebar-count">
                             <span class="concept-sidebar-count-value">{completed_sections}/{len(CONCEPT_SECTIONS)}</span>

@@ -572,15 +572,15 @@ def render_blueprint(services, user_id):
     with st.container(key="blueprint_overview"):
         with st.container(key="blueprint_topbar"):
             header_copy_column, header_progress_column, header_action_column = st.columns(
-                [1.0, 2.4, 1.35],
-                gap="small",
+                [1.1, 2.2, 1.35],
+                gap="medium",
             )
 
             with header_copy_column:
                 st.html("""
                   <div class="blueprint-page-head">
                     <div class="blueprint-eyebrow">STORY DEVELOPMENT · STEP TWO</div>
-                    <div class="blueprint-heading">The Story Blueprint</div>
+                    <div class="blueprint-heading" style="position: relative;">The Story Blueprint<span class="fable-stage-subtitle" style="position: absolute; top: calc(100% + 6px); left: 0; display: block; font: 400 11px/1.4 Georgia, serif; color: rgba(224,214,196,.55); letter-spacing: normal; margin: 0; white-space: nowrap; pointer-events: none;">Develop your story’s structure.</span></div>
                   </div>
                 """)
 
@@ -1026,27 +1026,53 @@ def render_blueprint(services, user_id):
     to_studio_action = st.session_state.pop("blueprint_scroll_to_studio", False)
     if to_overview is not None or to_editor is not None or to_studio_action:
         target = "overview" if to_overview is not None or to_studio_action else "edit_view"
+
+        # Give every scroll request unique HTML, even for the same section.
+        scroll_id = st.session_state.get("blueprint_view_scroll_id", 0) + 1
+        st.session_state["blueprint_view_scroll_id"] = scroll_id
         scroll_script = r"""
           <script>
             (() => {
               const doc = window.parent.document;
               const appWindow = doc.defaultView;
-              const main = doc.querySelector('[data-testid="stMain"]');
-              const section = doc.querySelector('.st-key-blueprint___VIEW__');
-              if (!main || !section) return;
+              const requestId = __REQUEST_ID__;
+              const selector = '.st-key-blueprint___VIEW__';
+              appWindow.__blueprintLatestScrollRequest = requestId;
+              const startedAt = appWindow.performance.now();
+              let previousLayout = null;
+              let stableFrames = 0;
 
               const revealSection = () => {
-                if (!section.isConnected || !main.isConnected) return;
-                const inset = Number.parseFloat(appWindow.getComputedStyle(main).scrollPaddingTop) || 0;
-                const top = main.scrollTop + section.getBoundingClientRect().top
-                  - main.getBoundingClientRect().top - inset;
-                const reduceMotion = appWindow.matchMedia('(prefers-reduced-motion: reduce)').matches;
-                main.scrollTo({ top: Math.max(0, top), behavior: reduceMotion ? 'instant' : 'smooth' });
+                // A newer click supersedes any pending scroll.
+                if (appWindow.__blueprintLatestScrollRequest !== requestId) return;
+                const elapsed = appWindow.performance.now() - startedAt;
+                const main = doc.querySelector('[data-testid="stMain"]');
+                const section = doc.querySelector(selector);
+
+                if (main && section && main.isConnected && section.isConnected) {
+                  const rect = section.getBoundingClientRect();
+                  const mainRect = main.getBoundingClientRect();
+                  if (rect.height > 0 && rect.width > 0 && main.clientHeight > 0) {
+                    const inset = Number.parseFloat(appWindow.getComputedStyle(main).scrollPaddingTop) || 0;
+                    const top = main.scrollTop + rect.top - mainRect.top - inset;
+                    const layout = [top, rect.height, main.scrollHeight, main.clientHeight]
+                      .map(Math.round).join(':');
+                    stableFrames = layout === previousLayout ? stableFrames + 1 : 0;
+                    previousLayout = layout;
+
+                    if ((elapsed >= 180 && stableFrames >= 4) || elapsed >= 2000) {
+                      const reduceMotion = appWindow.matchMedia('(prefers-reduced-motion: reduce)').matches;
+                      main.scrollTo({ top: Math.max(0, top), behavior: reduceMotion ? 'instant' : 'smooth' });
+                      return;
+                    }
+                  }
+                }
+                if (elapsed < 2500) appWindow.requestAnimationFrame(revealSection);
               };
-              appWindow.requestAnimationFrame(() => appWindow.requestAnimationFrame(revealSection));
+              appWindow.requestAnimationFrame(revealSection);
             })();
           </script>
-        """.replace("__VIEW__", target)
+        """.replace("__VIEW__", target).replace("__REQUEST_ID__", str(scroll_id))
         _render_blueprint_script(scroll_script, "blueprint_view_scroll_helper")
 
     coauthor_height_sync_script = r"""

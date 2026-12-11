@@ -1401,6 +1401,7 @@ def render_coauthor_workspace(
     command_height=86,
     compact=False,
     frame_mode="default",
+    workspace_id=None,
 ):
     """Render the AI and user windows in a 2:1 content-height ratio.
 
@@ -1411,7 +1412,8 @@ def render_coauthor_workspace(
     safe_id = _safe_message_id(message_id)
     safe_command_key = _safe_message_id(command_key or f"{safe_id}-command")
 
-    workspace_key = f"fable-coauthor-workspace-{safe_id}"
+    layout_id = _safe_message_id(workspace_id) if workspace_id else safe_id
+    workspace_key = f"fable-coauthor-workspace-{layout_id}"
     ai_heading_class = f"{workspace_key}-ai-heading"
     user_heading_class = f"{workspace_key}-user-heading"
     user_heading_labels_class = f"{workspace_key}-user-heading-labels"
