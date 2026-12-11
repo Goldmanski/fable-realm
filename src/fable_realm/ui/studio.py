@@ -3035,11 +3035,15 @@ def _render_studio_scene_transition():
     (() => {
       const win = window.parent;
       const doc = win.document;
-      const controllerKey = '__fableStudioSceneFadeV5';
-      if (win[controllerKey]) {
-        win[controllerKey]();
+      const controllerKey = '__fableStudioSceneFadeV8Lifecycle';
+      const previous = win[controllerKey];
+      if (previous?.frame === window.frameElement && previous.frame?.isConnected) {
+        previous.scan();
         return;
       }
+      // A new component iframe after leaving Studio needs a fresh controller.
+      previous?.dispose();
+      const ownerFrame = window.frameElement;
 
       const workspaceSelector = '.st-key-studio_scene_workspace';
       const reducedMotion = win.matchMedia('(prefers-reduced-motion: reduce)');
@@ -3050,11 +3054,17 @@ def _render_studio_scene_transition():
         'display', 'box-sizing', 'width', 'height', 'min-width', 'min-height',
         'max-width', 'max-height', 'position', 'inset', 'z-index', 'overflow',
         'top', 'right', 'bottom', 'left', 'aspect-ratio', 'visibility',
-        'margin', 'padding', 'border', 'border-radius', 'box-shadow',
+        'margin-top', 'margin-right', 'margin-bottom', 'margin-left',
+        'padding-top', 'padding-right', 'padding-bottom', 'padding-left',
+        'border-top-width', 'border-top-style', 'border-top-color',
+        'border-right-width', 'border-right-style', 'border-right-color',
+        'border-bottom-width', 'border-bottom-style', 'border-bottom-color',
+        'border-left-width', 'border-left-style', 'border-left-color',
+        'border-radius', 'box-shadow', 'outline-width', 'outline-style', 'outline-color',
         'background', 'background-size', 'background-position', 'background-repeat',
         'color', 'font', 'line-height', 'letter-spacing', 'text-align',
         'white-space', 'overflow-wrap', 'text-transform', 'opacity', 'visibility',
-        'flex', 'flex-grow', 'flex-shrink', 'flex-basis', 'flex-direction', 'flex-wrap', 'gap', 'justify-content',
+        'flex', 'flex-grow', 'flex-shrink', 'flex-basis', 'flex-direction', 'flex-wrap', 'row-gap', 'column-gap', 'justify-content',
         'align-items', 'align-self', 'grid-template-columns', 'grid-template-rows',
         'object-fit', 'object-position', 'transform', 'translate', 'filter',
         'scrollbar-width', 'scrollbar-color', 'color-scheme',
@@ -3081,6 +3091,7 @@ def _render_studio_scene_transition():
       let snapshot = [];
       let job = null;
       let refreshTimer = 0;
+      let disposed = false;
 
       function read(panel) {
         const title = panel?.querySelector('[data-scene-toolbar]');
@@ -3108,6 +3119,8 @@ def _render_studio_scene_transition():
         const from = [element, ...element.querySelectorAll('*')];
         const to = [copy, ...copy.querySelectorAll('*')];
         const scroll = [];
+        const dialoguePositions = [];
+        const bounds = element.getBoundingClientRect();
         from.forEach((node, index) => {
           const target = to[index];
           if (!target.style) return;
@@ -3116,11 +3129,15 @@ def _render_studio_scene_transition():
             const value = style.getPropertyValue(property);
             if (value) target.style.setProperty(property, value);
           }
+          if (node.matches('.studio-section-heading, [class*="st-key-studio_dialogue_item_"]')) {
+            const rect = node.getBoundingClientRect();
+            dialoguePositions.push([target, rect.top - bounds.top]);
+          }
           target.removeAttribute('id');
           if (node.scrollTop || node.scrollLeft) scroll.push([target, node.scrollTop, node.scrollLeft]);
         });
         copy.querySelectorAll('style, script, iframe, link').forEach(node => node.remove());
-        return {copy, scroll, bounds: element.getBoundingClientRect(), panelBounds: workspace.getBoundingClientRect()};
+        return {copy, scroll, dialoguePositions, bounds, panelBounds: workspace.getBoundingClientRect()};
       }
 
       function cancel(active = job) {
@@ -3142,6 +3159,15 @@ def _render_studio_scene_transition():
           position: 'fixed', inset: '0', pointerEvents: 'none', zIndex: '100',
         });
         const shadow = host.attachShadow({mode: 'closed'});
+        const cloneStyles = doc.createElement('style');
+        cloneStyles.textContent = `
+          *::-webkit-scrollbar { width: 4px; height: 4px; }
+          *::-webkit-scrollbar-track { background: transparent; }
+          *::-webkit-scrollbar-thumb { background: #79694C; border-radius: 999px; border: 0; }
+          *::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
+          *::-webkit-scrollbar-corner { background: transparent; }
+        `;
+        shadow.append(cloneStyles);
         const panelBounds = workspace.getBoundingClientRect();
         for (const {copy, bounds, panelBounds: originalPanel} of old) {
           const x = bounds.left + panelBounds.left - originalPanel.left;
@@ -3162,6 +3188,16 @@ def _render_studio_scene_transition():
             element.scrollLeft = left;
           }
         }
+        // Preserve the original vertical positions inside the isolated clone.
+        for (const {copy, dialoguePositions} of old) {
+          const top = copy.getBoundingClientRect().top;
+          for (const [element, offset] of dialoguePositions) {
+            const correction = top + offset - element.getBoundingClientRect().top;
+            if (Math.abs(correction) > 0.5) {
+              element.style.setProperty('translate', `0 ${correction}px`);
+            }
+          }
+        }
         return host;
       }
 
@@ -3175,7 +3211,7 @@ def _render_studio_scene_transition():
       }
 
       function reveal(active) {
-        if (job !== active || active.playing) return;
+        if (disposed || job !== active || active.playing) return;
         const ready = read(workspace);
         if (!ready.ready || ready.id !== active.id || ready.button !== active.button) {
           active.decoding = false;
@@ -3208,17 +3244,21 @@ def _render_studio_scene_transition():
       }
 
       function scan() {
+        if (disposed) return;
         const panel = doc.querySelector(workspaceSelector);
         if (workspace !== panel) {
-          cancel();
           win.clearTimeout(refreshTimer);
           workspace = panel;
-          current = null;
-          snapshot = [];
+          // Streamlit may temporarily replace the workspace during a rerun.
+          // Keep the outgoing scene and pending transition alive.
+          if (!panel) return;
+          if (job && !job.playing) {
+            workspace.classList.add('fable-scene-changing');
+            job.decoding = false;
+          }
         }
         const next = read(panel);
         if (!next.id) return;
-        win.clearTimeout(refreshTimer);
         if (reducedMotion.matches || typeof panel.animate !== 'function') {
           cancel();
           current = next.id;
@@ -3226,13 +3266,15 @@ def _render_studio_scene_transition():
           return;
         }
         if (next.id !== current) {
+          if (!next.ready && job) return;
+          if (job && !snapshot.length) snapshot = job.old;
           cancel();
           current = next.id;
           if (snapshot.length) {
             const old = snapshot;
             snapshot = [];
-            const active = {id: current, host: mount(old), holds: new Map(), animations: [],
-              started: win.performance.now(), deadline: win.performance.now() + 1400};
+            const active = {id: current, old, host: mount(old), holds: new Map(), animations: [],
+              started: win.performance.now(), deadline: win.performance.now() + 5000};
             job = active;
             workspace.classList.add('fable-scene-changing');
             // Hold the previous scene until the next illustration is ready.
@@ -3241,7 +3283,7 @@ def _render_studio_scene_transition():
               if (job !== active) return;
               cancel(active);
               scan();
-            }, 1400);
+            }, 5000);
           }
         }
         if (!job) {
@@ -3251,6 +3293,7 @@ def _render_studio_scene_transition():
               return;
             }
             const id = next.id;
+            win.clearTimeout(refreshTimer);
             refreshTimer = win.setTimeout(() => {
               const latest = read(workspace);
               if (!job && latest.ready && latest.id === id) snapshot = latest.pieces.map(capture);
@@ -3262,7 +3305,7 @@ def _render_studio_scene_transition():
         hold(job, next.pieces);
         if (!next.ready || job.decoding) return;
         const background = next.button && win.getComputedStyle(next.button).backgroundImage;
-        if (next.button && !background.startsWith('url("')) return;
+        if (next.button && !background.startsWith('url(')) return;
         const active = job;
         active.decoding = true;
         active.button = next.button;
@@ -3270,7 +3313,7 @@ def _render_studio_scene_transition():
           reveal(active);
         } else {
           const image = new win.Image();
-          image.src = background.slice(5, -2);
+          image.src = background.slice(4, -1).replace(/^['"]|['"]$/g, '');
           const finishDecode = () => {
             win.requestAnimationFrame(() => win.requestAnimationFrame(() => reveal(active)));
           };
@@ -3286,7 +3329,23 @@ def _render_studio_scene_transition():
         childList: true, subtree: true, characterData: true,
         attributes: true, attributeFilter: ['data-scene-toolbar', 'data-transition-scene', 'data-transition-scene-ready', 'data-transition-image'],
       });
-      win[controllerKey] = scan;
+      // CSS and image readiness can change without an observed DOM mutation.
+      const interval = win.setInterval(() => {
+        if (job || !snapshot.length || doc.querySelector(workspaceSelector) !== workspace || read(workspace).id !== current) scan();
+      }, 100);
+      function dispose() {
+        if (disposed) return;
+        disposed = true;
+        observer.disconnect();
+        win.clearInterval(interval);
+        win.clearTimeout(refreshTimer);
+        cancel();
+        pendingStyle.remove();
+        snapshot = [];
+        if (win[controllerKey]?.dispose === dispose) delete win[controllerKey];
+      }
+      win[controllerKey] = {frame: ownerFrame, scan, dispose};
+      window.addEventListener('pagehide', dispose, {once: true});
       scan();
     })();
     </script>
@@ -4332,9 +4391,15 @@ def _sync_studio_scene_panel_to_image():
             // Streamlit may replace the scene row on every widget interaction.
             // Always bind measurements to the currently rendered nodes.
             scene = doc.querySelector('.st-key-studio_scene_workspace');
-            sceneHeadingContainer = scene?.querySelector('.studio-section-heading')
-              ?.closest('[data-testid="stElementContainer"]')
-              || scene?.querySelector('.studio-section-heading');
+            // The scene heading is now inside the toolbar. Never use the
+            // DIALOGUE heading as the scene spacing anchor.
+            sceneHeadingContainer = scene?.querySelector(
+              '.studio-section-heading:not(.st-key-studio_scene_narrative *)'
+            )?.closest('[data-testid="stElementContainer"]') || null;
+            const dialogueHeading = scene?.querySelector(
+              '.st-key-studio_scene_narrative .studio-section-heading'
+            )?.closest('[data-testid="stElementContainer"]');
+            dialogueHeading?.style.removeProperty('margin-top');
             sceneToolbarControls = scene?.querySelector(
               '.st-key-studio_scene_toolbar [data-testid="stHorizontalBlock"]'
             );
