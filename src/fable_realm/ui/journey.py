@@ -120,37 +120,34 @@ def render_journey():
             background: #080b11;
         }
 
-        /* CENTER THE PAGE CONTENT WITHOUT MODIFYING CARD STYLING */
-
+        /* Anchor the workspace to the viewport so preceding navigation and
+           Streamlit helper elements cannot change its vertical position. */
         .st-key-journey_content {
+            --journey-side-padding: clamp(24px, 5vw, 64px);
+            position: fixed !important;
+            inset: 0 !important;
+            box-sizing: border-box !important;
             width: 100% !important;
-            max-width: 1500px !important;
-            margin-left: auto !important;
-            margin-right: auto !important;
+            max-width: calc(1500px + 2 * var(--journey-side-padding)) !important;
+            margin: 0 auto !important;
+            padding: 88px var(--journey-side-padding) 30px !important;
+            display: flex !important;
+            flex-direction: column;
+            justify-content: safe center;
+            overflow: auto;
+            overscroll-behavior-y: contain;
         }
 
         .st-key-journey_content > [data-testid="stVerticalBlock"] {
-            min-height: calc(100svh - 150px);
-            display: flex;
-            flex-direction: column;
-            justify-content: center;
-            gap: 0;
+            flex: 0 0 auto;
+            width: 100%;
         }
 
-        /* FULLSCREEN DESKTOP: KEEP THE PAGE STILL AND LIFT THE LAYOUT */
-
+        /* Keep the same safe space above and below when there is room.
+           On shorter screens, the workspace can scroll from the heading. */
         @media (min-width: 901px) and (min-height: 850px) {
-
-            [data-testid="stMain"] {
-                overflow-y: hidden !important;
-            }
-
             .st-key-journey_content {
-                transform: translateY(-82px);
-            }
-
-            .st-key-journey_content > [data-testid="stVerticalBlock"] {
-                min-height: calc(100svh - 150px);
+                padding-bottom: 88px !important;
             }
         }
 
@@ -239,7 +236,6 @@ def render_journey():
             overflow: hidden;
 
             transition:
-                transform 0.25s ease,
                 border-color 0.25s ease,
                 background 0.25s ease,
                 box-shadow 0.25s ease;
@@ -253,7 +249,6 @@ def render_journey():
         .st-key-journey_forge_card:hover,
         .st-key-journey_dream_card:hover,
         .st-key-journey_surprise_card:hover {
-            transform: translateY(-5px);
             border-color: rgba(214,183,126,0.75);
             background: rgba(15, 17, 22, 0.88);
 
@@ -409,8 +404,7 @@ def render_journey():
 
         @media (max-width: 900px) {
 
-            .st-key-journey_content > [data-testid="stVerticalBlock"] {
-                min-height: auto;
+            .st-key-journey_content {
                 justify-content: flex-start;
             }
 
@@ -436,7 +430,6 @@ def render_journey():
         }
 
         .st-key-journey_forge_card:hover {
-            transform: translateY(-5px);
             border-color: rgba(214, 183, 126, 0.75);
             background: rgba(15, 17, 22, 0.88);
             box-shadow:
