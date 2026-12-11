@@ -1,4 +1,3 @@
-
 <!doctype html>
 <html>
 <head>
@@ -38,6 +37,7 @@
         #tree {
             height: 100%;
             overflow: auto;
+            overflow-anchor: none;
             scrollbar-width: none;
             padding: 3px 4px 3px 0;
         }
@@ -549,6 +549,7 @@
 <body>
 
 <div id="tree"></div>
+
 <div class="story-scroll-track" aria-hidden="true">
     <div class="story-scroll-thumb"></div>
 </div>
@@ -686,8 +687,12 @@
 
     let tree = [];
     let opened = new Set();
-    let details = new Set();
+    let activeDetail = null;
     let initialized = false;
+
+    // SCROLL ANCHOR STATE
+
+    let pendingAnchorKey = null;
 
     // OUTLINE ICONS
 
@@ -899,15 +904,251 @@
         return b;
     }
 
+    // SCROLL ANCHORING
+
+    function findRow(key) {
+        const rows = root.querySelectorAll(".row");
+
+        for (const row of rows) {
+            if (row.dataset.key === String(key)) {
+                return row;
+            }
+        }
+
+        return null;
+    }
+
     // TREE RENDERING
 
-    function draw() {
+    let structureAnimations = [];
+    let structureAnchorFrame = 0;
+
+    function stopStructureAnimation() {
+        if (structureAnchorFrame) {
+            cancelAnimationFrame(structureAnchorFrame);
+        }
+
+        structureAnchorFrame = 0;
+
+        for (const entry of structureAnimations) {
+            entry.animation.cancel();
+
+            if (entry.temporary) {
+                entry.element.remove();
+            } else {
+                entry.element.style.removeProperty("height");
+                entry.element.style.removeProperty("overflow");
+            }
+        }
+
+        structureAnimations = [];
+    }
+
+    function draw(anchorKey = null, animateStructure = false) {
+        stopStructureAnimation();
+
         const scroll = root.scrollTop;
+
+        const oldRow = anchorKey !== null
+            ? findRow(anchorKey)
+            : null;
+
+        const oldTop = oldRow
+            ? oldRow.getBoundingClientRect().top
+            : null;
+
+        const reduced = window.matchMedia(
+            "(prefers-reduced-motion: reduce)"
+        ).matches;
+
+        const animate = animateStructure && !reduced;
+        const oldSections = new Map();
+
+        if (animate) {
+            root.querySelectorAll(
+                "[data-structure-section]"
+            ).forEach(section => {
+                oldSections.set(
+                    section.dataset.structureSection,
+                    {
+                        element: section,
+                        height: section.getBoundingClientRect().height,
+                        parent: section.parentElement.closest(
+                            "[data-structure-section]"
+                        )?.dataset.structureSection || null
+                    }
+                );
+            });
+        }
 
         root.replaceChildren();
         render(tree, root, 0);
 
+        const newSections = new Map();
+
+        if (animate) {
+            root.querySelectorAll(
+                "[data-structure-section]"
+            ).forEach(section => {
+                newSections.set(
+                    section.dataset.structureSection,
+                    section
+                );
+            });
+        }
+
+        if (animate) {
+            // Animate only outermost changed sections
+            // to avoid nested duplicates.
+
+            for (const [key, old] of oldSections) {
+                if (
+                    newSections.has(key) ||
+                    (old.parent && !newSections.has(old.parent))
+                ) {
+                    continue;
+                }
+
+                const row = findRow(old.element.dataset.ownerKey);
+
+                if (!row) {
+                    continue;
+                }
+
+                const copy = old.element.cloneNode(true);
+
+                copy.removeAttribute("data-structure-section");
+                copy.setAttribute("aria-hidden", "true");
+                copy.inert = true;
+                copy.style.pointerEvents = "none";
+                copy.style.overflow = "hidden";
+
+                row.after(copy);
+
+                const animation = copy.animate(
+                    [
+                        {
+                            height: old.height + "px",
+                            opacity: 1
+                        },
+                        {
+                            height: "0px",
+                            opacity: 0
+                        }
+                    ],
+                    {
+                        duration: 320,
+                        easing: "ease-in-out",
+                        fill: "forwards"
+                    }
+                );
+
+                const entry = {
+                    element: copy,
+                    animation,
+                    temporary: true
+                };
+
+                structureAnimations.push(entry);
+
+                animation.finished.then(
+                    () => copy.remove(),
+                    () => copy.remove()
+                );
+            }
+
+            for (const [key, section] of newSections) {
+                const parent = section.parentElement.closest(
+                    "[data-structure-section]"
+                );
+
+                if (
+                    oldSections.has(key) ||
+                    (
+                        parent &&
+                        !oldSections.has(parent.dataset.structureSection)
+                    )
+                ) {
+                    continue;
+                }
+
+                const height = section.getBoundingClientRect().height;
+
+                section.style.overflow = "hidden";
+
+                const animation = section.animate(
+                    [
+                        {
+                            height: "0px",
+                            opacity: 0
+                        },
+                        {
+                            height: height + "px",
+                            opacity: 1
+                        }
+                    ],
+                    {
+                        duration: 320,
+                        easing: "ease-in-out",
+                        fill: "backwards"
+                    }
+                );
+
+                const entry = {
+                    element: section,
+                    animation,
+                    temporary: false
+                };
+
+                structureAnimations.push(entry);
+
+                animation.finished.then(
+                    () => section.style.removeProperty("overflow"),
+                    () => section.style.removeProperty("overflow")
+                );
+            }
+        }
+
         root.scrollTop = scroll;
+
+        const keepAnchor = () => {
+            const row = oldTop !== null
+                ? findRow(anchorKey)
+                : null;
+
+            if (row) {
+                root.scrollTop +=
+                    row.getBoundingClientRect().top - oldTop;
+            }
+
+            scheduleScrollIndicator();
+        };
+
+        keepAnchor();
+
+        if (structureAnimations.length) {
+            const animations = structureAnimations.slice();
+
+            const follow = () => {
+                keepAnchor();
+
+                if (
+                    animations.some(
+                        entry =>
+                            entry.animation.playState === "running" ||
+                            entry.animation.playState === "pending"
+                    )
+                ) {
+                    structureAnchorFrame = requestAnimationFrame(follow);
+                } else {
+                    structureAnchorFrame = 0;
+                    structureAnimations = [];
+                    keepAnchor();
+                }
+            };
+
+            structureAnchorFrame = requestAnimationFrame(follow);
+        }
     }
 
     function render(nodes, target, depth) {
@@ -916,6 +1157,8 @@
             const row = document.createElement("div");
 
             row.className = "row " + type;
+            row.dataset.key = String(n.key);
+
             target.append(row);
 
             const branch = Array.isArray(n.children);
@@ -935,7 +1178,7 @@
                     opened.add(n.key);
                 }
 
-                draw();
+                draw(n.key, true);
 
                 // Animate the new arrow after rebuilding
                 // the tree, without delaying expansion.
@@ -992,9 +1235,14 @@
             const label = button(
                 "",
                 "label" + (n.selected ? " selected" : ""),
-                () => n.select
-                    ? action(n.key)
-                    : branch && toggle()
+                () => {
+                    if (n.select) {
+                        pendingAnchorKey = n.key;
+                        action(n.key);
+                    } else if (branch) {
+                        toggle();
+                    }
+                }
             );
 
             label.disabled = n.disabled;
@@ -1032,17 +1280,19 @@
                         "info",
                         "Show information",
                         () => {
-                            if (details.has(n.key)) {
-                                details.delete(n.key);
+                            if (activeDetail === n.key) {
+                                activeDetail = null;
                             } else {
-                                details.add(n.key);
+                                activeDetail = n.key;
                             }
 
-                            draw();
+                            draw(n.key, true);
                         }
                     );
 
-                    if (details.has(n.key)) {
+                    const isDetailOpen = activeDetail === n.key;
+
+                    if (isDetailOpen) {
                         infoButton.classList.add("is-open");
                         infoButton.title = "Hide information";
 
@@ -1054,7 +1304,7 @@
 
                     infoButton.setAttribute(
                         "aria-expanded",
-                        String(details.has(n.key))
+                        String(isDetailOpen)
                     );
 
                     actions.append(infoButton);
@@ -1078,10 +1328,13 @@
 
             // ELEMENT DETAILS
 
-            if (details.has(n.key) && n.detail != null) {
+            if (activeDetail === n.key && n.detail != null) {
                 const d = document.createElement("div");
 
                 d.className = "detail";
+                d.dataset.structureSection =
+                    "detail:" + String(n.key);
+                d.dataset.ownerKey = String(n.key);
                 d.textContent = n.detail;
 
                 target.append(d);
@@ -1094,6 +1347,11 @@
 
                 children.className =
                     "branch " + type + "-branch";
+
+                children.dataset.structureSection =
+                    "branch:" + String(n.key);
+
+                children.dataset.ownerKey = String(n.key);
 
                 target.append(children);
 
@@ -1158,7 +1416,11 @@
             initialized = true;
         }
 
-        draw();
+        // Preserve the selected row during Streamlit updates.
+
+        draw(pendingAnchorKey);
+
+        pendingAnchorKey = null;
 
         // Frame height is managed dynamically
         // by story_navigation.py.

@@ -409,14 +409,21 @@ class StoryAIService:
         locations and artifacts.
         14. Scene relationships must refer to relationships
         defined in the global relationships list.
-        15. Include only relationships relevant to the events
+        15. For every relationship included in a scene, include both
+        relationship.character_name and relationship.related_character_name
+        in that same scene's characters list. Each name must exactly match
+        the corresponding name in the global characters list.
+        Before returning, check this condition for every scene relationship.
+        For example, if a scene relationship connects Ada and Sol,
+        that scene's characters list must include both "Ada" and "Sol".
+        16. Include only relationships relevant to the events
         or interactions in a particular scene.
-        16. Do not automatically include a relationship
+        17. Do not automatically include a relationship
         just because both characters are present in the scene.
-        17. If no relationship is relevant to a scene,
+        18. If no relationship is relevant to a scene,
         return an empty relationships list.
-        15. Avoid unnecessary characters, locations and artifacts.
-        16. Generate content suitable for further development by the user.
+        19. Avoid unnecessary characters, locations and artifacts.
+        20. Generate content suitable for further development by the user.
 
         Return the result strictly according to the provided response schema.
         """

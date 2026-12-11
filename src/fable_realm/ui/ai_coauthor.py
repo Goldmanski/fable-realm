@@ -12,6 +12,7 @@ import re
 import streamlit as st
 import streamlit.components.v1 as components
 from markdown_it import MarkdownIt
+from src.fable_realm.ui.ai_personalities import get_personality
 
 
 COAUTHOR_GREEN = "#59B96D"
@@ -55,7 +56,7 @@ GOLD_FRAME_CORNER_DATA_URI = (
 )
 COAUTHOR_STARTUP_MESSAGE = (
     "fable realm // ai core boot\n"
-    "$ core.load --profile=co-author\n"
+    f"$ core.load --profile={get_personality().name.lower()}\n"
     "[ok] story context attached\n"
     "[ok] narrative engine online\n"
     "[ready] preparing welcome message..."
@@ -348,7 +349,7 @@ def render_coauthor_header(
         <div class="{classes}">
             <div class="fable-coauthor-heading-main">
                 {bios_corner_html}
-                <div class="fable-coauthor-heading-title">AI CO-AUTHOR</div>
+                <div class="fable-coauthor-heading-title">{escape(get_personality().title)}</div>
                 {bios_tabs_html}
                 {copy_html}
             </div>

@@ -13,6 +13,8 @@ from src.fable_realm.ui.ai_coauthor import (
     render_workflow_progress_palette,
 )
 
+from src.fable_realm.ui.ai_personalities import build_coauthor_prompt
+
 DEFAULT_MODEL = "gpt-4o"
 
 BLUEPRINT_SECTIONS = {
@@ -104,13 +106,10 @@ it only when that is genuinely the best assessment. Balance creative suggestions
 and keep-as-is recommendations according to the actual section; do not force a fixed ratio.
 Base observations only on the supplied Concept and Blueprint, and preserve established story facts.
 
-IMPORTANT OUTPUT FORMAT:
-- Return exactly ONE short sentence, ideally 12-22 words and never more than 28 words.
-- Address the author directly in a natural, conversational voice.
-- Make one concrete point, not a list or explanation.
-- Vary the opening naturally (for example: "I'd suggest...", "What about...", "Maybe let's...",
-  "Would you consider...", or "I think this section works well...").
-- No heading, bullets, paragraph, quotation marks, or rewritten section.
+RESPONSE FORMAT:
+Address the author directly. Focus on the most valuable observation.
+Adapt the length to the complexity of the issue. Be concise without sacrificing useful reasoning.
+Do not rewrite the selected section in this automatic review.
 """.strip()
 
     user_message = (
@@ -126,10 +125,10 @@ IMPORTANT OUTPUT FORMAT:
 
     response = story_ai_service.generate_text(
         user_message=user_message,
-        system_message=system_message,
+        system_message=build_coauthor_prompt(system_message),
         model=DEFAULT_MODEL,
         temperature=0.8,
-        max_tokens=75,
+        max_tokens=1200,
         operation="blueprint_coauthor_suggestion",
         project_id=blueprint.project_id,
     )
@@ -138,18 +137,7 @@ IMPORTANT OUTPUT FORMAT:
     if not isinstance(suggestion, str) or not suggestion.strip():
         raise ValueError("The AI Co-Author returned an empty suggestion.")
 
-    # Keep the gray review surface easy to scan: one sentence, never a mini-essay.
-    suggestion = " ".join(suggestion.strip().split())
-    sentence_match = re.search(r"[.!?](?:[\"'”’)]*)?(?=\s|$)", suggestion)
-    if sentence_match:
-        suggestion = suggestion[:sentence_match.end()].strip()
-
-    words = suggestion.split()
-    if len(words) > 28:
-        suggestion = " ".join(words[:28]).rstrip(" ,;:") + "…"
-
-    if suggestion and suggestion[-1] not in ".!?…":
-        suggestion += "."
+    suggestion = suggestion.strip()
 
     return suggestion
 
@@ -938,7 +926,7 @@ def render_blueprint(services, user_id):
                         blueprint_service.generate_section_update(
                             project_id=project_id,
                             section_name=active_section,
-                            user_instruction=coauthor_instruction,
+                            user_instruction=build_coauthor_prompt(coauthor_instruction),
                             model=DEFAULT_MODEL,
                             user_id=user_id,
                         )

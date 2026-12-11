@@ -33,6 +33,7 @@ from src.fable_realm.ui.workflow_progress import (
     STUDIO_CHAPTER_TARGET,
     render_workflow_progress,
 )
+from src.fable_realm.ui.ai_personalities import build_coauthor_prompt
 from src.fable_realm.ui.ai_coauthor import (
     gold_frame_corner_css,
     render_coauthor_header,
@@ -3437,8 +3438,9 @@ def _render_scene_workspace(story, project_creation_service, chapter, scene):
         with narrative_column:
             with st.container(key="studio_scene_narrative"):
                 narrative = scene.content or ""
-                if narrative:
+                if narrative.strip():
                     st.markdown(
+                        '<div class="studio-section-heading fable-section-label">NARRATION</div>'
                         f'<div class="studio-scene-narrative">{_safe_text(narrative).replace(chr(10), "<br>")}</div>',
                         unsafe_allow_html=True,
                     )
@@ -3449,7 +3451,7 @@ def _render_scene_workspace(story, project_creation_service, chapter, scene):
                     )
 
                 if scene.dialogue:
-                    st.markdown('<div class="studio-section-heading fable-section-label">DIALOGUE</div>', unsafe_allow_html=True)
+                    st.markdown('<div class="studio-section-heading fable-section-label" data-studio-dialogue-heading>DIALOGUE</div>', unsafe_allow_html=True)
                     selected_context = st.session_state.get("studio_selected_scene_element") or {}
                     for dialogue_index, line in enumerate(scene.dialogue):
                         character = story.get_character(line.speaker_character_id)
@@ -3563,7 +3565,8 @@ Do not edit or rewrite the story automatically, and do not give grammar or style
 When reviewing a selected element without an author message, clearly recommend either keeping it as
 it is or making one specific story-level change. Preserve established story facts and avoid inventing
 contradictions.
-Return exactly one concise, conversational sentence, ideally 12-22 words and never more than 28.
+Respond conversationally and adapt the length to the complexity of the request.
+For direct author messages, answer the actual question; provide requested examples or proposed revisions without claiming to save them.
 """.format(review_instruction=review_instruction).strip()
 
     user_message = (
@@ -3596,10 +3599,10 @@ Return exactly one concise, conversational sentence, ideally 12-22 words and nev
 
     response = story_ai_service.generate_text(
         user_message=user_message,
-        system_message=system_message,
+        system_message=build_coauthor_prompt(system_message),
         model=DEFAULT_MODEL,
         temperature=0.8,
-        max_tokens=75,
+        max_tokens=1200,
         operation="studio_scene_element_suggestion" if not author_message else "studio_coauthor_message",
         project_id=project_id,
     )
@@ -3607,12 +3610,7 @@ Return exactly one concise, conversational sentence, ideally 12-22 words and nev
     if not isinstance(text, str) or not text.strip():
         raise ValueError("The AI Co-Author returned an empty suggestion.")
 
-    text = " ".join(text.strip().split())
-    words = text.split()
-    if len(words) > 28:
-        text = " ".join(words[:28]).rstrip(" ,;:") + "…"
-    if text and text[-1] not in ".!?…":
-        text += "."
+    text = text.strip()
     return text
 
 
@@ -4397,7 +4395,7 @@ def _sync_studio_scene_panel_to_image():
               '.studio-section-heading:not(.st-key-studio_scene_narrative *)'
             )?.closest('[data-testid="stElementContainer"]') || null;
             const dialogueHeading = scene?.querySelector(
-              '.st-key-studio_scene_narrative .studio-section-heading'
+              '.st-key-studio_scene_narrative [data-studio-dialogue-heading]'
             )?.closest('[data-testid="stElementContainer"]');
             dialogueHeading?.style.removeProperty('margin-top');
             sceneToolbarControls = scene?.querySelector(
