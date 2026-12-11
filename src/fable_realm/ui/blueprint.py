@@ -161,6 +161,12 @@ def _select_blueprint_section(section_name):
     st.session_state["blueprint_scroll_to_editor"] = scroll_request
 
 
+def _request_blueprint_overview():
+    scroll_request = st.session_state.get("blueprint_overview_scroll_counter", 0) + 1
+    st.session_state["blueprint_overview_scroll_counter"] = scroll_request
+    st.session_state["blueprint_scroll_to_overview"] = scroll_request
+
+
 def _signal_blueprint_render_ready():
     with st.container(key="blueprint_render_ready_helper"):
         components.html(
@@ -373,6 +379,16 @@ def _signal_blueprint_render_ready():
         )
 
 
+def _render_blueprint_script(script, helper_key):
+    """Render a controller script without adding vertical space to Blueprint."""
+
+    with st.container(key=helper_key):
+        try:
+            st.html(script, unsafe_allow_javascript=True)
+        except TypeError:
+            components.html(script, height=0)
+
+
 def render_blueprint(services, user_id):
 
     project_id = st.session_state.get("concept_project_id")
@@ -555,8 +571,8 @@ def render_blueprint(services, user_id):
 
     with st.container(key="blueprint_topbar"):
         header_copy_column, header_progress_column, header_action_column = st.columns(
-            [1.35, 2.05, 1.2],
-            gap="medium",
+            [1.0, 2.4, 1.35],
+            gap="small",
         )
 
         with header_copy_column:
@@ -569,7 +585,7 @@ def render_blueprint(services, user_id):
 
         with header_progress_column:
             st.html(f"""
-              <div class="blueprint-top-progress">
+              <div class="blueprint-approval-copy blueprint-top-progress">
                 <div class="blueprint-approval-status">
                   <span><strong>{accepted_sections}</strong> of {total_sections} sections approved</span>
                   <span class="blueprint-approval-ready">{sections_in_review} ready for review</span>
@@ -691,7 +707,10 @@ def render_blueprint(services, user_id):
             )
             has_changes = current_value != format_value(section.value)
 
-            save_column, accept_column = st.columns([1, 1], gap="small")
+            overview_column, save_column, accept_column = st.columns(
+                [0.34, 1.0, 1.0],
+                gap="small",
+            )
             with save_column:
                 with st.container(key="blueprint_save_action"):
                     if not has_changes:
@@ -715,6 +734,15 @@ def render_blueprint(services, user_id):
                         except Exception as error:
                             st.error(f"Could not save changes: {error}")
 
+            with overview_column:
+                with st.container(key="blueprint_overview_action"):
+                    st.button(
+                        "OVERVIEW  ↑",
+                        key="blueprint_back_to_overview",
+                        type="secondary",
+                        use_container_width=True,
+                        on_click=_request_blueprint_overview,
+                    )
 
             with accept_column:
                 can_accept = bool(section.value) and not has_changes and not section.accepted
@@ -991,6 +1019,53 @@ def render_blueprint(services, user_id):
                 except Exception as error:
                     st.error(f"Could not approve sections: {error}")
 
+    overview_scroll_request = st.session_state.pop(
+        "blueprint_scroll_to_overview",
+        None,
+    )
+    if overview_scroll_request is not None:
+        overview_scroll_script = """
+          <script>
+            (() => {
+              const scrollRequest = __SCROLL_REQUEST__;
+              const appDocument = (() => {
+                try { return window.parent.document; }
+                catch (error) { return document; }
+              })();
+              const appWindow = appDocument.defaultView || window;
+              const requestKey = '__fableBlueprintOverviewScrollRequest';
+              if (!Number.isFinite(appWindow[requestKey]) ||
+                  appWindow[requestKey] < scrollRequest) {
+                appWindow[requestKey] = scrollRequest;
+              }
+              const revealOverview = () => {
+                if (appWindow[requestKey] !== scrollRequest) return;
+                const scrollTargets = [
+                  appDocument.querySelector('[data-testid="stMain"]'),
+                  appDocument.scrollingElement,
+                  appDocument.documentElement,
+                  appDocument.body,
+                ];
+                const seen = new Set();
+                scrollTargets.forEach((target) => {
+                  if (!target || seen.has(target)) return;
+                  seen.add(target);
+                  if (target.scrollTop > 0) {
+                    target.scrollTo({ top: 0, behavior: 'smooth' });
+                  }
+                });
+                appWindow.scrollTo({ top: 0, behavior: 'smooth' });
+              };
+              requestAnimationFrame(() => requestAnimationFrame(revealOverview));
+              setTimeout(revealOverview, 250);
+            })();
+          </script>
+        """.replace("__SCROLL_REQUEST__", str(overview_scroll_request))
+        _render_blueprint_script(
+            overview_scroll_script,
+            "blueprint_overview_scroll_helper",
+        )
+
     scroll_request = st.session_state.pop("blueprint_scroll_to_editor", None)
     if scroll_request is not None:
         scroll_script = """
@@ -1023,10 +1098,7 @@ def render_blueprint(services, user_id):
             setTimeout(revealBlueprintEditor, 220);
           </script>
         """.replace("__SCROLL_REQUEST__", str(scroll_request))
-        try:
-            st.html(scroll_script, unsafe_allow_javascript=True)
-        except TypeError:
-            components.html(scroll_script, height=0)
+        _render_blueprint_script(scroll_script, "blueprint_scroll_helper")
 
     scroll_to_studio = st.session_state.pop("blueprint_scroll_to_studio", False)
     if scroll_to_studio:
@@ -1048,10 +1120,10 @@ def render_blueprint(services, user_id):
             })();
           </script>
         """
-        try:
-            st.html(studio_scroll_script, unsafe_allow_javascript=True)
-        except TypeError:
-            components.html(studio_scroll_script, height=0)
+        _render_blueprint_script(
+            studio_scroll_script,
+            "blueprint_studio_scroll_helper",
+        )
 
     coauthor_height_sync_script = r"""
       <script>
@@ -1247,10 +1319,10 @@ def render_blueprint(services, user_id):
         })();
       </script>
     """
-    try:
-        st.html(coauthor_height_sync_script, unsafe_allow_javascript=True)
-    except TypeError:
-        components.html(coauthor_height_sync_script, height=0)
+    _render_blueprint_script(
+        coauthor_height_sync_script,
+        "blueprint_coauthor_height_helper",
+    )
 
     _signal_blueprint_render_ready()
 

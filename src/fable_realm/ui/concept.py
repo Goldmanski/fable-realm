@@ -3769,7 +3769,7 @@ button.concept-process-card.fable-button--tile[data-selected="true"]:focus-visib
         height: 100vh !important;
         max-height: 100vh !important;
         box-sizing: border-box !important;
-        padding: 28px clamp(24px, 3vw, 48px) 22px !important;
+        padding: 28px clamp(24px, 3vw, 48px) var(--fable-workspace-bottom-gap, 22px) !important;
         overflow: hidden !important;
         background: #080b11;
     }
@@ -3790,9 +3790,9 @@ button.concept-process-card.fable-button--tile[data-selected="true"]:focus-visib
         position: relative !important;
         z-index: 2;
         /* Reserve the progress footer and one shared gap before the panels. */
-        flex: 0 0 calc(162px + var(--fable-workflow-content-gap, 16px)) !important;
-        height: calc(162px + var(--fable-workflow-content-gap, 16px)) !important;
-        max-height: calc(162px + var(--fable-workflow-content-gap, 16px)) !important;
+        flex: 0 0 calc(178px + var(--fable-workflow-content-gap, 16px)) !important;
+        height: calc(178px + var(--fable-workflow-content-gap, 16px)) !important;
+        max-height: calc(178px + var(--fable-workflow-content-gap, 16px)) !important;
         min-height: 0 !important;
         padding: 0 0 14px !important;
         box-sizing: border-box !important;
@@ -3814,8 +3814,8 @@ button.concept-process-card.fable-button--tile[data-selected="true"]:focus-visib
     }
 
     .st-key-concept_workspace [data-testid="stHorizontalBlock"]:has(.st-key-concept_sidebar) {
-        flex: 0 0 calc(100vh - 228px - var(--fable-workflow-content-gap, 16px)) !important;
-        height: calc(100vh - 228px - var(--fable-workflow-content-gap, 16px)) !important;
+        flex: 0 0 calc(100vh - 244px - var(--fable-workflow-content-gap, 16px)) !important;
+        height: calc(100vh - 244px - var(--fable-workflow-content-gap, 16px)) !important;
         min-height: 0 !important;
         align-items: stretch !important;
         gap: 16px !important;
@@ -3832,8 +3832,8 @@ button.concept-process-card.fable-button--tile[data-selected="true"]:focus-visib
     .st-key-concept_sidebar,
     .st-key-concept_conversation {
         position: relative !important;
-        flex: 0 0 calc(100vh - 228px - var(--fable-workflow-content-gap, 16px)) !important;
-        height: calc(100vh - 228px - var(--fable-workflow-content-gap, 16px)) !important;
+        flex: 0 0 calc(100vh - 244px - var(--fable-workflow-content-gap, 16px)) !important;
+        height: calc(100vh - 244px - var(--fable-workflow-content-gap, 16px)) !important;
         min-height: 0 !important;
         box-sizing: border-box !important;
         border: 1px solid rgba(184,154,98,.28);
@@ -4497,7 +4497,7 @@ button.concept-process-card.fable-button--tile[data-selected="true"]:focus-visib
             height: auto !important;
             max-height: none !important;
             min-height: 100vh !important;
-            padding: 104px 22px 24px !important;
+            padding: 104px 22px var(--fable-workspace-bottom-gap, 22px) !important;
             overflow: visible !important;
         }
 
@@ -4675,7 +4675,7 @@ button.concept-process-card.fable-button--tile[data-selected="true"]:focus-visib
             flex-direction: column !important;
             justify-content: flex-start !important;
             gap: 0 !important;
-            height: calc(100vh - 228px - var(--fable-workflow-content-gap, 16px)) !important;
+            height: calc(100vh - 244px - var(--fable-workflow-content-gap, 16px)) !important;
             min-height: 0 !important;
             box-sizing: border-box !important;
             padding: 0 22px !important;

@@ -226,45 +226,83 @@ body {
       .st-key-blueprint_workspace_top .app-navigation-spacer { height:40px !important; }
       .st-key-blueprint_topbar { scroll-margin-top:205px !important; }
       /* Shared workflow progress styles are owned by workflow_progress.py. */
-      /* Match the first content block offset used by the Concept workspace. */
+      /* Share the exact first-content offset used by Concept and Studio. */
       .st-key-blueprint_topbar { position:relative; width:100%; min-height:0; box-sizing:border-box; margin:var(--fable-workspace-content-offset, 140px) 0 0 !important; padding:22px 28px; overflow:hidden; border:1px solid rgba(184,154,98,.36); border-radius:13px; background:linear-gradient(110deg,rgba(214,183,126,.085) 0%,rgba(214,183,126,.035) 34%,transparent 68%),#0c1118; box-shadow:inset 0 0 38px rgba(214,183,126,.025); }
       .st-key-blueprint_topbar::before { content:""; position:absolute; top:0; left:0; width:12px; height:12px; box-sizing:border-box; border-top:2px solid rgba(214,183,126,.76); border-left:2px solid rgba(214,183,126,.76); border-radius:12px 0 0 0; pointer-events:none; }
       .st-key-blueprint_topbar::after { content:""; position:absolute; top:0; right:0; left:0; height:2px; background:linear-gradient(90deg,rgba(214,183,126,.76) 0%,rgba(214,183,126,.72) 24%,rgba(214,183,126,.5) 52%,rgba(214,183,126,.28) 78%,rgba(214,183,126,.1) 94%,transparent 100%); pointer-events:none; }
       .st-key-blueprint_topbar > [data-testid="stVerticalBlock"] { gap:0 !important; }
-      div[data-testid="stHorizontalBlock"]:has(.st-key-blueprint_studio_action) { align-items:center !important; gap:26px !important; }
-      div[data-testid="stHorizontalBlock"]:has(.st-key-blueprint_studio_action) > [data-testid="column"] { display:flex; flex-direction:column; justify-content:center; min-width:0; }
-      div[data-testid="stHorizontalBlock"]:has(.st-key-blueprint_studio_action) > [data-testid="column"]:has(.blueprint-page-head) { justify-content:flex-start !important; }
+      .st-key-blueprint_topbar [data-testid="stHorizontalBlock"] { display:flex !important; align-items:center !important; gap:16px !important; width:100%; }
+      .st-key-blueprint_topbar [data-testid="column"] { display:flex; flex-direction:column; justify-content:center !important; min-width:0; align-self:stretch; }
+      .st-key-blueprint_topbar [data-testid="column"]:nth-child(1) { flex:1 1 0% !important; }
+      .st-key-blueprint_topbar [data-testid="column"]:nth-child(2) { flex:2.4 1 0% !important; }
+      .st-key-blueprint_topbar [data-testid="column"]:nth-child(3) { flex:1.35 1 0% !important; }
+      .st-key-blueprint_topbar [data-testid="column"]:has(.blueprint-page-head) { justify-content:flex-start !important; }
       .blueprint-page-head { scroll-margin-top:230px; display:block; margin:-6px 0 0 -9px; }
       .blueprint-top-progress { width:100%; min-width:0; }
-      @media (min-width:1280px) {
-        /* Center the top progress block in the visible gap between the title and action,
-           using the same relative-offset technique as the lower approval bar. */
-        .blueprint-top-progress { position:relative; left:min(0px,calc(184px - 14.7vw)); }
-      }
-      @media (min-width:1600px) {
-        /* Match the lower approval bar's longer track while preserving its center. */
-        .blueprint-top-progress {
-          width:calc(100% + 4.25vw);
-          left:calc(min(0px,calc(184px - 14.7vw)) - 3.8vw);
-        }
-      }
+      .st-key-blueprint_topbar .blueprint-approval-copy:has(.blueprint-approval-progress) { position:relative !important; left:-24px !important; }
       .blueprint-eyebrow { color:#D6B77E; font:700 9px Arial,sans-serif; letter-spacing:1.5px; text-transform:uppercase; }
       .blueprint-heading { margin-top:7px; color:#F1E6D2; font:28px Georgia,serif; }
       .blueprint-summary { min-width:300px; display:flex; justify-content:flex-end; gap:25px; color:rgba(224,214,196,.68); font:12px/1.45 Georgia,serif; }
       .blueprint-summary strong { display:block; color:#D6B77E; font:22px Georgia,serif; text-align:right; }
       .blueprint-progress { height:3px; margin:0 0 23px; overflow:hidden; border-radius:3px; background:rgba(224,214,196,.12); }
       .blueprint-progress-fill { height:100%; background:linear-gradient(90deg,#A7834A,#D6B77E); }
-      .blueprint-top-progress .blueprint-approval-status { gap:8px 12px; }
-      .blueprint-top-progress .blueprint-approval-ready { margin-right:0; }
-      .blueprint-top-progress .blueprint-approval-progress { width:100%; margin-right:0; }
       .st-key-blueprint_studio_action, .st-key-blueprint_studio_action [data-testid="stButton"] { width:100%; }
       /* Keep nonvisual Blueprint scripts out of the page's vertical flow. */
       [data-testid="stElementContainer"]:has(.st-key-blueprint_render_ready_helper),
-      [data-testid="stElementContainer"]:has(.st-key-blueprint_source_height_helper) { position:fixed !important; top:0 !important; left:0 !important; width:1px !important; height:1px !important; min-width:1px !important; min-height:0 !important; max-width:1px !important; max-height:1px !important; margin:0 !important; padding:0 !important; overflow:hidden !important; opacity:0 !important; pointer-events:none !important; z-index:-1 !important; }
+      [data-testid="stElementContainer"]:has(.st-key-blueprint_source_height_helper),
+      [data-testid="stElementContainer"]:has(.st-key-blueprint_coauthor_height_helper),
+      [data-testid="stElementContainer"]:has(.st-key-blueprint_scroll_helper),
+      [data-testid="stElementContainer"]:has(.st-key-blueprint_studio_scroll_helper),
+      [data-testid="stElementContainer"]:has(.st-key-blueprint_overview_scroll_helper) { position:fixed !important; top:0 !important; left:0 !important; width:1px !important; height:1px !important; min-width:1px !important; min-height:0 !important; max-width:1px !important; max-height:1px !important; margin:0 !important; padding:0 !important; overflow:hidden !important; opacity:0 !important; pointer-events:none !important; z-index:-1 !important; }
       .st-key-blueprint_render_ready_helper,
-      .st-key-blueprint_source_height_helper { position:fixed !important; top:0 !important; left:0 !important; width:1px !important; height:1px !important; min-width:1px !important; min-height:0 !important; max-width:1px !important; max-height:1px !important; margin:0 !important; padding:0 !important; overflow:hidden !important; opacity:0 !important; pointer-events:none !important; z-index:-1 !important; }
+      .st-key-blueprint_source_height_helper,
+      .st-key-blueprint_coauthor_height_helper,
+      .st-key-blueprint_scroll_helper,
+      .st-key-blueprint_studio_scroll_helper,
+      .st-key-blueprint_overview_scroll_helper { position:fixed !important; top:0 !important; left:0 !important; width:1px !important; height:1px !important; min-width:1px !important; min-height:0 !important; max-width:1px !important; max-height:1px !important; margin:0 !important; padding:0 !important; overflow:hidden !important; opacity:0 !important; pointer-events:none !important; z-index:-1 !important; }
       .st-key-blueprint_render_ready_helper iframe,
-      .st-key-blueprint_source_height_helper iframe { display:block !important; width:1px !important; height:1px !important; border:0 !important; }
+      .st-key-blueprint_source_height_helper iframe,
+      .st-key-blueprint_coauthor_height_helper iframe,
+      .st-key-blueprint_scroll_helper iframe,
+      .st-key-blueprint_studio_scroll_helper iframe,
+      .st-key-blueprint_overview_scroll_helper iframe { display:block !important; width:1px !important; height:1px !important; border:0 !important; }
+      .st-key-blueprint_overview_action,
+      .st-key-blueprint_overview_action [data-testid="stButton"] { width:100% !important; }
+      @media (min-width:981px) {
+        /* Match the fixed desktop navigation button width. Target the actual
+           action row as a three-track grid. The former column selector did
+           not override Streamlit's proportional first column. */
+        .st-key-blueprint_editor div[data-testid="stHorizontalBlock"]:has(.st-key-blueprint_overview_action) {
+          display:grid !important;
+          grid-template-columns:120px minmax(0,1fr) minmax(0,1fr) !important;
+          align-items:center !important;
+          gap:16px !important;
+        }
+        .st-key-blueprint_editor div[data-testid="stHorizontalBlock"]:has(.st-key-blueprint_overview_action) > div {
+          box-sizing:border-box !important;
+          flex:none !important;
+          width:auto !important;
+          min-width:0 !important;
+          max-width:none !important;
+        }
+        .st-key-blueprint_overview_action,
+        .st-key-blueprint_overview_action [data-testid="stButton"],
+        .st-key-blueprint_overview_action [data-testid="stButton"] button {
+          box-sizing:border-box !important;
+          width:100% !important;
+          min-width:0 !important;
+          max-width:none !important;
+        }
+        .st-key-blueprint_overview_action [data-testid="stButton"] button {
+          height:52px !important;
+          min-height:52px !important;
+          max-height:52px !important;
+          padding-top:0 !important;
+          padding-bottom:0 !important;
+          white-space:nowrap !important;
+        }
+        .st-key-blueprint_save_action [data-testid="stButton"] button, [class*="st-key-blueprint_accept_action_"] [data-testid="stButton"] button, .blueprint-locked-action { height:52px !important; min-height:52px !important; max-height:52px !important; box-sizing:border-box !important; }
+      }
       .st-key-blueprint_studio_action [data-testid="stButton"] button { width:100% !important; white-space:nowrap !important; }
       .blueprint-locked-action { box-sizing:border-box; width:100%; margin:0; }
       .blueprint-map-copy { max-width:700px; margin:8px 0 0; color:rgba(224,214,196,.68); font:12px/1.45 Georgia,serif; }
@@ -279,9 +317,9 @@ body {
       .blueprint-group-mark { width:34px; height:34px; display:grid; place-items:center; flex:0 0 34px; border:1px solid rgba(214,183,126,.46); border-radius:50%; color:#D6B77E; background:rgba(214,183,126,.045); font:17px/1 Georgia,serif; box-shadow:none; }
       .blueprint-group-title { margin-top:0; color:#F1E6D2; font:19px Georgia,serif; }
       .blueprint-group-note { margin-top:4px; color:rgba(224,214,196,.68); font:12px/1.45 Georgia,serif; }
-      [class*="st-key-blueprint_item_title"], [class*="st-key-blueprint_item_synopsis"], [class*="st-key-blueprint_item_genre"], [class*="st-key-blueprint_item_world"], [class*="st-key-blueprint_item_main_characters"], [class*="st-key-blueprint_item_atmosphere"], [class*="st-key-blueprint_item_main_conflict"], [class*="st-key-blueprint_item_plot_outline"], [class*="st-key-blueprint_item_story_direction"] { height:158px; margin:0; }
+      [class*="st-key-blueprint_item_title"], [class*="st-key-blueprint_item_synopsis"], [class*="st-key-blueprint_item_genre"], [class*="st-key-blueprint_item_world"], [class*="st-key-blueprint_item_main_characters"], [class*="st-key-blueprint_item_atmosphere"], [class*="st-key-blueprint_item_main_conflict"], [class*="st-key-blueprint_item_plot_outline"], [class*="st-key-blueprint_item_story_direction"] { height:var(--blueprint-overview-item-height,158px); margin:0; }
       [class*="st-key-blueprint_item_title"] [data-testid="stButton"], [class*="st-key-blueprint_item_synopsis"] [data-testid="stButton"], [class*="st-key-blueprint_item_genre"] [data-testid="stButton"], [class*="st-key-blueprint_item_world"] [data-testid="stButton"], [class*="st-key-blueprint_item_main_characters"] [data-testid="stButton"], [class*="st-key-blueprint_item_atmosphere"] [data-testid="stButton"], [class*="st-key-blueprint_item_main_conflict"] [data-testid="stButton"], [class*="st-key-blueprint_item_plot_outline"] [data-testid="stButton"], [class*="st-key-blueprint_item_story_direction"] [data-testid="stButton"] { height:100%; margin:0; }
-      [class*="st-key-blueprint_item_title"] [data-testid="stButton"] button, [class*="st-key-blueprint_item_synopsis"] [data-testid="stButton"] button, [class*="st-key-blueprint_item_genre"] [data-testid="stButton"] button, [class*="st-key-blueprint_item_world"] [data-testid="stButton"] button, [class*="st-key-blueprint_item_main_characters"] [data-testid="stButton"] button, [class*="st-key-blueprint_item_atmosphere"] [data-testid="stButton"] button, [class*="st-key-blueprint_item_main_conflict"] [data-testid="stButton"] button, [class*="st-key-blueprint_item_plot_outline"] [data-testid="stButton"] button, [class*="st-key-blueprint_item_story_direction"] [data-testid="stButton"] button { display:block; width:100%; height:158px; min-height:158px; padding:14px 13px; color:#D8C9AE; text-align:left; white-space:pre-wrap; }
+      [class*="st-key-blueprint_item_title"] [data-testid="stButton"] button, [class*="st-key-blueprint_item_synopsis"] [data-testid="stButton"] button, [class*="st-key-blueprint_item_genre"] [data-testid="stButton"] button, [class*="st-key-blueprint_item_world"] [data-testid="stButton"] button, [class*="st-key-blueprint_item_main_characters"] [data-testid="stButton"] button, [class*="st-key-blueprint_item_atmosphere"] [data-testid="stButton"] button, [class*="st-key-blueprint_item_main_conflict"] [data-testid="stButton"] button, [class*="st-key-blueprint_item_plot_outline"] [data-testid="stButton"] button, [class*="st-key-blueprint_item_story_direction"] [data-testid="stButton"] button { display:block; width:100%; height:var(--blueprint-overview-item-height,158px); min-height:var(--blueprint-overview-item-height,158px); padding:14px 13px; color:#D8C9AE; text-align:left; white-space:pre-wrap; }
       /* Blueprint surface hierarchy: near-black page, navy group panels,
          and a clearly lighter navy surface for the nine inner section tiles.
          Scope these fills to Blueprint so Concept's map tiles keep their
@@ -322,14 +360,15 @@ body {
       [class*="st-key-blueprint_item_title"] [data-testid="stButton"] button p:last-child, [class*="st-key-blueprint_item_synopsis"] [data-testid="stButton"] button p:last-child, [class*="st-key-blueprint_item_genre"] [data-testid="stButton"] button p:last-child, [class*="st-key-blueprint_item_world"] [data-testid="stButton"] button p:last-child, [class*="st-key-blueprint_item_main_characters"] [data-testid="stButton"] button p:last-child, [class*="st-key-blueprint_item_atmosphere"] [data-testid="stButton"] button p:last-child, [class*="st-key-blueprint_item_main_conflict"] [data-testid="stButton"] button p:last-child, [class*="st-key-blueprint_item_plot_outline"] [data-testid="stButton"] button p:last-child, [class*="st-key-blueprint_item_story_direction"] [data-testid="stButton"] button p:last-child { margin-top:auto; color:rgba(224,214,196,.68); font:12px/1.45 Georgia,serif; }
       .blueprint-workbench { display:grid; grid-template-columns:minmax(0,2.07fr) minmax(260px,1fr); gap:14px; align-items:stretch; }
       .st-key-blueprint_editor, .st-key-blueprint_context { position:relative; min-width:0; padding:22px; border:1px solid rgba(184,154,98,.28); border-radius:13px; background:#0c1118; }
-      .st-key-blueprint_editor { position:relative; display:flex; flex-direction:column; height:100% !important; min-height:540px !important; max-height:none !important; box-sizing:border-box; overflow:visible !important; scroll-margin-top:195px; }
+      .st-key-blueprint_editor { position:relative; display:flex; flex-direction:column; height:100% !important; min-height:540px !important; max-height:none !important; box-sizing:border-box; overflow:visible !important; scroll-margin-top:clamp(225px,26vh,280px); }
       .st-key-blueprint_editor > [data-testid="stVerticalBlock"] { display:flex; flex:1 1 auto; flex-direction:column; height:100% !important; min-height:540px !important; overflow:visible !important; }
       .st-key-blueprint_editor::before { content:none; }
-      .st-key-blueprint_editor [data-testid="stElementContainer"]:has([data-testid="stTextArea"]) { display:flex; flex:1 1 auto; flex-direction:column; min-height:0; }
-      .st-key-blueprint_editor [data-testid="stTextArea"] { display:flex; flex:1 1 auto; flex-direction:column; min-height:0; }
-      .st-key-blueprint_editor [data-testid="stTextArea"] [data-baseweb="textarea"] { display:flex; flex:1 1 auto; min-height:0; overflow:hidden; border:0 !important; border-radius:8px !important; outline:0 !important; box-shadow:none !important; background:transparent !important; }
+      .st-key-blueprint_editor > [data-testid="stVerticalBlock"] > [data-testid="stElementContainer"]:has([data-testid="stTextArea"]) { display:flex; flex:1 1 0% !important; flex-direction:column; min-height:0 !important; }
+      .st-key-blueprint_editor > [data-testid="stVerticalBlock"] > [data-testid="stElementContainer"]:has([data-testid="stHorizontalBlock"]:has(button, .blueprint-locked-action)) { display:flex; flex:1 1 0% !important; flex-direction:column; justify-content:center; min-height:0; margin-top:0 !important; }
+      .st-key-blueprint_editor [data-testid="stTextArea"] { display:flex; flex:1 1 0% !important; flex-direction:column; height:100% !important; min-height:0 !important; }
+      .st-key-blueprint_editor [data-testid="stTextArea"] [data-baseweb="textarea"] { display:flex; flex:1 1 0% !important; height:100% !important; min-height:0 !important; overflow:hidden; border:0 !important; border-radius:8px !important; outline:0 !important; box-shadow:none !important; background:transparent !important; }
       .st-key-blueprint_editor [data-testid="stTextArea"] [data-baseweb="textarea"]:focus-within { border:0 !important; outline:0 !important; box-shadow:none !important; }
-      .st-key-blueprint_editor [data-testid="stHorizontalBlock"]:has(button, .blueprint-locked-action) { margin-top:22px; }
+      .st-key-blueprint_editor [data-testid="stHorizontalBlock"]:has(button, .blueprint-locked-action) { flex:0 0 auto !important; margin-top:0 !important; transform:translateY(11px) !important; }
       div[data-testid="stHorizontalBlock"]:has(.st-key-blueprint_context) { align-items:stretch !important; gap:16px !important; }
       div[data-testid="stHorizontalBlock"]:has(.st-key-blueprint_context) > div[data-testid="column"] { display:flex; align-items:stretch; align-self:stretch; }
       div[data-testid="stHorizontalBlock"]:has(.st-key-blueprint_context) > div[data-testid="column"] > [data-testid="stVerticalBlock"] { height:100%; min-height:100%; display:flex; flex:1 1 auto; flex-direction:column; align-items:stretch; }
@@ -464,12 +503,14 @@ body {
       .st-key-blueprint_approval > [data-testid="stVerticalBlock"] { width:100%; min-height:0; display:flex; flex-direction:column; justify-content:center; }
       .st-key-blueprint_approval [data-testid="stHorizontalBlock"] { display:flex !important; align-items:center !important; gap:16px !important; width:100%; }
       .st-key-blueprint_approval [data-testid="column"] { min-width:0; display:flex; flex-direction:column; justify-content:center !important; align-self:stretch; }
-      .st-key-blueprint_approval [data-testid="column"]:nth-child(1) { flex:1.2 1 0% !important; }
-      .st-key-blueprint_approval [data-testid="column"]:nth-child(2) { flex:2.2 1 0% !important; }
+      .st-key-blueprint_approval [data-testid="column"]:nth-child(1) { flex:1 1 0% !important; }
+      .st-key-blueprint_approval [data-testid="column"]:nth-child(2) { flex:2.4 1 0% !important; }
       .st-key-blueprint_approval .blueprint-approval-copy:has(.blueprint-approval-progress) { position:relative !important; left:-24px !important; }
       .st-key-blueprint_approval [data-testid="column"]:nth-child(3) { flex:1.35 1 0% !important; }
       .st-key-blueprint_approval [data-testid="column"] > [data-testid="stVerticalBlock"] { width:100%; height:100% !important; min-height:0; display:flex; flex:1 1 auto; flex-direction:column; justify-content:center !important; }
       .blueprint-approval-copy { min-width:0; height:100%; display:flex; flex-direction:column; justify-content:center; padding-left:3px; text-align:left; }
+      .st-key-blueprint_approval .blueprint-approval-title,
+      .st-key-blueprint_approval .blueprint-approval-subtitle { position:relative !important; left:-12px !important; }
       .blueprint-approval-title { margin-top:0; color:#F1E6D2; font:22px Georgia,serif; }
       .blueprint-approval-status { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px 16px; color:#D6B77E; font:13px Georgia,serif; }
       .blueprint-approval-status strong { color:inherit; font:inherit; font-weight:inherit; }
@@ -495,7 +536,10 @@ body {
         .st-key-blueprint_editor [data-testid="stElementContainer"]:has([data-testid="stTextArea"]), .st-key-blueprint_editor [data-testid="stTextArea"] { flex:0 0 auto; min-height:0; }
         .st-key-blueprint_editor [data-testid="stTextArea"] textarea { height:220px !important; min-height:220px; }
         .st-key-blueprint_editor [data-testid="stTextArea"] [data-baseweb="textarea"] { flex:0 0 auto; min-height:0; }
-      .st-key-blueprint_editor [data-testid="stHorizontalBlock"]:has(button, .blueprint-locked-action) { margin-top:0; }
+      .st-key-blueprint_editor [data-testid="stHorizontalBlock"]:has(button, .blueprint-locked-action) { margin-top:0 !important; transform:none !important; }
+        .st-key-blueprint_editor > [data-testid="stVerticalBlock"] > [data-testid="stElementContainer"]:has([data-testid="stHorizontalBlock"]:has(button, .blueprint-locked-action)) { flex:0 0 auto !important; justify-content:flex-start; margin-top:0 !important; }
+        .st-key-blueprint_editor div[data-testid="stHorizontalBlock"]:has(.st-key-blueprint_overview_action) { flex-direction:column; align-items:stretch !important; gap:10px !important; }
+        .st-key-blueprint_editor div[data-testid="stHorizontalBlock"]:has(.st-key-blueprint_overview_action) > [data-testid="column"] { width:100% !important; flex:0 0 100% !important; }
         div[data-testid="stHorizontalBlock"]:has(.st-key-blueprint_context) > div[data-testid="column"] > [data-testid="stVerticalBlock"] { height:auto; min-height:0; }
         .st-key-blueprint_context { height:auto !important; min-height:420px !important; max-height:none !important; flex:0 0 auto !important; }
         div[data-testid="stHorizontalBlock"]:has(.st-key-blueprint_context) > div[data-testid="column"]:has(.st-key-blueprint_context) { height:auto !important; min-height:420px !important; max-height:none !important; flex:0 0 auto !important; }
@@ -513,6 +557,7 @@ body {
         .st-key-blueprint_approval > [data-testid="stVerticalBlock"] { min-height:0; }
         .st-key-blueprint_approval [data-testid="stHorizontalBlock"] { flex-direction:column; align-items:stretch !important; gap:16px !important; }
         .st-key-blueprint_approval .blueprint-approval-copy:has(.blueprint-approval-progress) { left:0 !important; }
+        .st-key-blueprint_topbar .blueprint-approval-copy:has(.blueprint-approval-progress) { left:0 !important; }
         div[data-testid="stHorizontalBlock"]:has(.st-key-blueprint_context) [data-testid="stElementContainer"]:has(.st-key-blueprint_editor), div[data-testid="stHorizontalBlock"]:has(.st-key-blueprint_context) [data-testid="stElementContainer"]:has(.st-key-blueprint_context) { flex:0 0 auto; }
         .st-key-blueprint_approval [data-testid="column"], .st-key-blueprint_approval [data-testid="column"] > [data-testid="stVerticalBlock"] { width:100% !important; height:auto !important; min-height:0; flex:0 0 100% !important; align-items:stretch; }
         .st-key-blueprint_approval [data-testid="column"]:last-child [data-testid="stVerticalBlock"] { align-items:stretch; }
@@ -525,6 +570,179 @@ body {
         .blueprint-section-meta { margin:-16px -16px 0; padding:16px 16px 14px 20px; }
         .blueprint-context-head { margin:-16px -16px 0; padding:16px 16px 14px 20px; }
         .st-key-blueprint_approval { padding:16px 18px 16px 22px; }
+      }
+
+      /* Keep Blueprint's full page on the same workspace grid as Studio and
+         Concept: one centered content width, consistent side gutters, 16px
+         column gaps, and a deliberate bottom breathing space. The navigation
+         and progress rail remain fixed while the content below it scrolls. */
+      @media screen and (min-width:981px) {
+        body:has(.st-key-blueprint_workspace_top) {
+          --blueprint-overview-item-height:clamp(112px,calc(25vh - 95px),140px);
+          /* Leave the same visible progress-to-panel gap as Studio while
+             keeping the approval card near the viewport's bottom edge. */
+          --blueprint-workbench-height:clamp(380px,58vh,660px);
+        }
+        /* In a browser window, leave enough room for the editor header,
+           full text field, and action row so the row cannot spill into the
+           following Ready to move on card. Fullscreen keeps the tighter fit. */
+        html:not(.fable-app-fullscreen) body:has(.st-key-blueprint_workspace_top) {
+          --blueprint-workbench-height:clamp(500px,58vh,620px);
+        }
+        /* Keep the complete overview visible on entry; leave the editor below
+           the fold until the user scrolls or selects a section tile. */
+        body:has(.st-key-blueprint_workspace_top) div[data-testid="stHorizontalBlock"]:has(.st-key-blueprint_group_seed) {
+          margin-bottom:32px !important;
+        }
+        html:not(.fable-app-fullscreen) body:has(.st-key-blueprint_workspace_top) [data-testid="stMain"] {
+          height:auto !important;
+          min-height:100vh !important;
+          max-height:none !important;
+          padding-bottom:0 !important;
+          margin-bottom:0 !important;
+          overflow-x:hidden !important;
+          overflow-y:auto !important;
+          overscroll-behavior-y:auto !important;
+        }
+        html:not(.fable-app-fullscreen) body:has(.st-key-blueprint_workspace_top) [data-testid="stAppViewContainer"] {
+          height:auto !important;
+          min-height:100vh !important;
+          max-height:none !important;
+          padding-bottom:0 !important;
+          margin-bottom:0 !important;
+          overflow:visible !important;
+        }
+        html:not(.fable-app-fullscreen) body:has(.st-key-blueprint_workspace_top) [data-testid="stMainBlockContainer"],
+        html:not(.fable-app-fullscreen) body:has(.st-key-blueprint_workspace_top) .block-container {
+          box-sizing:border-box !important;
+          width:100% !important;
+          max-width:1780px !important;
+          min-height:100vh !important;
+          height:auto !important;
+          max-height:none !important;
+          padding:0 clamp(18px,2.4vw,42px) 8px !important;
+          margin:0 auto !important;
+          overflow:visible !important;
+        }
+        html:not(.fable-app-fullscreen) body:has(.st-key-blueprint_workspace_top) [data-testid="stMainBlockContainer"] > [data-testid="stVerticalBlock"] {
+          padding-bottom:0 !important;
+          margin-bottom:0 !important;
+        }
+
+        html.fable-app-fullscreen body:has(.st-key-blueprint_workspace_top) [data-testid="stMain"] {
+          height:100vh !important;
+          min-height:100vh !important;
+          max-height:100vh !important;
+          padding-bottom:0 !important;
+          margin-bottom:0 !important;
+          overflow-x:hidden !important;
+          overflow-y:auto !important;
+          overscroll-behavior-y:auto !important;
+        }
+        html.fable-app-fullscreen body:has(.st-key-blueprint_workspace_top) [data-testid="stAppViewContainer"] {
+          height:100vh !important;
+          min-height:100vh !important;
+          max-height:100vh !important;
+          padding-bottom:0 !important;
+          margin-bottom:0 !important;
+          overflow:hidden !important;
+        }
+        html.fable-app-fullscreen body:has(.st-key-blueprint_workspace_top) [data-testid="stMainBlockContainer"],
+        html.fable-app-fullscreen body:has(.st-key-blueprint_workspace_top) .block-container {
+          box-sizing:border-box !important;
+          width:min(calc(100vw - 64px),1840px) !important;
+          max-width:none !important;
+          min-height:100vh !important;
+          height:auto !important;
+          max-height:none !important;
+          padding:0 clamp(12px,.9vw,18px) 14px !important;
+          margin:0 auto !important;
+          overflow:visible !important;
+        }
+        html.fable-app-fullscreen body:has(.st-key-blueprint_workspace_top) [data-testid="stMainBlockContainer"] > [data-testid="stVerticalBlock"] {
+          padding-bottom:0 !important;
+          margin-bottom:0 !important;
+        }
+
+        body:has(.st-key-blueprint_workspace_top) div[data-testid="stHorizontalBlock"]:has(.st-key-blueprint_group_seed),
+        body:has(.st-key-blueprint_workspace_top) div[data-testid="stHorizontalBlock"]:has(.st-key-blueprint_context) {
+          width:100% !important;
+          max-width:100% !important;
+          align-items:stretch !important;
+          gap:16px !important;
+        }
+        body:has(.st-key-blueprint_workspace_top) .st-key-blueprint_topbar,
+        body:has(.st-key-blueprint_workspace_top) .st-key-blueprint_approval {
+          width:100% !important;
+          max-width:100% !important;
+          box-sizing:border-box !important;
+        }
+        /* Remove the trailing Streamlit spacing after the final approval card;
+           this keeps its visible bottom gutter in line with Studio. */
+        body:has(.st-key-blueprint_workspace_top) .st-key-blueprint_approval {
+          margin-bottom:-27px !important;
+        }
+
+        /* Fit the editing row and the approval bar beneath the fixed header.
+           The Co-Author frame is synchronized to the editor's measured height
+           by blueprint.py, so both panels stay aligned as the viewport changes. */
+        body:has(.st-key-blueprint_workspace_top) .st-key-blueprint_editor,
+        body:has(.st-key-blueprint_workspace_top) .st-key-blueprint_context {
+          height:var(--blueprint-workbench-height) !important;
+          min-height:var(--blueprint-workbench-height) !important;
+          max-height:var(--blueprint-workbench-height) !important;
+          flex:0 0 var(--blueprint-workbench-height) !important;
+          box-sizing:border-box !important;
+        }
+        body:has(.st-key-blueprint_workspace_top) .st-key-blueprint_editor > [data-testid="stVerticalBlock"],
+        body:has(.st-key-blueprint_workspace_top) .st-key-blueprint_context > [data-testid="stVerticalBlock"] {
+          height:100% !important;
+          min-height:0 !important;
+          max-height:100% !important;
+        }
+        body:has(.st-key-blueprint_workspace_top) div[data-testid="stHorizontalBlock"]:has(.st-key-blueprint_context) > div[data-testid="column"]:has(.st-key-blueprint_editor),
+        body:has(.st-key-blueprint_workspace_top) div[data-testid="stHorizontalBlock"]:has(.st-key-blueprint_context) > div[data-testid="column"]:has(.st-key-blueprint_context) {
+          height:var(--blueprint-workbench-height) !important;
+          min-height:var(--blueprint-workbench-height) !important;
+          max-height:var(--blueprint-workbench-height) !important;
+        }
+        body:has(.st-key-blueprint_workspace_top) div[data-testid="stHorizontalBlock"]:has(.st-key-blueprint_context) > div[data-testid="column"]:has(.st-key-blueprint_editor) > [data-testid="stVerticalBlock"],
+        body:has(.st-key-blueprint_workspace_top) div[data-testid="stHorizontalBlock"]:has(.st-key-blueprint_context) > div[data-testid="column"]:has(.st-key-blueprint_context) > [data-testid="stVerticalBlock"] {
+          height:var(--blueprint-workbench-height) !important;
+          min-height:var(--blueprint-workbench-height) !important;
+          max-height:var(--blueprint-workbench-height) !important;
+        }
+        body:has(.st-key-blueprint_workspace_top) div[data-testid="stHorizontalBlock"]:has(.st-key-blueprint_context) [data-testid="stElementContainer"]:has(.st-key-blueprint_editor) {
+          height:var(--blueprint-workbench-height) !important;
+          min-height:var(--blueprint-workbench-height) !important;
+          max-height:var(--blueprint-workbench-height) !important;
+          flex:0 0 var(--blueprint-workbench-height) !important;
+        }
+        body:has(.st-key-blueprint_workspace_top) .st-key-blueprint_editor [data-testid="stTextArea"] textarea {
+          min-height:280px !important;
+        }
+        /* Match the editor field and action spacing to fullscreen while
+           keeping the overall workbench sized for the browser viewport. */
+        html:not(.fable-app-fullscreen) body:has(.st-key-blueprint_workspace_top) .st-key-blueprint_editor > [data-testid="stVerticalBlock"] > [data-testid="stElementContainer"]:has([data-testid="stTextArea"]) {
+          flex:0 0 280px !important;
+          min-height:280px !important;
+        }
+        html:not(.fable-app-fullscreen) body:has(.st-key-blueprint_workspace_top) .st-key-blueprint_editor [data-testid="stTextArea"] {
+          box-sizing:border-box !important;
+          flex:0 0 280px !important;
+          height:280px !important;
+          min-height:280px !important;
+          max-height:280px !important;
+        }
+        html:not(.fable-app-fullscreen) body:has(.st-key-blueprint_workspace_top) .st-key-blueprint_editor [data-testid="stTextArea"] textarea {
+          box-sizing:border-box !important;
+          height:280px !important;
+          min-height:280px !important;
+          max-height:280px !important;
+        }
+        html:not(.fable-app-fullscreen) body:has(.st-key-blueprint_workspace_top) .st-key-blueprint_editor [data-testid="stHorizontalBlock"]:has(.st-key-blueprint_overview_action) {
+          transform:translateY(11px) !important;
+        }
       }
 
 
@@ -1193,7 +1411,7 @@ blueprint_tile_targets = [
     for section_name in BLUEPRINT_TILE_KEYS
 ]
 
-# The four Blueprint workflow actions share the global button system.
+# The Blueprint workflow actions share the global button system.
 # The final approval action keeps its dedicated red active/inactive palette.
 blueprint_action_targets = [
     {
@@ -1212,6 +1430,11 @@ blueprint_action_targets = [
     {
         "selector": ".st-key-blueprint_save_action .blueprint-locked-action",
         "variant": BUTTON_INACTIVE,
+        "moving_light": False,
+    },
+    {
+        "selector": ".st-key-blueprint_overview_action [data-testid='stButton'] button",
+        "variant": BUTTON_GOLD,
         "moving_light": False,
     },
     {
