@@ -746,6 +746,245 @@ body {
       }
 
 
+
+/* Geometry shared by the Concept, Blueprint and Studio workspaces. */
+:root {
+    --fable-stage-content-top: 230px;
+    --fable-stage-side-gap: clamp(16px, 2.93vw, 45px);
+    --fable-stage-bottom-gap: 21px;
+    --fable-stage-width: min(calc(100vw - 2 * var(--fable-stage-side-gap)), 1840px);
+}
+
+.st-key-concept_workspace_top,
+.st-key-blueprint_workspace_top,
+.st-key-studio_workspace_top {
+    position: fixed !important;
+    inset: 0 0 auto !important;
+    z-index: 1000000 !important;
+    width: 100vw !important;
+    height: 190px !important;
+    min-height: 190px !important;
+    max-height: 190px !important;
+    padding: 28px clamp(24px, 4vw, 64px) 14px !important;
+    box-sizing: border-box !important;
+    background: #080b11;
+}
+
+/* Remove only the wrappers that directly own a floating control or header.
+   Keep the content wrapper in flow during Streamlit page transitions. */
+[data-testid="stMainBlockContainer"] [data-testid="stVerticalBlockBorderWrapper"]:has(
+    > :is(.st-key-app_layout_preload, .st-key-app_fullscreen_control, .st-key-app_refresh_button_system,
+          .st-key-blueprint_workspace_top, .st-key-studio_workspace_top),
+    > div > :is(.st-key-app_layout_preload, .st-key-app_fullscreen_control, .st-key-app_refresh_button_system,
+                .st-key-blueprint_workspace_top, .st-key-studio_workspace_top)
+) {
+    position: absolute !important;
+    inset: 0 0 auto;
+    height: 0;
+    overflow: visible;
+}
+
+.st-key-app_layout_preload,
+.st-key-app_refresh_button_system {
+    position: fixed !important;
+    inset: 0 auto auto 0;
+    width: 1px;
+    height: 0;
+    overflow: hidden;
+}
+
+body:has(:is(.st-key-blueprint_workspace_top, .st-key-studio_workspace_top, .st-key-concept_workspace_top)) [data-testid="stMain"] {
+    scrollbar-gutter: stable both-edges !important;
+}
+
+html:has(:is(.st-key-blueprint_workspace_top, .st-key-studio_workspace_top, .st-key-concept_workspace_top)),
+body:has(:is(.st-key-blueprint_workspace_top, .st-key-studio_workspace_top, .st-key-concept_workspace_top)) {
+    scrollbar-gutter: auto !important;
+}
+
+html:root body:has(.st-key-blueprint_overview) [data-testid="stMainBlockContainer"][data-testid],
+html:root body:has(.st-key-studio_workspace) [data-testid="stMainBlockContainer"][data-testid] {
+    box-sizing: border-box !important;
+    width: var(--fable-stage-width) !important;
+    max-width: none !important;
+    margin-inline: auto !important;
+    padding: var(--fable-stage-content-top) 0 var(--fable-stage-bottom-gap) !important;
+}
+
+body:has(.st-key-blueprint_overview) .st-key-blueprint_topbar,
+body:has(.st-key-studio_workspace) .st-key-studio_workspace {
+    margin-top: 0 !important;
+}
+
+body:has(.st-key-studio_workspace) .st-key-studio_workspace {
+    max-width: none !important;
+}
+
+.st-key-blueprint_overview {
+    --blueprint-overview-item-height: 112px;
+    width: 100%;
+    min-width: 0;
+}
+
+.st-key-blueprint_overview .st-key-blueprint_topbar {
+    flex-shrink: 0;
+}
+
+body:has(.st-key-blueprint_overview) .st-key-blueprint_approval {
+    margin-bottom: 0 !important;
+}
+
+html:root body:has(.st-key-blueprint_overview) [data-testid="stMainBlockContainer"][data-testid] {
+    padding-bottom: 0 !important;
+}
+
+.st-key-blueprint_approval {
+    scroll-margin-bottom: var(--fable-stage-bottom-gap);
+}
+
+[data-testid="stVerticalBlockBorderWrapper"]:has(> div > .st-key-blueprint_approval) {
+    padding-bottom: var(--fable-stage-bottom-gap);
+}
+
+/* Scope Concept's layout-only siblings to its active page. */
+body:has(.st-key-concept_workspace_top):not(.fable-blueprint-transition):not(:has(.st-key-blueprint_workspace_top, .st-key-studio_workspace_top))
+    [data-testid="stMainBlockContainer"] [data-testid="stVerticalBlock"] >
+    :has(~ [data-testid="stVerticalBlockBorderWrapper"] > div > .st-key-concept_workspace):not(.st-key-app_refresh_button),
+body:has(.st-key-concept_workspace_top):not(.fable-blueprint-transition):not(:has(.st-key-blueprint_workspace_top, .st-key-studio_workspace_top))
+    [data-testid="stMainBlockContainer"] [data-testid="stVerticalBlockBorderWrapper"]:has(> div > .st-key-concept_workspace)
+    ~ :is([data-testid="stElementContainer"], [data-testid="stVerticalBlockBorderWrapper"]) {
+    position: absolute !important;
+}
+
+.st-key-concept_workspace[data-testid] > [data-testid="stVerticalBlock"] {
+    gap: 0 !important;
+}
+
+html:not(.fable-app-fullscreen) body:has(.st-key-concept_workspace_top) .st-key-concept_workspace {
+    width: var(--fable-stage-width) !important;
+    margin-inline: auto !important;
+    padding-inline: 0 !important;
+}
+
+@media (max-width: 980px) {
+    body:has(.st-key-concept_workspace_top) .st-key-concept_workspace[data-testid] {
+        width: var(--fable-stage-width) !important;
+        margin-inline: auto !important;
+        padding-inline: 0 !important;
+    }
+}
+
+/* Blueprint's layout scripts follow the approval card and render no UI. */
+[data-testid="stMainBlockContainer"] [data-testid="stVerticalBlockBorderWrapper"]:has(
+    > div > :is(.st-key-blueprint_coauthor_height_helper, .st-key-blueprint_render_ready_helper,
+                .st-key-blueprint_overview_scroll_helper, .st-key-blueprint_scroll_helper,
+                .st-key-blueprint_studio_scroll_helper, .st-key-blueprint_view_scroll_helper, .st-key-blueprint_page_scroll_reset)
+),
+body:has(.st-key-blueprint_overview) [data-testid="stMainBlockContainer"]
+    [data-testid="stVerticalBlockBorderWrapper"]:has(> div > .st-key-blueprint_edit_view)
+    ~ [data-testid="stElementContainer"]:has(iframe[height="0"]) {
+    position: absolute !important;
+}
+
+/* Both Blueprint sections start at the shared stage inset when scrolled into view. */
+body:has(.st-key-blueprint_edit_view) [data-testid="stMain"] {
+    scroll-padding-top: var(--fable-stage-content-top);
+}
+
+.st-key-blueprint_overview,
+.st-key-blueprint_edit_view {
+    scroll-snap-align: start;
+}
+
+.st-key-blueprint_edit_view {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    padding-bottom: var(--fable-stage-bottom-gap);
+}
+
+/* The root already adds 16px. Use 48px in total so the last preview card
+   clears the area below the fixed header when the editor is aligned. */
+.st-key-blueprint_edit_view {
+    margin-top: 32px;
+}
+
+.st-key-blueprint_edit_view [data-testid="stVerticalBlockBorderWrapper"]:has(> div > .st-key-blueprint_approval) {
+    padding-bottom: 0;
+}
+
+@media (min-width: 1281px) and (min-height: 800px) {
+    body:has(.st-key-blueprint_edit_view) [data-testid="stMain"] {
+        scroll-snap-type: y proximity;
+    }
+
+    .st-key-blueprint_edit_view {
+        --blueprint-approval-min-height: 98px;
+        --blueprint-workbench-height: calc(
+            100dvh - var(--fable-stage-content-top) - var(--fable-stage-bottom-gap)
+            - var(--blueprint-approval-min-height) - 16px
+        );
+    }
+
+    .st-key-blueprint_edit_view .st-key-blueprint_approval {
+        min-height: var(--blueprint-approval-min-height);
+    }
+}
+
+/* The overview fills the first viewport. The section editor stays below it. */
+@media (min-width: 981px) {
+    .st-key-blueprint_overview {
+        min-height: calc(100dvh - var(--fable-stage-content-top) - var(--fable-stage-bottom-gap));
+    }
+
+    .st-key-blueprint_overview[data-testid="stVerticalBlock"] {
+        display: flex;
+        flex-direction: column;
+    }
+
+    body:has(.st-key-blueprint_overview) .st-key-blueprint_overview [data-testid="stHorizontalBlock"]:has(.st-key-blueprint_group_seed) {
+        flex: 1 0 auto;
+        margin-bottom: 0 !important;
+    }
+
+    .st-key-blueprint_overview [data-testid="stHorizontalBlock"]:has(.st-key-blueprint_group_seed)
+        > :is([data-testid="stColumn"], [data-testid="column"]) {
+        display: grid !important;
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: minmax(0, 1fr);
+        min-width: 0;
+        align-items: stretch !important;
+    }
+
+    .st-key-blueprint_overview :is([data-testid="stColumn"], [data-testid="column"]) :is(
+        [data-testid="stVerticalBlock"]:has(> [data-testid="stVerticalBlockBorderWrapper"] > div > [class*="st-key-blueprint_group_"]),
+        div:has(> [data-testid="stVerticalBlock"] > [data-testid="stVerticalBlockBorderWrapper"] > div > [class*="st-key-blueprint_group_"]),
+        div:has(> [class*="st-key-blueprint_group_"]),
+        [data-testid="stVerticalBlockBorderWrapper"]:has(> div > [class*="st-key-blueprint_group_"])
+    ) {
+        width: 100%;
+        height: 100%;
+    }
+
+    :is(.st-key-blueprint_group_seed, .st-key-blueprint_group_world, .st-key-blueprint_group_arc),
+    :is(.st-key-blueprint_group_seed, .st-key-blueprint_group_world, .st-key-blueprint_group_arc) > [data-testid="stVerticalBlock"] {
+        height: 100%;
+    }
+
+    :is(.st-key-blueprint_group_seed, .st-key-blueprint_group_world, .st-key-blueprint_group_arc)
+        [data-testid="stVerticalBlockBorderWrapper"]:has([class*="st-key-blueprint_item_"]) {
+        flex: 1 0 var(--blueprint-overview-item-height);
+    }
+
+    .st-key-blueprint_overview [data-testid="stVerticalBlockBorderWrapper"]:has(> div > [class*="st-key-blueprint_item_"]) > div,
+    .st-key-blueprint_overview [class*="st-key-blueprint_item_"],
+    .st-key-blueprint_overview [class*="st-key-blueprint_item_"] [data-testid="stElementContainer"]:has(button),
+    .st-key-blueprint_overview [class*="st-key-blueprint_item_"] [data-testid="stButton"],
+    .st-key-blueprint_overview [class*="st-key-blueprint_item_"] [data-testid="stButton"] button {
+        height: 100%;
+    }
+}
+
 /* Journey's Coming Soon card remains clickable for its explanatory popup. */
 .journey-coming-soon,
 .journey-coming-soon * {
@@ -1238,12 +1477,13 @@ BLUEPRINT_LAYOUT_PRELOAD_HTML = r"""
 </html>
 """
 
-components.html(
-    BLUEPRINT_LAYOUT_PRELOAD_HTML,
-    width=1,
-    height=0,
-    scrolling=False,
-)
+with st.container(key="app_layout_preload"):
+    components.html(
+        BLUEPRINT_LAYOUT_PRELOAD_HTML,
+        width=1,
+        height=0,
+        scrolling=False,
+    )
 
 
 # FULLSCREEN BUTTON

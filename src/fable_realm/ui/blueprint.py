@@ -569,561 +569,485 @@ def render_blueprint(services, user_id):
       render_workflow_progress_palette()
     studio_locked = accepted_sections < total_sections
 
-    with st.container(key="blueprint_topbar"):
-        header_copy_column, header_progress_column, header_action_column = st.columns(
-            [1.0, 2.4, 1.35],
-            gap="small",
-        )
-
-        with header_copy_column:
-            st.html("""
-              <div class="blueprint-page-head">
-                <div class="blueprint-eyebrow">STORY DEVELOPMENT · STEP TWO</div>
-                <div class="blueprint-heading">The Story Blueprint</div>
-              </div>
-            """)
-
-        with header_progress_column:
-            st.html(f"""
-              <div class="blueprint-approval-copy blueprint-top-progress">
-                <div class="blueprint-approval-status">
-                  <span><strong>{accepted_sections}</strong> of {total_sections} sections approved</span>
-                  <span class="blueprint-approval-ready">{sections_in_review} ready for review</span>
-                </div>
-                <div class="blueprint-approval-progress" role="progressbar" aria-label="Approved story sections" aria-valuemin="0" aria-valuemax="{total_sections}" aria-valuenow="{accepted_sections}">
-                  <div class="blueprint-approval-progress-fill" style="width:{progress_percentage:.1f}%"></div>
-                </div>
-              </div>
-            """)
-
-        with header_action_column:
-            with st.container(key="blueprint_studio_action"):
-                if studio_locked:
-                    st.html(
-                        """
-                        <div class="blueprint-locked-action" aria-disabled="true">
-                            <span>CONTINUE TO STUDIO</span>
-                            <span class="fable-button__lock" aria-label="Locked"></span>
-                        </div>
-                        """
-                    )
-                else:
-                    st.button(
-                        "CONTINUE TO STUDIO  →",
-                        key="blueprint_go_studio",
-                        type="secondary",
-                        use_container_width=True,
-                        on_click=navigate_to,
-                        args=("studio",),
-                    )
-
-    groups = [
-        ("seed", "✦", "THE SPARK", "The heart of the idea", ("title", "synopsis", "genre")),
-        ("world", "◎", "THE WORLD", "Where it all unfolds", ("world", "main_characters", "atmosphere")),
-        ("arc", "↗", "THE STORY ARC", "What drives the tale", ("main_conflict", "plot_outline", "story_direction")),
-    ]
-    group_columns = st.columns(3, gap="small")
-    for group_column, (group_key, group_number, group_title, group_note, section_names) in zip(group_columns, groups):
-        with group_column:
-            with st.container(key=f"blueprint_group_{group_key}"):
-                st.html(f"""
-                  <div class="blueprint-group-head">
-                    <div class="blueprint-group-mark">{group_number}</div>
-                    <div><div class="blueprint-group-title">{group_title}</div>
-                    <div class="blueprint-group-note">{group_note}</div></div>
-                  </div>
-                """)
-                for section_name in section_names:
-                    current = getattr(blueprint, section_name)
-                    index = list(BLUEPRINT_SECTIONS).index(section_name) + 1
-                    if current.accepted:
-                        state = "ACCEPTED"
-                        state_key = "accepted"
-                    elif current.value:
-                        state = "READY FOR REVIEW"
-                        state_key = "review"
-                    else:
-                        state = "＋  NEEDS A FIRST DRAFT"
-                        state_key = "draft"
-                    excerpt = format_value(current.value) or format_value(current.source_value)
-                    excerpt = " ".join(excerpt.split())
-                    if len(excerpt) > 90:
-                        excerpt = excerpt[:87].rsplit(" ", 1)[0] + "…"
-                    if not excerpt:
-                        excerpt = "A blank page, ready for your idea."
-                    with st.container(key=f"blueprint_item_{section_name}"):
-                        st.html(
-                            f'<span class="blueprint-item-status-marker '
-                            f'blueprint-item-status-marker--{state_key}" '
-                            'aria-hidden="true"></span>'
-                        )
-                        st.button(
-                            f"**{index:02d} {BLUEPRINT_SECTIONS[section_name]}**\n\n{state}\n\n{excerpt}",
-                            key=f"nav_{section_name}",
-                            use_container_width=True,
-                            type="primary" if section_name == active_section else "secondary",
-                            on_click=_select_blueprint_section,
-                            args=(section_name,),
-                        )
-
-    editor_column, context_column = st.columns([2.03, 1], gap="small")
-    with editor_column:
-      with st.container(key="blueprint_editor"):
-            if section.accepted:
-                status_label = "ACCEPTED"
-                status_icon_html = (
-                    '<span class="blueprint-status-check" aria-hidden="true">✓</span>'
-                )
-                editor_note = "This section has been approved."
-            elif section.value:
-                status_label = "READY FOR REVIEW"
-                # st.html sanitizes inline SVG in this status chip. Render the
-                # exact map loop through the shared CSS icon class instead.
-                status_icon_html = (
-                    '<span class="blueprint-status-loop" aria-hidden="true"></span>'
-                )
-                editor_note = "Review the draft, then save your edits or approve it."
-            else:
-                status_label = "NEEDS A FIRST DRAFT"
-                status_icon_html = ""
-                editor_note = "Write your draft here, then save it before approval."
-
-            st.html(f"""
-              <div class="blueprint-section-meta">
-                <div><div class="blueprint-panel-kicker">SECTION {section_number:02d} / {total_sections:02d}</div>
-                <div class="blueprint-panel-title">{label}</div>
-                <div class="blueprint-editor-note">{editor_note}</div></div>
-                <div class="blueprint-status-chip" style="display:inline-flex;align-items:center;gap:5px;">{status_icon_html}{status_label}</div>
-              </div>
-            """)
-
-            current_value = st.text_area(
-                "Edit your proposal",
-                value=format_value(section.value),
-                height=220,
-                label_visibility="collapsed",
-                key=f"blueprint_editor_{active_section}_{editor_revision}",
-                placeholder=f"Develop the {label.lower()} for your story…",
-            )
-            has_changes = current_value != format_value(section.value)
-
-            overview_column, save_column, accept_column = st.columns(
-                [0.34, 1.0, 1.0],
+    with st.container(key="blueprint_overview"):
+        with st.container(key="blueprint_topbar"):
+            header_copy_column, header_progress_column, header_action_column = st.columns(
+                [1.0, 2.4, 1.35],
                 gap="small",
             )
-            with save_column:
-                with st.container(key="blueprint_save_action"):
-                    if not has_changes:
+
+            with header_copy_column:
+                st.html("""
+                  <div class="blueprint-page-head">
+                    <div class="blueprint-eyebrow">STORY DEVELOPMENT · STEP TWO</div>
+                    <div class="blueprint-heading">The Story Blueprint</div>
+                  </div>
+                """)
+
+            with header_progress_column:
+                st.html(f"""
+                  <div class="blueprint-approval-copy blueprint-top-progress">
+                    <div class="blueprint-approval-status">
+                      <span><strong>{accepted_sections}</strong> of {total_sections} sections approved</span>
+                      <span class="blueprint-approval-ready">{sections_in_review} ready for review</span>
+                    </div>
+                    <div class="blueprint-approval-progress" role="progressbar" aria-label="Approved story sections" aria-valuemin="0" aria-valuemax="{total_sections}" aria-valuenow="{accepted_sections}">
+                      <div class="blueprint-approval-progress-fill" style="width:{progress_percentage:.1f}%"></div>
+                    </div>
+                  </div>
+                """)
+
+            with header_action_column:
+                with st.container(key="blueprint_studio_action"):
+                    if studio_locked:
                         st.html(
                             """
                             <div class="blueprint-locked-action" aria-disabled="true">
-                                <span>SAVE DRAFT</span>
+                                <span>CONTINUE TO STUDIO</span>
+                                <span class="fable-button__lock" aria-label="Locked"></span>
                             </div>
                             """
                         )
-                    elif st.button("SAVE DRAFT", key=f"save_{active_section}", use_container_width=True):
+                    else:
+                        st.button(
+                            "CONTINUE TO STUDIO  →",
+                            key="blueprint_go_studio",
+                            type="secondary",
+                            use_container_width=True,
+                            on_click=navigate_to,
+                            args=("studio",),
+                        )
+
+        groups = [
+            ("seed", "✦", "THE SPARK", "The heart of the idea", ("title", "synopsis", "genre")),
+            ("world", "◎", "THE WORLD", "Where it all unfolds", ("world", "main_characters", "atmosphere")),
+            ("arc", "↗", "THE STORY ARC", "What drives the tale", ("main_conflict", "plot_outline", "story_direction")),
+        ]
+        group_columns = st.columns(3, gap="small")
+        for group_column, (group_key, group_number, group_title, group_note, section_names) in zip(group_columns, groups):
+            with group_column:
+                with st.container(key=f"blueprint_group_{group_key}"):
+                    st.html(f"""
+                      <div class="blueprint-group-head">
+                        <div class="blueprint-group-mark">{group_number}</div>
+                        <div><div class="blueprint-group-title">{group_title}</div>
+                        <div class="blueprint-group-note">{group_note}</div></div>
+                      </div>
+                    """)
+                    for section_name in section_names:
+                        current = getattr(blueprint, section_name)
+                        index = list(BLUEPRINT_SECTIONS).index(section_name) + 1
+                        if current.accepted:
+                            state = "ACCEPTED"
+                            state_key = "accepted"
+                        elif current.value:
+                            state = "READY FOR REVIEW"
+                            state_key = "review"
+                        else:
+                            state = "＋  NEEDS A FIRST DRAFT"
+                            state_key = "draft"
+                        excerpt = format_value(current.value) or format_value(current.source_value)
+                        excerpt = " ".join(excerpt.split())
+                        if len(excerpt) > 90:
+                            excerpt = excerpt[:87].rsplit(" ", 1)[0] + "…"
+                        if not excerpt:
+                            excerpt = "A blank page, ready for your idea."
+                        with st.container(key=f"blueprint_item_{section_name}"):
+                            st.html(
+                                f'<span class="blueprint-item-status-marker '
+                                f'blueprint-item-status-marker--{state_key}" '
+                                'aria-hidden="true"></span>'
+                            )
+                            st.button(
+                                f"**{index:02d} {BLUEPRINT_SECTIONS[section_name]}**\n\n{state}\n\n{excerpt}",
+                                key=f"nav_{section_name}",
+                                use_container_width=True,
+                                type="primary" if section_name == active_section else "secondary",
+                                on_click=_select_blueprint_section,
+                                args=(section_name,),
+                            )
+
+    with st.container(key="blueprint_edit_view"):
+        editor_column, context_column = st.columns([2.03, 1], gap="small")
+        with editor_column:
+          with st.container(key="blueprint_editor"):
+                if section.accepted:
+                    status_label = "ACCEPTED"
+                    status_icon_html = (
+                        '<span class="blueprint-status-check" aria-hidden="true">✓</span>'
+                    )
+                    editor_note = "This section has been approved."
+                elif section.value:
+                    status_label = "READY FOR REVIEW"
+                    # st.html sanitizes inline SVG in this status chip. Render the
+                    # exact map loop through the shared CSS icon class instead.
+                    status_icon_html = (
+                        '<span class="blueprint-status-loop" aria-hidden="true"></span>'
+                    )
+                    editor_note = "Review the draft, then save your edits or approve it."
+                else:
+                    status_label = "NEEDS A FIRST DRAFT"
+                    status_icon_html = ""
+                    editor_note = "Write your draft here, then save it before approval."
+
+                st.html(f"""
+                  <div class="blueprint-section-meta">
+                    <div><div class="blueprint-panel-kicker">SECTION {section_number:02d} / {total_sections:02d}</div>
+                    <div class="blueprint-panel-title">{label}</div>
+                    <div class="blueprint-editor-note">{editor_note}</div></div>
+                    <div class="blueprint-status-chip" style="display:inline-flex;align-items:center;gap:5px;">{status_icon_html}{status_label}</div>
+                  </div>
+                """)
+
+                current_value = st.text_area(
+                    "Edit your proposal",
+                    value=format_value(section.value),
+                    height=220,
+                    label_visibility="collapsed",
+                    key=f"blueprint_editor_{active_section}_{editor_revision}",
+                    placeholder=f"Develop the {label.lower()} for your story…",
+                )
+                has_changes = current_value != format_value(section.value)
+
+                overview_column, save_column, accept_column = st.columns(
+                    [0.34, 1.0, 1.0],
+                    gap="small",
+                )
+                with save_column:
+                    with st.container(key="blueprint_save_action"):
+                        if not has_changes:
+                            st.html(
+                                """
+                                <div class="blueprint-locked-action" aria-disabled="true">
+                                    <span>SAVE DRAFT</span>
+                                </div>
+                                """
+                            )
+                        elif st.button("SAVE DRAFT", key=f"save_{active_section}", use_container_width=True):
+                            try:
+                                blueprint_service.update_section(
+                                    project_id=project_id,
+                                    section_name=active_section,
+                                    value=parse_value(active_section, current_value),
+                                    user_id=user_id,
+                                )
+                                st.session_state["blueprint_editor_revision"] = editor_revision + 1
+                                st.rerun()
+                            except Exception as error:
+                                st.error(f"Could not save changes: {error}")
+
+                with overview_column:
+                    with st.container(key="blueprint_overview_action"):
+                        st.button(
+                            "OVERVIEW  ↑",
+                            key="blueprint_back_to_overview",
+                            type="secondary",
+                            use_container_width=True,
+                            on_click=_request_blueprint_overview,
+                        )
+
+                with accept_column:
+                    can_accept = bool(section.value) and not has_changes and not section.accepted
+
+                    def accept_active_section():
+                        # The callback can be invoked only for a section that is
+                        # still eligible for approval in the current render.
+                        if not can_accept:
+                            return
+
                         try:
-                            blueprint_service.update_section(
+                            blueprint_service.accept_section(
                                 project_id=project_id,
                                 section_name=active_section,
-                                value=parse_value(active_section, current_value),
                                 user_id=user_id,
                             )
-                            st.session_state["blueprint_editor_revision"] = editor_revision + 1
-                            st.rerun()
+                            if accepted_sections + 1 >= total_sections:
+                                st.session_state["blueprint_scroll_to_studio"] = True
+                            st.session_state.pop("_blueprint_accept_error", None)
                         except Exception as error:
-                            st.error(f"Could not save changes: {error}")
+                            st.session_state["_blueprint_accept_error"] = (
+                                f"Could not accept section: {error}"
+                            )
 
-            with overview_column:
-                with st.container(key="blueprint_overview_action"):
-                    st.button(
-                        "OVERVIEW  ↑",
-                        key="blueprint_back_to_overview",
-                        type="secondary",
-                        use_container_width=True,
-                        on_click=_request_blueprint_overview,
-                    )
-
-            with accept_column:
-                can_accept = bool(section.value) and not has_changes and not section.accepted
-
-                def accept_active_section():
-                    # The callback can be invoked only for a section that is
-                    # still eligible for approval in the current render.
-                    if not can_accept:
-                        return
-
-                    try:
-                        blueprint_service.accept_section(
-                            project_id=project_id,
-                            section_name=active_section,
-                            user_id=user_id,
+                    # Keep the accept widget's kind and DOM identity unchanged.
+                    # A CSS marker controls the locked appearance without switching
+                    # the Streamlit button from primary to secondary after approval.
+                    with st.container(key=f"blueprint_accept_action_{active_section}"):
+                        accept_state = "ready" if can_accept else "locked"
+                        st.html(
+                            f'<span class="blueprint-accept-state-marker '
+                            f'blueprint-accept-state-marker--{accept_state}" '
+                            'aria-hidden="true"></span>'
                         )
-                        if accepted_sections + 1 >= total_sections:
-                            st.session_state["blueprint_scroll_to_studio"] = True
-                        st.session_state.pop("_blueprint_accept_error", None)
-                    except Exception as error:
-                        st.session_state["_blueprint_accept_error"] = (
-                            f"Could not accept section: {error}"
+                        st.button(
+                            "ACCEPT THIS SECTION  →",
+                            key=f"accept_{active_section}",
+                            type="primary",
+                            use_container_width=True,
+                            disabled=not can_accept,
+                            on_click=accept_active_section,
                         )
 
-                # Keep the accept widget's kind and DOM identity unchanged.
-                # A CSS marker controls the locked appearance without switching
-                # the Streamlit button from primary to secondary after approval.
-                with st.container(key=f"blueprint_accept_action_{active_section}"):
-                    accept_state = "ready" if can_accept else "locked"
-                    st.html(
-                        f'<span class="blueprint-accept-state-marker '
-                        f'blueprint-accept-state-marker--{accept_state}" '
-                        'aria-hidden="true"></span>'
-                    )
-                    st.button(
-                        "ACCEPT THIS SECTION  →",
-                        key=f"accept_{active_section}",
-                        type="primary",
-                        use_container_width=True,
-                        disabled=not can_accept,
-                        on_click=accept_active_section,
-                    )
 
+                accept_error = st.session_state.pop("_blueprint_accept_error", None)
+                if accept_error:
+                    st.error(accept_error)
 
-            accept_error = st.session_state.pop("_blueprint_accept_error", None)
-            if accept_error:
-                st.error(accept_error)
-
-    with context_column:
-      with st.container(key="blueprint_context"):
-        render_coauthor_header(
-            wrapper_class="blueprint-context-head",
-            show_description=False,
-            show_bios_tabs=True,
-            frame_container_key="blueprint_context",
-            draw_bios_corner=False,
-            compact=True,
-        )
-
-        review_signature = _blueprint_review_signature(blueprint)
-        suggestion_cache = st.session_state.setdefault(
-            "blueprint_coauthor_suggestion_cache", {}
-        )
-        suggestion_cache_key = (str(project_id), active_section)
-        cached_suggestion = suggestion_cache.get(suggestion_cache_key)
-        animated_suggestions = st.session_state.setdefault(
-            "blueprint_coauthor_animated_suggestions", set()
-        )
-        animation_signature = (
-            str(project_id),
-            active_section,
-            review_signature,
-            bool(section.accepted),
-        )
-        cached_signature_matches = (
-            cached_suggestion is not None
-            and cached_suggestion.get("signature") == review_signature
-        )
-        if has_changes:
-            suggestion_text = (
-                "Save your draft to let me review the latest story decisions for "
-                "creative opportunities and consistency."
+        with context_column:
+          with st.container(key="blueprint_context"):
+            render_coauthor_header(
+                wrapper_class="blueprint-context-head",
+                show_description=False,
+                show_bios_tabs=True,
+                frame_container_key="blueprint_context",
+                draw_bios_corner=False,
+                compact=True,
             )
-            draft_animation_signature = (
-                "unsaved-draft",
+
+            review_signature = _blueprint_review_signature(blueprint)
+            suggestion_cache = st.session_state.setdefault(
+                "blueprint_coauthor_suggestion_cache", {}
+            )
+            suggestion_cache_key = (str(project_id), active_section)
+            cached_suggestion = suggestion_cache.get(suggestion_cache_key)
+            animated_suggestions = st.session_state.setdefault(
+                "blueprint_coauthor_animated_suggestions", set()
+            )
+            animation_signature = (
                 str(project_id),
                 active_section,
-                editor_revision,
+                review_signature,
+                bool(section.accepted),
             )
-            should_animate = draft_animation_signature not in animated_suggestions
-            current_animation_signature = draft_animation_signature
-        elif cached_signature_matches:
-            suggestion_text = cached_suggestion["text"]
-            should_animate = animation_signature not in animated_suggestions
-            current_animation_signature = animation_signature
-        else:
-            suggestion_text = "thinking about this section..."
-            should_animate = False
-            current_animation_signature = None
-
-        suggestion_message_id = hashlib.sha1(
-            f"{project_id}:{active_section}:{review_signature}:{current_animation_signature!r}:{suggestion_text}".encode("utf-8")
-        ).hexdigest()[:12]
-        instruction = render_coauthor_workspace(
-            message=suggestion_text,
-            message_id=f"blueprint-{suggestion_message_id}",
-            command_key=f"blueprint-{project_id}-{active_section}",
-            command_placeholder="message input >_",
-            command_label="USER INPUT TERMINAL · BLUEPRINT",
-            submit_label="SEND  ↵",
-            animate=should_animate,
-            thinking=not has_changes and not cached_signature_matches,
-            thinking_message="fable realm // reviewing section",
-            min_height=0,
-            workspace_height="fill",
-            command_height=70,
-            compact=True,
-            frame_mode="none",
-        )
-
-        if should_animate and current_animation_signature is not None:
-            animated_suggestions.add(current_animation_signature)
-
-        if not has_changes and not cached_signature_matches:
-            if instruction is not None:
-                st.session_state["_blueprint_pending_coauthor_instruction"] = {
-                    "project_id": str(project_id),
-                    "section": active_section,
-                    "text": instruction,
-                }
-
-            try:
-                suggestion_text = _generate_coauthor_suggestion(
-                    story_ai_service=blueprint_service.story_ai_service,
-                    blueprint=blueprint,
-                    section_name=active_section,
-                )
-                cached_suggestion = {
-                    "signature": review_signature,
-                    "text": suggestion_text,
-                }
-                suggestion_cache[suggestion_cache_key] = cached_suggestion
-            except Exception as error:
+            cached_signature_matches = (
+                cached_suggestion is not None
+                and cached_suggestion.get("signature") == review_signature
+            )
+            if has_changes:
                 suggestion_text = (
-                    "I couldn't review this section just now. You can still share "
-                    "your thoughts and develop the story with me below."
+                    "Save your draft to let me review the latest story decisions for "
+                    "creative opportunities and consistency."
                 )
-                cached_suggestion = {
-                    "signature": review_signature,
-                    "text": suggestion_text,
-                    "error": str(error),
-                }
-                suggestion_cache[suggestion_cache_key] = cached_suggestion
-
-            # The compact Co-Author shell is already rendered with its loading
-            # text and input. Rerender once the review is cached so the same
-            # workspace can reveal the finished answer with the shared animation.
-            st.rerun()
-
-        pending_instruction = st.session_state.pop(
-            "_blueprint_pending_coauthor_instruction", None
-        )
-        if (
-            instruction is None
-            and pending_instruction
-            and pending_instruction.get("project_id") == str(project_id)
-            and pending_instruction.get("section") == active_section
-        ):
-            instruction = pending_instruction.get("text")
-
-        if instruction is not None:
-            if not instruction.strip():
-                st.warning("Add a direction for your co-author first.")
-            elif has_changes:
-                st.warning("Save your draft before asking the co-author to refine it.")
+                draft_animation_signature = (
+                    "unsaved-draft",
+                    str(project_id),
+                    active_section,
+                    editor_revision,
+                )
+                should_animate = draft_animation_signature not in animated_suggestions
+                current_animation_signature = draft_animation_signature
+            elif cached_signature_matches:
+                suggestion_text = cached_suggestion["text"]
+                should_animate = animation_signature not in animated_suggestions
+                current_animation_signature = animation_signature
             else:
+                suggestion_text = "thinking about this section..."
+                should_animate = False
+                current_animation_signature = None
+
+            suggestion_message_id = hashlib.sha1(
+                f"{project_id}:{active_section}:{review_signature}:{current_animation_signature!r}:{suggestion_text}".encode("utf-8")
+            ).hexdigest()[:12]
+            instruction = render_coauthor_workspace(
+                message=suggestion_text,
+                message_id=f"blueprint-{suggestion_message_id}",
+                command_key=f"blueprint-{project_id}-{active_section}",
+                command_placeholder="message input >_",
+                command_label="USER INPUT TERMINAL · BLUEPRINT",
+                submit_label="SEND  ↵",
+                animate=should_animate,
+                thinking=not has_changes and not cached_signature_matches,
+                thinking_message="fable realm // reviewing section",
+                min_height=0,
+                workspace_height="fill",
+                command_height=70,
+                compact=True,
+                frame_mode="none",
+            )
+
+            if should_animate and current_animation_signature is not None:
+                animated_suggestions.add(current_animation_signature)
+
+            if not has_changes and not cached_signature_matches:
+                if instruction is not None:
+                    st.session_state["_blueprint_pending_coauthor_instruction"] = {
+                        "project_id": str(project_id),
+                        "section": active_section,
+                        "text": instruction,
+                    }
+
                 try:
-                    current_suggestion = suggestion_cache.get(suggestion_cache_key, {}).get(
-                        "text", ""
-                    )
-                    coauthor_instruction = (
-                        "Act as a story-development partner, not a copy editor. Focus only on meaningful "
-                        "narrative development or consistency: character motivations, relationships, "
-                        "stakes, conflict, worldbuilding, mysteries, causality, consequences, and plot direction. "
-                        "Do not polish prose, correct grammar, change wording for style, shorten text, or "
-                        "rewrite sentences unless a wording change is strictly necessary to express a requested "
-                        "story-level change. Preserve all unrelated established story facts.\n\n"
-                        f"CURRENT CO-AUTHOR OBSERVATION: {current_suggestion or 'No automatic observation is available.'}\n\n"
-                        f"AUTHOR'S MESSAGE: {instruction}"
-                    )
-                    blueprint_service.generate_section_update(
-                        project_id=project_id,
+                    suggestion_text = _generate_coauthor_suggestion(
+                        story_ai_service=blueprint_service.story_ai_service,
+                        blueprint=blueprint,
                         section_name=active_section,
-                        user_instruction=coauthor_instruction,
-                        model=DEFAULT_MODEL,
-                        user_id=user_id,
                     )
-                    st.session_state["blueprint_editor_revision"] = editor_revision + 1
-                    st.rerun()
+                    cached_suggestion = {
+                        "signature": review_signature,
+                        "text": suggestion_text,
+                    }
+                    suggestion_cache[suggestion_cache_key] = cached_suggestion
                 except Exception as error:
-                    st.error(f"Could not improve section: {error}")
+                    suggestion_text = (
+                        "I couldn't review this section just now. You can still share "
+                        "your thoughts and develop the story with me below."
+                    )
+                    cached_suggestion = {
+                        "signature": review_signature,
+                        "text": suggestion_text,
+                        "error": str(error),
+                    }
+                    suggestion_cache[suggestion_cache_key] = cached_suggestion
 
-    if accepted_sections == total_sections:
-        approval_title = "Blueprint approved"
-        approval_subtitle = (
-            "Your story plan is complete."
-        )
-    elif sections_in_review > 0:
-        approval_title = "Ready to move on?"
-        approval_subtitle = "Accept every section in review at once."
-    else:
-        approval_title = "Approve finished sections"
-        approval_subtitle = "Complete a draft to make it ready for approval."
+                # The compact Co-Author shell is already rendered with its loading
+                # text and input. Rerender once the review is cached so the same
+                # workspace can reveal the finished answer with the shared animation.
+                st.rerun()
 
-    with st.container(key="blueprint_approval"):
-        approval_summary_column, approval_progress_column, approval_action_column = st.columns(
-            [1.0, 2.4, 1.35],
-            gap="small",
-        )
-
-        with approval_summary_column:
-            st.html(f"""
-              <div class="blueprint-approval-copy">
-                <div class="blueprint-approval-title">{approval_title}</div>
-                <div class="blueprint-approval-subtitle">{approval_subtitle}</div>
-              </div>
-            """)
-
-        with approval_progress_column:
-            st.html(f"""
-              <div class="blueprint-approval-copy">
-                <div class="blueprint-approval-status">
-                  <span><strong>{accepted_sections}</strong> of {total_sections} sections approved</span>
-                  <span class="blueprint-approval-ready">{sections_in_review} ready for review</span>
-                </div>
-                <div class="blueprint-approval-progress" role="progressbar" aria-label="Approved story sections" aria-valuemin="0" aria-valuemax="{total_sections}" aria-valuenow="{accepted_sections}">
-                  <div class="blueprint-approval-progress-fill" style="width:{progress_percentage:.1f}%"></div>
-                </div>
-              </div>
-            """)
-
-        with approval_action_column:
-            if accepted_sections == total_sections:
-                approval_button_label = "BLUEPRINT APPROVED  ✓"
-                approval_button_disabled = True
-            elif sections_in_review > 0:
-                if sections_in_review == 1:
-                    approval_button_label = "ACCEPT LAST SECTION  →"
-                else:
-                    approval_button_label = f"ACCEPT ALL {sections_in_review} SECTIONS  →"
-                approval_button_disabled = False
-            else:
-                approval_button_label = "COMPLETE A DRAFT TO CONTINUE"
-                approval_button_disabled = True
-
-            if approval_button_disabled:
-                st.html(
-                    f"""
-                    <div class="blueprint-locked-action blueprint-approval-inactive-action" aria-disabled="true">
-                        <span>{escape(approval_button_label)}</span>
-                    </div>
-                    """
-                )
-            elif st.button(
-                approval_button_label,
-                key="blueprint_approve_all",
-                use_container_width=True,
+            pending_instruction = st.session_state.pop(
+                "_blueprint_pending_coauthor_instruction", None
+            )
+            if (
+                instruction is None
+                and pending_instruction
+                and pending_instruction.get("project_id") == str(project_id)
+                and pending_instruction.get("section") == active_section
             ):
-                try:
-                    blueprint_service.accept_all(project_id=project_id, user_id=user_id)
-                    if accepted_sections + sections_in_review >= total_sections:
-                        st.session_state["blueprint_scroll_to_studio"] = True
-                    st.rerun()
-                except Exception as error:
-                    st.error(f"Could not approve sections: {error}")
+                instruction = pending_instruction.get("text")
 
-    overview_scroll_request = st.session_state.pop(
-        "blueprint_scroll_to_overview",
-        None,
-    )
-    if overview_scroll_request is not None:
-        overview_scroll_script = """
+            if instruction is not None:
+                if not instruction.strip():
+                    st.warning("Add a direction for your co-author first.")
+                elif has_changes:
+                    st.warning("Save your draft before asking the co-author to refine it.")
+                else:
+                    try:
+                        current_suggestion = suggestion_cache.get(suggestion_cache_key, {}).get(
+                            "text", ""
+                        )
+                        coauthor_instruction = (
+                            "Act as a story-development partner, not a copy editor. Focus only on meaningful "
+                            "narrative development or consistency: character motivations, relationships, "
+                            "stakes, conflict, worldbuilding, mysteries, causality, consequences, and plot direction. "
+                            "Do not polish prose, correct grammar, change wording for style, shorten text, or "
+                            "rewrite sentences unless a wording change is strictly necessary to express a requested "
+                            "story-level change. Preserve all unrelated established story facts.\n\n"
+                            f"CURRENT CO-AUTHOR OBSERVATION: {current_suggestion or 'No automatic observation is available.'}\n\n"
+                            f"AUTHOR'S MESSAGE: {instruction}"
+                        )
+                        blueprint_service.generate_section_update(
+                            project_id=project_id,
+                            section_name=active_section,
+                            user_instruction=coauthor_instruction,
+                            model=DEFAULT_MODEL,
+                            user_id=user_id,
+                        )
+                        st.session_state["blueprint_editor_revision"] = editor_revision + 1
+                        st.rerun()
+                    except Exception as error:
+                        st.error(f"Could not improve section: {error}")
+
+        if accepted_sections == total_sections:
+            approval_title = "Blueprint approved"
+            approval_subtitle = (
+                "Your story plan is complete."
+            )
+        elif sections_in_review > 0:
+            approval_title = "Ready to move on?"
+            approval_subtitle = "Accept every section in review at once."
+        else:
+            approval_title = "Approve finished sections"
+            approval_subtitle = "Complete a draft to make it ready for approval."
+
+        with st.container(key="blueprint_approval"):
+            approval_summary_column, approval_progress_column, approval_action_column = st.columns(
+                [1.0, 2.4, 1.35],
+                gap="small",
+            )
+
+            with approval_summary_column:
+                st.html(f"""
+                  <div class="blueprint-approval-copy">
+                    <div class="blueprint-approval-title">{approval_title}</div>
+                    <div class="blueprint-approval-subtitle">{approval_subtitle}</div>
+                  </div>
+                """)
+
+            with approval_progress_column:
+                st.html(f"""
+                  <div class="blueprint-approval-copy">
+                    <div class="blueprint-approval-status">
+                      <span><strong>{accepted_sections}</strong> of {total_sections} sections approved</span>
+                      <span class="blueprint-approval-ready">{sections_in_review} ready for review</span>
+                    </div>
+                    <div class="blueprint-approval-progress" role="progressbar" aria-label="Approved story sections" aria-valuemin="0" aria-valuemax="{total_sections}" aria-valuenow="{accepted_sections}">
+                      <div class="blueprint-approval-progress-fill" style="width:{progress_percentage:.1f}%"></div>
+                    </div>
+                  </div>
+                """)
+
+            with approval_action_column:
+                if accepted_sections == total_sections:
+                    approval_button_label = "BLUEPRINT APPROVED  ✓"
+                    approval_button_disabled = True
+                elif sections_in_review > 0:
+                    if sections_in_review == 1:
+                        approval_button_label = "ACCEPT LAST SECTION  →"
+                    else:
+                        approval_button_label = f"ACCEPT ALL {sections_in_review} SECTIONS  →"
+                    approval_button_disabled = False
+                else:
+                    approval_button_label = "COMPLETE A DRAFT TO CONTINUE"
+                    approval_button_disabled = True
+
+                if approval_button_disabled:
+                    st.html(
+                        f"""
+                        <div class="blueprint-locked-action blueprint-approval-inactive-action" aria-disabled="true">
+                            <span>{escape(approval_button_label)}</span>
+                        </div>
+                        """
+                    )
+                elif st.button(
+                    approval_button_label,
+                    key="blueprint_approve_all",
+                    use_container_width=True,
+                ):
+                    try:
+                        blueprint_service.accept_all(project_id=project_id, user_id=user_id)
+                        if accepted_sections + sections_in_review >= total_sections:
+                            st.session_state["blueprint_scroll_to_studio"] = True
+                        st.rerun()
+                    except Exception as error:
+                        st.error(f"Could not approve sections: {error}")
+
+    to_overview = st.session_state.pop("blueprint_scroll_to_overview", None)
+    to_editor = st.session_state.pop("blueprint_scroll_to_editor", None)
+    to_studio_action = st.session_state.pop("blueprint_scroll_to_studio", False)
+    if to_overview is not None or to_editor is not None or to_studio_action:
+        target = "overview" if to_overview is not None or to_studio_action else "edit_view"
+        scroll_script = r"""
           <script>
             (() => {
-              const scrollRequest = __SCROLL_REQUEST__;
-              const appDocument = (() => {
-                try { return window.parent.document; }
-                catch (error) { return document; }
-              })();
-              const appWindow = appDocument.defaultView || window;
-              const requestKey = '__fableBlueprintOverviewScrollRequest';
-              if (!Number.isFinite(appWindow[requestKey]) ||
-                  appWindow[requestKey] < scrollRequest) {
-                appWindow[requestKey] = scrollRequest;
-              }
-              const revealOverview = () => {
-                if (appWindow[requestKey] !== scrollRequest) return;
-                const scrollTargets = [
-                  appDocument.querySelector('[data-testid="stMain"]'),
-                  appDocument.scrollingElement,
-                  appDocument.documentElement,
-                  appDocument.body,
-                ];
-                const seen = new Set();
-                scrollTargets.forEach((target) => {
-                  if (!target || seen.has(target)) return;
-                  seen.add(target);
-                  if (target.scrollTop > 0) {
-                    target.scrollTo({ top: 0, behavior: 'smooth' });
-                  }
-                });
-                appWindow.scrollTo({ top: 0, behavior: 'smooth' });
+              const doc = window.parent.document;
+              const appWindow = doc.defaultView;
+              const main = doc.querySelector('[data-testid="stMain"]');
+              const section = doc.querySelector('.st-key-blueprint___VIEW__');
+              if (!main || !section) return;
+
+              const revealSection = () => {
+                if (!section.isConnected || !main.isConnected) return;
+                const inset = Number.parseFloat(appWindow.getComputedStyle(main).scrollPaddingTop) || 0;
+                const top = main.scrollTop + section.getBoundingClientRect().top
+                  - main.getBoundingClientRect().top - inset;
+                const reduceMotion = appWindow.matchMedia('(prefers-reduced-motion: reduce)').matches;
+                main.scrollTo({ top: Math.max(0, top), behavior: reduceMotion ? 'instant' : 'smooth' });
               };
-              requestAnimationFrame(() => requestAnimationFrame(revealOverview));
-              setTimeout(revealOverview, 250);
+              appWindow.requestAnimationFrame(() => appWindow.requestAnimationFrame(revealSection));
             })();
           </script>
-        """.replace("__SCROLL_REQUEST__", str(overview_scroll_request))
-        _render_blueprint_script(
-            overview_scroll_script,
-            "blueprint_overview_scroll_helper",
-        )
-
-    scroll_request = st.session_state.pop("blueprint_scroll_to_editor", None)
-    if scroll_request is not None:
-        scroll_script = """
-          <script>
-            const scrollRequest = __SCROLL_REQUEST__;
-
-            const revealBlueprintEditor = () => {
-              try {
-                const editor = window.parent.document.querySelector(
-                  '.st-key-blueprint_editor'
-                );
-
-                if (editor) {
-                  editor.dataset.scrollRequest = String(scrollRequest);
-                  editor.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                }
-              } catch (error) {
-                const editor = document.querySelector('.st-key-blueprint_editor');
-
-                if (editor) {
-                  editor.dataset.scrollRequest = String(scrollRequest);
-                  editor.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                }
-              }
-            };
-
-            requestAnimationFrame(() => {
-              requestAnimationFrame(revealBlueprintEditor);
-            });
-            setTimeout(revealBlueprintEditor, 220);
-          </script>
-        """.replace("__SCROLL_REQUEST__", str(scroll_request))
-        _render_blueprint_script(scroll_script, "blueprint_scroll_helper")
-
-    scroll_to_studio = st.session_state.pop("blueprint_scroll_to_studio", False)
-    if scroll_to_studio:
-        studio_scroll_script = """
-          <script>
-            (() => {
-              const appDocument = (() => {
-                try { return window.parent.document; }
-                catch (error) { return document; }
-              })();
-              const revealStudioButton = () => {
-                const topbar = appDocument.querySelector('.st-key-blueprint_topbar');
-                if (topbar) {
-                  topbar.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                }
-              };
-              requestAnimationFrame(() => requestAnimationFrame(revealStudioButton));
-              setTimeout(revealStudioButton, 250);
-            })();
-          </script>
-        """
-        _render_blueprint_script(
-            studio_scroll_script,
-            "blueprint_studio_scroll_helper",
-        )
+        """.replace("__VIEW__", target)
+        _render_blueprint_script(scroll_script, "blueprint_view_scroll_helper")
 
     coauthor_height_sync_script = r"""
       <script>

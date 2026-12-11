@@ -178,12 +178,12 @@ def _render_studio_styles():
                 right: 0 !important;
                 bottom: 0 !important;
                 left: 0 !important;
-                width: min(calc(100vw - 64px), 1840px) !important;
+                width: var(--fable-stage-width) !important;
                 max-width: none !important;
                 height: 100vh !important;
                 max-height: 100vh !important;
                 box-sizing: border-box !important;
-                padding: calc(206px + var(--fable-workflow-content-gap, 16px)) clamp(12px, .9vw, 18px) 22px !important;
+                padding: var(--fable-stage-content-top) 0 var(--fable-stage-bottom-gap) !important;
                 margin: 0 auto !important;
                 overflow: hidden !important;
             }
@@ -3892,7 +3892,7 @@ def _sync_studio_side_panel_heights():
               rightPanel.style.removeProperty('box-sizing');
               return;
             }
-            if (doc.fullscreenElement || doc.documentElement.matches(':fullscreen')) {
+            if (doc.fullscreenElement || doc.documentElement.matches(':fullscreen') || doc.defaultView.matchMedia('(min-width: 1281px) and (min-height: 740px)').matches) {
               // Fullscreen dimensions are measured by the workbench synchronizer.
               return;
             }
@@ -4176,6 +4176,7 @@ def _sync_studio_scene_panel_to_coauthor():
               appWindow.matchMedia('(max-width: 1280px)').matches
               || doc.fullscreenElement
               || doc.documentElement.matches(':fullscreen')
+              || appWindow.matchMedia('(min-width: 1281px) and (min-height: 740px)').matches
             ) {
               clearSizing();
               return;
@@ -4553,7 +4554,7 @@ def _sync_studio_scene_panel_to_image():
               scrollToEnd();
               return;
             }
-            if (doc.fullscreenElement || doc.documentElement.matches(':fullscreen')) {
+            if (doc.fullscreenElement || doc.documentElement.matches(':fullscreen') || doc.defaultView.matchMedia('(min-width: 1281px) and (min-height: 740px)').matches) {
               // The fullscreen workbench owns the outer panel bounds. Keep this
               // helper focused on sizing the narrative scroll area to the image.
               if (!image || !image.isConnected) {
@@ -4693,7 +4694,7 @@ def _sync_studio_structure_panel_to_scene():
 
           const sync = () => {
             if (!structure.isConnected || !scene.isConnected) return;
-            if (doc.fullscreenElement || doc.documentElement.matches(':fullscreen')) return;
+            if (doc.fullscreenElement || doc.documentElement.matches(':fullscreen') || doc.defaultView.matchMedia('(min-width: 1281px) and (min-height: 740px)').matches) return;
             const height = Math.round(scene.getBoundingClientRect().height);
             if (!height) return;
             structure.style.removeProperty('transform');
@@ -4738,8 +4739,8 @@ def _sync_studio_structure_panel_to_scene():
         components.html(script, width=1, height=0, scrolling=False)
 
 
-def _sync_studio_fullscreen_workbench_height():
-    """Extend all three fullscreen Studio panels to the viewport's bottom margin."""
+def _sync_studio_viewport_workbench_height():
+    """Size the desktop Studio panels to the shared viewport bottom margin."""
     script = r"""
       <script>
         (() => {
@@ -4814,13 +4815,15 @@ def _sync_studio_fullscreen_workbench_height():
             state.snapshots.clear();
             state.targets.clear();
           };
-          const fullscreen = () => Boolean(
-            doc.fullscreenElement || doc.documentElement.matches(':fullscreen')
+          const fitInViewport = () => appWindow.matchMedia('(min-width: 1281px)').matches && (
+            doc.fullscreenElement
+            || doc.documentElement.matches(':fullscreen')
+            || appWindow.matchMedia('(min-height: 740px)').matches
           );
 
           const sync = () => {
             state.frame = null;
-            if (!fullscreen()) {
+            if (!fitInViewport()) {
               restore();
               return;
             }
@@ -4842,11 +4845,9 @@ def _sync_studio_fullscreen_workbench_height():
 
             const rowTop = row.getBoundingClientRect().top;
             if (!Number.isFinite(rowTop) || rowTop <= 0) return;
-            const viewportHeight = Math.floor(
-              appWindow.innerHeight
-                - rowTop
-                - Math.max(24, Math.round(appWindow.innerHeight * 0.025))
-            );
+            const workspaceStyle = appWindow.getComputedStyle(workspace);
+            const bottomGap = Number.parseFloat(workspaceStyle.getPropertyValue('--fable-stage-bottom-gap'));
+            const viewportHeight = appWindow.innerHeight - rowTop - bottomGap;
             const panelHeight = viewportHeight;
             if (panelHeight < 240) return;
             const height = `${panelHeight}px`;
@@ -4862,7 +4863,7 @@ def _sync_studio_fullscreen_workbench_height():
             setStyles(row, { ...fillHeight, display: 'flex', 'align-items': 'stretch' });
 
             panels.forEach((panel) => {
-              const column = panel.closest('[data-testid="column"]');
+              const column = panel.closest('[data-testid="stColumn"], [data-testid="column"]');
               if (column) {
                 setStyles(column, {
                   ...fillHeight,
@@ -5213,7 +5214,7 @@ def render_studio(services, user_id):
         _sync_studio_scene_panel_to_image()
         _sync_studio_structure_panel_to_scene()
         _sync_studio_structure_navigation_labels()
-        _sync_studio_fullscreen_workbench_height()
+        _sync_studio_viewport_workbench_height()
 
     structure_feedback = st.session_state.pop("studio_structure_feedback", None)
     if structure_feedback:

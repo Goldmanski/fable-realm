@@ -3769,7 +3769,7 @@ button.concept-process-card.fable-button--tile[data-selected="true"]:focus-visib
         height: 100vh !important;
         max-height: 100vh !important;
         box-sizing: border-box !important;
-        padding: 28px clamp(24px, 3vw, 48px) var(--fable-workspace-bottom-gap, 22px) !important;
+        padding: var(--fable-stage-content-top) calc((100vw - var(--fable-stage-width)) / 2) var(--fable-stage-bottom-gap) !important;
         overflow: hidden !important;
         background: #080b11;
     }
@@ -3786,18 +3786,10 @@ button.concept-process-card.fable-button--tile[data-selected="true"]:focus-visib
         overflow: hidden !important;
     }
 
-    .st-key-concept_workspace_top {
-        position: relative !important;
-        z-index: 2;
-        /* Reserve the progress footer and one shared gap before the panels. */
-        flex: 0 0 calc(178px + var(--fable-workflow-content-gap, 16px)) !important;
-        height: calc(178px + var(--fable-workflow-content-gap, 16px)) !important;
-        max-height: calc(178px + var(--fable-workflow-content-gap, 16px)) !important;
-        min-height: 0 !important;
-        padding: 0 0 14px !important;
-        box-sizing: border-box !important;
-        background: #080b11;
-        overflow: visible !important;
+    .st-key-concept_workspace [data-testid="stVerticalBlockBorderWrapper"]:has(.st-key-concept_workspace_top) {
+        position: absolute !important;
+        width: 0;
+        height: 0;
     }
 
     .st-key-concept_workspace_top > [data-testid="stVerticalBlock"] {
@@ -3814,8 +3806,8 @@ button.concept-process-card.fable-button--tile[data-selected="true"]:focus-visib
     }
 
     .st-key-concept_workspace [data-testid="stHorizontalBlock"]:has(.st-key-concept_sidebar) {
-        flex: 0 0 calc(100vh - 244px - var(--fable-workflow-content-gap, 16px)) !important;
-        height: calc(100vh - 244px - var(--fable-workflow-content-gap, 16px)) !important;
+        flex: 0 0 calc(100dvh - var(--fable-stage-content-top) - var(--fable-stage-bottom-gap)) !important;
+        height: calc(100dvh - var(--fable-stage-content-top) - var(--fable-stage-bottom-gap)) !important;
         min-height: 0 !important;
         align-items: stretch !important;
         gap: 16px !important;
@@ -3832,8 +3824,8 @@ button.concept-process-card.fable-button--tile[data-selected="true"]:focus-visib
     .st-key-concept_sidebar,
     .st-key-concept_conversation {
         position: relative !important;
-        flex: 0 0 calc(100vh - 244px - var(--fable-workflow-content-gap, 16px)) !important;
-        height: calc(100vh - 244px - var(--fable-workflow-content-gap, 16px)) !important;
+        flex: 0 0 calc(100dvh - var(--fable-stage-content-top) - var(--fable-stage-bottom-gap)) !important;
+        height: calc(100dvh - var(--fable-stage-content-top) - var(--fable-stage-bottom-gap)) !important;
         min-height: 0 !important;
         box-sizing: border-box !important;
         border: 1px solid rgba(184,154,98,.28);
@@ -4497,26 +4489,13 @@ button.concept-process-card.fable-button--tile[data-selected="true"]:focus-visib
             height: auto !important;
             max-height: none !important;
             min-height: 100vh !important;
-            padding: 104px 22px var(--fable-workspace-bottom-gap, 22px) !important;
+            padding: var(--fable-stage-content-top) calc((100vw - var(--fable-stage-width)) / 2) var(--fable-stage-bottom-gap) !important;
             overflow: visible !important;
         }
 
         .st-key-concept_workspace > [data-testid="stVerticalBlock"] {
             height: auto !important;
             overflow: visible !important;
-        }
-
-        .st-key-concept_workspace_top {
-            flex: 0 0 auto !important;
-            height: auto !important;
-            max-height: none !important;
-            padding-bottom: var(--fable-workflow-content-gap, 16px) !important;
-        }
-
-        @media (max-width: 600px) {
-            .st-key-concept_workspace_top {
-                padding-bottom: 0 !important;
-            }
         }
 
         .st-key-concept_workspace > [data-testid="stVerticalBlock"] > [data-testid="stHorizontalBlock"] {
@@ -4675,7 +4654,7 @@ button.concept-process-card.fable-button--tile[data-selected="true"]:focus-visib
             flex-direction: column !important;
             justify-content: flex-start !important;
             gap: 0 !important;
-            height: calc(100vh - 244px - var(--fable-workflow-content-gap, 16px)) !important;
+            height: calc(100dvh - var(--fable-stage-content-top) - var(--fable-stage-bottom-gap)) !important;
             min-height: 0 !important;
             box-sizing: border-box !important;
             padding: 0 22px !important;
@@ -5093,25 +5072,6 @@ button.concept-process-card.fable-button--tile[data-selected="true"]:focus-visib
         /* In a browser window, keep the Concept header fixed like Blueprint
            and let the content below it be the page's scrollable area. */
         @media screen and (min-width: 981px) {
-            /* Shared fixed header containing the global navigation spacer
-               and workflow progress, matching Blueprint's top rail. */
-            html:not(.fable-app-fullscreen) .st-key-concept_workspace_top {
-                position: fixed !important;
-                z-index: 1000000 !important;
-                top: 0 !important;
-                left: 0 !important;
-                right: 0 !important;
-                width: 100vw !important;
-                flex: 0 0 190px !important;
-                height: 190px !important;
-                min-height: 190px !important;
-                max-height: 190px !important;
-                padding: 28px clamp(24px, 3vw, 48px) 14px !important;
-                box-sizing: border-box !important;
-                background: #080b11 !important;
-                overflow: visible !important;
-            }
-
             html:not(.fable-app-fullscreen) [data-testid="stMain"] {
                 height: auto !important;
                 min-height: 100vh !important;
@@ -5143,15 +5103,15 @@ button.concept-process-card.fable-button--tile[data-selected="true"]:focus-visib
 
             html:not(.fable-app-fullscreen) .st-key-concept_workspace > [data-testid="stVerticalBlock"] {
                 height: auto !important;
-                min-height: 100vh !important;
+                min-height: 0 !important;
                 overflow: visible !important;
             }
 
             html:not(.fable-app-fullscreen) .st-key-concept_workspace [data-testid="stHorizontalBlock"]:has(.st-key-concept_sidebar) {
                 flex: 0 0 auto !important;
                 height: auto !important;
-                margin-top: calc(78px + var(--fable-workflow-content-gap, 16px)) !important;
-                min-height: max(565px, calc(100vh - 228px - var(--fable-workflow-content-gap, 16px))) !important;
+                margin-top: 0 !important;
+                min-height: max(565px, calc(100dvh - var(--fable-stage-content-top) - var(--fable-stage-bottom-gap))) !important;
                 overflow: visible !important;
             }
 
@@ -5166,7 +5126,7 @@ button.concept-process-card.fable-button--tile[data-selected="true"]:focus-visib
             html:not(.fable-app-fullscreen) .st-key-concept_conversation {
                 flex: 1 0 auto !important;
                 height: auto !important;
-                min-height: max(565px, calc(100vh - 228px - var(--fable-workflow-content-gap, 16px))) !important;
+                min-height: max(565px, calc(100dvh - var(--fable-stage-content-top) - var(--fable-stage-bottom-gap))) !important;
                 max-height: none !important;
             }
 
