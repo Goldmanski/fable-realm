@@ -21,6 +21,10 @@ from .database_connection import get_connection
 # STORY REPOSITORY
 # ============================================================
 
+class StoryEditConflict(Exception):
+    """The history changed after the author opened an edit."""
+
+
 class StoryRepository:
 
     # --------------------------------------------------------
@@ -59,13 +63,87 @@ class StoryRepository:
 
         return story
 
+    # --------------------------------------------------------
+    # GET EDIT REVISION
+    # --------------------------------------------------------
+
+    def get_edit_revision(self, story_id):
+
+        connection = get_connection()
+
+        try:
+            with connection, connection.cursor() as cursor:
+
+                # Get the current story revision using PostgreSQL xmin
+                cursor.execute(
+                    "SELECT xmin::text FROM stories WHERE id = %s",
+                    (str(story_id),),
+                )
+
+                row = cursor.fetchone()
+
+                return row[0] if row else None
+
+        finally:
+            connection.close()
+
+    # --------------------------------------------------------
+    # SAVE STUDIO EDIT
+    # --------------------------------------------------------
+
+    def save_studio_edit(
+        self,
+        story,
+        project_id,
+        user_id,
+        expected_revision,
+    ):
+
+        connection = get_connection()
+
+        try:
+            with connection, connection.cursor() as cursor:
+
+                # Get the current revision and lock the story row
+                cursor.execute(
+                    "SELECT xmin::text FROM stories WHERE id = %s FOR UPDATE",
+                    (str(story.id),),
+                )
+
+                revision = cursor.fetchone()
+
+                # Verify project ownership and protect the project row
+                cursor.execute(
+                    """
+                    SELECT id FROM story_projects
+                    WHERE id = %s AND user_id = %s AND story_id = %s
+                    FOR SHARE
+                    """,
+                    (str(project_id), user_id, str(story.id)),
+                )
+
+                if cursor.fetchone() is None:
+                    raise PermissionError(
+                        "This story is unavailable for editing."
+                    )
+
+                # Check for concurrent modifications
+                if revision is None or revision[0] != expected_revision:
+                    raise StoryEditConflict()
+
+                # Save the story within the same transaction
+                self.save(story, connection)
+
+        finally:
+            connection.close()
+
+    # --------------------------------------------------------
+    # SAVE STORY
+    # --------------------------------------------------------
+
     def _save_story(self, story, connection):
 
         with connection.cursor() as cursor:
-
-    # ------------------------------------------------
-    # SAVE STORY
-    # ------------------------------------------------
 
             cursor.execute(
                 """

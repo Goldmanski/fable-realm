@@ -13,6 +13,7 @@ import logging
 import mimetypes
 import re
 from uuid import uuid4
+from pydantic import BaseModel
 
 import streamlit as st
 import streamlit.components.v1 as components
@@ -23,6 +24,7 @@ from src.fable_realm.domain.character import Character
 from src.fable_realm.domain.location import Location
 from src.fable_realm.domain.relationship import Relationship
 from src.fable_realm.domain.scene import Scene
+from src.fable_realm.infrastructure.story_repository import StoryEditConflict
 
 from src.fable_realm.ui.navigation import render_navigation
 from src.fable_realm.ui.typography import render_typography_system
@@ -49,6 +51,10 @@ from src.fable_realm.ui.buttons import (
 
 
 DEFAULT_MODEL = "gpt-4o"
+
+
+class DialogueEditProposal(BaseModel):
+    text: str
 
 
 def _safe_text(value):
@@ -2543,7 +2549,7 @@ def _initialize_or_load_story(services, project_id, user_id):
         with fullscreen_loading_screen(
             "Bringing your story to life — creating chapters, scenes and illustrations..."
         ):
-            project, story = project_creation_service.complete_project_from_blueprint(
+            project, _ = project_creation_service.complete_project_from_blueprint(
                 project=project,
                 blueprint=blueprint,
                 story_id=str(uuid4()),
@@ -2552,13 +2558,12 @@ def _initialize_or_load_story(services, project_id, user_id):
                 user_id=user_id,
             )
 
-        return project, story
-
+    revision = story_repository.get_edit_revision(project.story_id)
     story = story_repository.get_by_id(project.story_id)
-    if story is None:
+    if story is None or revision is None:
         raise ValueError("The story linked to this project could not be loaded.")
 
-    return project, story
+    return project, story, revision
 
 
 def _studio_header_title(project, story, services, project_id, user_id):
@@ -2664,7 +2669,10 @@ def _toggle_structure_category(category_token):
 
 
 def _request_structure_action(action):
-    st.session_state["studio_structure_pending_action"] = dict(action)
+    st.session_state["studio_structure_pending_action"] = {
+        **action,
+        "revision": st.session_state.get("studio_edit_revision"),
+    }
 
 
 def _id_match(items, item_id):
@@ -2823,13 +2831,8 @@ def _studio_review_cascade_markup(story, selected_scene, selected_chapter=None):
                 if category is not None and item is not None:
                     path_nodes.extend((("ELEMENTS", category["label"]), ("TARGET", item["title"])))
             elif context_kind == "dialogue":
-                try:
-                    dialogue_index = int(element_id)
-                except (TypeError, ValueError):
-                    dialogue_index = -1
-                dialogue = selected_scene.dialogue or []
-                if 0 <= dialogue_index < len(dialogue):
-                    line = dialogue[dialogue_index]
+                line = _id_match(selected_scene.dialogue, element_id)
+                if line is not None:
                     character = story.get_character(line.speaker_character_id)
                     speaker = character.name if character is not None else "Unknown speaker"
                     excerpt = " ".join(str(line.text or "").split())
@@ -2892,7 +2895,7 @@ def _studio_review_cascade_markup(story, selected_scene, selected_chapter=None):
     )
 
 
-def _render_story_structure(story, selected_chapter, selected_scene, story_repository):
+def _render_story_structure(story, selected_chapter, selected_scene):
     navigation = StoryNavigation(
         callbacks={"chapter": _select_studio_chapter, "scene": _select_studio_scene,
                    "element": _select_studio_scene_element, "category": _toggle_structure_category,
@@ -3456,30 +3459,31 @@ def _render_scene_workspace(story, project_creation_service, chapter, scene):
                     for dialogue_index, line in enumerate(scene.dialogue):
                         character = story.get_character(line.speaker_character_id)
                         speaker = character.name if character is not None else "Unknown speaker"
+                        line_id = str(line.id)
                         dialogue_selected = (
                             selected_context.get("kind") == "dialogue"
                             and selected_context.get("scene_id") == str(scene.id)
-                            and selected_context.get("element_id") == str(dialogue_index)
+                            and selected_context.get("element_id") == line_id
                         )
                         with st.container(key=f"studio_dialogue_item_{dialogue_index}"):
                             with st.container(key=f"studio_dialogue_card_button_{dialogue_index}"):
                                 st.button(
                                     f"**{speaker.upper()}**\n\n{line.text}",
-                                    key=f"studio_select_dialogue_{scene.id}_{dialogue_index}",
+                                    key=f"studio_select_dialogue_{scene.id}_{line_id}",
                                     type="primary" if dialogue_selected else "secondary",
                                     use_container_width=True,
                                     on_click=_select_studio_scene_context,
-                                    args=(str(chapter.id), str(scene.id), "dialogue", str(dialogue_index)),
+                                    args=(str(chapter.id), str(scene.id), "dialogue", line_id),
                                 )
                             with st.container(key=f"studio_dialogue_delete_control_{dialogue_index}"):
                                 st.button(
                                     "×",
-                                    key=f"studio_delete_dialogue_{scene.id}_{dialogue_index}",
+                                    key=f"studio_delete_dialogue_{scene.id}_{line_id}",
                                     on_click=_request_structure_action,
                                     args=({
                                         "action": "delete",
                                         "kind": "dialogue",
-                                        "id": str(dialogue_index),
+                                        "id": line_id,
                                         "scene_id": str(scene.id),
                                         "chapter_id": str(chapter.id),
                                     },),
@@ -3670,16 +3674,11 @@ def _get_studio_selected_element(story, selected_scene):
         )
 
     if context_kind == "dialogue":
-        try:
-            dialogue_index = int(element_id)
-        except (TypeError, ValueError):
-            dialogue_index = -1
-        dialogue_lines = getattr(selected_scene, "dialogue", None) or []
-        if dialogue_index < 0 or dialogue_index >= len(dialogue_lines):
+        line = _id_match(selected_scene.dialogue, element_id)
+        if line is None:
             st.session_state.pop("studio_selected_scene_element", None)
             st.session_state.pop("studio_coauthor_current_output", None)
             return None, None
-        line = dialogue_lines[dialogue_index]
         character = story.get_character(line.speaker_character_id)
         speaker = character.name if character is not None else "Unknown speaker"
         label = f"DIALOGUE · {speaker}"
@@ -3820,6 +3819,7 @@ def _render_right_ai_panel(story, selected_scene, story_ai_service, project_id):
             st.session_state["studio_coauthor_current_output"] = {
                 "context_signature": context_signature,
                 "text": response_text,
+                "instruction": instruction.strip(),
             }
             st.rerun()
         except Exception:
@@ -3832,23 +3832,70 @@ def _render_right_ai_panel(story, selected_scene, story_ai_service, project_id):
             }
             st.rerun()
 
+    current_output = st.session_state.get("studio_coauthor_current_output") or {}
+    selected_state = st.session_state.get("studio_selected_scene_element") or {}
+    if (
+        selected_element is not None
+        and selected_element.get("kind") == "dialogue"
+        and current_output.get("context_signature") == context_signature
+        and current_output.get("instruction")
+    ):
+        if st.button("PROPOSE DIALOGUE EDIT", key="studio_propose_dialogue_edit"):
+            try:
+                response = story_ai_service.generate_text(
+                    user_message=(
+                        f"Scene narrative: {selected_scene.content or ''}\n"
+                        f"Selected dialogue: {selected_element['detail']}\n"
+                        f"Author's requested change: {current_output['instruction']}"
+                    ),
+                    system_message=(
+                        "Revise only the selected dialogue line according to the author's request. "
+                        "Return the spoken text in the text field without a speaker label. "
+                        "Preserve the character and scene context."
+                    ),
+                    model=DEFAULT_MODEL,
+                    temperature=0.8,
+                    max_tokens=500,
+                    response_model=DialogueEditProposal,
+                    operation="studio_dialogue_edit_proposal",
+                    project_id=project_id,
+                )
+                proposed = response.content.text.strip()
+                if not proposed:
+                    raise ValueError("Empty dialogue proposal.")
+                _request_structure_action({
+                    "action": "edit_dialogue",
+                    "id": selected_state["element_id"],
+                    "scene_id": scene_id,
+                    "original": _id_match(selected_scene.dialogue, selected_state["element_id"]).text,
+                    "proposal": proposed,
+                })
+                st.rerun()
+            except Exception:
+                logging.exception("Could not generate dialogue proposal")
+                st.error("TARS could not prepare a dialogue proposal. Please try again.")
 
-def _persist_structure_story(story, story_repository):
+
+def _persist_structure_story(story, save_edit):
     try:
-        story_repository.save(story)
+        save_edit(story)
         return True
-    except Exception as error:
+    except StoryEditConflict:
+        message = "The story changed while this form was open. Reopen it to try again."
+    except PermissionError:
+        message = "This story is unavailable for editing."
+    except Exception:
         logging.exception("Could not save Story Structure changes")
-        st.session_state["studio_structure_feedback"] = (
-            f"Could not save this change: {type(error).__name__}: {error}"
-        )
-        st.session_state.pop("studio_structure_pending_action", None)
-        st.rerun()
-        return False
+        message = "Could not save this change. Reopen the form to try again."
+
+    st.session_state["studio_structure_feedback"] = message
+    st.session_state.pop("studio_structure_pending_action", None)
+    st.rerun()
+    return False
 
 
-def _finish_structure_add(story, story_repository, kind, chapter_id=None, scene_id=None, item_id=None):
-    if not _persist_structure_story(story, story_repository):
+def _finish_structure_add(story, save_edit, kind, chapter_id=None, scene_id=None, item_id=None):
+    if not _persist_structure_story(story, save_edit):
         return False
 
     st.session_state.pop("studio_structure_pending_action", None)
@@ -3875,7 +3922,7 @@ def _finish_structure_add(story, story_repository, kind, chapter_id=None, scene_
 
 
 @st.dialog("Add to Story", width="small")
-def _show_structure_add_dialog(story, story_repository, action):
+def _show_structure_add_dialog(story, save_edit, action):
     kind = action.get("kind")
     chapter_id = action.get("chapter_id")
     scene_id = action.get("scene_id")
@@ -3899,7 +3946,7 @@ def _show_structure_add_dialog(story, story_repository, action):
                     title=title,
                 )
                 if story.add_chapter(chapter):
-                    _finish_structure_add(story, story_repository, kind, chapter_id=chapter.id)
+                    _finish_structure_add(story, save_edit, kind, chapter_id=chapter.id)
                 else:
                     st.error("That chapter could not be added.")
     elif kind == "scene":
@@ -3916,7 +3963,7 @@ def _show_structure_add_dialog(story, story_repository, action):
                 else:
                     scene = Scene(id=str(uuid4()), title=title, content=content.strip())
                     if target_chapter.add_scene(scene):
-                        _finish_structure_add(story, story_repository, kind, chapter_id=target_chapter.id, scene_id=scene.id)
+                        _finish_structure_add(story, save_edit, kind, chapter_id=target_chapter.id, scene_id=scene.id)
                     else:
                         st.error("That scene could not be added.")
     elif kind in {"characters", "location", "artifacts", "relationships"}:
@@ -3952,15 +3999,27 @@ def _show_structure_add_dialog(story, story_repository, action):
                         if story.add_relationship(relationship):
                             if all(str(value) != str(relationship.id) for value in target_scene.relationship_ids):
                                 target_scene.relationship_ids.append(relationship.id)
-                            _finish_structure_add(story, story_repository, kind, chapter_id=target_chapter.id, scene_id=target_scene.id, item_id=relationship.id)
+                            _finish_structure_add(story, save_edit, kind, chapter_id=target_chapter.id, scene_id=target_scene.id, item_id=relationship.id)
                         else:
                             st.error("That relationship could not be added.")
         else:
+            current_location = (
+                _id_match(story.locations, target_scene.location_id)
+                if kind == "location" and target_scene.location_id is not None
+                else None
+            )
+            if current_location is not None:
+                st.write(f"Current location: {current_location.name}")
+                st.caption("Saving will replace this scene's location. Review the narrative, dialogue and illustration afterward.")
             with st.form(f"studio_add_{kind}_form"):
                 name = st.text_input("Name", key=f"studio_add_{kind}_name")
                 description = st.text_area("Description", key=f"studio_add_{kind}_description", height=110)
                 role = st.text_input("Role", key="studio_add_character_role") if kind == "characters" else None
-                submitted = st.form_submit_button(f"ADD {kind[:-1].upper() if kind != 'location' else 'LOCATION'}", type="primary", use_container_width=True)
+                label = (
+                    "REPLACE LOCATION" if current_location is not None
+                    else f"ADD {kind[:-1].upper() if kind != 'location' else 'LOCATION'}"
+                )
+                submitted = st.form_submit_button(label, type="primary", use_container_width=True)
             if submitted:
                 name = name.strip()
                 if not name:
@@ -3983,7 +4042,7 @@ def _show_structure_add_dialog(story, story_repository, action):
                         if added and all(str(value) != str(item.id) for value in target_scene.artifact_ids):
                             target_scene.artifact_ids.append(item.id)
                     if added:
-                        _finish_structure_add(story, story_repository, kind, chapter_id=target_chapter.id, scene_id=target_scene.id, item_id=item.id)
+                        _finish_structure_add(story, save_edit, kind, chapter_id=target_chapter.id, scene_id=target_scene.id, item_id=item.id)
                     else:
                         st.error("That element could not be added.")
 
@@ -3992,137 +4051,156 @@ def _show_structure_add_dialog(story, story_repository, action):
         st.rerun()
 
 
-def _structure_delete_target(story, action):
-    kind = action.get("kind")
-    item_id = action.get("id")
-    if kind == "chapter":
-        item = _id_match(story.chapters, item_id)
-        return item, item.title if item else "this chapter"
-    if kind == "scene":
-        chapter = _id_match(story.chapters, action.get("chapter_id"))
-        item = _id_match(chapter.scenes, item_id) if chapter else None
-        return item, item.title if item else "this scene"
-    if kind == "dialogue":
-        scene_id = action.get("scene_id")
-        scene = next(
-            (
-                candidate
-                for chapter in (story.chapters or [])
-                for candidate in (chapter.scenes or [])
-                if str(candidate.id) == str(scene_id)
-            ),
-            None,
-        )
-        try:
-            dialogue_index = int(item_id)
-        except (TypeError, ValueError):
-            dialogue_index = -1
-        dialogue = getattr(scene, "dialogue", None) or []
-        if scene is None or dialogue_index < 0 or dialogue_index >= len(dialogue):
-            return None, "this dialogue line"
-        line = dialogue[dialogue_index]
+
+def _action_scene(story, action):
+    chapter = _id_match(story.chapters, action.get("chapter_id"))
+    scene_id = action.get("scene_id")
+    if action.get("chapter_id") is None and scene_id is not None:
+        # Tree actions for shared elements carry only the scene ID.
+        for candidate in story.chapters:
+            scene = _id_match(candidate.scenes, scene_id)
+            if scene is not None:
+                return candidate, scene
+    scene = _id_match(chapter.scenes, action.get("scene_id")) if chapter else None
+    return chapter, scene
+
+
+def _close_studio_action():
+    st.session_state.pop("studio_structure_pending_action", None)
+    st.rerun()
+
+
+@st.dialog("Review dialogue proposal", width="small")
+def _show_dialogue_edit_dialog(story, save_edit, action):
+    _, scene = _action_scene(story, action)
+    line = _id_match(scene.dialogue, action.get("id")) if scene else None
+    if line is None or line.text != action.get("original"):
+        st.error("This dialogue line is no longer available.")
+    else:
         speaker = _id_match(story.characters, line.speaker_character_id)
-        speaker_name = speaker.name if speaker is not None else "Unknown speaker"
-        preview = " ".join(str(line.text or "").split())
-        if len(preview) > 90:
-            preview = preview[:87].rstrip() + "…"
-        return line, f"{speaker_name}: {preview}"
-    collection_name = {
+        if speaker is not None:
+            st.caption(speaker.name)
+        st.caption("CURRENT")
+        st.write(line.text)
+        st.caption("TARS PROPOSES")
+        st.write(action["proposal"])
+        if st.button("ACCEPT", type="primary", key="studio_accept_dialogue_proposal"):
+            if action["proposal"] == line.text:
+                _close_studio_action()
+            elif scene.update_dialogue_line(line.id, action["proposal"]) and _persist_structure_story(story, save_edit):
+                st.session_state.pop("studio_coauthor_current_output", None)
+                _close_studio_action()
+
+    if st.button("REJECT", key="studio_cancel_dialogue_edit"):
+        _close_studio_action()
+
+
+@st.dialog("Remove", width="small")
+def _show_structure_delete_dialog(story, save_edit, action):
+    kind = action.get("kind")
+    chapter, scene = _action_scene(story, action)
+    item_id = action.get("id")
+    collection = {
         "characters": "characters",
         "location": "locations",
         "artifacts": "artifacts",
         "relationships": "relationships",
     }.get(kind)
-    item = _id_match(getattr(story, collection_name, []), item_id) if collection_name else None
-    if item is None:
-        return None, "this element"
-    if kind == "relationships":
-        first = _id_match(story.characters, item.character_id)
-        second = _id_match(story.characters, item.related_character_id)
-        label = f"{first.name if first else 'Unknown'} ↔ {item.relationship_type} ↔ {second.name if second else 'Unknown'}"
-    else:
-        label = item.name
-    return item, label
+    item = None
+    blocked = False
+    if kind == "chapter":
+        item = _id_match(story.chapters, item_id)
+        blocked = len(story.chapters) <= 1
+        detail = "This removes the chapter and all of its scenes from the story."
+        if item and blocked:
+            st.warning("The story must keep at least one chapter.")
+    elif kind == "scene":
+        item = _id_match(chapter.scenes, item_id) if chapter else None
+        blocked = chapter is not None and len(chapter.scenes) <= 1
+        scene = item
+        detail = "This removes the scene from its chapter."
+        if item and blocked:
+            st.warning("The chapter must keep at least one scene.")
+    elif kind == "dialogue" and scene:
+        item = _id_match(scene.dialogue, item_id)
+        detail = "This removes one dialogue line from this scene."
+    elif collection and scene:
+        item = _id_match(getattr(story, collection), item_id)
+        attachment_field = {
+            "characters": "character_ids",
+            "artifacts": "artifact_ids",
+            "relationships": "relationship_ids",
+        }.get(kind)
+        if item is not None:
+            if kind == "location":
+                attached = scene.location_id == item.id
+            else:
+                attached = item.id in getattr(scene, attachment_field)
+            if not attached:
+                item = None
+        detail = "This detaches the element from this scene. It stays in the story."
+        if item and kind == "characters":
+            dialogue, relationships = scene.character_detach_blockers(item.id, story.relationships)
+            blocked = bool(dialogue or relationships)
+            if blocked:
+                st.warning("Resolve these dependencies in this scene before removing this character.")
+                for line in dialogue:
+                    st.write(f"Dialogue · {line.text}")
+                for relationship in relationships:
+                    first = _id_match(story.characters, relationship.character_id)
+                    second = _id_match(story.characters, relationship.related_character_id)
+                    first_name = first.name if first else "Unknown character"
+                    second_name = second.name if second else "Unknown character"
+                    st.write(f"Relationship · {first_name} · {relationship.relationship_type} · {second_name}")
 
-
-@st.dialog("Remove from Story", width="small")
-def _show_structure_delete_dialog(story, story_repository, action):
-    kind = action.get("kind")
-    item, label = _structure_delete_target(story, action)
     if item is None:
-        st.error("This item has already been removed.")
-        if st.button("CLOSE", key="studio_close_stale_structure_delete", use_container_width=True):
-            st.session_state.pop("studio_structure_pending_action", None)
-            st.rerun()
+        st.error("This item is no longer available here.")
     else:
-        detail = (
-            "This will also remove all scenes inside the chapter."
-            if kind == "chapter"
-            else "This removes the item from the story and clears its scene references."
-            if kind in {"characters", "location", "artifacts", "relationships"}
-            else "This removes only this dialogue line from the scene. The scene illustration stays in place."
-            if kind == "dialogue"
-            else "This removes the scene from its chapter."
+        label = getattr(item, "name", None) or getattr(item, "title", None)
+        if kind == "dialogue":
+            label = " ".join(str(item.text).split())
+        elif kind == "relationships":
+            label = item.relationship_type
+        st.write(label or "Selected element")
+        st.caption(detail)
+        confirmed = st.button(
+            "REMOVE FROM THIS SCENE" if collection else "REMOVE",
+            key="studio_confirm_structure_delete",
+            type="primary",
+            disabled=blocked,
         )
-        st.markdown(f"**{_safe_text(label)}**\n\n{detail}")
-        confirm_col, cancel_col = st.columns(2)
-        with confirm_col:
-            confirmed = st.button("REMOVE", key="studio_confirm_structure_delete", type="primary", use_container_width=True)
-        with cancel_col:
-            cancelled = st.button("CANCEL", key="studio_cancel_structure_delete", use_container_width=True)
-        if confirmed:
+        if confirmed and not blocked:
             if kind == "chapter":
                 changed = story.remove_chapter(item.id)
             elif kind == "scene":
-                chapter = _id_match(story.chapters, action.get("chapter_id"))
-                changed = chapter.remove_scene(item.id) if chapter else False
+                changed = chapter.remove_scene(item.id)
             elif kind == "dialogue":
-                scene_id = action.get("scene_id")
-                scene = next(
-                    (
-                        candidate
-                        for chapter in (story.chapters or [])
-                        for candidate in (chapter.scenes or [])
-                        if str(candidate.id) == str(scene_id)
-                    ),
-                    None,
-                )
-                try:
-                    dialogue_index = int(action.get("id"))
-                except (TypeError, ValueError):
-                    dialogue_index = -1
-                dialogue = getattr(scene, "dialogue", None) if scene is not None else None
-                if dialogue is not None and 0 <= dialogue_index < len(dialogue):
-                    dialogue.pop(dialogue_index)
-                    changed = True
-                else:
-                    changed = False
+                changed = scene.remove_dialogue_line(item.id)
+            elif kind == "location":
+                scene.location_id = None
+                changed = True
             else:
-                method_name = {
-                    "characters": "remove_character",
-                    "location": "remove_location",
-                    "artifacts": "remove_artifact",
-                    "relationships": "remove_relationship",
-                }.get(kind)
-                changed = getattr(story, method_name)(item.id) if method_name else False
-            if changed and _persist_structure_story(story, story_repository):
+                getattr(scene, attachment_field).remove(item.id)
+                changed = True
+
+            if changed and _persist_structure_story(story, save_edit):
                 selected = st.session_state.get("studio_selected_scene_element") or {}
                 if (
-                    kind == "chapter"
-                    or (kind == "scene" and selected.get("scene_id") == str(action.get("id")))
-                    or (kind == "dialogue" and selected.get("kind") == "dialogue" and selected.get("scene_id") == str(action.get("scene_id")))
-                    or (kind in {"characters", "location", "artifacts", "relationships"} and selected.get("element_id") == str(action.get("id")))
+                    (kind == "chapter" and selected.get("chapter_id") == str(item.id))
+                    or (kind == "scene" and selected.get("scene_id") == str(item.id))
+                    or (
+                        scene is not None
+                        and selected.get("scene_id") == str(scene.id)
+                        and selected.get("element_id") == str(item.id)
+                    )
                 ):
                     st.session_state.pop("studio_selected_scene_element", None)
-                    st.session_state.pop("studio_coauthor_current_output", None)
-                st.session_state.pop("studio_structure_pending_action", None)
+                st.session_state.pop("studio_coauthor_current_output", None)
                 st.session_state.pop("studio_structure_detail", None)
-                st.rerun()
-            elif not changed:
-                st.error("This item could not be removed.")
-        elif cancelled:
-            st.session_state.pop("studio_structure_pending_action", None)
-            st.rerun()
+                _close_studio_action()
+
+    if st.button("CANCEL", key="studio_cancel_structure_delete"):
+        _close_studio_action()
 
 
 def _render_right_panel(story, selected_scene, story_ai_service, project_id):
@@ -5224,7 +5302,7 @@ def render_studio(services, user_id):
         return
 
     try:
-        project, story = _initialize_or_load_story(
+        project, story, revision = _initialize_or_load_story(
             services=services,
             project_id=project_id,
             user_id=user_id,
@@ -5252,6 +5330,7 @@ def render_studio(services, user_id):
 
     project_creation_service = services["project_creation_service"]
     story_repository = project_creation_service.story_repository
+    st.session_state["studio_edit_revision"] = revision
     chapters = story.chapters or []
     chapter, scene = _get_scene_selection(story)
     chapter_count = len(chapters)
@@ -5293,7 +5372,6 @@ def render_studio(services, user_id):
                     story,
                     chapter,
                     scene,
-                    story_repository=story_repository,
                 )
             with scene_column:
                 _render_scene_workspace(
@@ -5328,18 +5406,21 @@ def render_studio(services, user_id):
 
     pending_action = st.session_state.get("studio_structure_pending_action")
     if pending_action:
-        if pending_action.get("action") == "add":
-            _show_structure_add_dialog(
-                story,
-                story_repository,
-                pending_action,
-            )
-        elif pending_action.get("action") == "delete":
-            _show_structure_delete_dialog(
-                story,
-                story_repository,
-                pending_action,
-            )
+        if pending_action.get("revision") != revision:
+            st.session_state.pop("studio_structure_pending_action", None)
+            st.error("The story changed. Select the item again to reopen the form.")
+        else:
+            def save_edit(edited_story):
+                story_repository.save_studio_edit(
+                    edited_story, project.id, user_id, pending_action["revision"]
+                )
+
+            if pending_action.get("action") == "add":
+                _show_structure_add_dialog(story, save_edit, pending_action)
+            elif pending_action.get("action") == "delete":
+                _show_structure_delete_dialog(story, save_edit, pending_action)
+            elif pending_action.get("action") == "edit_dialogue":
+                _show_dialogue_edit_dialog(story, save_edit, pending_action)
     elif st.session_state.get("studio_illustration_preview_open"):
         illustration = (
             story.get_illustration(scene.illustration_id)

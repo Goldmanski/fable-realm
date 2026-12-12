@@ -255,6 +255,9 @@ class Story:
 
     def remove_chapter(self, chapter_id):
 
+        if len(self.chapters) <= 1:
+            return False
+
         for chapter in self.chapters:
             if chapter.id == chapter_id:
                 self.chapters.remove(chapter)

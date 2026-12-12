@@ -70,6 +70,20 @@ class Scene:
     def update_content(self, content):
         self.content = content
 
+    def character_detach_blockers(self, character_id, relationships):
+        dialogue = [
+            line for line in self.dialogue
+            if line.speaker_character_id == character_id
+        ]
+        attached_relationships = [
+            relationship for relationship in relationships
+            if relationship.id in self.relationship_ids
+            and character_id in (
+                relationship.character_id, relationship.related_character_id
+            )
+        ]
+        return dialogue, attached_relationships
+
     # --------------------------------------------------------
     # DIALOGUE
     # --------------------------------------------------------

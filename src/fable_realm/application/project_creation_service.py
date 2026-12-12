@@ -243,18 +243,24 @@ class ProjectCreationService:
             world_description=blueprint.world.value
         )
 
-        initial_story_response = self.story_ai_service.generate_initial_story(
-            blueprint=blueprint,
-            model=model,
-            project_id=project.id,
-        )
-
-        initial_story = initial_story_response.content
-
-        self.story_initialization_service.initialize_story(
-            story=story,
-            initial_story=initial_story
-        )
+        # A generated scene can occasionally refer to a relationship that
+        # the model did not include in the story-wide relationship list.
+        # Validate before generating illustrations or saving any project data.
+        for attempt in range(3):
+            initial_story_response = self.story_ai_service.generate_initial_story(
+                blueprint=blueprint,
+                model=model,
+                project_id=project.id,
+            )
+            try:
+                self.story_initialization_service.initialize_story(
+                    story=story,
+                    initial_story=initial_story_response.content,
+                )
+                break
+            except ValueError as error:
+                if str(error) != "Unknown scene relationship." or attempt == 2:
+                    raise
 
         self._generate_scene_illustrations(
             story=story,

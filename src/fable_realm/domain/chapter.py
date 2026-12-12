@@ -73,6 +73,9 @@ class Chapter:
 
     def remove_scene(self, scene_id):
 
+        if len(self.scenes) <= 1:
+            return False
+
         for scene in self.scenes:
             if scene.id == scene_id:
                 self.scenes.remove(scene)
