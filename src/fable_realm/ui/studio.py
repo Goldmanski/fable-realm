@@ -24,6 +24,7 @@ from src.fable_realm.domain.character import Character
 from src.fable_realm.domain.location import Location
 from src.fable_realm.domain.relationship import Relationship
 from src.fable_realm.domain.scene import Scene
+from src.fable_realm.application.story_changes import DialogueDraft
 from src.fable_realm.infrastructure.story_repository import StoryEditConflict
 
 from src.fable_realm.ui.navigation import render_navigation
@@ -55,6 +56,11 @@ DEFAULT_MODEL = "gpt-4o"
 
 class DialogueEditProposal(BaseModel):
     text: str
+
+
+class DialogueConversationResponse(BaseModel):
+    comment: str
+    proposed_text: str | None
 
 
 def _safe_text(value):
@@ -3523,6 +3529,7 @@ def _generate_studio_coauthor_response(
     scene,
     selected_element,
     author_message=None,
+    draft=None,
 ):
     """Review one scene element or answer an author within the scene context."""
     if story_ai_service is None:
@@ -3564,7 +3571,7 @@ def _generate_studio_coauthor_response(
 You are Fable Realm's AI Co-Author, a thoughtful creative writing partner.
 Use the supplied scene and selected context as story context. Focus on meaningful narrative choices:
 character motivation, relationships, continuity, stakes, setting, objects, dialogue intent, and consequences.
-Do not edit or rewrite the story automatically, and do not give grammar or style corrections.
+Do not save or apply changes automatically.
 {review_instruction}
 When reviewing a selected element without an author message, clearly recommend either keeping it as
 it is or making one specific story-level change. Preserve established story facts and avoid inventing
@@ -3572,6 +3579,17 @@ contradictions.
 Respond conversationally and adapt the length to the complexity of the request.
 For direct author messages, answer the actual question; provide requested examples or proposed revisions without claiming to save them.
 """.format(review_instruction=review_instruction).strip()
+    if draft is not None:
+        system_message += (
+            "\nUse the supplied conversation and current proposal to discuss the selected line. "
+            "When the author requests a new or revised line, return it in proposed_text. "
+            "For questions, discussion or acceptance, return null in proposed_text. "
+            "When asked to show or discuss an earlier proposal, quote that version in "
+            "comment and return null in proposed_text. Keep the current proposal unchanged. "
+            "The application will display the proposed text separately. "
+            "If the author accepts a proposal, explain that the impact review and saving are "
+            "not available yet. Do not claim that a change was saved or applied."
+        )
 
     user_message = (
         f"STORY: {story.title or 'Untitled Story'}\n"
@@ -3583,6 +3601,10 @@ For direct author messages, answer the actual question; provide requested exampl
         f"CURRENT ELEMENT DETAILS: {element_detail[:2500]}\n"
     )
     if author_message:
+        if draft is not None:
+            user_message += "EDITING CONTEXT (JSON): " + json.dumps(
+                draft.context(), ensure_ascii=False
+            ) + "\n"
         user_message += f"AUTHOR'S MESSAGE: {author_message.strip()}\n"
     elif context_kind == "dialogue":
         user_message += (
@@ -3609,8 +3631,19 @@ For direct author messages, answer the actual question; provide requested exampl
         max_tokens=1200,
         operation="studio_scene_element_suggestion" if not author_message else "studio_coauthor_message",
         project_id=project_id,
+        response_model=DialogueConversationResponse if draft is not None else None,
     )
     text = getattr(response, "content", "")
+    if draft is not None:
+        if not isinstance(text, DialogueConversationResponse) or not text.comment.strip():
+            raise ValueError("The AI Co-Author returned an invalid response.")
+        proposed = text.proposed_text
+        if proposed is not None and not proposed.strip():
+            raise ValueError("The AI Co-Author returned an empty proposal.")
+        comment = text.comment.strip()
+        displayed = comment + (f"\n\n{proposed}" if proposed is not None else "")
+        draft.add_exchange(author_message, displayed, proposed)
+        return displayed
     if not isinstance(text, str) or not text.strip():
         raise ValueError("The AI Co-Author returned an empty suggestion.")
 
@@ -3806,6 +3839,28 @@ def _render_right_ai_panel(story, selected_scene, story_ai_service, project_id):
             st.warning("Add a message for your Co-Author first.")
             return
         try:
+            draft = None
+            selected_state = st.session_state.get("studio_selected_scene_element") or {}
+            if selected_element and selected_element.get("kind") == "dialogue":
+                line = _id_match(selected_scene.dialogue, selected_state.get("element_id"))
+                if line is None:
+                    raise ValueError("The selected dialogue is no longer available.")
+                key = (str(project_id), str(story.id), scene_id, str(line.id))
+                drafts = st.session_state.setdefault("studio_dialogue_drafts", {})
+                draft = drafts.get(key)
+                if draft is None:
+                    draft = DialogueDraft(
+                        project_id=str(project_id),
+                        story_id=str(story.id),
+                        scene_id=scene_id,
+                        line_id=str(line.id),
+                        speaker_id=str(line.speaker_character_id),
+                        original=line.text,
+                        base_revision=st.session_state["studio_edit_revision"],
+                    )
+                    drafts[key] = draft
+                elif draft.original != line.text or draft.base_revision != st.session_state["studio_edit_revision"]:
+                    raise ValueError("The story changed. Reopen this edit after reviewing the latest story.")
             response_text = _generate_studio_coauthor_response(
                 story_ai_service=story_ai_service,
                 project_id=project_id,
@@ -3813,6 +3868,7 @@ def _render_right_ai_panel(story, selected_scene, story_ai_service, project_id):
                 scene=selected_scene,
                 selected_element=selected_element,
                 author_message=instruction,
+                draft=draft,
             )
             if needs_review:
                 suggestion_cache[context_signature] = response_text
@@ -3820,6 +3876,13 @@ def _render_right_ai_panel(story, selected_scene, story_ai_service, project_id):
                 "context_signature": context_signature,
                 "text": response_text,
                 "instruction": instruction.strip(),
+            }
+            st.rerun()
+        except ValueError as error:
+            logging.warning("Studio Co-Author message rejected: %s", error)
+            st.session_state["studio_coauthor_current_output"] = {
+                "context_signature": context_signature,
+                "text": str(error),
             }
             st.rerun()
         except Exception:
@@ -3831,50 +3894,6 @@ def _render_right_ai_panel(story, selected_scene, story_ai_service, project_id):
                 "text": "I couldn't prepare a response just now; please try again.",
             }
             st.rerun()
-
-    current_output = st.session_state.get("studio_coauthor_current_output") or {}
-    selected_state = st.session_state.get("studio_selected_scene_element") or {}
-    if (
-        selected_element is not None
-        and selected_element.get("kind") == "dialogue"
-        and current_output.get("context_signature") == context_signature
-        and current_output.get("instruction")
-    ):
-        if st.button("PROPOSE DIALOGUE EDIT", key="studio_propose_dialogue_edit"):
-            try:
-                response = story_ai_service.generate_text(
-                    user_message=(
-                        f"Scene narrative: {selected_scene.content or ''}\n"
-                        f"Selected dialogue: {selected_element['detail']}\n"
-                        f"Author's requested change: {current_output['instruction']}"
-                    ),
-                    system_message=(
-                        "Revise only the selected dialogue line according to the author's request. "
-                        "Return the spoken text in the text field without a speaker label. "
-                        "Preserve the character and scene context."
-                    ),
-                    model=DEFAULT_MODEL,
-                    temperature=0.8,
-                    max_tokens=500,
-                    response_model=DialogueEditProposal,
-                    operation="studio_dialogue_edit_proposal",
-                    project_id=project_id,
-                )
-                proposed = response.content.text.strip()
-                if not proposed:
-                    raise ValueError("Empty dialogue proposal.")
-                _request_structure_action({
-                    "action": "edit_dialogue",
-                    "id": selected_state["element_id"],
-                    "scene_id": scene_id,
-                    "original": _id_match(selected_scene.dialogue, selected_state["element_id"]).text,
-                    "proposal": proposed,
-                })
-                st.rerun()
-            except Exception:
-                logging.exception("Could not generate dialogue proposal")
-                st.error("TARS could not prepare a dialogue proposal. Please try again.")
-
 
 def _persist_structure_story(story, save_edit):
     try:
