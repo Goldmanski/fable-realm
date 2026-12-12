@@ -247,11 +247,13 @@ class ProjectCreationService:
         # Retry inconsistent generated data while the story is still empty.
         # Illustration generation and database writes start after validation.
         max_attempts = 3
+        validation_feedback = None
         for attempt in range(1, max_attempts + 1):
             initial_story_response = self.story_ai_service.generate_initial_story(
                 blueprint=blueprint,
                 model=model,
                 project_id=project.id,
+                validation_feedback=validation_feedback,
             )
             try:
                 self.story_initialization_service.initialize_story(
@@ -259,9 +261,10 @@ class ProjectCreationService:
                     initial_story=initial_story_response.content,
                 )
                 break
-            except GeneratedStoryValidationError:
+            except GeneratedStoryValidationError as error:
                 if attempt == max_attempts:
                     raise
+                validation_feedback = str(error)
 
         self._generate_scene_illustrations(
             story=story,

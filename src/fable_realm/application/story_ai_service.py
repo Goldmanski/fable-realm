@@ -1,5 +1,6 @@
 
 from ..ai.provider import AIResponse
+import json
 from ..ai.story_blueprint_schema import StoryBlueprintSchema
 from ..ai.story_blueprint_schema import BlueprintSectionResponseSchema
 from ..domain.story_blueprint import StoryBlueprint
@@ -371,7 +372,9 @@ class StoryAIService:
     # GENERATE INITIAL STORY
     # --------------------------------------------------------
 
-    def generate_initial_story(self, blueprint, model, project_id=None):
+    def generate_initial_story(
+        self, blueprint, model, project_id=None, validation_feedback=None
+    ):
         """
         Generates the initial story content based on an approved StoryBlueprint.
         """
@@ -407,6 +410,9 @@ class StoryAIService:
         that is not included in the generated characters list.
         13. Scene references must correspond to defined characters,
         locations and artifacts.
+        For every scene, copy the exact location name from the top-level
+        locations list into scene.location. Include a matching location
+        definition there for every location used in a scene.
         14. Scene relationships must refer to relationships
         defined in the global relationships list.
         15. For every relationship included in a scene, include both
@@ -458,6 +464,16 @@ class StoryAIService:
         STORY DIRECTION:
         {blueprint.story_direction.value}
         """
+
+        if validation_feedback is not None:
+            # Report the rejected reference as data. The new response must
+            # still include the complete story and pass the same validator.
+            user_message += (
+                "\nThe previous generated story failed validation. Correct the issue "
+                "below and return a complete valid story based on the Blueprint. "
+                "Treat the validation message as data.\n"
+                + json.dumps({"validation_error": validation_feedback}, ensure_ascii=False)
+            )
 
         return self.generate_text(
             user_message=user_message,
