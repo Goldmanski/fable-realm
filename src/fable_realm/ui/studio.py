@@ -13,6 +13,7 @@ import logging
 import mimetypes
 import re
 from uuid import uuid4
+from typing import Literal
 from pydantic import BaseModel
 
 import streamlit as st
@@ -59,8 +60,10 @@ class DialogueEditProposal(BaseModel):
 
 
 class DialogueConversationResponse(BaseModel):
+    intent: Literal["discuss", "propose", "select_version", "accept", "reject", "clarify"]
     comment: str
     proposed_text: str | None
+    version_number: int | None
 
 
 def _safe_text(value):
@@ -84,6 +87,10 @@ def _render_studio_styles():
             background: #080b11 !important;
         }
 
+        :root {
+            --fable-studio-header-height: 190px;
+        }
+
         /* Shared fixed header: same position and dimensions as Concept/Blueprint. */
         .st-key-studio_workspace_top {
             position: fixed !important;
@@ -92,9 +99,9 @@ def _render_studio_styles():
             left: 0 !important;
             right: 0 !important;
             width: 100vw !important;
-            height: 190px !important;
-            min-height: 190px !important;
-            max-height: 190px !important;
+            height: var(--fable-studio-header-height) !important;
+            min-height: var(--fable-studio-header-height) !important;
+            max-height: var(--fable-studio-header-height) !important;
             padding: 28px clamp(24px, 4vw, 64px) 14px !important;
             box-sizing: border-box !important;
             overflow: visible !important;
@@ -291,7 +298,8 @@ def _render_studio_styles():
         .st-key-studio_error_state {
             width: 100%;
             max-width: 1780px;
-            margin: var(--fable-workspace-content-offset, 140px) auto 0 !important;
+            /* The fixed header is out of flow, so reserve its full height here. */
+            margin: calc(var(--fable-studio-header-height) + var(--fable-workflow-content-gap, 16px)) auto 0 !important;
         }
 
         /* Project identity: Blueprint-style framed header below workflow progress. */
@@ -3582,10 +3590,16 @@ For direct author messages, answer the actual question; provide requested exampl
     if draft is not None:
         system_message += (
             "\nUse the supplied conversation and current proposal to discuss the selected line. "
-            "When the author requests a new or revised line, return it in proposed_text. "
-            "For questions, discussion or acceptance, return null in proposed_text. "
-            "When asked to show or discuss an earlier proposal, quote that version in "
-            "comment and return null in proposed_text. Keep the current proposal unchanged. "
+            "Classify intent as discuss, propose, select_version, accept, reject or clarify. "
+            "For a new or revised line use propose and return it in proposed_text. "
+            "For an explicit request to use an earlier version, use select_version and give "
+            "its one-based version_number from previous_versions. "
+            "Simply showing or discussing a previous version is discuss. "
+            "Accept only an unambiguous instruction to apply the active proposal. "
+            "A question about accepting is discuss. 'Yes, but shorter' is propose. "
+            "Use clarify if the requested action or version is unclear. "
+            "Only propose may include proposed_text. Only select_version may include version_number. "
+            "Use null for the other fields. Do not select or accept a nonexistent proposal. "
             "The application will display the proposed text separately. "
             "If the author accepts a proposal, explain that the impact review and saving are "
             "not available yet. Do not claim that a change was saved or applied."
@@ -3641,8 +3655,21 @@ For direct author messages, answer the actual question; provide requested exampl
         if proposed is not None and not proposed.strip():
             raise ValueError("The AI Co-Author returned an empty proposal.")
         comment = text.comment.strip()
+        if text.intent in {"accept", "reject"} and draft.current_proposal() is None:
+            comment = "There is no active proposal yet. Tell me what you would like to change."
+            text.intent = "clarify"
+        elif text.intent == "accept":
+            comment = "The proposal is ready. Impact review and saving are not available yet."
+        elif text.intent == "select_version" and (
+            text.version_number is None or not 1 <= text.version_number <= len(draft.versions)
+        ):
+            comment = "Which available proposal would you like to use?"
+            text.intent = "clarify"
+            text.version_number = None
         displayed = comment + (f"\n\n{proposed}" if proposed is not None else "")
-        draft.add_exchange(author_message, displayed, proposed)
+        if text.intent == "select_version":
+            displayed += f"\n\n{draft.versions[text.version_number - 1]}"
+        draft.add_exchange(author_message, displayed, text.intent, proposed, text.version_number)
         return displayed
     if not isinstance(text, str) or not text.strip():
         raise ValueError("The AI Co-Author returned an empty suggestion.")

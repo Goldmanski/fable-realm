@@ -12,6 +12,7 @@ from ..infrastructure.story_repository import StoryRepository
 from ..infrastructure.story_project_repository import StoryProjectRepository
 from ..infrastructure.blueprint_repository import BlueprintRepository
 from ..infrastructure.database_connection import get_connection
+from .story_initialization_service import GeneratedStoryValidationError
 
 
 # ============================================================
@@ -243,10 +244,10 @@ class ProjectCreationService:
             world_description=blueprint.world.value
         )
 
-        # A generated scene can occasionally refer to a relationship that
-        # the model did not include in the story-wide relationship list.
-        # Validate before generating illustrations or saving any project data.
-        for attempt in range(3):
+        # Retry inconsistent generated data while the story is still empty.
+        # Illustration generation and database writes start after validation.
+        max_attempts = 3
+        for attempt in range(1, max_attempts + 1):
             initial_story_response = self.story_ai_service.generate_initial_story(
                 blueprint=blueprint,
                 model=model,
@@ -258,8 +259,8 @@ class ProjectCreationService:
                     initial_story=initial_story_response.content,
                 )
                 break
-            except ValueError as error:
-                if str(error) != "Unknown scene relationship." or attempt == 2:
+            except GeneratedStoryValidationError:
+                if attempt == max_attempts:
                     raise
 
         self._generate_scene_illustrations(

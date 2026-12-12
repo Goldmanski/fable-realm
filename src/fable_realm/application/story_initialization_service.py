@@ -15,6 +15,14 @@ from ..domain.chapter import Chapter
 from ..domain.scene import Scene, DialogueLine
 
 # ============================================================
+# GENERATED STORY VALIDATION ERROR
+# ============================================================
+
+class GeneratedStoryValidationError(ValueError):
+    """Generated data is inconsistent. The story is still empty."""
+
+
+# ============================================================
 # STORY INITIALIZATION SERVICE
 # ============================================================
 
@@ -45,6 +53,7 @@ class StoryInitializationService:
         # CREATE ID MAPPINGS
         # ----------------------------------------------------
 
+        # Validate generated data before mutating the story so a retry can reuse it.
         character_ids = {}
         location_ids = {}
         artifact_ids = {}
@@ -52,19 +61,19 @@ class StoryInitializationService:
 
         for character in initial_story.characters:
             if character.name in character_ids:
-                raise ValueError(f"Duplicate character name: {character.name}")
+                raise GeneratedStoryValidationError(f"Duplicate character name: {character.name}")
 
             character_ids[character.name] = str(uuid4())
 
         for location in initial_story.locations:
             if location.name in location_ids:
-                raise ValueError(f"Duplicate location name: {location.name}")
+                raise GeneratedStoryValidationError(f"Duplicate location name: {location.name}")
 
             location_ids[location.name] = str(uuid4())
 
         for artifact in initial_story.artifacts:
             if artifact.name in artifact_ids:
-                raise ValueError(f"Duplicate artifact name: {artifact.name}")
+                raise GeneratedStoryValidationError(f"Duplicate artifact name: {artifact.name}")
 
             artifact_ids[artifact.name] = str(uuid4())
 
@@ -76,7 +85,7 @@ class StoryInitializationService:
             )
 
             if relationship_key in relationship_ids:
-                raise ValueError("Duplicate relationship definition.")
+                raise GeneratedStoryValidationError("Duplicate relationship definition.")
 
             relationship_ids[relationship_key] = str(uuid4())
 
@@ -87,35 +96,35 @@ class StoryInitializationService:
         for relationship in initial_story.relationships:
 
             if relationship.character_name not in character_ids:
-                raise ValueError(f"Unknown character: {relationship.character_name}")
+                raise GeneratedStoryValidationError(f"Unknown character: {relationship.character_name}")
 
             if relationship.related_character_name not in character_ids:
-                raise ValueError(f"Unknown character: {relationship.related_character_name}")
+                raise GeneratedStoryValidationError(f"Unknown character: {relationship.related_character_name}")
 
             if relationship.character_name == relationship.related_character_name:
-                raise ValueError("A character cannot have a relationship with itself.")
+                    raise GeneratedStoryValidationError("A character cannot have a relationship with itself.")
 
         chapter_numbers = []
 
         for chapter in initial_story.chapters:
 
             if chapter.number in chapter_numbers:
-                raise ValueError(f"Duplicate chapter number: {chapter.number}")
+                raise GeneratedStoryValidationError(f"Duplicate chapter number: {chapter.number}")
 
             chapter_numbers.append(chapter.number)
 
             for scene in chapter.scenes:
 
                 if scene.location not in location_ids:
-                    raise ValueError(f"Unknown location: {scene.location}")
+                    raise GeneratedStoryValidationError(f"Unknown location: {scene.location}")
 
                 for character_name in scene.characters:
                     if character_name not in character_ids:
-                        raise ValueError(f"Unknown character: {character_name}")
+                        raise GeneratedStoryValidationError(f"Unknown character: {character_name}")
 
                 for artifact_name in scene.artifacts:
                     if artifact_name not in artifact_ids:
-                        raise ValueError(f"Unknown artifact: {artifact_name}")
+                        raise GeneratedStoryValidationError(f"Unknown artifact: {artifact_name}")
 
                 for relationship in scene.relationships:
 
@@ -126,19 +135,19 @@ class StoryInitializationService:
                     )
 
                     if relationship_key not in relationship_ids:
-                        raise ValueError("Unknown scene relationship.")
+                        raise GeneratedStoryValidationError("Unknown scene relationship.")
 
                     if (
                         relationship.character_name not in scene.characters
                         or relationship.related_character_name not in scene.characters
                     ):
-                        raise ValueError(
+                        raise GeneratedStoryValidationError(
                             "Scene relationship characters must be present in the scene."
                         )
 
                 for dialogue_line in scene.dialogue:
                     if dialogue_line.speaker not in character_ids:
-                        raise ValueError(f"Unknown dialogue speaker: {dialogue_line.speaker}")
+                        raise GeneratedStoryValidationError(f"Unknown dialogue speaker: {dialogue_line.speaker}")
 
         # ----------------------------------------------------
         # CREATE CHARACTERS
