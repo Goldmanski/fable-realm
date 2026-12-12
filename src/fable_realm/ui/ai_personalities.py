@@ -22,7 +22,7 @@ class AIPersonality:
 TARS = AIPersonality(
 
     name="TARS",
-    title="TARS // AI CO-AUTHOR",
+    title="TARS",
     theme="blue",
 
     humor=75,
