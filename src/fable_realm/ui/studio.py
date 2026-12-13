@@ -26,6 +26,8 @@ from src.fable_realm.domain.location import Location
 from src.fable_realm.domain.relationship import Relationship
 from src.fable_realm.domain.scene import Scene
 from src.fable_realm.application.story_changes import DialogueDraft
+from src.fable_realm.application.story_editing import prepare_dialogue_change
+from src.fable_realm.ui.story_impact import show_dialogue_preview
 from src.fable_realm.infrastructure.story_repository import StoryEditConflict
 
 from src.fable_realm.ui.navigation import render_navigation
@@ -3595,14 +3597,17 @@ For direct author messages, answer the actual question; provide requested exampl
             "For an explicit request to use an earlier version, use select_version and give "
             "its one-based version_number from previous_versions. "
             "Simply showing or discussing a previous version is discuss. "
-            "Accept only an unambiguous instruction to apply the active proposal. "
+            "Use accept for an unambiguous instruction to apply the active proposal or open its preview, "
+            "including 'display preview' and 'show me the preview'. "
             "A question about accepting is discuss. 'Yes, but shorter' is propose. "
             "Use clarify if the requested action or version is unclear. "
             "Only propose may include proposed_text. Only select_version may include version_number. "
             "Use null for the other fields. Do not select or accept a nonexistent proposal. "
             "The application will display the proposed text separately. "
-            "If the author accepts a proposal, explain that the impact review and saving are "
-            "not available yet. Do not claim that a change was saved or applied."
+            "When proposing a line, do not ask for approval in the comment: "
+            "the application will add a follow-up question after the proposal. "
+            "Never promise that a preview will open unless the intent is accept. "
+            "Do not claim that a change was saved or applied."
         )
 
     user_message = (
@@ -3652,6 +3657,21 @@ For direct author messages, answer the actual question; provide requested exampl
         if not isinstance(text, DialogueConversationResponse) or not text.comment.strip():
             raise ValueError("The AI Co-Author returned an invalid response.")
         proposed = text.proposed_text
+        # Explicit preview requests have one clear meaning and should not depend
+        # on how the model classifies the request. Longer messages still use AI
+        # classification so that qualifiers such as 'but shorter' are respected.
+        preview_requests = {
+            "display preview", "show preview", "show the preview",
+            "show me the preview", "open preview", "open the preview",
+            "pokaż podgląd", "pokaz podglad", "otwórz podgląd", "otworz podglad",
+            "i accept this proposal", "i accept the proposal", "i accept this version",
+            "akceptuję tę propozycję", "akceptuje te propozycje",
+        }
+        if author_message.strip().casefold().rstrip(".! ") in preview_requests:
+            text.intent = "accept"
+            text.proposed_text = None
+            text.version_number = None
+            proposed = None
         if proposed is not None and not proposed.strip():
             raise ValueError("The AI Co-Author returned an empty proposal.")
         comment = text.comment.strip()
@@ -3659,7 +3679,7 @@ For direct author messages, answer the actual question; provide requested exampl
             comment = "There is no active proposal yet. Tell me what you would like to change."
             text.intent = "clarify"
         elif text.intent == "accept":
-            comment = "The proposal is ready. Impact review and saving are not available yet."
+            comment = "The proposal is ready for preview."
         elif text.intent == "select_version" and (
             text.version_number is None or not 1 <= text.version_number <= len(draft.versions)
         ):
@@ -3669,7 +3689,12 @@ For direct author messages, answer the actual question; provide requested exampl
         displayed = comment + (f"\n\n{proposed}" if proposed is not None else "")
         if text.intent == "select_version":
             displayed += f"\n\n{draft.versions[text.version_number - 1]}"
+        # Keep the question outside the proposed text so it cannot enter the story.
+        if text.intent in {"propose", "select_version"}:
+            displayed += "\n\nWould you like to accept this version or refine it further?"
         draft.add_exchange(author_message, displayed, text.intent, proposed, text.version_number)
+        if text.intent == "accept":
+            st.session_state["studio_accepted_draft"] = True
         return displayed
     if not isinstance(text, str) or not text.strip():
         raise ValueError("The AI Co-Author returned an empty suggestion.")
@@ -3897,6 +3922,8 @@ def _render_right_ai_panel(story, selected_scene, story_ai_service, project_id):
                 author_message=instruction,
                 draft=draft,
             )
+            if st.session_state.pop("studio_accepted_draft", False):
+                st.session_state["studio_pending_dialogue_preview"] = prepare_dialogue_change(story, draft)
             if needs_review:
                 suggestion_cache[context_signature] = response_text
             st.session_state["studio_coauthor_current_output"] = {
@@ -5377,6 +5404,13 @@ def render_studio(services, user_id):
     project_creation_service = services["project_creation_service"]
     story_repository = project_creation_service.story_repository
     st.session_state["studio_edit_revision"] = revision
+    pending = st.session_state.get("studio_pending_dialogue_preview")
+    if pending is not None:
+        if pending.project_id != str(project_id) or pending.story_id != str(story.id) or pending.base_revision != revision:
+            st.session_state.pop("studio_pending_dialogue_preview", None)
+            st.warning("The story changed. Reopen the dialogue edit to create a new preview.")
+        else:
+            show_dialogue_preview(pending)
     chapters = story.chapters or []
     chapter, scene = _get_scene_selection(story)
     chapter_count = len(chapters)
