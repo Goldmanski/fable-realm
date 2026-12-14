@@ -1,0 +1,451 @@
+
+<!DOCTYPE html>
+<html>
+<body>
+<script>
+(() => {
+    const appDocument = window.parent.document;
+    const buttonSelector = (
+        ".st-key-concept_workspace " +
+        ".st-key-concept_blueprint_action button"
+    );
+    const styleId = "fable-blueprint-layout-preload";
+    const layoutCss = `
+      body.fable-blueprint-transition [data-testid="stMainBlockContainer"],
+      body.fable-blueprint-transition .block-container,
+      body:has(.st-key-blueprint_workspace_top) [data-testid="stMainBlockContainer"],
+      body:has(.st-key-blueprint_workspace_top) .block-container {
+          padding-top: 0 !important;
+          padding-bottom: 0 !important;
+      }
+
+      /*
+       * Streamlit reuses the first page-level vertical block when switching
+       * from Concept to Blueprint. Keep the outgoing Concept root at the
+       * incoming Blueprint header geometry while the transition overlay is
+       * active, so removing Concept's page-local CSS cannot move that node
+       * before its class changes to st-key-blueprint_workspace_top.
+       */
+      body.fable-blueprint-transition .st-key-concept_workspace {
+          position: fixed !important;
+          z-index: 1000000 !important;
+          top: 0 !important;
+          left: 0 !important;
+          right: 0 !important;
+          width: 100vw !important;
+          height: 190px !important;
+          min-height: 190px !important;
+          max-height: 190px !important;
+          padding: 28px clamp(24px, 4vw, 64px) 14px !important;
+          box-sizing: border-box !important;
+          overflow: visible !important;
+          background: #080b11 !important;
+      }
+
+      body.fable-blueprint-transition .st-key-concept_workspace > [data-testid="stVerticalBlock"] {
+          gap: 0 !important;
+          overflow: visible !important;
+      }
+
+      body.fable-blueprint-transition .st-key-concept_workspace [data-testid="stElementContainer"] {
+          overflow: visible !important;
+      }
+
+      .st-key-blueprint_workspace_top {
+          position: fixed !important;
+          z-index: 1000000 !important;
+          top: 0 !important;
+          left: 0 !important;
+          right: 0 !important;
+          width: 100vw !important;
+          height: 190px !important;
+          min-height: 190px !important;
+          max-height: 190px !important;
+          padding: 28px clamp(24px, 4vw, 64px) 14px !important;
+          box-sizing: border-box !important;
+          overflow: visible !important;
+          background: #080b11 !important;
+      }
+
+      .st-key-blueprint_workspace_top > [data-testid="stVerticalBlock"] {
+          gap: 0 !important;
+          overflow: visible !important;
+      }
+
+      .st-key-blueprint_workspace_top [data-testid="stElementContainer"] {
+          overflow: visible !important;
+      }
+
+      .st-key-blueprint_workspace_top .app-navigation-spacer {
+          height: 40px !important;
+      }
+
+      .st-key-blueprint_topbar {
+          margin-top: var(--fable-workspace-content-offset, 140px) !important;
+          scroll-margin-top: 205px !important;
+      }
+    `;
+
+    const preloadBlueprintLayout = (event) => {
+        if (event.type === "keydown" && !["Enter", " "].includes(event.key)) {
+            return;
+        }
+
+        const button = event.target?.closest?.(buttonSelector);
+        if (!button || button.disabled) return;
+
+        let style = appDocument.getElementById(styleId);
+        if (!style) {
+            style = appDocument.createElement("style");
+            style.id = styleId;
+            appDocument.head.appendChild(style);
+        }
+
+        style.textContent = layoutCss;
+        appDocument.documentElement.dataset.blueprintLayoutPreloaded = "true";
+
+    };
+
+    const acceptButtonSelector = (
+        ".st-key-blueprint_editor " +
+        "[class*=\"st-key-blueprint_accept_action_\"] button"
+    );
+    const acceptAllButtonSelector = ".st-key-blueprint_approve_all button";
+    const sectionTileButtonSelector = "[class*=\"st-key-blueprint_item_\"] button";
+    const transitionOverlayId = "fable-blueprint-transition-overlay";
+    const transitionStyleId = "fable-blueprint-transition-style";
+    const firstInteractionFlag = "blueprintFirstInteractionOverlayUsed";
+
+    // Keep this flag for the lifetime of the current browser document.
+    // Streamlit reruns and returning to Blueprint must not re-arm the overlay.
+    if (appDocument.documentElement.dataset[firstInteractionFlag] === undefined) {
+        appDocument.documentElement.dataset[firstInteractionFlag] = "false";
+    }
+
+    const ensureTransitionStyle = () => {
+        let style = appDocument.getElementById(transitionStyleId);
+        if (!style) {
+            style = appDocument.createElement("style");
+            style.id = transitionStyleId;
+            appDocument.head.appendChild(style);
+        }
+
+        // Refresh the persistent style node after Streamlit hot reloads so
+        // new fallback rules are not skipped because an older node exists.
+        style.textContent = `
+          #${transitionOverlayId} {
+            position: fixed;
+            inset: 0;
+            z-index: 1000002;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-sizing: border-box;
+            background: #080b11;
+            pointer-events: auto;
+          }
+          #${transitionOverlayId} {
+            animation: fable-blueprint-overlay-fail-safe 6s linear forwards;
+          }
+          @keyframes fable-blueprint-overlay-fail-safe {
+            0%, 99% {
+              opacity: 1;
+              visibility: visible;
+              pointer-events: auto;
+            }
+            100% {
+              opacity: 0;
+              visibility: hidden;
+              pointer-events: none;
+            }
+          }
+          #${transitionOverlayId} .blueprint-transition-pill {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 9px;
+            box-sizing: border-box;
+            width: max-content;
+            max-width: calc(100vw - 32px);
+            padding: 8px 14px;
+            border: 1px solid rgba(214,183,126,.4);
+            border-radius: 999px;
+            background: rgba(12,16,23,.96);
+            box-shadow: 0 4px 15px rgba(0,0,0,.2);
+            color: #E0D6C4;
+          }
+          #${transitionOverlayId} .blueprint-transition-ring {
+            box-sizing: content-box;
+            flex: 0 0 14px;
+            width: 14px;
+            height: 14px;
+            border: 2px solid rgba(214,183,126,.25);
+            border-top-color: #D6B77E;
+            border-right-color: #D6B77E;
+            border-radius: 50%;
+            animation: fable-blueprint-transition-spin .8s linear infinite;
+          }
+          #${transitionOverlayId} .blueprint-transition-label {
+            color: #F1E6D2;
+            font: 12px/18px Georgia, serif;
+            white-space: nowrap;
+          }
+          @keyframes fable-blueprint-transition-spin {
+            to { transform: rotate(360deg); }
+          }
+          body.fable-blueprint-transition .st-key-app_nav_home,
+          body.fable-blueprint-transition .st-key-app_nav_back {
+            display: none !important;
+          }
+          body.fable-blueprint-transition [data-testid=\"stSpinner\"] {
+            display: none !important;
+          }
+        `;
+    };
+
+    const beginBlueprintUpdateTransition = (event) => {
+        const button = event.target?.closest?.("button");
+        if (!button || button.disabled) return;
+
+        const singleAcceptAction = button.matches(acceptButtonSelector);
+        const acceptAllAction = button.matches(acceptAllButtonSelector);
+        const sectionTileAction = button.matches(sectionTileButtonSelector);
+
+        if (!singleAcceptAction && !acceptAllAction && !sectionTileAction) {
+            return;
+        }
+
+        if (singleAcceptAction) {
+            const action = button.closest(
+                '[class*="st-key-blueprint_accept_action_"]'
+            );
+            if (action?.querySelector(".blueprint-accept-state-marker--locked")) {
+                return;
+            }
+        }
+
+        // The transition overlay is needed only for the first interactive
+        // Blueprint update in this browser session. Later clicks must run
+        // normally, without another blocking overlay.
+        if (appDocument.documentElement.dataset[firstInteractionFlag] === "true") {
+            return;
+        }
+
+        // The overlay itself prevents duplicate actions while the first rerun starts.
+        if (appDocument.getElementById(transitionOverlayId)) return;
+
+        appDocument.documentElement.dataset[firstInteractionFlag] = "true";
+
+        ensureTransitionStyle();
+
+        const overlay = appDocument.createElement("div");
+        overlay.id = transitionOverlayId;
+        overlay.setAttribute("role", "status");
+        overlay.setAttribute("aria-live", "polite");
+
+        const label = acceptAllAction
+            ? "Approving your Story Blueprint..."
+            : sectionTileAction
+                ? "Opening Blueprint section..."
+                : "Updating your Story Blueprint...";
+
+        overlay.innerHTML = `
+          <div class="blueprint-transition-pill">
+            <span class="blueprint-transition-ring" aria-hidden="true"></span>
+            <span class="blueprint-transition-label">${label}</span>
+          </div>
+        `;
+
+        // The overlay blocks the page by itself. Do not set the global
+        // transition class here: it also hides navigation and changes the
+        // main layout, and would remain if this iframe is replaced mid-rerun.
+        appDocument.body.appendChild(overlay);
+
+        // Release the one-time overlay from this persistent parent-document
+        // handler. Do not depend on a components.html iframe being recreated
+        // by Streamlit during the rerun.
+        // Observe from documentElement, not stMainBlockContainer. A full
+        // Streamlit rerun (especially ACCEPT ALL, which calls st.rerun()) can
+        // replace the entire main block; an observer attached to the old node
+        // would then stop receiving the mutations that signal completion.
+        const observerRoot = appDocument.documentElement;
+        const startedAt = appWindow.performance.now();
+        let mutationSeen = false;
+        let mutationObserver = null;
+        let previousSignature = null;
+        let stableSince = null;
+        let monitorTimer = null;
+
+        const requiredLayoutSelectors = [
+            ".st-key-blueprint_workspace_top",
+            ".st-key-blueprint_topbar",
+            ".st-key-blueprint_group_seed",
+            ".st-key-blueprint_group_world",
+            ".st-key-blueprint_group_arc",
+            ".st-key-blueprint_item_title",
+            ".st-key-blueprint_item_synopsis",
+            ".st-key-blueprint_item_genre",
+            ".st-key-blueprint_item_world",
+            ".st-key-blueprint_item_main_characters",
+            ".st-key-blueprint_item_atmosphere",
+            ".st-key-blueprint_item_main_conflict",
+            ".st-key-blueprint_item_plot_outline",
+            ".st-key-blueprint_item_story_direction",
+            ".st-key-blueprint_editor",
+            ".st-key-blueprint_context",
+            ".st-key-blueprint_context .blueprint-source",
+            ".st-key-blueprint_editor textarea",
+            ".st-key-blueprint_approval"
+        ];
+
+        const removeUpdateOverlay = () => {
+            if (monitorTimer !== null) {
+                appWindow.clearTimeout(monitorTimer);
+                monitorTimer = null;
+            }
+            if (mutationObserver) {
+                mutationObserver.disconnect();
+                mutationObserver = null;
+            }
+            const currentOverlay = appDocument.getElementById(
+                transitionOverlayId
+            );
+            if (currentOverlay) currentOverlay.remove();
+            appDocument.body.classList.remove("fable-blueprint-transition");
+        };
+
+        const getStableLayoutSignature = () => {
+            const elements = requiredLayoutSelectors.map((selector) =>
+                appDocument.querySelector(selector)
+            );
+            if (elements.some((element) => !element)) return null;
+
+            const measurements = elements.map((element) => {
+                const rect = element.getBoundingClientRect();
+                if (rect.width <= 0 || rect.height <= 0) return null;
+                return [
+                    rect.top,
+                    rect.left,
+                    rect.width,
+                    rect.height,
+                    element.scrollHeight
+                ].map((value) => Math.round(value * 10) / 10);
+            });
+
+            if (measurements.some((measurement) => measurement === null)) {
+                return null;
+            }
+
+            const main = appDocument.querySelector('[data-testid="stMain"]');
+            measurements.push([
+                main ? main.scrollTop : null,
+                main ? main.scrollHeight : null,
+                main ? main.clientHeight : null
+            ]);
+            return JSON.stringify(measurements);
+        };
+
+        if (observerRoot && appWindow.MutationObserver) {
+            mutationObserver = new appWindow.MutationObserver((records) => {
+                // Ignore changes belonging only to the overlay itself. All
+                // application changes, including replacement of stMainBlock,
+                // are observed from the persistent document root.
+                const hasApplicationMutation = records.some((record) => {
+                    if (record.target === appDocument.body &&
+                        record.type === "attributes" &&
+                        record.attributeName === "class") {
+                        return false;
+                    }
+                    if (record.target === overlay || overlay.contains(record.target)) {
+                        return false;
+                    }
+                    const changedNodes = [
+                        ...Array.from(record.addedNodes || []),
+                        ...Array.from(record.removedNodes || [])
+                    ];
+                    if (changedNodes.length && changedNodes.every((node) =>
+                        node === overlay || (node.nodeType === 1 && node.contains?.(overlay))
+                    )) {
+                        return false;
+                    }
+                    return true;
+                });
+                if (hasApplicationMutation) mutationSeen = true;
+            });
+            mutationObserver.observe(observerRoot, {
+                childList: true,
+                subtree: true,
+                attributes: true,
+                characterData: true
+            });
+        }
+
+        const monitorUpdateCompletion = () => {
+            const now = appWindow.performance.now();
+            const elapsed = now - startedAt;
+
+            // Hard safety release: an update must never leave the app covered
+            // indefinitely if Streamlit fails to emit a DOM mutation.
+            if (elapsed >= 10000) {
+                console.warn(
+                    "[FABLE_BLUEPRINT_TRANSITION] Releasing overlay after 10-second safety timeout."
+                );
+                removeUpdateOverlay();
+                return;
+            }
+
+            if (mutationSeen) {
+                const signature = getStableLayoutSignature();
+
+                if (signature === null) {
+                    previousSignature = null;
+                    stableSince = null;
+                } else if (signature === previousSignature) {
+                    if (stableSince === null) stableSince = now;
+                    if (now - stableSince >= 500 && elapsed >= 650) {
+                        removeUpdateOverlay();
+                        return;
+                    }
+                } else {
+                    previousSignature = signature;
+                    stableSince = now;
+                }
+            }
+
+            monitorTimer = appWindow.setTimeout(
+                monitorUpdateCompletion,
+                80
+            );
+        };
+
+        monitorTimer = appWindow.setTimeout(monitorUpdateCompletion, 80);
+    };
+
+    const previousHandler = appDocument.__fableBlueprintLayoutPreloadHandler;
+    if (previousHandler) {
+        ["pointerdown", "click", "keydown"].forEach((eventName) => {
+            appDocument.removeEventListener(eventName, previousHandler, true);
+        });
+    }
+
+    const previousUpdateHandler = appDocument.__fableBlueprintUpdateTransitionHandler;
+    if (previousUpdateHandler) {
+        appDocument.removeEventListener("click", previousUpdateHandler, true);
+    }
+
+    // Remove the previous one-action handler when the app hot-reloads.
+    const previousAcceptHandler = appDocument.__fableBlueprintFirstAcceptHandler;
+    if (previousAcceptHandler) {
+        appDocument.removeEventListener("click", previousAcceptHandler, true);
+    }
+
+    appDocument.__fableBlueprintLayoutPreloadHandler = preloadBlueprintLayout;
+    appDocument.__fableBlueprintUpdateTransitionHandler = beginBlueprintUpdateTransition;
+    appDocument.addEventListener("pointerdown", preloadBlueprintLayout, true);
+    appDocument.addEventListener("click", preloadBlueprintLayout, true);
+    appDocument.addEventListener("keydown", preloadBlueprintLayout, true);
+    appDocument.addEventListener("click", beginBlueprintUpdateTransition, true);
+})();
+</script>
+</body>
+</html>

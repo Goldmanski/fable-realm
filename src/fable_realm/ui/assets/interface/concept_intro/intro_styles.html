@@ -1,0 +1,293 @@
+
+        <style>
+        /* Compact stage navigation: preserve the dark-and-gold language used elsewhere. */
+        .concept-process-area {
+            position: fixed !important;
+            left: 50% !important;
+            /* Center the 76px tiles on Home's 52px GET STARTED button. */
+            bottom: calc(clamp(48px, 8vh, 88px) - 12px) !important;
+            transform: translateX(-50%) !important;
+            width: min(1160px, calc(100vw - 64px)) !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            z-index: 1000004 !important;
+        }
+
+        .concept-process-steps {
+            display: grid !important;
+            grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+            align-items: stretch !important;
+            gap: clamp(7px, 1vw, 14px) !important;
+            width: 100% !important;
+        }
+
+        .concept-process-card {
+            appearance: none !important;
+            -webkit-appearance: none !important;
+            box-sizing: border-box !important;
+            width: 100% !important;
+            min-width: 0 !important;
+            height: 76px !important;
+            min-height: 76px !important;
+            max-height: 76px !important;
+            padding: 8px 7px 7px !important;
+            display: flex !important;
+            flex-direction: column !important;
+            align-items: center !important;
+            justify-content: center !important;
+            gap: 4px !important;
+            overflow: hidden !important;
+            cursor: pointer !important;
+            color: #F1E6D2 !important;
+            background: rgba(15, 16, 18, .34) !important;
+            border: 1px solid rgba(184, 154, 98, .46) !important;
+            border-radius: 8px !important;
+            box-shadow: 0 5px 18px rgba(0,0,0,.24) !important;
+            backdrop-filter: blur(3px) saturate(1.08);
+            -webkit-backdrop-filter: blur(3px) saturate(1.08);
+            font-family: Georgia, serif !important;
+            transition: transform .22s ease, border-color .22s ease,
+                        background .22s ease, box-shadow .22s ease !important;
+        }
+
+        .concept-process-card:hover {
+            transform: translateY(-3px) !important;
+            border-color: rgba(214,183,126,.86) !important;
+            background: rgba(36, 30, 21, .46) !important;
+            box-shadow: 0 8px 22px rgba(0,0,0,.32),
+                        0 0 13px rgba(214,183,126,.10) !important;
+        }
+
+        .concept-process-card:active {
+            transform: translateY(0) scale(.98) !important;
+        }
+
+        .concept-process-card:focus,
+        .concept-process-card:focus-visible {
+            outline: none !important;
+            border-color: rgba(238,198,126,.9) !important;
+            box-shadow: 0 0 0 1px rgba(238,198,126,.18),
+                        0 0 15px rgba(214,183,126,.12) !important;
+        }
+
+        .concept-process-icon {
+            color: #D6B77E;
+            font-size: 20px;
+            line-height: 1;
+            text-shadow: 0 0 10px rgba(214,183,126,.18);
+        }
+
+        .concept-process-title {
+            color: #F1E6D2;
+            font: 500 clamp(10px, .95vw, 13px)/1.15 Georgia, serif;
+            letter-spacing: .35px;
+            text-align: center;
+            white-space: nowrap;
+        }
+
+        .concept-process-status {
+            color: #D6B77E;
+            font: 700 7px/1 Arial, sans-serif;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+        }
+
+        .concept-process-card.completed .concept-process-status {
+            color: #D6B77E;
+            text-shadow: 0 0 7px rgba(229, 201, 143, 0.22);
+        }
+
+        .concept-process-card.locked {
+            color: #99938A !important;
+            border-color: rgba(142,138,131,.32) !important;
+            background: rgba(12,13,16,.32) !important;
+        }
+
+        .concept-process-card.locked .concept-process-icon,
+        .concept-process-card.locked .concept-process-title,
+        .concept-process-card.locked .concept-process-status {
+            color: #9B958B !important;
+            text-shadow: none !important;
+        }
+
+        .concept-process-card.selected,
+        .concept-process-card.active {
+            border-color: #D6B77E !important;
+            background: linear-gradient(145deg, rgba(68,48,22,.52), rgba(20,18,16,.48)) !important;
+            box-shadow: 0 0 0 1px rgba(214,183,126,.2),
+                        0 0 17px rgba(214,183,126,.18) !important;
+        }
+
+        .concept-process-card.selected .concept-process-icon,
+        .concept-process-card.active .concept-process-icon {
+            color: #FFE0A0;
+            text-shadow: 0 0 12px rgba(255,190,76,.6);
+        }
+
+        /* Small stage-information panel, opened from a map marker or bottom tile. */
+        .st-key-concept_intro_info_panel {
+            display: none !important;
+            position: fixed !important;
+            top: 16px !important;
+            left: 16px !important;
+            right: auto !important;
+            bottom: auto !important;
+            transform: none !important;
+            width: min(340px, calc(100vw - 32px)) !important;
+            max-height: min(440px, 58vh) !important;
+            box-sizing: border-box !important;
+            overflow-y: auto !important;
+            padding: 18px 20px 20px !important;
+            margin: 0 !important;
+            border: 1px solid rgba(214,183,126,.52) !important;
+            border-radius: 10px !important;
+            /* Let the illustrated map remain visible beneath the stage panel. */
+            background: linear-gradient(145deg, rgba(24,22,18,.70), rgba(8,11,17,.64)) !important;
+            box-shadow: 0 14px 36px rgba(0,0,0,.24),
+                        0 0 20px rgba(214,183,126,.07) !important;
+            backdrop-filter: blur(3px) saturate(1.05);
+            -webkit-backdrop-filter: blur(3px) saturate(1.05);
+            z-index: 1000010 !important;
+        }
+
+        .st-key-concept_intro_info_panel.is-open {
+            display: block !important;
+            pointer-events: auto !important;
+        }
+
+        /* Keep the panel invisible only while its first map-anchored position
+           is being calculated. This prevents a one-frame flash at top-left. */
+        .st-key-concept_intro_info_panel.is-open.is-positioning {
+            visibility: hidden !important;
+            pointer-events: none !important;
+        }
+
+        .st-key-concept_intro_info_panel > [data-testid="stVerticalBlock"] {
+            gap: 0 !important;
+        }
+
+        .concept-stage-info-shell {
+            position: relative;
+            width: 100% !important;
+            box-sizing: border-box !important;
+            padding-right: 22px;
+            pointer-events: auto !important;
+        }
+
+        /* BUTTON_ICON_CLOSE in buttons.py owns the original compact close
+           button appearance and top-right placement. */
+
+        .concept-stage-info-content {
+            display: none;
+        }
+
+        .concept-stage-info-content.is-active {
+            display: block;
+            position: relative;
+            z-index: 1;
+        }
+
+        .concept-info-eyebrow {
+            color: #D6B77E;
+            font: 700 9px Arial, sans-serif;
+            letter-spacing: 1.7px;
+            text-transform: uppercase;
+            margin: 0 0 8px;
+        }
+
+        .concept-info-title {
+            color: #FFF4E2;
+            text-shadow: 0 1px 3px rgba(0,0,0,.55);
+            font: 500 25px/1.2 Georgia, serif;
+            margin: 0 28px 12px 0;
+        }
+
+        .concept-info-description {
+            color: #E6E0D6;
+            text-shadow: 0 1px 3px rgba(0,0,0,.65);
+            font: 14px/1.65 Georgia, serif;
+            margin: 0 0 17px;
+        }
+
+        .concept-info-status {
+            padding-top: 11px;
+            border-top: 1px solid rgba(214,183,126,.30);
+            color: #D6B77E;
+            text-shadow: 0 1px 3px rgba(0,0,0,.65);
+            font: 700 9px Arial, sans-serif;
+            letter-spacing: 1.2px;
+            text-transform: uppercase;
+        }
+
+        .concept-info-status.available,
+        .concept-info-status.completed {
+            color: #D6B77E;
+            text-shadow: 0 0 7px rgba(229, 201, 143, 0.22);
+        }
+        .concept-info-status.locked { color: #9B958B; }
+
+        .st-key-concept_intro_action_get_started,
+        .st-key-concept_intro_action_concept,
+        .st-key-concept_intro_action_blueprint,
+        .st-key-concept_intro_action_studio,
+        .st-key-concept_intro_action_final_story {
+            display: none !important;
+            margin-top: 16px !important;
+        }
+
+        .st-key-concept_intro_action_get_started.is-visible,
+        .st-key-concept_intro_action_concept.is-visible,
+        .st-key-concept_intro_action_blueprint.is-visible,
+        .st-key-concept_intro_action_studio.is-visible,
+        .st-key-concept_intro_action_final_story.is-visible {
+            display: block !important;
+        }
+
+        /* The state marker is present for CSS only, just like Blueprint's
+           Accept This Section marker. It must not consume panel space. */
+        .st-key-concept_intro_info_panel [data-testid="stElementContainer"]:has(.concept-intro-action-state-marker) {
+            display: none !important;
+        }
+
+        /* Popup button layout only. Appearance and interaction are owned by buttons.py. */
+        .st-key-concept_intro_info_panel [class*="st-key-concept_intro_action_"] [data-testid="stButton"] button {
+            box-sizing: border-box !important;
+            width: 100% !important;
+            min-height: 52px !important;
+            margin: 0 !important;
+            padding: 0 18px !important;
+            white-space: nowrap !important;
+        }
+
+        @media (max-width: 800px) {
+            .concept-process-area {
+                width: calc(100vw - 20px) !important;
+                /* Center the 66px mobile tiles on Home's 52px button (bottom: 36px). */
+                bottom: 29px !important;
+                overflow-x: auto !important;
+                scrollbar-width: none;
+            }
+
+            .concept-process-steps {
+                grid-template-columns: repeat(5, minmax(78px, 1fr)) !important;
+                gap: 5px !important;
+            }
+
+            .concept-process-card {
+                height: 66px !important;
+                min-height: 66px !important;
+                max-height: 66px !important;
+                padding: 5px 3px !important;
+            }
+
+            .concept-process-icon { font-size: 17px; }
+            .concept-process-title { font-size: 9px; white-space: normal; }
+            .concept-process-status { font-size: 6px; letter-spacing: .5px; }
+
+            .st-key-concept_intro_info_panel {
+                width: min(340px, calc(100vw - 20px)) !important;
+                max-height: 42vh !important;
+            }
+        }
+        </style>
+        

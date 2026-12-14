@@ -11,7 +11,7 @@ from ..domain.character import Character
 from ..domain.location import Location
 from ..domain.artifact import Artifact
 from ..domain.relationship import Relationship
-from ..domain.chapter import Chapter
+from ..domain.chapter import Chapter, chapter_title_without_number
 from ..domain.scene import Scene, DialogueLine
 
 # ============================================================
@@ -28,7 +28,7 @@ class GeneratedStoryValidationError(ValueError):
 
 class StoryInitializationService:
 
-    def initialize_story(self, story, initial_story):
+    def initialize_story(self, story, initial_story, requirements=None):
 
         # ----------------------------------------------------
         # VALIDATE INPUT
@@ -49,7 +49,20 @@ class StoryInitializationService:
         ):
             raise ValueError("Story must be empty before initialization.")
 
-        # ----------------------------------------------------
+        # Complete validation before adding anything to the reusable story.
+        ids = self._validate_and_map(initial_story, requirements)
+        self._create_elements(story, initial_story, ids)
+        self._create_chapters(story, initial_story, ids)
+        return story
+
+    def _validate_and_map(self, initial_story, requirements=None):
+        # Reject empty AI output before the caller creates images or consumes the Blueprint.
+        if not initial_story.chapters:
+            raise GeneratedStoryValidationError("Provide at least one chapter with a scene.")
+
+        if requirements is not None and len(initial_story.chapters) < requirements.chapters:
+            raise GeneratedStoryValidationError(f"Provide at least {requirements.chapters} chapters.")
+
         # CREATE ID MAPPINGS
         # ----------------------------------------------------
 
@@ -60,18 +73,24 @@ class StoryInitializationService:
         relationship_ids = {}
 
         for character in initial_story.characters:
+            if not character.name.strip():
+                raise GeneratedStoryValidationError("Provide a non-empty character name.")
             if character.name in character_ids:
                 raise GeneratedStoryValidationError(f"Duplicate character name: {character.name}")
 
             character_ids[character.name] = str(uuid4())
 
         for location in initial_story.locations:
+            if not location.name.strip():
+                raise GeneratedStoryValidationError("Provide a non-empty location name.")
             if location.name in location_ids:
                 raise GeneratedStoryValidationError(f"Duplicate location name: {location.name}")
 
             location_ids[location.name] = str(uuid4())
 
         for artifact in initial_story.artifacts:
+            if not artifact.name.strip():
+                raise GeneratedStoryValidationError("Provide a non-empty artifact name.")
             if artifact.name in artifact_ids:
                 raise GeneratedStoryValidationError(f"Duplicate artifact name: {artifact.name}")
 
@@ -102,19 +121,41 @@ class StoryInitializationService:
                 raise GeneratedStoryValidationError(f"Unknown character: {relationship.related_character_name}")
 
             if relationship.character_name == relationship.related_character_name:
-                    raise GeneratedStoryValidationError("A character cannot have a relationship with itself.")
+                raise GeneratedStoryValidationError("A character cannot have a relationship with itself.")
 
         chapter_numbers = []
 
         for chapter in initial_story.chapters:
+
+            if chapter.number < 1 or not chapter.title.strip():
+                raise GeneratedStoryValidationError("Give each chapter a positive number and a title.")
+            if not chapter.scenes:
+                raise GeneratedStoryValidationError(f"Chapter {chapter.number} needs a scene.")
 
             if chapter.number in chapter_numbers:
                 raise GeneratedStoryValidationError(f"Duplicate chapter number: {chapter.number}")
 
             chapter_numbers.append(chapter.number)
 
-            for scene in chapter.scenes:
+            if requirements is not None and len(chapter.scenes) < requirements.scenes_per_chapter:
+                raise GeneratedStoryValidationError(
+                    f"Chapter {chapter.number} needs at least {requirements.scenes_per_chapter} scenes."
+                )
 
+            for scene in chapter.scenes:
+                if requirements is not None and len(scene.characters) >= 2:
+                    if len(scene.dialogue) < requirements.dialogue_lines:
+                        raise GeneratedStoryValidationError(
+                            f"Scene {scene.title} needs at least {requirements.dialogue_lines} dialogue lines."
+                        )
+
+                if not scene.title.strip() or not scene.narrative.strip():
+                    raise GeneratedStoryValidationError(f"Chapter {chapter.number} needs a scene title and narrative.")
+                if len(set(scene.characters)) != len(scene.characters):
+                    raise GeneratedStoryValidationError(f"Repeated character in scene {scene.title}.")
+                if len(set(scene.artifacts)) != len(scene.artifacts):
+                    raise GeneratedStoryValidationError(f"Repeated artifact in scene {scene.title}.")
+                scene_relationships = set()
                 if scene.location not in location_ids:
                     raise GeneratedStoryValidationError(f"Unknown location: {scene.location}")
 
@@ -134,6 +175,9 @@ class StoryInitializationService:
                         relationship.relationship_type,
                     )
 
+                    if relationship_key in scene_relationships:
+                        raise GeneratedStoryValidationError(f"Repeated relationship in scene {scene.title}.")
+                    scene_relationships.add(relationship_key)
                     if relationship_key not in relationship_ids:
                         raise GeneratedStoryValidationError("Unknown scene relationship.")
 
@@ -146,10 +190,20 @@ class StoryInitializationService:
                         )
 
                 for dialogue_line in scene.dialogue:
+                    if not dialogue_line.text.strip():
+                        raise GeneratedStoryValidationError(f"Empty dialogue in scene {scene.title}.")
                     if dialogue_line.speaker not in character_ids:
                         raise GeneratedStoryValidationError(f"Unknown dialogue speaker: {dialogue_line.speaker}")
+                    if dialogue_line.speaker not in scene.characters:
+                        raise GeneratedStoryValidationError(
+                            f"Include speaker {dialogue_line.speaker} in characters of scene {scene.title}."
+                        )
 
-        # ----------------------------------------------------
+        return character_ids, location_ids, artifact_ids, relationship_ids
+
+    def _create_elements(self, story, initial_story, ids):
+        character_ids, location_ids, artifact_ids, relationship_ids = ids
+
         # CREATE CHARACTERS
         # ----------------------------------------------------
 
@@ -219,6 +273,9 @@ class StoryInitializationService:
                 raise ValueError("Could not add relationship to story.")
 
         # ----------------------------------------------------
+    def _create_chapters(self, story, initial_story, ids):
+        character_ids, location_ids, artifact_ids, relationship_ids = ids
+
         # CREATE CHAPTERS AND SCENES
         # ----------------------------------------------------
 
@@ -227,7 +284,7 @@ class StoryInitializationService:
             chapter = Chapter(
                 id=str(uuid4()),
                 number=chapter_data.number,
-                title=chapter_data.title,
+                title=chapter_title_without_number(chapter_data.title),
             )
 
             for scene_data in chapter_data.scenes:
@@ -285,7 +342,6 @@ class StoryInitializationService:
             if not story.add_chapter(chapter):
                 raise ValueError("Could not add chapter to story.")
 
-        return story
 
 # ============================================================
 # MANUAL TESTS
@@ -560,14 +616,77 @@ if __name__ == "__main__":
 
     try:
         service.initialize_story(empty_story, invalid_story)
+    except GeneratedStoryValidationError as error:
+        assert "Unknown location" in str(error)
+    else:
+        raise AssertionError("Unknown location accepted.")
 
-    except ValueError as error:
-        print(error)
+    assert empty_story.characters == []
+    assert empty_story.chapters == []
 
-        assert len(empty_story.characters) == 0
-        assert len(empty_story.chapters) == 0
+    # Fix the location first so validation reaches the dialogue speaker.
+    scene = invalid_story.chapters[0].scenes[0]
+    location = LocationSchema(name=scene.location, description="A landing site.")
+    invalid_story.locations.append(location)
+    scene.dialogue = [DialogueLineSchema(speaker="Unknown", text="Hello")]
 
-        print("INVALID REFERENCE TEST PASSED")
+    try:
+        service.initialize_story(empty_story, invalid_story)
+    except GeneratedStoryValidationError as error:
+        assert "Unknown dialogue speaker" in str(error)
+    else:
+        raise AssertionError("Unknown speaker accepted.")
+
+    assert empty_story.characters == []
+    assert empty_story.locations == []
+    assert empty_story.chapters == []
+
+    print("INVALID REFERENCE TEST PASSED")
+
+    # --------------------------------------------------------
+    # TEST GENERATED STRUCTURE BEFORE MUTATION
+    # --------------------------------------------------------
+    missing_speaker = invalid_story.model_copy(deep=True)
+    missing_speaker.chapters[0].scenes[0].characters = []
+    missing_speaker.chapters[0].scenes[0].dialogue[0].speaker = "Elias"
+    no_scenes = invalid_story.model_copy(deep=True)
+    no_scenes.chapters[0].scenes = []
+    no_chapters = invalid_story.model_copy(deep=True)
+    no_chapters.chapters = []
+    duplicate = initial_story.model_copy(deep=True)
+    duplicate.chapters[0].scenes[0].characters.append("Elias")
+    blank = initial_story.model_copy(deep=True)
+    blank.chapters[0].scenes[0].narrative = " "
+    negative = initial_story.model_copy(deep=True)
+    negative.chapters[0].number = -1
+    for invalid in (no_chapters, no_scenes, missing_speaker, duplicate, blank, negative):
+        try:
+            service.initialize_story(empty_story, invalid)
+        except GeneratedStoryValidationError as error:
+            print(error)
+        else:
+            raise AssertionError("Invalid generated structure accepted.")
+        assert empty_story.chapters == []
+        assert empty_story.characters == []
+
+    # --------------------------------------------------------
+    # CHECK AUTHOR MINIMUMS BEFORE GENERATING ILLUSTRATIONS
+    # --------------------------------------------------------
+    from ..domain.story_settings import OpeningRequirements
+
+    for requirements in (
+        OpeningRequirements(chapters=len(initial_story.chapters) + 1),
+        OpeningRequirements(scenes_per_chapter=len(initial_story.chapters[0].scenes) + 1),
+        OpeningRequirements(dialogue_lines=3),
+    ):
+        try:
+            service.initialize_story(empty_story, initial_story, requirements)
+        except GeneratedStoryValidationError as error:
+            print("Opening rejected:", error)
+            assert "at least" in str(error)
+            assert not empty_story.chapters
+        else:
+            raise AssertionError("The opening was too short.")
 
     # --------------------------------------------------------
     # TEST SUMMARY

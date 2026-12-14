@@ -126,6 +126,10 @@ body:has([data-testid="stSpinner"]) .st-key-studio_back_to_blueprint {
 """
 
 
+# ============================================================
+# FULLSCREEN LOADING SCREEN
+# ============================================================
+
 @contextmanager
 def fullscreen_loading_screen(message):
     """Show a centered gold spinner on a black screen during a long operation."""
@@ -136,3 +140,29 @@ def fullscreen_loading_screen(message):
     st.html(styles)
     with st.spinner(message):
         yield
+
+
+# ============================================================
+# MANUAL TESTS
+# ============================================================
+
+if __name__ == "__main__":
+
+    from unittest.mock import patch
+
+    # --------------------------------------------------------
+    # TEST LOADING MESSAGE
+    # --------------------------------------------------------
+
+    message = "Opening Orra"
+    with patch.object(st, "html") as display, patch.object(st, "spinner") as spinner:
+        with fullscreen_loading_screen(message):
+            spinner.assert_called_once_with(message)
+            styles = display.call_args.args[0]
+            assert message in styles
+            assert "__LOADING_MESSAGE__" not in styles
+        spinner.return_value.__exit__.assert_called_once()
+
+    print("LOADING MESSAGE PASSED")
+
+    print("\n--- ALL TESTS PASSED ---")

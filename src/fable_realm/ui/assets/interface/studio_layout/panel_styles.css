@@ -1,0 +1,125 @@
+
+        .st-key-studio_right_panel:has(.st-key-studio_coauthor_frame)::before,
+        .st-key-studio_right_panel:has(.st-key-studio_coauthor_frame)::after {
+            content: none !important;
+            display: none !important;
+            background: none !important;
+        }
+
+        /* Windowed Studio uses content-sized panels and the page scrolls.
+           Fullscreen keeps the viewport-filling workbench above. */
+        @media (min-width: 1281px) {
+            :root:not(:fullscreen) .st-key-studio_workbench [data-testid="stHorizontalBlock"]:has(.st-key-studio_story_structure) {
+                align-items: flex-start !important;
+            }
+
+            :root:not(:fullscreen) .st-key-studio_workbench [data-testid="stHorizontalBlock"]:has(.st-key-studio_story_structure) > [data-testid="column"] {
+                height: auto !important;
+                min-height: 0 !important;
+            }
+
+            :root:not(:fullscreen) .st-key-studio_story_structure,
+            :root:not(:fullscreen) .st-key-studio_scene_workspace,
+            :root:not(:fullscreen) .st-key-studio_right_panel {
+                height: auto !important;
+                min-height: 0 !important;
+                max-height: none !important;
+                flex: 0 0 auto !important;
+                align-self: stretch !important;
+            }
+
+            :root:not(:fullscreen) .st-key-studio_story_structure > [data-testid="stVerticalBlock"] {
+                height: 100% !important;
+                min-height: 0 !important;
+                flex: 1 1 auto !important;
+            }
+
+            :root:not(:fullscreen) .st-key-studio_right_panel:has(.st-key-studio_coauthor_frame) > [data-testid="stVerticalBlock"] {
+                height: 100% !important;
+                min-height: 0 !important;
+                flex: 1 1 auto !important;
+            }
+
+            :root:not(:fullscreen) .st-key-studio_right_panel:has(.st-key-studio_coauthor_frame) > [data-testid="stVerticalBlock"] > [data-testid="stElementContainer"]:has(.st-key-studio_coauthor_frame) {
+                display: flex !important;
+                height: 100% !important;
+                min-height: 0 !important;
+                flex: 1 1 auto !important;
+            }
+
+            :root:not(:fullscreen) .st-key-studio_coauthor_frame {
+                display: flex !important;
+                height: 100% !important;
+                min-height: 0 !important;
+                max-height: 100% !important;
+                flex: 1 1 auto !important;
+                overflow: hidden !important;
+            }
+
+            :root:not(:fullscreen) .st-key-studio_coauthor_frame > [data-testid="stVerticalBlock"] {
+                height: 100% !important;
+                min-height: 0 !important;
+                max-height: 100% !important;
+                flex: 1 1 auto !important;
+            }
+
+            :root:not(:fullscreen) .st-key-studio_coauthor_frame > [data-testid="stVerticalBlock"] > [data-testid="stElementContainer"]:has([class*="st-key-fable-coauthor-workspace-studio-"]) {
+                display: flex !important;
+                height: 0 !important;
+                min-height: 0 !important;
+                flex: 1 1 auto !important;
+                margin-top: 16px !important;
+                overflow: hidden !important;
+            }
+
+            :root:not(:fullscreen) .st-key-studio_coauthor_frame [class*="st-key-fable-coauthor-workspace-studio-"] {
+                box-sizing: border-box !important;
+                height: 100% !important;
+                min-height: 0 !important;
+                max-height: 100% !important;
+            }
+
+            :root:not(:fullscreen) .st-key-studio_coauthor_frame [class*="st-key-fable-coauthor-workspace-studio-"][data-testid="stVerticalBlock"] {
+                grid-template-rows: 22px minmax(0, 2fr) 21px 22px minmax(70px, 1fr) !important;
+                grid-auto-rows: 0 !important;
+            }
+        }
+
+
+        /* Inline accordion navigation: independent scroll regions. */
+        .st-key-studio_story_structure > [data-testid="stVerticalBlock"] {
+            display: flex !important; flex-direction: column !important;
+            min-height: 0 !important; overflow: hidden !important;
+        }
+        .st-key-studio_story_structure :is([data-testid="stVerticalBlock"], [data-testid="stVerticalBlockBorderWrapper"]):has(> .st-key-studio_structure_navigation, > :has(.st-key-studio_structure_navigation)):not(:has(.studio-panel-heading)) {
+            min-height: 0 !important;
+        }
+        .st-key-studio_story_structure > [data-testid="stVerticalBlock"] > :is(.st-key-studio_structure_navigation, :has(.st-key-studio_structure_navigation)) {
+            flex: 3 1 0% !important; min-height: 0 !important; overflow: hidden !important;
+            display: flex !important; flex-direction: column !important;
+        }
+        .st-key-studio_story_structure .st-key-studio_structure_navigation {
+            flex: 1 1 0% !important; height: 100% !important; min-height: 0 !important;
+            overflow-y: auto !important; overflow-x: hidden !important;
+            scrollbar-width: thin; scrollbar-color: rgba(214,183,126,.42) transparent;
+        }
+        .st-key-studio_story_structure > [data-testid="stVerticalBlock"] > :is(.st-key-studio_structure_review, :has(.st-key-studio_structure_review)) {
+            flex: 2 1 0% !important; min-height: 0 !important; margin-top: 0 !important;
+            overflow: auto !important;
+        }
+        .st-key-studio_structure_navigation :is([class*="st-key-studio_tree_chapter_"], [class*="st-key-studio_tree_scene_"], [class*="st-key-studio_tree_category_"]) {
+            padding-left: 8px !important; border-left: 1px solid rgba(214,183,126,.28);
+            margin-left: 3px !important; min-width: 0 !important; width: auto !important;
+        }
+        .st-key-studio_structure_navigation :is([class*="st-key-studio_chapter_toggle_"], [class*="st-key-studio_scene_toggle_"], [class*="st-key-studio_element_select_"]) [data-testid="stButton"] button {
+            height: auto !important; min-height: 32px !important; padding: 6px 48px 6px 7px !important;
+            white-space: normal !important; font: 12px/1.3 Georgia, serif !important;
+        }
+        .st-key-studio_structure_navigation :is([class*="st-key-studio_chapter_toggle_"], [class*="st-key-studio_scene_toggle_"], [class*="st-key-studio_element_select_"]) button [data-testid="stMarkdownContainer"],
+        .st-key-studio_structure_navigation :is([class*="st-key-studio_chapter_toggle_"], [class*="st-key-studio_scene_toggle_"], [class*="st-key-studio_element_select_"]) button [data-testid="stMarkdownContainer"] p {
+            position: static !important; transform: none !important; width: 100% !important;
+            white-space: normal !important; overflow-wrap: anywhere !important; animation: none !important;
+        }
+        .st-key-studio_structure_navigation .studio-structure-flyout-title { display: none !important; }
+
+        

@@ -1,0 +1,74 @@
+
+      <script>
+        (() => {
+          const doc = window.parent.document;
+          const win = doc.defaultView;
+          const previous = win.__studioCoauthorLayout;
+          previous?.observer.disconnect();
+          previous?.mutations.disconnect();
+          if (previous) win.removeEventListener('resize', previous.schedule);
+          let pending = false;
+          let observed = [];
+          const set = (node, key, value) => {
+            if (node.style.getPropertyValue(key) !== value ||
+                node.style.getPropertyPriority(key) !== 'important') {
+              node.style.setProperty(key, value, 'important');
+            }
+          };
+          const nodes = () => [
+            doc.querySelector('.st-key-studio_scene_workspace'),
+            doc.querySelector('.st-key-studio_coauthor_frame'),
+            doc.querySelector('.st-key-fable-coauthor-workspace-studio-main')
+          ];
+          const sync = () => {
+            pending = false;
+            const [scene, frame, workspace] = nodes();
+            if (!scene || !frame || !workspace || !frame.contains(workspace)) return;
+            const header = frame.querySelector('.fable-coauthor-heading--bios');
+            if (!header) return;
+            if (observed.some((node, i) => node !== [scene, frame, workspace, header][i]) || !observed.length) {
+              observer.disconnect();
+              observed = [scene, frame, workspace, header];
+              observed.forEach(node => observer.observe(node));
+            }
+            const narrow = win.matchMedia('(max-width: 1280px)').matches;
+            const height = narrow ? 570 : Math.round(scene.getBoundingClientRect().height);
+            if (height < 240) return;
+            // Scene is the height reference; never measure a collapsed Co-Author.
+            set(frame, 'position', 'relative');
+            set(frame, 'height', `${height}px`);
+            set(frame, 'min-height', `${height}px`);
+            set(frame, 'max-height', `${height}px`);
+            set(frame, 'flex', `0 0 ${height}px`);
+            for (let parent = workspace.parentElement; parent && parent !== frame; parent = parent.parentElement) {
+              set(parent, 'position', 'static');
+              set(parent, 'overflow', 'visible');
+            }
+            const top = Math.round(header.getBoundingClientRect().bottom - frame.getBoundingClientRect().top - frame.clientTop + 16);
+            set(workspace, 'position', 'absolute');
+            set(workspace, 'top', `${Math.max(0, top)}px`);
+            set(workspace, 'left', '0');
+            set(workspace, 'right', '0');
+            set(workspace, 'bottom', '0');
+            set(workspace, 'height', 'auto');
+            set(workspace, 'min-height', '0');
+            set(workspace, 'max-height', 'none');
+            set(workspace, 'width', 'auto');
+          };
+          const schedule = () => {
+            if (pending) return;
+            pending = true;
+            win.requestAnimationFrame(sync);
+          };
+          const observer = new win.ResizeObserver(schedule);
+          const mutations = new win.MutationObserver(() => {
+            const current = nodes();
+            if (current.some((node, i) => node !== observed[i])) schedule();
+          });
+          mutations.observe(doc.body, {childList: true, subtree: true});
+          win.addEventListener('resize', schedule, {passive: true});
+          win.__studioCoauthorLayout = {observer, mutations, schedule};
+          schedule();
+        })();
+      </script>
+    

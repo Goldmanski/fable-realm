@@ -21,6 +21,8 @@ class Concept:
         project_id,
     ):
         self.id = id
+        self.revision = None
+        self.pending_changes = {}
         self.project_id = project_id
 
         self.story_idea = ConceptSection()
@@ -38,6 +40,9 @@ class Concept:
     # --------------------------------------------------------
 
     def update_status(self):
+        if self.pending_changes:
+            self.status = "In Progress"
+            return
 
         sections = [
             self.story_idea,

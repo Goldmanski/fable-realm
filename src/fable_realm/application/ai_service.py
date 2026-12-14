@@ -51,6 +51,12 @@ class AIService:
 # ============================================================
 
 if __name__ == "__main__":
+    import sys
+
+    # These exercises use external services or write data to the test database.
+    if "--integration-tests" not in sys.argv or "--local-tests" in sys.argv:
+        print("Integration exercises skipped. Use --integration-tests with test credentials.")
+        raise SystemExit(0)
 
     from ..ai.provider_factory import AIProviderFactory
 
@@ -87,6 +93,7 @@ if __name__ == "__main__":
 
     print("\n--- AI RESPONSE ---")
     print(response.content)
+    assert response.content
     print(response.model)
 
     # --------------------------------------------------------

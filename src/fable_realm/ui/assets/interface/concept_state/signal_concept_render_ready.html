@@ -1,0 +1,168 @@
+
+            <script>
+            (() => {
+              const appDocument = (() => {
+                try { return window.parent.document; }
+                catch (error) { return document; }
+              })();
+              const appWindow = appDocument.defaultView || window;
+              const overlayId = "fable-concept-intro-transition-overlay";
+              const transitionClass = "fable-concept-intro-transition";
+
+              // There is nothing to release during an ordinary Concept render.
+              if (!appDocument.getElementById(overlayId)) return;
+
+              let attempts = 0;
+              let firstLayoutSeenAt = null;
+              let lastLayoutChangeAt = null;
+              let previousLayoutSignature = null;
+              let stableFrameCount = 0;
+              let fallbackTimeoutId = null;
+
+              const requiredSelectors = [
+                ".st-key-concept_workspace",
+                ".st-key-concept_workspace_top",
+                ".st-key-concept_workspace_top .fable-workflow-progress",
+                ".st-key-concept_sidebar",
+                ".st-key-concept_sidebar .concept-section-list",
+                ".st-key-concept_conversation",
+                '[data-testid="stMain"]',
+              ];
+
+              const removeOverlay = () => {
+                if (fallbackTimeoutId !== null) {
+                  appWindow.clearTimeout(fallbackTimeoutId);
+                  fallbackTimeoutId = null;
+                }
+                appDocument.getElementById(overlayId)?.remove();
+                appDocument.body.classList.remove(transitionClass);
+              };
+
+              const getLayoutSignature = () => {
+                const elements = requiredSelectors.map((selector) =>
+                  appDocument.querySelector(selector)
+                );
+                if (elements.some((element) => !element)) return null;
+
+                const measurements = elements.map((element) => {
+                  const rect = element.getBoundingClientRect();
+                  if (rect.width <= 0 || rect.height <= 0) return null;
+                  return [
+                    rect.top,
+                    rect.left,
+                    rect.width,
+                    rect.height,
+                    element.scrollHeight,
+                  ].map((value) => Math.round(value * 10) / 10);
+                });
+
+                if (measurements.some((measurement) => measurement === null)) {
+                  return null;
+                }
+
+                const main = appDocument.querySelector('[data-testid="stMain"]');
+                measurements.push([
+                  main ? main.scrollTop : null,
+                  main ? main.scrollHeight : null,
+                  main ? main.clientHeight : null,
+                ]);
+                return JSON.stringify(measurements);
+              };
+
+              const releaseOverlay = () => {
+                const overlay = appDocument.getElementById(overlayId);
+                if (!overlay) return true;
+                if (appDocument.querySelector(".st-key-original_plan_summary")) {
+                  removeOverlay();
+                  return true;
+                }
+
+                const conceptMounted = Boolean(
+                  appDocument.querySelector(".st-key-concept_workspace")
+                );
+                const errorVisible = Boolean(
+                  appDocument.querySelector('[data-testid="stAlert"]') ||
+                  appDocument.querySelector('[data-testid="stException"]')
+                );
+
+                // Show errors instead of leaving the user behind the overlay.
+                if (errorVisible && !conceptMounted) {
+                  removeOverlay();
+                  return true;
+                }
+                if (!conceptMounted) return false;
+
+                const signature = getLayoutSignature();
+                if (signature === null) {
+                  previousLayoutSignature = null;
+                  lastLayoutChangeAt = null;
+                  stableFrameCount = 0;
+                  return false;
+                }
+
+                const now = appWindow.performance.now();
+                if (firstLayoutSeenAt === null) firstLayoutSeenAt = now;
+                if (signature === previousLayoutSignature) {
+                  stableFrameCount += 1;
+                } else {
+                  previousLayoutSignature = signature;
+                  lastLayoutChangeAt = now;
+                  stableFrameCount = 0;
+                }
+
+                const layoutHasSettled =
+                  now - firstLayoutSeenAt >= 650 &&
+                  now - lastLayoutChangeAt >= 220 &&
+                  stableFrameCount >= 8;
+
+                if (!layoutHasSettled) return false;
+                removeOverlay();
+                return true;
+              };
+
+              const waitForPageSwap = () => {
+                if (releaseOverlay()) return;
+
+                attempts += 1;
+                if (attempts >= 900) {
+                  const conceptMounted = Boolean(
+                    appDocument.querySelector(".st-key-concept_workspace")
+                  );
+                  const errorVisible = Boolean(
+                    appDocument.querySelector('[data-testid="stAlert"]') ||
+                    appDocument.querySelector('[data-testid="stException"]')
+                  );
+                  if (conceptMounted || errorVisible) {
+                    removeOverlay();
+                  }
+                  return;
+                }
+                appWindow.requestAnimationFrame(waitForPageSwap);
+              };
+
+              // Same conditional 12-second safety release as Blueprint:
+              // remove the overlay as soon as the destination workspace
+              // (or a visible Streamlit error) exists, even if Streamlit
+              // keeps the outgoing intro container mounted temporarily.
+              fallbackTimeoutId = appWindow.setTimeout(() => {
+                const conceptMounted = Boolean(
+                  appDocument.querySelector(".st-key-concept_workspace")
+                );
+                const errorVisible = Boolean(
+                  appDocument.querySelector('[data-testid="stAlert"]') ||
+                  appDocument.querySelector('[data-testid="stException"]')
+                );
+                if (conceptMounted || errorVisible) {
+                  console.warn(
+                    "[FABLE_CONCEPT_TRANSITION] Releasing overlay via Blueprint-style safety timeout."
+                  );
+                  removeOverlay();
+                }
+              }, 12000);
+
+              appWindow.requestAnimationFrame(() =>
+                appWindow.requestAnimationFrame(waitForPageSwap)
+              );
+            })();
+            </script>
+            

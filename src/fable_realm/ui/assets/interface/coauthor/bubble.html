@@ -1,0 +1,85 @@
+
+        <style>
+        #{root_id} {{
+            display: block !important;
+            box-sizing: border-box !important;
+            width: 100% !important;
+            {fill_parent_css}
+            {scroll_css}
+            min-height: {min_height}px !important;
+            {height_css}
+            margin: 0 !important;
+            padding: {padding} !important;
+            overflow-wrap: anywhere !important;
+            border: 0 !important;
+            border-radius: 8px !important;
+            background: {BIOS_BACKGROUND} !important;
+        }}
+        #{target_id} {{
+            position: relative !important;
+            display: block !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            color: {COAUTHOR_GREEN} !important;
+            font-family: {COAUTHOR_FONT} !important;
+            font-size: 13px !important;
+            font-weight: 500 !important;
+            line-height: 1.8 !important;
+            letter-spacing: .12px !important;
+            overflow-wrap: anywhere !important;
+            text-align: left !important;
+            text-shadow: {COAUTHOR_GLOW};
+            visibility: {visibility};
+        }}
+        #{target_id}, #{target_id} * {{
+            color: {COAUTHOR_GREEN} !important;
+            font-family: {COAUTHOR_FONT} !important;
+            text-shadow: {COAUTHOR_GLOW};
+        }}
+        #{target_id} .fable-coauthor-system-intro {{
+            margin: 0 0 10px !important;
+            transition: opacity .18s linear !important;
+            white-space: pre-wrap !important;
+        }}
+        #{intro_id}.fable-coauthor-system-intro--leaving {{ opacity: 0 !important; }}
+        #{target_id} p {{ margin: 0 0 10px !important; font-size: 13px !important; line-height: 1.8 !important; }}
+        #{target_id} p:last-child {{ margin-bottom: 0 !important; }}
+        #{target_id} h1, #{target_id} h2, #{target_id} h3 {{
+            margin: 0 0 9px !important;
+            font-size: 13px !important;
+            line-height: 1.8 !important;
+            font-weight: 700 !important;
+        }}
+        #{target_id} ul, #{target_id} ol {{
+            margin: 5px 0 10px !important;
+            padding-left: 22px !important;
+            list-style: none !important;
+        }}
+        #{target_id} li {{ margin: 0 0 4px !important; padding-left: 2px !important; font-size: 13px !important; line-height: 1.8 !important; }}
+        #{target_id} pre, #{target_id} code {{ font-family: {COAUTHOR_FONT} !important; font-size: 12px !important; }}
+        #{target_id} .fable-coauthor-cursor {{
+            position: absolute;
+            display: inline-block;
+            left: 0;
+            top: 0;
+            margin: 0;
+            pointer-events: none;
+            color: {COAUTHOR_GREEN};
+            font: 700 13px/1 {COAUTHOR_FONT};
+            text-shadow: {COAUTHOR_GLOW};
+            animation: fable-coauthor-cursor-blink 1.05s steps(2, start) infinite;
+        }}
+        @keyframes fable-coauthor-cursor-blink {{
+            0%, 100% {{ opacity: 1; }}
+            50% {{ opacity: 0; }}
+        }}
+        @media (prefers-reduced-motion: reduce) {{
+            #{target_id} .fable-coauthor-cursor {{ animation: none; opacity: 1; }}
+        }}
+        </style>
+        <div id="{root_id}" class="fable-coauthor-bubble">
+            <div id="{target_id}" class="{target_class}" {target_attrs} style="visibility:{visibility}">
+                {target_html}
+            </div>
+        </div>
+        

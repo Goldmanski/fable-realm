@@ -1,0 +1,110 @@
+
+                .concept-process-area {
+                    position: fixed !important;
+                    left: 50% !important;
+                    bottom: calc(clamp(48px, 8vh, 88px) - 12px) !important;
+                    transform: translateX(-50%) !important;
+                    width: min(1160px, calc(100vw - 64px)) !important;
+                    margin: 0 !important;
+                    padding: 0 !important;
+                    z-index: 20 !important;
+                    pointer-events: none !important;
+                }
+                .concept-process-steps {
+                    display: flex !important;
+                    align-items: stretch !important;
+                    gap: clamp(6px, .8vw, 12px) !important;
+                    width: 100% !important;
+                    pointer-events: auto !important;
+                }
+                .concept-process-arrow {
+                    display: flex !important;
+                    flex: 0 0 clamp(24px, 2.1vw, 30px) !important;
+                    align-self: center !important;
+                    height: clamp(24px, 2.1vw, 30px) !important;
+                    align-items: center !important;
+                    justify-content: center !important;
+                    box-sizing: border-box !important;
+                    border: 1px solid rgba(214,183,126,.68) !important;
+                    border-radius: 50% !important;
+                    background: rgba(8,11,17,.88) !important;
+                    color: #D6B77E !important;
+                    font: 700 clamp(16px, 1.45vw, 20px)/1 Arial, sans-serif !important;
+                    opacity: 1 !important;
+                    text-shadow: 0 0 7px rgba(229,201,143,.42) !important;
+                    box-shadow: 0 2px 9px rgba(0,0,0,.42),
+                                0 0 9px rgba(214,183,126,.16) !important;
+                    pointer-events: none !important;
+                    user-select: none !important;
+                }
+                /* A quiet travelling highlight guides the eye toward the next
+                   available stage without competing with the selected tile. */
+                @keyframes introArrowFlow {
+                    0%, 2%, 13%, 100% {
+                        color: #D6B77E;
+                        border-color: rgba(214,183,126,.68);
+                        background: rgba(8,11,17,.88);
+                        text-shadow: 0 0 7px rgba(229,201,143,.42);
+                        box-shadow: 0 2px 9px rgba(0,0,0,.42),
+                                    0 0 9px rgba(214,183,126,.16);
+                        filter: drop-shadow(0 0 0 rgba(255,214,130,0));
+                        transform: scale(1);
+                    }
+                    5%, 9% {
+                        color: #FFF4DC;
+                        border-color: rgba(255,232,184,.94);
+                        background: rgba(132,94,39,.91);
+                        text-shadow: 0 0 4px rgba(255,248,225,.88),
+                                     0 0 10px rgba(255,218,139,.82),
+                                     0 0 18px rgba(255,181,63,.68);
+                        box-shadow: 0 2px 10px rgba(0,0,0,.48),
+                                    0 0 11px rgba(255,232,177,.78),
+                                    0 0 23px rgba(255,185,65,.68),
+                                    0 0 32px rgba(255,164,45,.34),
+                                    inset 0 0 8px rgba(255,246,218,.34);
+                        filter: drop-shadow(0 0 5px rgba(255,224,153,.78));
+                        transform: scale(1.08);
+                    }
+                }
+                .concept-process-arrow-glyph {
+                    display: inline-block;
+                    line-height: 1;
+                    color: inherit;
+                    text-shadow: inherit;
+                    transform: scale(1);
+                }
+                @keyframes introArrowGlyphGlow {
+                    0%, 2%, 13%, 100% {
+                        color: #D6B77E;
+                        text-shadow: 0 0 3px rgba(229,201,143,.55);
+                        filter: brightness(1);
+                        transform: scale(1);
+                    }
+                    5%, 9% {
+                        color: #FFF4DC;
+                        text-shadow: 0 0 2px rgba(255,250,235,.9),
+                                     0 0 6px rgba(255,241,201,.88),
+                                     0 0 11px rgba(255,218,139,.78),
+                                     0 0 17px rgba(255,177,54,.68);
+                        filter: brightness(1.35) drop-shadow(0 0 3px rgba(255,236,190,.82));
+                        transform: scale(1.13);
+                    }
+                }
+                .concept-process-arrow.is-flowing {
+                    animation: introArrowFlow 5.6s linear infinite !important;
+                    animation-delay: var(--arrow-flow-delay, 0s) !important;
+                    will-change: color, background, border-color, box-shadow, filter, transform;
+                }
+                .concept-process-arrow.is-flowing .concept-process-arrow-glyph {
+                    animation: introArrowGlyphGlow 5.6s linear infinite !important;
+                    animation-delay: var(--arrow-flow-delay, 0s) !important;
+                    will-change: color, text-shadow, filter, transform;
+                }
+                @media (prefers-reduced-motion: reduce) {
+                    .concept-process-arrow.is-flowing {
+                        animation: none !important;
+                    }
+                }
+                /* Tile surface and active/inactive interaction states are
+                   supplied by BUTTON_TILE in buttons.py. */
+            

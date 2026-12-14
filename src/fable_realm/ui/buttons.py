@@ -6,6 +6,8 @@ selectors and choose one of the public variants; they should not define local
 button colors, typography, fills, glows or hover/press behavior.
 """
 
+from ._assets import read_ui_asset
+
 from html import escape
 import json
 import re
@@ -177,10 +179,12 @@ _TOKEN_CSS_NAMES = {
 
 
 def _build_token_css():
-    declarations = "\n".join(
-        f"    {_TOKEN_CSS_NAMES[name]}: {value};"
-        for name, value in BUTTON_TOKENS.items()
-    )
+    lines = []
+    for name, value in BUTTON_TOKENS.items():
+        css_name = _TOKEN_CSS_NAMES[name]
+        lines.append(f"    {css_name}: {value};")
+
+    declarations = "\n".join(lines)
     return f":root {{\n{declarations}\n}}"
 
 
@@ -188,1339 +192,14 @@ def _build_token_css():
 # CENTRAL CSS — ALL BUTTON VARIANTS
 # ============================================================
 
-BUTTON_STYLES = _build_token_css() + r"""
-
-/* ------------------------------------------------------------
-   SHARED ACTIVE BUTTON BASE
-   ------------------------------------------------------------ */
-.fable-button--gold,
-.fable-button--gold-moving,
-.fable-button--blueprint-red,
-.fable-button--icon-info,
-.fable-button--icon-delete {
-    box-sizing: border-box !important;
-    position: relative !important;
-    isolation: isolate !important;
-    min-height: var(--fable-button-min-height) !important;
-    padding: 0 18px !important;
-    border-radius: var(--fable-button-radius) !important;
-    background: transparent !important;
-    background-image: none !important;
-    font-family: var(--fable-button-font-family) !important;
-    font-size: var(--fable-button-font-size) !important;
-    font-weight: var(--fable-button-font-weight) !important;
-    letter-spacing: var(--fable-button-letter-spacing) !important;
-    text-transform: uppercase !important;
-    text-shadow: none !important;
-    filter: none !important;
-    opacity: 1 !important;
-    cursor: pointer !important;
-    overflow: visible !important;
-    transition:
-        color .22s ease,
-        border-color .22s ease,
-        box-shadow .22s ease,
-        transform .22s ease !important;
-}
-
-/* ------------------------------------------------------------
-   GOLD STANDARD — ordinary active buttons without moving light
-   ------------------------------------------------------------ */
-.fable-button--gold,
-.fable-button--gold-moving {
-    --fable-button-fill: var(--fable-button-gold-fill);
-    --fable-button-hover-fill: var(--fable-button-gold-fill-hover);
-    --fable-button-active-fill: var(--fable-button-gold-fill-active);
-    border: 1px solid var(--fable-button-gold-border) !important;
-    background: var(--fable-button-fill) !important;
-    background-origin: border-box !important;
-    background-clip: border-box !important;
-    color: var(--fable-button-gold-text) !important;
-    -webkit-text-fill-color: var(--fable-button-gold-text) !important;
-    box-shadow: none !important;
-}
-
-.fable-button--gold::before,
-.fable-button--gold-moving::before {
-    content: "" !important;
-    position: absolute !important;
-    inset: 0 !important;
-    z-index: 1 !important;
-    border-radius: calc(var(--fable-button-radius) - 1px) !important;
-    background: transparent !important;
-    box-shadow: var(--fable-button-gold-inner-glow) !important;
-    pointer-events: none !important;
-    /* Fill changes in one stable layer: no cross-fade through a translucent mask. */
-    transition: none !important;
-}
-
-.fable-button--gold:hover:not(:disabled),
-.fable-button--gold-moving:hover:not(:disabled) {
-    color: var(--fable-button-gold-text-hover) !important;
-    -webkit-text-fill-color: var(--fable-button-gold-text-hover) !important;
-    border-color: var(--fable-button-gold-border-hover) !important;
-    transform: translateY(-2px) !important;
-    background: var(--fable-button-hover-fill) !important;
-    background-origin: border-box !important;
-    background-clip: border-box !important;
-    box-shadow: var(--fable-button-gold-hover-outer-glow) !important;
-}
-
-.fable-button--gold:hover:not(:disabled)::before,
-.fable-button--gold-moving:hover:not(:disabled)::before {
-    background: transparent !important;
-    box-shadow: var(--fable-button-gold-hover-glow) !important;
-}
-
-.fable-button--gold:active:not(:disabled),
-.fable-button--gold-moving:active:not(:disabled) {
-    color: var(--fable-button-gold-text-hover) !important;
-    -webkit-text-fill-color: var(--fable-button-gold-text-hover) !important;
-    transform: translateY(0) !important;
-    background: var(--fable-button-active-fill) !important;
-    background-origin: border-box !important;
-    background-clip: border-box !important;
-    box-shadow: none !important;
-}
-
-.fable-button--gold:active:not(:disabled)::before,
-.fable-button--gold-moving:active:not(:disabled)::before {
-    background: transparent !important;
-    box-shadow: var(--fable-button-gold-active-glow) !important;
-}
-
-.fable-button--gold:focus:not(:active):not(:hover),
-.fable-button--gold:focus-visible:not(:active):not(:hover),
-.fable-button--gold-moving:focus:not(:active):not(:hover),
-.fable-button--gold-moving:focus-visible:not(:active):not(:hover) {
-    outline: none !important;
-    color: var(--fable-button-gold-text) !important;
-    -webkit-text-fill-color: var(--fable-button-gold-text) !important;
-    border-color: var(--fable-button-gold-border) !important;
-    background: var(--fable-button-hover-fill) !important;
-    background-origin: border-box !important;
-    background-clip: border-box !important;
-    box-shadow: none !important;
-}
-
-.fable-button--gold:focus:not(:active):not(:hover)::before,
-.fable-button--gold:focus-visible:not(:active):not(:hover)::before,
-.fable-button--gold-moving:focus:not(:active):not(:hover)::before,
-.fable-button--gold-moving:focus-visible:not(:active):not(:hover)::before {
-    box-shadow: var(--fable-button-gold-inner-glow) !important;
-}
-
-/* STREAMLIT PROCESSING / DISABLED STATE
-   Streamlit can temporarily mark a clicked widget disabled while a rerun is
-   being processed. The normal hover/active selectors intentionally exclude
-   :disabled; keep the overlay opaque during that interval instead of falling
-   back to the much more transparent base fill. */
-.fable-button--gold:disabled,
-.fable-button--gold-moving:disabled {
-    color: var(--fable-button-gold-text) !important;
-    -webkit-text-fill-color: var(--fable-button-gold-text) !important;
-    border-color: var(--fable-button-gold-border) !important;
-    background: var(--fable-button-hover-fill) !important;
-    background-origin: border-box !important;
-    background-clip: border-box !important;
-    opacity: 1 !important;
-    filter: none !important;
-    box-shadow: var(--fable-button-gold-active-glow) !important;
-}
-
-.fable-button--gold:disabled::before,
-.fable-button--gold-moving:disabled::before {
-    background: transparent !important;
-    box-shadow: var(--fable-button-gold-active-glow) !important;
-}
-
-.fable-button--blueprint-red:disabled {
-    color: var(--fable-button-red-text) !important;
-    -webkit-text-fill-color: var(--fable-button-red-text) !important;
-    border-color: var(--fable-button-red-border) !important;
-    background: var(--fable-button-red-fill-hover) !important;
-    background-origin: border-box !important;
-    background-clip: border-box !important;
-    opacity: 1 !important;
-    filter: none !important;
-    box-shadow: var(--fable-button-red-active-glow) !important;
-}
-
-.fable-button--blueprint-red:disabled::before {
-    background: transparent !important;
-    box-shadow: var(--fable-button-red-active-glow) !important;
-}
-
-/* Keep Streamlit's inner label above the translucent fill and reflection. */
-.fable-button--gold > div:first-child,
-.fable-button--gold > div:first-child *,
-.fable-button--gold-moving > div:first-child,
-.fable-button--gold-moving > div:first-child *,
-.fable-button--blueprint-red > div:first-child,
-.fable-button--blueprint-red > div:first-child *,
-.fable-button--icon-info > div:first-child,
-.fable-button--icon-info > div:first-child *,
-.fable-button--icon-delete > div:first-child,
-.fable-button--icon-delete > div:first-child * {
-    position: relative !important;
-    z-index: 2 !important;
-    background: transparent !important;
-    color: inherit !important;
-    -webkit-text-fill-color: currentColor !important;
-    font-family: var(--fable-button-font-family) !important;
-    font-size: var(--fable-button-font-size) !important;
-    font-weight: var(--fable-button-font-weight) !important;
-    letter-spacing: var(--fable-button-letter-spacing) !important;
-}
-
-.fable-button--gold [data-testid="stMarkdownContainer"],
-.fable-button--gold [data-testid="stMarkdownContainer"] *,
-.fable-button--gold-moving [data-testid="stMarkdownContainer"],
-.fable-button--gold-moving [data-testid="stMarkdownContainer"] *,
-.fable-button--blueprint-red [data-testid="stMarkdownContainer"],
-.fable-button--blueprint-red [data-testid="stMarkdownContainer"] *,
-.fable-button--icon-info [data-testid="stMarkdownContainer"],
-.fable-button--icon-info [data-testid="stMarkdownContainer"] *,
-.fable-button--icon-delete [data-testid="stMarkdownContainer"],
-.fable-button--icon-delete [data-testid="stMarkdownContainer"] * {
-    margin: 0 !important;
-    color: inherit !important;
-    -webkit-text-fill-color: currentColor !important;
-    font-family: var(--fable-button-font-family) !important;
-    font-size: var(--fable-button-font-size) !important;
-    font-weight: var(--fable-button-font-weight) !important;
-    letter-spacing: var(--fable-button-letter-spacing) !important;
-    text-transform: uppercase !important;
-}
-
-/* Label wrapper for compact native-HTML controls inside isolated iframes. */
-.fable-button__label {
-    position: relative !important;
-    z-index: 2 !important;
-    color: inherit !important;
-    -webkit-text-fill-color: currentColor !important;
-    font: inherit !important;
-    letter-spacing: inherit !important;
-}
-
-/* Streamlit wraps native button labels in a div. Keep icon glyphs at the
-   shared icon size instead of letting the text-label rule shrink them. */
-.fable-button--icon > div:first-child,
-.fable-button--icon > div:first-child * {
-    font-size: 22px !important;
-    line-height: 1 !important;
-    letter-spacing: 0 !important;
-    text-transform: none !important;
-}
-
-/* ------------------------------------------------------------
-   MOVING GOLD REFLECTION — optional animated edge-light add-on
-   ------------------------------------------------------------ */
-.fable-button--gold-moving > svg.fable-button-border-reflection {
-    position: absolute !important;
-    inset: 0 !important;
-    z-index: 3 !important;
-    display: block !important;
-    width: 100% !important;
-    height: 100% !important;
-    overflow: visible !important;
-    pointer-events: none !important;
-}
-
-/* ------------------------------------------------------------
-   BLUEPRINT RED — dedicated red approval action
-   ------------------------------------------------------------ */
-.fable-button--blueprint-red {
-    --fable-button-fill: var(--fable-button-red-fill);
-    --fable-button-hover-fill: var(--fable-button-red-fill-hover);
-    --fable-button-active-fill: var(--fable-button-red-fill-hover);
-    border: 1px solid var(--fable-button-red-border) !important;
-    background: var(--fable-button-fill) !important;
-    background-origin: border-box !important;
-    background-clip: border-box !important;
-    color: var(--fable-button-red-text) !important;
-    -webkit-text-fill-color: var(--fable-button-red-text) !important;
-    box-shadow: var(--fable-button-red-inner-glow) !important;
-}
-
-.fable-button--blueprint-red::before {
-    content: "" !important;
-    position: absolute !important;
-    inset: 0 !important;
-    z-index: 1 !important;
-    border-radius: calc(var(--fable-button-radius) - 1px) !important;
-    background: transparent !important;
-    pointer-events: none !important;
-    transition: none !important;
-}
-
-.fable-button--blueprint-red:hover:not(:disabled) {
-    color: var(--fable-button-red-text-hover) !important;
-    -webkit-text-fill-color: var(--fable-button-red-text-hover) !important;
-    border-color: var(--fable-button-red-border-hover) !important;
-    transform: translateY(-2px) !important;
-    background: var(--fable-button-hover-fill) !important;
-    background-origin: border-box !important;
-    background-clip: border-box !important;
-    box-shadow: var(--fable-button-red-hover-outer-glow) !important;
-}
-
-.fable-button--blueprint-red:hover:not(:disabled)::before {
-    background: transparent !important;
-    box-shadow: var(--fable-button-red-hover-glow) !important;
-}
-
-.fable-button--blueprint-red:active:not(:disabled) {
-    color: var(--fable-button-red-text-hover) !important;
-    -webkit-text-fill-color: var(--fable-button-red-text-hover) !important;
-    transform: translateY(0) !important;
-    box-shadow: none !important;
-}
-
-.fable-button--blueprint-red:active:not(:disabled)::before {
-    background: transparent !important;
-    box-shadow: var(--fable-button-red-active-glow) !important;
-}
-
-.fable-button--blueprint-red:focus:not(:active):not(:hover),
-.fable-button--blueprint-red:focus-visible:not(:active):not(:hover) {
-    outline: none !important;
-    color: var(--fable-button-red-text) !important;
-    -webkit-text-fill-color: var(--fable-button-red-text) !important;
-    border-color: var(--fable-button-red-border) !important;
-    box-shadow: none !important;
-}
-
-.fable-button--blueprint-red:focus:not(:active):not(:hover)::before,
-.fable-button--blueprint-red:focus-visible:not(:active):not(:hover)::before {
-    box-shadow: var(--fable-button-red-inner-glow) !important;
-}
-
-.fable-button--blueprint-red > svg.fable-button-border-reflection {
-    position: absolute !important;
-    inset: 0 !important;
-    z-index: 3 !important;
-    display: block !important;
-    width: 100% !important;
-    height: 100% !important;
-    overflow: visible !important;
-    pointer-events: none !important;
-}
-
-/* ------------------------------------------------------------
-   INACTIVE — muted, locked and non-navigating controls
-   The gentle lift/press remains; no gold glow or moving reflection is used.
-   ------------------------------------------------------------ */
-.fable-button--inactive {
-    box-sizing: border-box !important;
-    display: flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-    gap: 8px !important;
-    min-height: var(--fable-button-min-height) !important;
-    padding: 13px !important;
-    border: 1px solid var(--fable-button-inactive-border) !important;
-    border-radius: var(--fable-button-radius) !important;
-    background: var(--fable-button-inactive-fill) !important;
-    background-image: none !important;
-    color: var(--fable-button-inactive-text) !important;
-    -webkit-text-fill-color: var(--fable-button-inactive-text) !important;
-    font-family: var(--fable-button-font-family) !important;
-    font-size: var(--fable-button-font-size) !important;
-    font-weight: var(--fable-button-font-weight) !important;
-    letter-spacing: var(--fable-button-letter-spacing) !important;
-    line-height: 1.15 !important;
-    text-align: center !important;
-    text-transform: uppercase !important;
-    text-shadow: none !important;
-    box-shadow: none !important;
-    filter: none !important;
-    opacity: 1 !important;
-    cursor: default !important;
-    user-select: none !important;
-    pointer-events: auto !important;
-    transition: transform .22s ease !important;
-}
-
-.fable-button--inactive:hover {
-    color: var(--fable-button-inactive-text) !important;
-    -webkit-text-fill-color: var(--fable-button-inactive-text) !important;
-    border-color: var(--fable-button-inactive-border) !important;
-    background: var(--fable-button-inactive-fill) !important;
-    transform: translateY(-2px) !important;
-    box-shadow: none !important;
-}
-
-.fable-button--inactive:active {
-    color: var(--fable-button-inactive-text) !important;
-    -webkit-text-fill-color: var(--fable-button-inactive-text) !important;
-    transform: translateY(0) !important;
-}
-
-.fable-button--inactive span {
-    margin: 0 !important;
-    color: var(--fable-button-inactive-text) !important;
-    -webkit-text-fill-color: var(--fable-button-inactive-text) !important;
-    font-family: var(--fable-button-font-family) !important;
-    font-size: var(--fable-button-font-size) !important;
-    font-weight: var(--fable-button-font-weight) !important;
-    line-height: 16px !important;
-    letter-spacing: var(--fable-button-letter-spacing) !important;
-}
-
-.fable-button--inactive > svg.fable-button-border-reflection {
-    display: none !important;
-}
-
-
-/* ------------------------------------------------------------
-   BLUEPRINT RED INACTIVE — same geometry as inactive, red palette
-   No moving reflection or active glow is used while unavailable.
-   ------------------------------------------------------------ */
-.fable-button--blueprint-red-inactive {
-    box-sizing: border-box !important;
-    display: flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-    gap: 8px !important;
-    min-height: var(--fable-button-min-height) !important;
-    padding: 13px !important;
-    border: 1px solid var(--fable-button-red-inactive-border) !important;
-    border-radius: var(--fable-button-radius) !important;
-    background: var(--fable-button-red-inactive-fill) !important;
-    background-image: none !important;
-    color: var(--fable-button-red-inactive-text) !important;
-    -webkit-text-fill-color: var(--fable-button-red-inactive-text) !important;
-    font-family: var(--fable-button-font-family) !important;
-    font-size: var(--fable-button-font-size) !important;
-    font-weight: var(--fable-button-font-weight) !important;
-    letter-spacing: var(--fable-button-letter-spacing) !important;
-    line-height: 1.15 !important;
-    text-align: center !important;
-    text-transform: uppercase !important;
-    text-shadow: none !important;
-    box-shadow: none !important;
-    filter: none !important;
-    opacity: 1 !important;
-    cursor: default !important;
-    user-select: none !important;
-    pointer-events: auto !important;
-    transition: transform .22s ease !important;
-}
-
-.fable-button--blueprint-red-inactive:hover {
-    color: var(--fable-button-red-inactive-text) !important;
-    -webkit-text-fill-color: var(--fable-button-red-inactive-text) !important;
-    border-color: var(--fable-button-red-inactive-border) !important;
-    background: var(--fable-button-red-inactive-fill) !important;
-    transform: translateY(-2px) !important;
-    box-shadow: none !important;
-}
-
-.fable-button--blueprint-red-inactive:active {
-    color: var(--fable-button-red-inactive-text) !important;
-    -webkit-text-fill-color: var(--fable-button-red-inactive-text) !important;
-    transform: translateY(0) !important;
-}
-
-.fable-button--blueprint-red-inactive span {
-    margin: 0 !important;
-    color: var(--fable-button-red-inactive-text) !important;
-    -webkit-text-fill-color: var(--fable-button-red-inactive-text) !important;
-    font-family: var(--fable-button-font-family) !important;
-    font-size: var(--fable-button-font-size) !important;
-    font-weight: var(--fable-button-font-weight) !important;
-    line-height: 16px !important;
-    letter-spacing: var(--fable-button-letter-spacing) !important;
-}
-
-.fable-button--blueprint-red-inactive > svg.fable-button-border-reflection {
-    display: none !important;
-}
-
-/* ------------------------------------------------------------
-   SHARED LOCK ICON — one drawn padlock for every inactive control
-   ------------------------------------------------------------ */
-.fable-button__lock {
-    position: relative !important;
-    display: inline-block !important;
-    width: 14px !important;
-    height: 16px !important;
-    flex: 0 0 14px !important;
-    color: var(--fable-button-inactive-text) !important;
-}
-
-.fable-button__lock::before {
-    content: "" !important;
-    position: absolute !important;
-    top: 0 !important;
-    left: 3px !important;
-    width: 8px !important;
-    height: 9px !important;
-    box-sizing: border-box !important;
-    border: 1.5px solid currentColor !important;
-    border-bottom: 0 !important;
-    border-radius: 6px 6px 0 0 !important;
-}
-
-.fable-button__lock::after {
-    content: "" !important;
-    position: absolute !important;
-    left: 1px !important;
-    bottom: 0 !important;
-    width: 12px !important;
-    height: 9px !important;
-    box-sizing: border-box !important;
-    border: 1.5px solid currentColor !important;
-    border-radius: 2px !important;
-}
-
-/* ------------------------------------------------------------
-   OPTIONAL COMPACT SIZE — small top navigation controls
-   ------------------------------------------------------------ */
-.fable-button--compact {
-    min-height: 42px !important;
-    height: 42px !important;
-    padding: 0 8px !important;
-    font-size: 11px !important;
-    letter-spacing: 1px !important;
-}
-
-@media (max-width: 850px) {
-    .fable-button--compact {
-        min-height: 38px !important;
-        height: 38px !important;
-        padding: 6px 8px !important;
-        font-size: 9px !important;
-        letter-spacing: .4px !important;
-    }
-}
-
-@media (max-width: 520px) {
-    .fable-button--compact {
-        padding: 5px 4px !important;
-        font-size: 8px !important;
-        letter-spacing: 0 !important;
-    }
-}
-
-/* ICON MODIFIER — square utility-button geometry for navigation controls. */
-.fable-button--icon {
-    display: inline-grid !important;
-    place-items: center !important;
-    width: 42px !important;
-    min-width: 42px !important;
-    height: 42px !important;
-    min-height: 42px !important;
-    padding: 0 !important;
-    font-size: 22px !important;
-    line-height: 1 !important;
-    letter-spacing: 0 !important;
-}
-
-/* Small structure controls use cream outlines and glyphs on a dark face,
-   with shared hover/press feedback and no moving edge reflection. */
-.fable-button--icon-info,
-.fable-button--icon-delete {
-    appearance: none !important;
-    -webkit-appearance: none !important;
-    display: inline-grid !important;
-    place-items: center !important;
-    box-sizing: border-box !important;
-    width: 20px !important;
-    min-width: 20px !important;
-    max-width: 20px !important;
-    height: 20px !important;
-    min-height: 20px !important;
-    max-height: 20px !important;
-    margin: 0 !important;
-    padding: 0 !important;
-    border-radius: 4px !important;
-    background-image: none !important;
-    font: 700 10px/1 Arial, sans-serif !important;
-    letter-spacing: 0 !important;
-    text-align: center !important;
-    text-transform: none !important;
-    text-shadow: none !important;
-    filter: none !important;
-    opacity: 1 !important;
-    cursor: pointer !important;
-    transition:
-        color .22s ease,
-        border-color .22s ease,
-        background .22s ease,
-        box-shadow .22s ease,
-        transform .22s ease !important;
-}
-
-.fable-button--icon-info,
-.fable-button--icon-delete {
-    border: 1.5px solid transparent !important;
-    background: transparent !important;
-    color: #F1E6D2 !important;
-    -webkit-text-fill-color: #F1E6D2 !important;
-    box-shadow: none !important;
-}
-
-.fable-button--icon-info::before,
-.fable-button--icon-delete::before {
-    content: "" !important;
-    position: absolute !important;
-    inset: 0 !important;
-    z-index: 1 !important;
-    border-radius: 4px !important;
-    background: transparent !important;
-    pointer-events: none !important;
-    transition: none !important;
-}
-
-.fable-button--icon-info:hover:not(:disabled):not([aria-disabled="true"]):not([data-disabled="true"]) {
-    border-color: #F1E6D2 !important;
-    color: #FFF8EA !important;
-    -webkit-text-fill-color: #FFF8EA !important;
-    background: #1828B0 !important;
-    transform: translateY(-1px) !important;
-    box-shadow: 0 0 9px rgba(24,40,176,.34) !important;
-}
-
-.fable-button--icon-delete:hover:not(:disabled):not([aria-disabled="true"]):not([data-disabled="true"]) {
-    border-color: #F1E6D2 !important;
-    color: #FFF8EA !important;
-    -webkit-text-fill-color: #FFF8EA !important;
-    background: #B74340 !important;
-    transform: translateY(-1px) !important;
-    box-shadow: 0 0 9px rgba(183,67,64,.28) !important;
-}
-
-.fable-button--icon-info:hover:not(:disabled):not([aria-disabled="true"]):not([data-disabled="true"])::before {
-    box-shadow: inset 0 0 7px rgba(205,211,255,.16) !important;
-}
-
-.fable-button--icon-delete:hover:not(:disabled):not([aria-disabled="true"]):not([data-disabled="true"])::before {
-    box-shadow: inset 0 0 7px rgba(255,230,220,.12) !important;
-}
-
-.fable-button--icon-info:active:not(:disabled),
-.fable-button--icon-delete:active:not(:disabled) {
-    transform: translateY(0) scale(.97) !important;
-    box-shadow: none !important;
-}
-
-.fable-button--icon-info:active:not(:disabled)::before,
-.fable-button--icon-delete:active:not(:disabled)::before {
-    box-shadow: var(--fable-button-gold-active-glow) !important;
-}
-
-.fable-button--icon-info:focus,
-.fable-button--icon-delete:focus,
-.fable-button--icon-info:focus-visible,
-.fable-button--icon-delete:focus-visible {
-    outline: none !important;
-}
-
-.fable-button--icon-info:focus-visible,
-.fable-button--icon-delete:focus-visible {
-    border-color: #F1E6D2 !important;
-}
-
-.fable-button--icon-info:disabled,
-.fable-button--icon-info[aria-disabled="true"],
-.fable-button--icon-info[data-disabled="true"] {
-    border-color: var(--fable-button-blue-inactive-border) !important;
-    background: var(--fable-button-blue-inactive-fill) !important;
-    color: var(--fable-button-blue-inactive-text) !important;
-    -webkit-text-fill-color: var(--fable-button-blue-inactive-text) !important;
-}
-
-.fable-button--icon-delete:disabled,
-.fable-button--icon-delete[aria-disabled="true"],
-.fable-button--icon-delete[data-disabled="true"] {
-    border-color: var(--fable-button-red-inactive-border) !important;
-    background: var(--fable-button-red-inactive-fill) !important;
-    color: var(--fable-button-red-inactive-text) !important;
-    -webkit-text-fill-color: var(--fable-button-red-inactive-text) !important;
-}
-
-.fable-button--icon-info:disabled,
-.fable-button--icon-info[aria-disabled="true"],
-.fable-button--icon-info[data-disabled="true"],
-.fable-button--icon-delete:disabled,
-.fable-button--icon-delete[aria-disabled="true"],
-.fable-button--icon-delete[data-disabled="true"] {
-    box-shadow: none !important;
-    cursor: not-allowed !important;
-    transform: none !important;
-}
-
-.fable-button--icon-info:disabled::before,
-.fable-button--icon-info[aria-disabled="true"]::before,
-.fable-button--icon-info[data-disabled="true"]::before,
-.fable-button--icon-delete:disabled::before,
-.fable-button--icon-delete[aria-disabled="true"]::before,
-.fable-button--icon-delete[data-disabled="true"]::before {
-    box-shadow: none !important;
-}
-
-.fable-button--icon-info > div:first-child,
-.fable-button--icon-info > div:first-child *,
-.fable-button--icon-delete > div:first-child,
-.fable-button--icon-delete > div:first-child * {
-    position: relative !important;
-    z-index: 2 !important;
-    margin: 0 !important;
-    color: inherit !important;
-    -webkit-text-fill-color: currentColor !important;
-    font: inherit !important;
-    letter-spacing: 0 !important;
-    text-transform: none !important;
-}
-
-.fable-button--icon-info > svg.fable-button-border-reflection,
-.fable-button--icon-delete > svg.fable-button-border-reflection {
-    position: absolute !important;
-    inset: 0 !important;
-    z-index: 3 !important;
-    display: block !important;
-    width: 100% !important;
-    height: 100% !important;
-    overflow: visible !important;
-    pointer-events: none !important;
-}
-
-/* ------------------------------------------------------------
-   ICON CLOSE — compact popup close control.
-   This deliberately does NOT inherit the 42px utility-button size,
-   the active gold CTA fill, or the moving-light effect.
-   ------------------------------------------------------------ */
-.fable-button--icon-close {
-    appearance: none !important;
-    -webkit-appearance: none !important;
-    position: absolute !important;
-    z-index: 5 !important;
-    top: -4px !important;
-    right: -5px !important;
-    display: grid !important;
-    place-items: center !important;
-    box-sizing: border-box !important;
-    width: 28px !important;
-    min-width: 28px !important;
-    max-width: 28px !important;
-    height: 28px !important;
-    min-height: 28px !important;
-    max-height: 28px !important;
-    margin: 0 !important;
-    padding: 0 !important;
-    border: 1px solid rgba(214,183,126,.38) !important;
-    border-radius: 6px !important;
-    color: #D6B77E !important;
-    -webkit-text-fill-color: #D6B77E !important;
-    background: rgba(8,10,15,.82) !important;
-    background-image: none !important;
-    font: 18px/1 Georgia, serif !important;
-    letter-spacing: 0 !important;
-    text-align: center !important;
-    text-transform: none !important;
-    text-shadow: none !important;
-    box-shadow: none !important;
-    filter: none !important;
-    opacity: 1 !important;
-    cursor: pointer !important;
-    user-select: none !important;
-    pointer-events: auto !important;
-    transform: translateY(0) scale(1) !important;
-    transition:
-        color .2s ease,
-        border-color .2s ease,
-        background .2s ease,
-        box-shadow .22s ease,
-        transform .22s ease !important;
-}
-
-/* Match the shared button feedback: a small lift on hover and a pressed
-   movement on click. Position and 28px geometry remain fixed. */
-.fable-button--icon-close:hover:not(:disabled) {
-    border-color: #D6B77E !important;
-    color: #F1E6D2 !important;
-    -webkit-text-fill-color: #F1E6D2 !important;
-    background: rgba(8,10,15,.82) !important;
-    transform: translateY(-2px) !important;
-    box-shadow: 0 0 10px rgba(214,183,126,.16) !important;
-}
-
-.fable-button--icon-close:active:not(:disabled) {
-    outline: none !important;
-    border-color: #D6B77E !important;
-    color: #F1E6D2 !important;
-    -webkit-text-fill-color: #F1E6D2 !important;
-    background: rgba(8,10,15,.82) !important;
-    transform: translateY(0) scale(.98) !important;
-    box-shadow: inset 0 0 7px rgba(214,183,126,.14) !important;
-}
-
-.fable-button--icon-close:focus,
-.fable-button--icon-close:focus-visible {
-    outline: none !important;
-}
-
-.fable-button--icon-close:focus:not(:hover):not(:active),
-.fable-button--icon-close:focus-visible:not(:hover):not(:active) {
-    border-color: rgba(214,183,126,.38) !important;
-    color: #D6B77E !important;
-    -webkit-text-fill-color: #D6B77E !important;
-    background: rgba(8,10,15,.82) !important;
-    transform: translateY(0) scale(1) !important;
-    box-shadow: none !important;
-}
-
-/* ------------------------------------------------------------
-   TILE — same gold interaction and edge-light animation as GOLD MOVING.
-   The only intentional difference is the translucent map-panel surface.
-   ------------------------------------------------------------ */
-.fable-button--tile {
-    appearance: none !important;
-    -webkit-appearance: none !important;
-    position: relative !important;
-    isolation: isolate !important;
-    box-sizing: border-box !important;
-    border: 1px solid var(--fable-button-gold-border) !important;
-    border-radius: 9px !important;
-    background: linear-gradient(145deg, rgba(24,22,18,.70), rgba(8,11,17,.64)) !important;
-    background-origin: border-box !important;
-    background-clip: border-box !important;
-    box-shadow: none !important;
-    backdrop-filter: blur(3px) saturate(1.05) !important;
-    -webkit-backdrop-filter: blur(3px) saturate(1.05) !important;
-    text-transform: none !important;
-    text-shadow: none !important;
-    filter: none !important;
-    opacity: 1 !important;
-    cursor: pointer !important;
-    overflow: visible !important;
-    transition:
-        color .22s ease,
-        border-color .22s ease,
-        box-shadow .22s ease,
-        transform .22s ease !important;
-}
-
-.fable-button--tile::before {
-    content: "" !important;
-    position: absolute !important;
-    inset: 0 !important;
-    z-index: 1 !important;
-    border-radius: 8px !important;
-    background: transparent !important;
-    box-shadow: var(--fable-button-gold-inner-glow) !important;
-    pointer-events: none !important;
-    transition: none !important;
-}
-
-/* The tile keeps its translucent surface while using the exact GOLD MOVING
-   lift, gold border response and outer/inner hover glow. */
-.fable-button--tile:hover:not(:disabled) {
-    border-color: var(--fable-button-gold-border-hover) !important;
-    transform: translateY(-2px) !important;
-    background: linear-gradient(145deg, rgba(36,30,21,.74), rgba(8,11,17,.68)) !important;
-    background-origin: border-box !important;
-    background-clip: border-box !important;
-    box-shadow: var(--fable-button-gold-hover-outer-glow) !important;
-}
-
-.fable-button--tile:hover:not(:disabled)::before {
-    background: transparent !important;
-    box-shadow: var(--fable-button-gold-hover-glow) !important;
-}
-
-.fable-button--tile:active:not(:disabled) {
-    transform: translateY(0) !important;
-    background: linear-gradient(145deg, rgba(24,22,18,.70), rgba(8,11,17,.64)) !important;
-    background-origin: border-box !important;
-    background-clip: border-box !important;
-    box-shadow: none !important;
-}
-
-.fable-button--tile:active:not(:disabled)::before {
-    background: transparent !important;
-    box-shadow: var(--fable-button-gold-active-glow) !important;
-}
-
-.fable-button--tile:focus:not(:active):not(:hover),
-.fable-button--tile:focus-visible:not(:active):not(:hover) {
-    outline: none !important;
-    border-color: var(--fable-button-gold-border) !important;
-    background: linear-gradient(145deg, rgba(24,22,18,.70), rgba(8,11,17,.64)) !important;
-    background-origin: border-box !important;
-    background-clip: border-box !important;
-    box-shadow: none !important;
-}
-
-.fable-button--tile:focus:not(:active):not(:hover)::before,
-.fable-button--tile:focus-visible:not(:active):not(:hover)::before {
-    box-shadow: var(--fable-button-gold-inner-glow) !important;
-}
-
-/* Selection remains independent of progress status. The selected tile
-   uses the approved Blueprint treatment: a restrained 1.5px frame and a
-   2px gold accent on the left. */
-.fable-button--tile.fable-button--tile-active {
-    border: 1.5px solid #D6B77E !important;
-    border-color: #D6B77E !important;
-    box-shadow:
-        inset 2px 0 #D6B77E,
-        0 0 0 1px rgba(214,183,126,.20),
-        0 0 12px rgba(214,183,126,.09) !important;
-}
-
-/* Keep the selected accent while preserving the same GOLD MOVING hover. */
-.fable-button--tile.fable-button--tile-active:hover:not(:disabled) {
-    border: 1.5px solid var(--fable-button-gold-border-hover) !important;
-    border-color: var(--fable-button-gold-border-hover) !important;
-    transform: translateY(-2px) !important;
-    background: linear-gradient(145deg, rgba(36,30,21,.74), rgba(8,11,17,.68)) !important;
-    background-origin: border-box !important;
-    background-clip: border-box !important;
-    box-shadow:
-        inset 2px 0 #D6B77E,
-        var(--fable-button-gold-hover-outer-glow) !important;
-}
-
-/* The press state keeps the selected accent while using GOLD MOVING's press-in. */
-.fable-button--tile.fable-button--tile-active:active:not(:disabled) {
-    border: 1.5px solid #D6B77E !important;
-    transform: translateY(0) !important;
-    background: linear-gradient(145deg, rgba(24,22,18,.70), rgba(8,11,17,.64)) !important;
-    background-origin: border-box !important;
-    background-clip: border-box !important;
-    box-shadow: inset 2px 0 #D6B77E !important;
-}
-
-/* A selected tile must retain its frame and left accent while it keeps focus. */
-.fable-button--tile.fable-button--tile-active:focus:not(:active):not(:hover),
-.fable-button--tile.fable-button--tile-active:focus-visible:not(:active):not(:hover) {
-    outline: none !important;
-    border: 1.5px solid #D6B77E !important;
-    border-color: #D6B77E !important;
-    box-shadow:
-        inset 2px 0 #D6B77E,
-        0 0 0 1px rgba(214,183,126,.20),
-        0 0 12px rgba(214,183,126,.09) !important;
-}
-
-.fable-button--tile.fable-button--tile-inactive:not(:hover):not(:active):not(:focus):not(:focus-visible) {
-    box-shadow: none !important;
-}
-
-/* The travelling reflection is the same SVG edge-light used by GOLD MOVING. */
-.fable-button--gold-moving > svg.fable-button-border-reflection,
-.fable-button--tile > svg.fable-button-border-reflection {
-    position: absolute !important;
-    inset: 0 !important;
-    z-index: 3 !important;
-    display: block !important;
-    width: 100% !important;
-    height: 100% !important;
-    overflow: visible !important;
-    pointer-events: none !important;
-}
-
-/* Progress lock is independent from selection. Locked stage tiles remain
-   clickable and keep the same shared gold outline and hover/press behavior. */
-.fable-button--tile[data-status="locked"] {
-    border-color: var(--fable-button-gold-border) !important;
-}
-
-
-"""
+BUTTON_STYLES = _build_token_css() + read_ui_asset("buttons/button_styles.css")
 
 
 # ============================================================
 # SHARED RUNTIME — CLASS ASSIGNMENT AND OPTIONAL MOVING REFLECTION
 # ============================================================
 
-BUTTON_RUNTIME_JS = r"""
-(() => {
-  try {
-    const parentWindow = window.parent;
-    const parentDocument = parentWindow.document;
-    const targets = JSON.parse(document.body.dataset.buttonTargets || "[]");
-    const sharedStyleId = document.body.dataset.buttonStyleId || "";
-    const sharedStyles = document.body.dataset.buttonStyles || "";
-
-    // Put the shared stylesheet in a stable node owned by the parent <head>.
-    // The previous implementation reused any element with sharedStyleId. If
-    // that element still lived inside Streamlit's rerendered <body>, it was
-    // updated in place but never moved to the head, so the next rerun removed
-    // it along with its Streamlit container.
-    if (sharedStyleId && sharedStyles) {
-      const styleHost = parentDocument.head || parentDocument.documentElement;
-      const existingStyle = parentDocument.getElementById(sharedStyleId);
-      const persistentStyleId = sharedStyleId + "--persistent";
-
-      // Reuse the legacy ID only when it is already in <head>. Otherwise use
-      // a separate permanent node, leaving React-owned body nodes untouched.
-      let sharedStyle = (
-        existingStyle && existingStyle.parentNode === styleHost
-      ) ? existingStyle : parentDocument.getElementById(persistentStyleId);
-
-      if (!sharedStyle) {
-        sharedStyle = parentDocument.createElement("style");
-        sharedStyle.id = persistentStyleId;
-        sharedStyle.setAttribute("data-fable-button-system", "true");
-        styleHost.appendChild(sharedStyle);
-      }
-      if (sharedStyle.textContent !== sharedStyles) {
-        sharedStyle.textContent = sharedStyles;
-      }
-
-      // Neutralize the legacy body style after the head copy is ready. This
-      // avoids two competing copies of the shared stylesheet during hot reload.
-      if (existingStyle && existingStyle.parentNode !== styleHost) {
-        existingStyle.disabled = true;
-        existingStyle.textContent = "";
-      }
-    }
-
-    if (!targets.length || !sharedStyleId) return;
-
-    // A Streamlit rerun replaces this helper iframe. Reuse one active observer
-    // per helper key so observers from previous iframe instances cannot keep
-    // reattaching/refighting button state after their component is removed.
-    const runtimeRegistry = parentWindow.__fableButtonRuntimeRegistry ||
-      (parentWindow.__fableButtonRuntimeRegistry = new Map());
-    const runtimeId = sharedStyleId;
-    const previousCleanup = runtimeRegistry.get(runtimeId);
-    if (typeof previousCleanup === "function") previousCleanup();
-
-    const svgNS = "http://www.w3.org/2000/svg";
-    const reducedMotion = parentWindow.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const attached = new Map();
-    const variantClasses = Object.values({
-      gold: "fable-button--gold",
-      gold_moving: "fable-button--gold-moving",
-      blueprint_red: "fable-button--blueprint-red",
-      blueprint_red_inactive: "fable-button--blueprint-red-inactive",
-      inactive: "fable-button--inactive",
-      icon_close: "fable-button--icon-close",
-      icon_info: "fable-button--icon-info",
-      icon_delete: "fable-button--icon-delete",
-      tile: "fable-button--tile"
-    });
-
-    const layers = [
-      [252,2.50,"#F2C45E",.12,"1.50px"], [234,2.42,"#F3C664",.16,"1.35px"],
-      [216,2.34,"#F4C96B",.21,"1.20px"], [198,2.26,"#F5CD73",.27,"1.05px"],
-      [180,2.18,"#F6D17C",.34,".90px"], [162,2.10,"#F7D585",.42,".75px"],
-      [144,2.02,"#F8D98F",.51,".60px"], [126,1.94,"#F9DD99",.60,".48px"],
-      [108,1.86,"#FAE1A5",.69,".38px"], [90,1.78,"#FBE6B2",.78,".28px"],
-      [72,1.68,"#FCEBC2",.88,".14px"], [54,1.55,"#FFF2D4",.96,"none"]
-    ];
-    const redPalette = [
-      "#7F202B", "#8D2631", "#9B2D38", "#A9343F",
-      "#B73B46", "#C4424D", "#D04A55", "#DC525D",
-      "#E65A65", "#EF6570", "#F77982", "#FF9299"
-    ];
-    const bluePalette = [
-      "#151C61", "#1A267E", "#202F9D", "#2638CC",
-      "#3144D6", "#3C50DF", "#485DE8", "#5369EF",
-      "#6573F0", "#7F8AF4", "#A1A9FA", "#C8CDFF"
-    ];
-    const variableNames = [
-      "--fable-button-fill",
-      "--fable-button-hover-fill",
-      "--fable-button-active-fill"
-    ];
-
-    function effectiveVariant(button, config) {
-      // A temporarily disabled button is still the same visual variant.
-      // Processing/disabled appearance is handled by its :disabled CSS rules.
-      // Only an explicit inactiveWhen condition represents a deliberate
-      // locked/unavailable design state.
-      if (config.inactiveWhen && parentDocument.querySelector(config.inactiveWhen)) {
-        return "inactive";
-      }
-      return config.variant || "gold";
-    }
-
-    function buttonIsActive(button, config) {
-      if (
-        !button.isConnected ||
-        button.disabled ||
-        button.getAttribute("aria-disabled") === "true" ||
-        button.getAttribute("data-disabled") === "true"
-      ) return false;
-      if (config.activeSelector && !parentDocument.querySelector(config.activeSelector)) return false;
-      return true;
-    }
-
-    function setButtonVariables(button, config, variant) {
-      const customFills = variant === "blueprint_red"
-        ? [config.background || null, config.hoverBackground || null, config.activeBackground || null]
-        : [config.background || null, config.hoverBackground || null, config.activeBackground || null];
-
-      variableNames.forEach((name, index) => {
-        const value = customFills[index];
-        if (value) {
-          if (button.style.getPropertyValue(name) !== value || button.style.getPropertyPriority(name) !== "important") {
-            button.style.setProperty(name, value, "important");
-          }
-        } else if (button.style.getPropertyValue(name)) {
-          button.style.removeProperty(name);
-        }
-      });
-    }
-
-    function stop(entry) {
-      entry.animations.forEach(animation => animation.cancel());
-      entry.animations = [];
-    }
-
-    function removeReflection(entry) {
-      stop(entry);
-      entry.resizeObserver?.disconnect();
-      entry.svg?.remove();
-      entry.svg = null;
-      entry.paths = [];
-      entry.width = 0;
-      entry.height = 0;
-    }
-
-    function addReflection(entry) {
-      if (entry.svg || !entry.button.isConnected) return;
-      const button = entry.button;
-      button.querySelectorAll(":scope > svg.fable-button-border-reflection").forEach(node => node.remove());
-
-      const svg = parentDocument.createElementNS(svgNS, "svg");
-      svg.setAttribute("class", "fable-button-border-reflection");
-      svg.setAttribute("aria-hidden", "true");
-      svg.setAttribute("focusable", "false");
-      svg.setAttribute("preserveAspectRatio", "none");
-      svg.style.cssText = "position:absolute;inset:0;display:block;width:100%;height:100%;overflow:visible;pointer-events:none;z-index:3;opacity:0";
-      button.appendChild(svg);
-      entry.svg = svg;
-      entry.resizeObserver = new parentWindow.ResizeObserver(() => updateGeometry(entry));
-      entry.resizeObserver.observe(button);
-      updateGeometry(entry);
-    }
-
-    function updateGeometry(entry) {
-      const button = entry.button;
-      if (!entry.svg || !button.isConnected) return;
-      const width = Math.round(button.clientWidth);
-      const height = Math.round(button.clientHeight);
-      if (width < 4 || height < 4 || (width === entry.width && height === entry.height)) return;
-
-      entry.width = width;
-      entry.height = height;
-      stop(entry);
-      entry.svg.replaceChildren();
-      entry.paths = [];
-
-      const style = parentWindow.getComputedStyle(button);
-      const inset = 1.35;
-      const radius = Math.max(1.5, Math.min((parseFloat(style.borderTopLeftRadius) || 7) - inset, height / 2 - inset));
-      const left = inset, top = inset, right = width - inset, bottom = height - inset;
-      const d = [
-        `M ${left+radius} ${top}`, `H ${right-radius}`,
-        `Q ${right} ${top} ${right} ${top+radius}`, `V ${bottom-radius}`,
-        `Q ${right} ${bottom} ${right-radius} ${bottom}`, `H ${left+radius}`,
-        `Q ${left} ${bottom} ${left} ${bottom-radius}`, `V ${top+radius}`,
-        `Q ${left} ${top} ${left+radius} ${top}`, "Z"
-      ].join(" ");
-
-      const isRed = entry.variant === "blueprint_red" || entry.variant === "icon_delete";
-      const isBlue = entry.variant === "icon_info";
-      [0,500].forEach(phase => layers.forEach(([length, strokeWidth, goldColor, opacity, blur], index) => {
-        const path = parentDocument.createElementNS(svgNS, "path");
-        path.setAttribute("d", d);
-        path.setAttribute("fill", "none");
-        path.setAttribute("stroke", isRed ? redPalette[index] : (isBlue ? bluePalette[index] : goldColor));
-        path.setAttribute("stroke-width", String(strokeWidth));
-        path.setAttribute("stroke-opacity", String(opacity));
-        path.setAttribute("stroke-linecap", "round");
-        path.setAttribute("stroke-linejoin", "round");
-        path.setAttribute("pathLength", "1000");
-        path.setAttribute("stroke-dasharray", `${length} ${1000-length}`);
-        if (blur !== "none") path.style.filter = `blur(${blur})`;
-        entry.svg.appendChild(path);
-        entry.paths.push({path, offset:phase-index*18});
-      }));
-      if (entry.active) start(entry);
-    }
-
-    function start(entry) {
-      if (reducedMotion || entry.animations.length || !entry.active || !entry.svg) return;
-      entry.paths.forEach(({path, offset}) => {
-        entry.animations.push(path.animate(
-          [{strokeDashoffset:String(offset)},{strokeDashoffset:String(offset-1000)}],
-          {duration:5600,iterations:Infinity,easing:"linear"}
-        ));
-      });
-    }
-
-    function rememberInlineStyles(button) {
-      return {
-        position: button.style.getPropertyValue("position"),
-        positionPriority: button.style.getPropertyPriority("position"),
-        isolation: button.style.getPropertyValue("isolation"),
-        isolationPriority: button.style.getPropertyPriority("isolation")
-      };
-    }
-
-    function restoreInlineStyles(button, original) {
-      if (!original) return;
-      if (original.position) button.style.setProperty("position", original.position, original.positionPriority);
-      else button.style.removeProperty("position");
-      if (original.isolation) button.style.setProperty("isolation", original.isolation, original.isolationPriority);
-      else button.style.removeProperty("isolation");
-    }
-
-    function syncEntry(button, config) {
-      let entry = attached.get(button);
-      if (!entry) {
-        entry = {
-          button,
-          originalStyles: rememberInlineStyles(button),
-          variant: null,
-          svg: null,
-          animations: [],
-          paths: [],
-          width: 0,
-          height: 0,
-          active: false,
-          resizeObserver: null
-        };
-        attached.set(button, entry);
-      }
-
-      const variant = effectiveVariant(button, config);
-      if (variant !== entry.variant) {
-        variantClasses.forEach(name => button.classList.remove(name));
-        button.classList.add("fable-button");
-        button.classList.add(`fable-button--${variant.replaceAll("_", "-")}`);
-        entry.variant = variant;
-      }
-
-      button.classList.toggle("fable-button--compact", Boolean(config.compact));
-      button.classList.toggle("fable-button--icon", Boolean(config.icon));
-
-      // Tile selection is independent of hover/focus and of progress state.
-      // Screens can provide a selector that identifies the selected tile's
-      // surrounding Streamlit wrapper; the shared runtime then keeps the
-      // selected modifier on the actual button across rerenders.
-      if (variant === "tile" && config.selectedWhen) {
-        const selected = Boolean(parentDocument.querySelector(config.selectedWhen));
-        button.classList.toggle("fable-button--tile-active", selected);
-        button.classList.toggle("fable-button--tile-inactive", !selected);
-      }
-
-      setButtonVariables(button, config, variant);
-      // Popup close controls are anchored to their own panel corner. Do not
-      // force them into the normal relative-positioned CTA layer; their
-      // dedicated CSS variant owns absolute placement and compact geometry.
-      if (variant === "icon_close") {
-        button.style.removeProperty("position");
-        button.style.removeProperty("isolation");
-      } else {
-        if (button.style.getPropertyValue("position") !== "relative" || button.style.getPropertyPriority("position") !== "important") {
-          button.style.setProperty("position", "relative", "important");
-        }
-        if (button.style.getPropertyValue("isolation") !== "isolate" || button.style.getPropertyPriority("isolation") !== "important") {
-          button.style.setProperty("isolation", "isolate", "important");
-        }
-      }
-
-      const wantsReflection = Boolean(config.movingLight) &&
-        variant !== "inactive" && variant !== "blueprint_red_inactive";
-      if (wantsReflection) addReflection(entry);
-      else if (entry.svg) removeReflection(entry);
-
-      entry.active = wantsReflection && buttonIsActive(button, config);
-      if (entry.svg) {
-        const opacity = entry.active ? "1" : "0";
-        if (entry.svg.style.opacity !== opacity) entry.svg.style.opacity = opacity;
-        if (entry.active) start(entry);
-        else stop(entry);
-      }
-    }
-
-    let disposed = false;
-
-    function attachAll() {
-      if (disposed) return;
-      const seen = new Set();
-      targets.forEach(config => {
-        parentDocument.querySelectorAll(config.selector).forEach(button => {
-          seen.add(button);
-          syncEntry(button, config);
-        });
-      });
-
-      attached.forEach((entry, button) => {
-        if (!button.isConnected || !seen.has(button)) {
-          removeReflection(entry);
-          variantClasses.forEach(name => button.classList.remove(name));
-          button.classList.remove("fable-button", "fable-button--compact", "fable-button--icon");
-          variableNames.forEach(name => button.style.removeProperty(name));
-          restoreInlineStyles(button, entry.originalStyles);
-          attached.delete(button);
-        }
-      });
-    }
-
-    // Apply button classes and their mask before the browser paints the
-    // newly-rendered Streamlit controls.
-    const observer = new parentWindow.MutationObserver(attachAll);
-
-    function cleanup() {
-      if (disposed) return;
-      disposed = true;
-      observer.disconnect();
-
-      const ownsRuntime = runtimeRegistry.get(runtimeId) === cleanup;
-      attached.forEach((entry, button) => {
-        removeReflection(entry);
-
-        // A replaced helper may be cleaned after its successor has started.
-        // In that case it may stop its own animation, but must not strip the
-        // successor's classes or inline setup from the same live button.
-        if (ownsRuntime) {
-          variantClasses.forEach(name => button.classList.remove(name));
-          button.classList.remove("fable-button", "fable-button--compact", "fable-button--icon");
-          variableNames.forEach(name => button.style.removeProperty(name));
-          restoreInlineStyles(button, entry.originalStyles);
-        }
-      });
-      attached.clear();
-
-      if (ownsRuntime) {
-        runtimeRegistry.delete(runtimeId);
-      }
-
-      // Remove both listeners; this cleanup can be invoked by the successor
-      // runtime, the iframe's pagehide, or the parent page's beforeunload.
-      window.removeEventListener("pagehide", cleanup);
-      parentWindow.removeEventListener("beforeunload", cleanup);
-    }
-
-    runtimeRegistry.set(runtimeId, cleanup);
-    observer.observe(parentDocument.documentElement, {
-      childList:true,
-      subtree:true,
-      attributes:true,
-      attributeFilter:["class","style","disabled","aria-disabled","data-disabled","kind"]
-    });
-    attachAll();
-
-    // parentWindow.beforeunload alone is insufficient: Streamlit replaces
-    // components.html iframes during reruns without unloading the parent tab.
-    window.addEventListener("pagehide", cleanup, {once:true});
-    parentWindow.addEventListener("beforeunload", cleanup, {once:true});
-
-  } catch (error) {
-    console.warn("Fable Realm button system could not initialize:", error);
-  }
-})();
-"""
+BUTTON_RUNTIME_JS = read_ui_asset("buttons/button_runtime.js")
 
 
 # ============================================================
@@ -1534,6 +213,10 @@ def button_class(variant):
         raise ValueError(f"Unsupported button variant: {variant!r}.")
     return BUTTON_CLASSES[variant]
 
+
+# ============================================================
+# BUILD BUTTON SYSTEM HTML
+# ============================================================
 
 def build_button_system_html(targets, button_styles="", style_id=""):
     """Build the hidden runtime iframe and install persistent parent-page styles."""
@@ -1559,7 +242,9 @@ def _build_scoped_button_styles(targets):
     The wrapper selectors already exist in Streamlit's rendered markup, so the
     background mask, font and interaction states are applied directly.
     """
-    aliases = {variant: [] for variant in BUTTON_VARIANTS}
+    aliases = {}
+    for variant in BUTTON_VARIANTS:
+        aliases[variant] = []
     compact_selectors = []
     icon_selectors = []
 
@@ -1575,32 +260,30 @@ def _build_scoped_button_styles(targets):
 
     scoped_css = BUTTON_STYLES
 
+    # Apply the same alias rule to variants and modifiers. :where keeps specificity low.
+    groups = []
     for variant, class_name in BUTTON_CLASSES.items():
-        selectors = aliases.get(variant, [])
-        if not selectors:
-            continue
+        groups.append((class_name, aliases.get(variant, [])))
+    groups.append(("fable-button--compact", compact_selectors))
+    groups.append(("fable-button--icon", icon_selectors))
 
-        # :where() keeps the screen wrapper selectors at zero specificity.
-        # This lets existing screen-level responsive geometry (e.g. homepage
-        # min-height/padding and navigation dimensions) continue to win, while
-        # the shared stylesheet still applies before the runtime class exists.
-        scoped_selectors = [":where(" + selector + ")" for selector in selectors]
-        alias = ":is(." + class_name + ", " + ", ".join(scoped_selectors) + ")"
-        pattern = re.compile(r"\." + re.escape(class_name) + r"(?![-\w])")
-        scoped_css = pattern.sub(lambda _match, value=alias: value, scoped_css)
+    for class_name, selectors in groups:
+        if selectors:
+            scoped_selectors = []
+            for selector in selectors:
+                scoped_selectors.append(":where(" + selector + ")")
+            alias = ":is(." + class_name + ", " + ", ".join(scoped_selectors) + ")"
+            pattern = re.compile(r"\." + re.escape(class_name) + r"(?![-\w])")
+            scoped_css = pattern.sub(lambda _match: alias, scoped_css)
 
-    for modifier, selectors in (
-        ("fable-button--compact", compact_selectors),
-        ("fable-button--icon", icon_selectors),
-    ):
-        if not selectors:
-            continue
+    scoped_css += _mask_styles(targets)
+    scoped_css += _disabled_icon_styles(targets)
+    scoped_css += _inactive_styles(targets)
+    return scoped_css
 
-        scoped_selectors = [":where(" + selector + ")" for selector in selectors]
-        alias = ":is(." + modifier + ", " + ", ".join(scoped_selectors) + ")"
-        pattern = re.compile(r"\." + re.escape(modifier) + r"(?![-\w])")
-        scoped_css = pattern.sub(lambda _match, value=alias: value, scoped_css)
 
+def _mask_styles(targets):
+    scoped_css = ""
     # State/background overrides use the full screen selector specificity.
     # The :where() aliases above intentionally keep geometry low-specificity,
     # but that also made :focus/:disabled fill rules weaker than Streamlit's
@@ -1624,6 +307,7 @@ def _build_scoped_button_styles(targets):
             hover_fill = "#B74340"
             active_fill = "#B74340"
         else:
+            # Continue moves to the next button when this variant has no fill override.
             continue
 
         visual_states = ",\n".join((
@@ -1667,6 +351,11 @@ def _build_scoped_button_styles(targets):
         scoped_css += "\n/* HIGH-SPECIFICITY MASK PROTECTION — visual states only */\n"
         scoped_css += "\n".join(mask_overrides)
 
+    return scoped_css
+
+
+def _disabled_icon_styles(targets):
+    scoped_css = ""
     # Native Streamlit disabled styling must not erase the blue/red icon
     # palettes. Keep them muted and stop their lift/reflection while disabled.
     icon_disabled_overrides = []
@@ -1678,6 +367,7 @@ def _build_scoped_button_styles(targets):
             inactive_border = "transparent"
             inactive_fill = "transparent"
         else:
+            # Continue skips the remaining styles for non-icon buttons.
             continue
 
         disabled_states = [
@@ -1685,19 +375,18 @@ def _build_scoped_button_styles(targets):
             f'{selector}[aria-disabled="true"]',
             f'{selector}[data-disabled="true"]',
         ]
-        disabled_interactions = [
-            f"{state}:{interaction}"
-            for state in disabled_states
-            for interaction in ("hover", "focus", "focus-visible", "active")
-        ]
+        disabled_interactions = []
+        for state in disabled_states:
+            for interaction in ('hover', 'focus', 'focus-visible', 'active'):
+                disabled_interactions.append(f'{state}:{interaction}')
         disabled_selectors = ",\n".join(disabled_states + disabled_interactions)
-        disabled_pseudo_selectors = ",\n".join(
-            f"{state}::before" for state in disabled_states
-        )
-        disabled_reflections = ",\n".join(
-            f"{state} > svg.fable-button-border-reflection"
-            for state in disabled_states
-        )
+        pseudo = []
+        reflections = []
+        for state in disabled_states:
+            pseudo.append(f"{state}::before")
+            reflections.append(f"{state} > svg.fable-button-border-reflection")
+        disabled_pseudo_selectors = ",\n".join(pseudo)
+        disabled_reflections = ",\n".join(reflections)
         icon_disabled_overrides.append(f"""
 {disabled_selectors} {{
     color: {inactive_text} !important;
@@ -1725,6 +414,11 @@ def _build_scoped_button_styles(targets):
         scoped_css += "\n/* MUTED ICON ACTIONS — preserve blue/red disabled colors */\n"
         scoped_css += "\n".join(icon_disabled_overrides)
 
+    return scoped_css
+
+
+def _inactive_styles(targets):
+    scoped_css = ""
     # Some Streamlit actions use a native disabled attribute after completion.
     # The normal gold :disabled rules intentionally preserve a bright processing
     # state, so screens can provide a marker-scoped inactive selector that wins
@@ -1733,6 +427,7 @@ def _build_scoped_button_styles(targets):
     for target in targets:
         inactive_selector = target.get("inactiveStyleSelector")
         if not inactive_selector:
+            # Continue starts the next iteration when there is no inactive selector.
             continue
 
         inactive_states = ",\n".join((
@@ -1787,6 +482,11 @@ def _build_scoped_button_styles(targets):
 
     return scoped_css
 
+
+
+# ============================================================
+# RENDER BUTTON SYSTEM
+# ============================================================
 
 def render_button_system(targets, helper_key):
     """Apply the global design system to explicitly selected Streamlit buttons.
@@ -1921,7 +621,10 @@ def _legacy_button_targets(selector):
         # The former helper always attached the moving reflection. The legacy
         # activeSelector still gates its visibility (e.g. active map stage).
         # A custom color in the old helper selected its red reflection palette.
-        variant = BUTTON_BLUEPRINT_RED if legacy.get("color") else BUTTON_GOLD_MOVING
+        if legacy.get('color'):
+            variant = BUTTON_BLUEPRINT_RED
+        else:
+            variant = BUTTON_GOLD_MOVING
         targets.append({
             "selector": css_selector,
             "variant": variant,
@@ -1936,6 +639,10 @@ def _legacy_button_targets(selector):
 
     return targets
 
+
+# ============================================================
+# BUILD GOLD BUTTON BORDER HELPER HTML
+# ============================================================
 
 def build_gold_button_border_helper_html(selector):
     """Compatibility wrapper for screens not yet migrated to the new API.
@@ -1966,6 +673,10 @@ def build_gold_button_border_helper_html(selector):
     )
 
 
+# ============================================================
+# RENDER GOLD BUTTON BORDER
+# ============================================================
+
 def render_gold_button_border(selector: str, helper_key: str) -> None:
     """Compatibility wrapper for the old single-selector render helper."""
     render_button_system(
@@ -1974,3 +685,35 @@ def render_gold_button_border(selector: str, helper_key: str) -> None:
     )
 
 
+# ============================================================
+# MANUAL TESTS
+# ============================================================
+
+if __name__ == "__main__":
+
+    # --------------------------------------------------------
+    # TEST BUTTON VARIANT
+    # --------------------------------------------------------
+
+    assert button_class(BUTTON_GOLD) == BUTTON_CLASSES[BUTTON_GOLD]
+    try:
+        button_class("unknown")
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("Unknown button variant accepted.")
+
+    print("BUTTON VARIANT PASSED")
+
+    # --------------------------------------------------------
+    # TEST ESCAPING BUTTON ATTRIBUTES
+    # --------------------------------------------------------
+
+    targets = [{"selector": "button[data-title='Ada']", "variant": BUTTON_GOLD}]
+    markup = build_button_system_html(targets, style_id="Ada's <panel>")
+    assert "Ada&#x27;s &lt;panel&gt;" in markup
+    assert "button[data-title=&#x27;Ada&#x27;]" in markup
+
+    print("ESCAPING BUTTON ATTRIBUTES PASSED")
+
+    print("\n--- ALL TESTS PASSED ---")

@@ -1,0 +1,320 @@
+
+    <script>
+    (() => {
+      const win = window.parent;
+      const doc = win.document;
+      const controllerKey = '__fableStudioSceneFadeV8Lifecycle';
+      const previous = win[controllerKey];
+      if (previous?.frame === window.frameElement && previous.frame?.isConnected) {
+        previous.scan();
+        return;
+      }
+      // A new component iframe after leaving Studio needs a fresh controller.
+      previous?.dispose();
+      const ownerFrame = window.frameElement;
+
+      const workspaceSelector = '.st-key-studio_scene_workspace';
+      const reducedMotion = win.matchMedia('(prefers-reduced-motion: reduce)');
+      const fadeOut = 440;
+      const fadeIn = 440;
+      const easing = 'ease-in-out';
+      const paintProperties = [
+        'display', 'box-sizing', 'width', 'height', 'min-width', 'min-height',
+        'max-width', 'max-height', 'position', 'inset', 'z-index', 'overflow',
+        'top', 'right', 'bottom', 'left', 'aspect-ratio', 'visibility',
+        'margin-top', 'margin-right', 'margin-bottom', 'margin-left',
+        'padding-top', 'padding-right', 'padding-bottom', 'padding-left',
+        'border-top-width', 'border-top-style', 'border-top-color',
+        'border-right-width', 'border-right-style', 'border-right-color',
+        'border-bottom-width', 'border-bottom-style', 'border-bottom-color',
+        'border-left-width', 'border-left-style', 'border-left-color',
+        'border-radius', 'box-shadow', 'outline-width', 'outline-style', 'outline-color',
+        'background', 'background-size', 'background-position', 'background-repeat',
+        'color', 'font', 'line-height', 'letter-spacing', 'text-align',
+        'white-space', 'overflow-wrap', 'text-transform', 'opacity', 'visibility',
+        'flex', 'flex-grow', 'flex-shrink', 'flex-basis', 'flex-direction', 'flex-wrap', 'row-gap', 'column-gap', 'justify-content',
+        'align-items', 'align-self', 'grid-template-columns', 'grid-template-rows',
+        'object-fit', 'object-position', 'transform', 'translate', 'filter',
+        'scrollbar-width', 'scrollbar-color', 'color-scheme',
+      ];
+
+      const pendingStyle = doc.createElement('style');
+      pendingStyle.textContent = `
+        /* Streamlit dims stale elements during reruns; that creates a flash
+           before the scene transition can start. Keep Studio visually stable. */
+        body:has(.st-key-studio_scene_workspace) [data-testid="stElementContainer"][data-stale="true"] {
+          opacity: 1 !important;
+          transition: none !important;
+        }
+        .st-key-studio_scene_workspace.fable-scene-changing [data-scene-toolbar],
+        .st-key-studio_scene_workspace.fable-scene-changing [data-transition-scene],
+        .st-key-studio_scene_workspace.fable-scene-changing [data-testid="stHorizontalBlock"]:has(.st-key-studio_scene_narrative) {
+          opacity: 0;
+        }
+      `;
+      doc.head.append(pendingStyle);
+
+      let workspace = null;
+      let current = null;
+      let snapshot = [];
+      let job = null;
+      let refreshTimer = 0;
+      let disposed = false;
+
+      function read(panel) {
+        const title = panel?.querySelector('[data-scene-toolbar]');
+        const heading = panel?.querySelector('[data-transition-scene]');
+        const marker = panel?.querySelector('.studio-dialogue-scroll-end');
+        const row = marker?.closest('[data-testid="stHorizontalBlock"]') ||
+          panel?.querySelector('.st-key-studio_scene_narrative')?.closest('[data-testid="stHorizontalBlock"]');
+        const id = title?.dataset.sceneToolbar;
+        const pieces = [title, row].filter(Boolean);
+        if (!id || id !== heading?.dataset.transitionScene ||
+            id !== marker?.dataset.transitionSceneReady || !row) {
+          return {id, pieces, ready: false};
+        }
+        const token = marker.dataset.transitionImage;
+        const button = row.querySelector('.st-key-studio_illustration_selection_control button');
+        if (!token) return {id, pieces, ready: !button};
+        if (!button?.closest('.st-key-studio_select_illustration_' + token)) {
+          return {id, pieces, ready: false};
+        }
+        return {id, pieces, ready: true, button};
+      }
+
+      function capture(element) {
+        const copy = element.cloneNode(true);
+        const from = [element, ...element.querySelectorAll('*')];
+        const to = [copy, ...copy.querySelectorAll('*')];
+        const scroll = [];
+        const dialoguePositions = [];
+        const bounds = element.getBoundingClientRect();
+        from.forEach((node, index) => {
+          const target = to[index];
+          if (!target.style) return;
+          const style = win.getComputedStyle(node);
+          for (const property of paintProperties) {
+            const value = style.getPropertyValue(property);
+            if (value) target.style.setProperty(property, value);
+          }
+          if (node.matches('.studio-section-heading, [class*="st-key-studio_dialogue_item_"]')) {
+            const rect = node.getBoundingClientRect();
+            dialoguePositions.push([target, rect.top - bounds.top]);
+          }
+          target.removeAttribute('id');
+          if (node.scrollTop || node.scrollLeft) scroll.push([target, node.scrollTop, node.scrollLeft]);
+        });
+        copy.querySelectorAll('style, script, iframe, link').forEach(node => node.remove());
+        return {copy, scroll, dialoguePositions, bounds, panelBounds: workspace.getBoundingClientRect()};
+      }
+
+      function cancel(active = job) {
+        if (!active) return;
+        if (job === active) job = null;
+        workspace?.classList.remove('fable-scene-changing');
+        win.clearTimeout(active.timer);
+        for (const animation of active.holds.values()) animation.cancel();
+        for (const animation of active.animations) animation.cancel();
+        active.host.remove();
+      }
+
+      function mount(old) {
+        const host = doc.createElement('div');
+        host.dataset.studioOutgoingScene = '';
+        host.setAttribute('aria-hidden', 'true');
+        host.inert = true;
+        Object.assign(host.style, {
+          position: 'fixed', inset: '0', pointerEvents: 'none', zIndex: '100',
+        });
+        const shadow = host.attachShadow({mode: 'closed'});
+        const cloneStyles = doc.createElement('style');
+        cloneStyles.textContent = `
+          *::-webkit-scrollbar { width: 4px; height: 4px; }
+          *::-webkit-scrollbar-track { background: transparent; }
+          *::-webkit-scrollbar-thumb { background: #79694C; border-radius: 999px; border: 0; }
+          *::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
+          *::-webkit-scrollbar-corner { background: transparent; }
+        `;
+        shadow.append(cloneStyles);
+        const panelBounds = workspace.getBoundingClientRect();
+        for (const {copy, bounds, panelBounds: originalPanel} of old) {
+          const x = bounds.left + panelBounds.left - originalPanel.left;
+          const y = bounds.top + panelBounds.top - originalPanel.top;
+          Object.assign(copy.style, {
+            position: 'absolute', inset: 'auto', left: x + 'px', top: y + 'px',
+            width: bounds.width + 'px', height: bounds.height + 'px',
+            minWidth: bounds.width + 'px', maxWidth: bounds.width + 'px',
+            minHeight: bounds.height + 'px', maxHeight: bounds.height + 'px',
+            boxSizing: 'border-box', margin: '0', transform: 'none', translate: 'none', opacity: '1',
+          });
+          shadow.append(copy);
+        }
+        (doc.fullscreenElement || doc.body).append(host);
+        for (const {scroll} of old) {
+          for (const [element, top, left] of scroll) {
+            element.scrollTop = top;
+            element.scrollLeft = left;
+          }
+        }
+        // Preserve the original vertical positions inside the isolated clone.
+        for (const {copy, dialoguePositions} of old) {
+          const top = copy.getBoundingClientRect().top;
+          for (const [element, offset] of dialoguePositions) {
+            const correction = top + offset - element.getBoundingClientRect().top;
+            if (Math.abs(correction) > 0.5) {
+              element.style.setProperty('translate', `0 ${correction}px`);
+            }
+          }
+        }
+        return host;
+      }
+
+      function hold(active, pieces) {
+        for (const piece of pieces) {
+          if (active.holds.has(piece)) continue;
+          active.holds.set(piece, piece.animate([{opacity: 0}, {opacity: 0}], {
+            duration: Math.max(1, active.deadline - win.performance.now()),
+          }));
+        }
+      }
+
+      function reveal(active) {
+        if (disposed || job !== active || active.playing) return;
+        const ready = read(workspace);
+        if (!ready.ready || ready.id !== active.id || ready.button !== active.button) {
+          active.decoding = false;
+          scan();
+          return;
+        }
+        active.playing = true;
+        win.clearTimeout(active.timer);
+        // Start both phases on the same timeline once the next scene is ready.
+        active.outgoing = active.host.animate([{opacity: 1}, {opacity: 0}], {
+          duration: fadeOut, easing, fill: 'forwards',
+        });
+        active.animations.push(active.outgoing);
+        for (const piece of ready.pieces) {
+          const incoming = piece.animate([{opacity: 0}, {opacity: 1}], {
+            delay: fadeOut * 0.65,
+            duration: fadeIn, easing, fill: 'backwards',
+          });
+          active.animations.push(incoming);
+        }
+        workspace.classList.remove('fable-scene-changing');
+        for (const animation of active.holds.values()) animation.cancel();
+        active.holds.clear();
+        Promise.all(active.animations.map(animation => animation.finished)).then(() => {
+          if (job !== active) return;
+          cancel(active);
+          const latest = read(workspace);
+          if (latest.ready && latest.id === current) snapshot = latest.pieces.map(capture);
+        }, () => cancel(active));
+      }
+
+      function scan() {
+        if (disposed) return;
+        const panel = doc.querySelector(workspaceSelector);
+        if (workspace !== panel) {
+          win.clearTimeout(refreshTimer);
+          workspace = panel;
+          // Streamlit may temporarily replace the workspace during a rerun.
+          // Keep the outgoing scene and pending transition alive.
+          if (!panel) return;
+          if (job && !job.playing) {
+            workspace.classList.add('fable-scene-changing');
+            job.decoding = false;
+          }
+        }
+        const next = read(panel);
+        if (!next.id) return;
+        if (reducedMotion.matches || typeof panel.animate !== 'function') {
+          cancel();
+          current = next.id;
+          snapshot = [];
+          return;
+        }
+        if (next.id !== current) {
+          if (!next.ready && job) return;
+          if (job && !snapshot.length) snapshot = job.old;
+          cancel();
+          current = next.id;
+          if (snapshot.length) {
+            const old = snapshot;
+            snapshot = [];
+            const active = {id: current, old, host: mount(old), holds: new Map(), animations: [],
+              started: win.performance.now(), deadline: win.performance.now() + 5000};
+            job = active;
+            workspace.classList.add('fable-scene-changing');
+            // Hold the previous scene until the next illustration is ready.
+            
+            active.timer = win.setTimeout(() => {
+              if (job !== active) return;
+              cancel(active);
+              scan();
+            }, 5000);
+          }
+        }
+        if (!job) {
+          if (next.ready) {
+            if (!snapshot.length) {
+              snapshot = next.pieces.map(capture);
+              return;
+            }
+            const id = next.id;
+            win.clearTimeout(refreshTimer);
+            refreshTimer = win.setTimeout(() => {
+              const latest = read(workspace);
+              if (!job && latest.ready && latest.id === id) snapshot = latest.pieces.map(capture);
+            }, 100);
+          }
+          return;
+        }
+        if (job.playing) return;
+        hold(job, next.pieces);
+        if (!next.ready || job.decoding) return;
+        const background = next.button && win.getComputedStyle(next.button).backgroundImage;
+        if (next.button && !background.startsWith('url(')) return;
+        const active = job;
+        active.decoding = true;
+        active.button = next.button;
+        if (!next.button) {
+          reveal(active);
+        } else {
+          const image = new win.Image();
+          image.src = background.slice(4, -1).replace(/^['"]|['"]$/g, '');
+          const finishDecode = () => {
+            win.requestAnimationFrame(() => win.requestAnimationFrame(() => reveal(active)));
+          };
+          image.decode().then(finishDecode, finishDecode);
+        }
+      }
+
+      const observer = new win.MutationObserver(records => {
+        if (doc.querySelector(workspaceSelector) !== workspace ||
+            records.some(record => workspace?.contains(record.target))) scan();
+      });
+      observer.observe(doc.body, {
+        childList: true, subtree: true, characterData: true,
+        attributes: true, attributeFilter: ['data-scene-toolbar', 'data-transition-scene', 'data-transition-scene-ready', 'data-transition-image'],
+      });
+      // CSS and image readiness can change without an observed DOM mutation.
+      const interval = win.setInterval(() => {
+        if (job || !snapshot.length || doc.querySelector(workspaceSelector) !== workspace || read(workspace).id !== current) scan();
+      }, 100);
+      function dispose() {
+        if (disposed) return;
+        disposed = true;
+        observer.disconnect();
+        win.clearInterval(interval);
+        win.clearTimeout(refreshTimer);
+        cancel();
+        pendingStyle.remove();
+        snapshot = [];
+        if (win[controllerKey]?.dispose === dispose) delete win[controllerKey];
+      }
+      win[controllerKey] = {frame: ownerFrame, scan, dispose};
+      window.addEventListener('pagehide', dispose, {once: true});
+      scan();
+    })();
+    </script>
+    

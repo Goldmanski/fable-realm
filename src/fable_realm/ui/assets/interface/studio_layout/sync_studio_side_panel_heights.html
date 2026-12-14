@@ -1,0 +1,45 @@
+
+      <script>
+        (() => {
+          let doc;
+          try { doc = window.parent.document; }
+          catch (error) { doc = document; }
+
+          const scene = doc.querySelector('.st-key-studio_scene_workspace');
+          const rightPanel = doc.querySelector('.st-key-studio_right_panel');
+          if (!scene || !rightPanel) return;
+
+          const sync = () => {
+            if (doc.defaultView.matchMedia('(max-width: 1280px)').matches) {
+              rightPanel.style.removeProperty('height');
+              rightPanel.style.removeProperty('min-height');
+              rightPanel.style.removeProperty('box-sizing');
+              return;
+            }
+            if (doc.fullscreenElement || doc.documentElement.matches(':fullscreen') || doc.defaultView.matchMedia('(min-width: 1281px) and (min-height: 740px)').matches) {
+              // Fullscreen dimensions are measured by the workbench synchronizer.
+              return;
+            }
+            const height = scene.getBoundingClientRect().height;
+            if (!height) return;
+            rightPanel.style.setProperty('box-sizing', 'border-box', 'important');
+            rightPanel.style.setProperty('height', `${height}px`, 'important');
+            rightPanel.style.setProperty('min-height', `${height}px`, 'important');
+          };
+
+          requestAnimationFrame(sync);
+          if (doc.defaultView?.ResizeObserver) {
+            const observerKey = '__studioSidePanelHeightObserver';
+            doc.defaultView[observerKey]?.disconnect();
+            doc.defaultView[observerKey] = new doc.defaultView.ResizeObserver(sync);
+            doc.defaultView[observerKey].observe(scene);
+          }
+          const resizeKey = '__studioSidePanelHeightResizeHandler';
+          if (doc.defaultView[resizeKey]) {
+            doc.defaultView.removeEventListener('resize', doc.defaultView[resizeKey]);
+          }
+          doc.defaultView[resizeKey] = sync;
+          doc.defaultView.addEventListener('resize', sync);
+        })();
+      </script>
+    

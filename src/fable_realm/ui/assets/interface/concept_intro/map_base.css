@@ -1,0 +1,298 @@
+
+
+                        .concept-map-svg {
+                            position: fixed;
+                            inset: 0;
+                            display: block;
+                            width: 100vw;
+                            height: 100vh;
+                            overflow: visible;
+                            pointer-events: none;
+                        }
+
+                        .route-highlight {
+                            fill: none;
+                            stroke: #F1E6D2;
+                            stroke-width: 8;
+                            stroke-linecap: butt;
+                            stroke-linejoin: miter;
+                            stroke-dasharray: 23 16;
+                            stroke-dashoffset: 0;
+                            opacity: 0;
+                            filter: none;
+                            transition: opacity 0.3s ease;
+                        }
+
+                        /* This separate mask draws the route only after a card click. */
+                        .route-reveal-mask {
+                            fill: none;
+                            stroke: white;
+                            stroke-width: 18;
+                            stroke-linecap: round;
+                            stroke-dasharray: 1000 1000;
+                            stroke-dashoffset: 1000;
+                        }
+
+                        .marker-halo {
+                            fill: rgba(214, 183, 126, 0.13);
+                            stroke: rgba(214, 183, 126, 0.58);
+                            stroke-width: 2;
+                            transition:
+                                fill 0.25s ease,
+                                stroke 0.25s ease,
+                                stroke-width 0.25s ease,
+                                filter 0.25s ease;
+                        }
+
+                        /* Keep inactive marker centers dark; gold is reserved for the ring. */
+                        .marker {
+                            fill: #080b11;
+                            stroke: #F0D39A;
+                            stroke-width: 4;
+                            transition: fill 0.25s ease, filter 0.25s ease;
+                        }
+
+                        .marker.completed {
+                            fill: #080b11;
+                            stroke: #F0D39A;
+                        }
+
+                        /* Active appearance is applied only by the selected-stage state below. */
+
+                        .marker-pulse-interactive {
+                            fill: none;
+                            stroke: rgba(255, 190, 76, 0.98);
+                            stroke-width: 3;
+                            opacity: 0;
+                            transform-box: fill-box;
+                            transform-origin: center;
+                            pointer-events: none;
+                        }
+
+                        .map-label {
+                            fill: rgba(255, 240, 210, 0.96);
+                            stroke: rgba(35, 21, 10, 0.98);
+                            stroke-width: 6px;
+                            paint-order: stroke fill;
+                            filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.95));
+                            font-family: Georgia, serif;
+                            font-size: 19px;
+                            font-weight: 700;
+                            letter-spacing: 1px;
+                            text-anchor: middle;
+                            transition: fill 0.25s ease, filter 0.25s ease;
+                        }
+
+                        .map-label.active {
+                            fill: #FFE0A0;
+                        }
+
+                        @keyframes selectedMarkerPulse {
+                            0% { transform: scale(0.65); opacity: 0.95; }
+                            100% { transform: scale(4.5); opacity: 0; }
+                        }
+
+                        @keyframes markerFlash {
+                            0% {
+                                transform: scale(0.75);
+                                filter: drop-shadow(0 0 2px rgba(255,190,76,0.5));
+                            }
+                            38% {
+                                transform: scale(1.75);
+                                filter:
+                                    drop-shadow(0 0 12px rgba(255,220,145,1))
+                                    drop-shadow(0 0 24px rgba(255,150,35,0.95));
+                            }
+                            100% {
+                                transform: scale(1);
+                                fill: #FFF4D5;
+                                filter:
+                                    drop-shadow(0 0 8px rgba(255,220,145,1))
+                                    drop-shadow(0 0 16px rgba(255,168,55,0.9));
+                            }
+                        }
+
+                        /* The Intro starts at GET STARTED. Keep the route hidden until a card is clicked. */
+                        body.intro-initial #marker-get-started-halo {
+                            fill: rgba(255,190,76,0.38);
+                            stroke: #FFE0A0;
+                            stroke-width: 3;
+                            filter: drop-shadow(0 0 12px rgba(255,174,55,0.85));
+                        }
+                        body.intro-initial #marker-get-started-core {
+                            fill: #FFF4D5;
+                            stroke: #FFE0A0;
+                            filter:
+                                drop-shadow(0 0 8px rgba(255,220,145,1))
+                                drop-shadow(0 0 16px rgba(255,168,55,0.9));
+                            animation: markerFlash 0.65s ease-out 1;
+                            transform-box: fill-box;
+                            transform-origin: center;
+                        }
+                        body.intro-initial #marker-get-started-label {
+                            fill: #FFE0A0;
+                            filter: drop-shadow(0 0 8px rgba(255,174,55,0.9));
+                        }
+                        body.intro-initial #pulse-get-started-1,
+                        body.intro-initial #pulse-get-started-2,
+                        body.intro-initial #pulse-get-started-3 {
+                            animation: selectedMarkerPulse 3.2s ease-out infinite;
+                        }
+                        /* Match the staggered ring timing used after selecting a card. */
+                        body.intro-initial #pulse-get-started-2 {
+                            animation-delay: 0.8s !important;
+                        }
+                        body.intro-initial #pulse-get-started-3 {
+                            animation-delay: 1.6s !important;
+                        }
+
+                        /* CONCEPT selection */
+                        body.selected-concept #route-highlight-concept {
+                            opacity: 0.92;
+                        }
+                        body.selected-concept #marker-concept-halo {
+                            fill: rgba(255,190,76,0.38);
+                            stroke: #FFE0A0;
+                            stroke-width: 3;
+                            filter: drop-shadow(0 0 12px rgba(255,174,55,0.85));
+                        }
+                        body.selected-concept #marker-concept-core {
+                            fill: #FFF4D5;
+                            stroke: #FFE0A0;
+                            filter:
+                                drop-shadow(0 0 8px rgba(255,220,145,1))
+                                drop-shadow(0 0 16px rgba(255,168,55,0.9));
+                            animation: markerFlash 0.65s ease-out 1;
+                            transform-box: fill-box;
+                            transform-origin: center;
+                        }
+                        body.selected-concept #marker-concept-label {
+                            fill: #FFE0A0;
+                            filter: drop-shadow(0 0 8px rgba(255,174,55,0.9));
+                        }
+
+                        /* BLUEPRINT selection */
+                        body.selected-blueprint #route-highlight-blueprint {
+                            opacity: 0.92;
+                        }
+                        body.selected-blueprint #marker-blueprint-halo {
+                            fill: rgba(255,190,76,0.38);
+                            stroke: #FFE0A0;
+                            stroke-width: 3;
+                            filter: drop-shadow(0 0 12px rgba(255,174,55,0.85));
+                        }
+                        body.selected-blueprint #marker-blueprint-core {
+                            fill: #FFF4D5;
+                            stroke: #FFE0A0;
+                            filter:
+                                drop-shadow(0 0 8px rgba(255,220,145,1))
+                                drop-shadow(0 0 16px rgba(255,168,55,0.9));
+                            animation: markerFlash 0.65s ease-out 1;
+                            transform-box: fill-box;
+                            transform-origin: center;
+                        }
+                        body.selected-blueprint #marker-blueprint-label {
+                            fill: #FFE0A0;
+                            filter: drop-shadow(0 0 8px rgba(255,174,55,0.9));
+                        }
+
+                        /* STORYTELLING STUDIO selection */
+                        body.selected-studio #route-highlight-studio {
+                            opacity: 0.92;
+                        }
+                        body.selected-final-story #route-highlight-final {
+                            opacity: 0.92;
+                        }
+                        body.selected-studio #marker-studio-halo {
+                            fill: rgba(255,190,76,0.38);
+                            stroke: #FFE0A0;
+                            stroke-width: 3;
+                            filter: drop-shadow(0 0 12px rgba(255,174,55,0.85));
+                        }
+                        body.selected-studio #marker-studio-core {
+                            fill: #FFF4D5;
+                            stroke: #FFE0A0;
+                            filter:
+                                drop-shadow(0 0 8px rgba(255,220,145,1))
+                                drop-shadow(0 0 16px rgba(255,168,55,0.9));
+                            animation: markerFlash 0.65s ease-out 1;
+                            transform-box: fill-box;
+                            transform-origin: center;
+                        }
+                        body.selected-studio #marker-studio-label {
+                            fill: #FFE0A0;
+                            filter: drop-shadow(0 0 8px rgba(255,174,55,0.9));
+                        }
+
+                        body.finishing-story #route-highlight-final {
+                            opacity: 0.92;
+                        }
+
+                        body.final-story-reached #marker-final-story-halo {
+                            fill: rgba(255,190,76,0.38);
+                            stroke: #FFE0A0;
+                            stroke-width: 3;
+                            filter: drop-shadow(0 0 12px rgba(255,174,55,0.85));
+                        }
+                        body.final-story-reached #marker-final-story-core {
+                            fill: #FFF4D5;
+                            stroke: #FFE0A0;
+                            filter:
+                                drop-shadow(0 0 8px rgba(255,220,145,1))
+                                drop-shadow(0 0 16px rgba(255,168,55,0.9));
+                            animation: markerFlash 0.65s ease-out 1;
+                            transform-box: fill-box;
+                            transform-origin: center;
+                        }
+                        body.final-story-reached #marker-final-story-label {
+                            fill: #FFE0A0;
+                            filter: drop-shadow(0 0 8px rgba(255,174,55,0.9));
+                        }
+                        body.final-story-reached #pulse-final-story-1,
+                        body.final-story-reached #pulse-final-story-2,
+                        body.final-story-reached #pulse-final-story-3 {
+                            animation: selectedMarkerPulse 3.2s ease-out infinite;
+                        }
+                        body.final-story-reached #pulse-final-story-2 {
+                            animation-delay: 0.8s !important;
+                        }
+                        body.final-story-reached #pulse-final-story-3 {
+                            animation-delay: 1.6s !important;
+                        }
+
+                        /* Three staggered light rings for the selected destination. */
+                        body.selected-concept #pulse-concept-1,
+                        body.selected-concept #pulse-concept-2,
+                        body.selected-concept #pulse-concept-3,
+                        body.selected-blueprint #pulse-blueprint-1,
+                        body.selected-blueprint #pulse-blueprint-2,
+                        body.selected-blueprint #pulse-blueprint-3,
+                        body.selected-studio #pulse-studio-1,
+                        body.selected-studio #pulse-studio-2,
+                        body.selected-studio #pulse-studio-3,
+                        body.selected-final-story #pulse-final-story-1,
+                        body.selected-final-story #pulse-final-story-2,
+                        body.selected-final-story #pulse-final-story-3 {
+                            animation: selectedMarkerPulse 3.2s ease-out infinite;
+                        }
+
+#pulse-concept-2, #pulse-blueprint-2, #pulse-studio-2, #pulse-final-story-2 {
+                            animation-delay: 0.8s !important;
+                        }
+
+                        #pulse-concept-3, #pulse-blueprint-3, #pulse-studio-3, #pulse-final-story-3 {
+                            animation-delay: 1.6s !important;
+                        }
+
+                        @media (prefers-reduced-motion: reduce) {
+                            .route-highlight,
+                            .route-reveal-mask,
+                            .marker-pulse-interactive {
+                                animation: none !important;
+                            }
+                            .route-reveal-mask {
+                                stroke-dashoffset: 0;
+                            }
+                        }
+                    
+            

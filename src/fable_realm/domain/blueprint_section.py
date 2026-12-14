@@ -1,3 +1,34 @@
+"""Shared Blueprint presentation and validation rules."""
+from .story_origin import BLUEPRINT_FIELDS
+
+# ============================================================
+# SHARED SECTION RULES
+# ============================================================
+
+LIST_SECTIONS = ("main_characters", "plot_outline")
+BLUEPRINT_SECTIONS = {}
+for field_name in BLUEPRINT_FIELDS:
+    BLUEPRINT_SECTIONS[field_name] = field_name.replace("_", " ").title()
+
+
+def format_value(value):
+    if isinstance(value, list):
+        return "\n".join(value)
+    return value or ""
+
+
+def validate_section_value(name, value):
+    """Use the same rules for author edits, AI responses and approvals."""
+    if name in LIST_SECTIONS:
+        if not isinstance(value, list) or not value:
+            raise ValueError(f"{name} requires a non-empty list.")
+        for item in value:
+            if not isinstance(item, str) or not item.strip():
+                raise ValueError(f"Remove blank entries from {name}.")
+    elif not isinstance(value, str) or not value.strip():
+        raise ValueError(f"Enter a value for {name}.")
+
+
 
 # ============================================================
 # BLUEPRINT SECTION
@@ -36,6 +67,16 @@ class BlueprintSection:
 # ============================================================
 
 if __name__ == "__main__":
+    # Reject invisible text and malformed lists before accepting a section.
+    for field, value in (("title", "   "), ("main_characters", [" "]), ("plot_outline", []),
+                         ("main_characters", "Ada"), ("genre", 3)):
+        try:
+            validate_section_value(field, value)
+        except ValueError as error:
+            print("Rejected invalid section:", error)
+        else:
+            raise AssertionError("Invalid section accepted.")
+
 
     # CREATE SECTION
 

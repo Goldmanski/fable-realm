@@ -1,0 +1,117 @@
+
+        <style>
+        {frame_styles}
+        .fable-coauthor-heading {{
+            display: flex;
+            flex-direction: column;
+            gap: 7px;
+            padding: 8px 10px 0;
+        }}
+        .fable-coauthor-heading-main {{
+            width: 100%;
+        }}
+        .fable-coauthor-heading--bios {{
+            gap: 0;
+            position: relative;
+            width: 100%;
+            height: 62px;
+            min-height: 62px;
+            box-sizing: border-box;
+            min-width: 0;
+            margin: 0;
+            padding: 0;
+            /* The conversation card owns the rounded clipping and frame. */
+            border-radius: 0;
+            overflow: hidden;
+        }}
+        .fable-coauthor-bios-corner {{
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 18px;
+            height: 18px;
+            display: block;
+            pointer-events: none;
+            z-index: 2;
+        }}
+        .fable-coauthor-heading-title {{
+            box-sizing: border-box;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            height: 35px;
+            min-height: 35px;
+            padding: 0 12px;
+            color: {BIOS_TEXT};
+            background: linear-gradient(90deg, {BIOS_TITLE_BLUE}, #1828B0 50%, {BIOS_TITLE_BLUE});
+            border: 0;
+            text-align: center;
+            font: 16px/1.2 {COAUTHOR_FONT};
+            font-weight: 400;
+            letter-spacing: 0;
+            text-shadow: 0 1px 0 rgba(0,0,24,.7);
+            margin: 0;
+            flex: 0 0 35px;
+        }}
+        .fable-coauthor-header-tabs {{
+            display: flex;
+            align-items: stretch;
+            width: 100%;
+            height: 27px;
+            min-height: 27px;
+            box-sizing: border-box;
+            overflow: hidden;
+            border-bottom: 0;
+            background: {BIOS_TABS_BLUE};
+            color: {BIOS_TEXT};
+            font: 14px/1 {COAUTHOR_FONT};
+            white-space: nowrap;
+            flex: 0 0 27px;
+        }}
+        .fable-coauthor-header-tabs span {{
+            display: flex;
+            align-items: center;
+            padding: 0 13px;
+            border: 1px solid transparent;
+            border-bottom: 0;
+        }}
+        .fable-coauthor-header-tabs .is-active {{
+            color: {BIOS_TEXT};
+            border-color: transparent;
+            background: {BIOS_TAB_ACTIVE};
+        }}
+        .fable-coauthor-header-tabs .is-exit {{
+            margin-left: 0;
+            opacity: 1;
+        }}
+        .fable-coauthor-heading-copy {{
+            margin: 0;
+            box-sizing: border-box;
+            width: 100%;
+            min-height: 27px;
+            padding: 5px 9px;
+            border-left: 0;
+            background: #252630;
+            color: #A6ADB7;
+            font: 15px/1.35 {COAUTHOR_FONT};
+            letter-spacing: 0;
+        }}
+        .fable-coauthor-heading-right {{
+            color: #A6ADB7;
+            font: 12px/1.2 {COAUTHOR_FONT};
+            letter-spacing: 1.1px;
+            white-space: nowrap;
+        }}
+        {compact_styles}
+        </style>
+        <div class="{classes}">
+            <div class="fable-coauthor-heading-main">
+                {bios_corner_html}
+                <div class="fable-coauthor-heading-title">{title}</div>
+                {bios_tabs_html}
+                {copy_html}
+            </div>
+            {right_html}
+        </div>
+        

@@ -1,0 +1,43 @@
+
+          <script>
+            (() => {
+              const doc = window.parent.document;
+              const appWindow = doc.defaultView;
+              const requestId = __REQUEST_ID__;
+              const selector = '.st-key-blueprint___VIEW__';
+              appWindow.__blueprintLatestScrollRequest = requestId;
+              const startedAt = appWindow.performance.now();
+              let previousLayout = null;
+              let stableFrames = 0;
+
+              const revealSection = () => {
+                // A newer click supersedes any pending scroll.
+                if (appWindow.__blueprintLatestScrollRequest !== requestId) return;
+                const elapsed = appWindow.performance.now() - startedAt;
+                const main = doc.querySelector('[data-testid="stMain"]');
+                const section = doc.querySelector(selector);
+
+                if (main && section && main.isConnected && section.isConnected) {
+                  const rect = section.getBoundingClientRect();
+                  const mainRect = main.getBoundingClientRect();
+                  if (rect.height > 0 && rect.width > 0 && main.clientHeight > 0) {
+                    const inset = Number.parseFloat(appWindow.getComputedStyle(main).scrollPaddingTop) || 0;
+                    const top = main.scrollTop + rect.top - mainRect.top - inset;
+                    const layout = [top, rect.height, main.scrollHeight, main.clientHeight]
+                      .map(Math.round).join(':');
+                    stableFrames = layout === previousLayout ? stableFrames + 1 : 0;
+                    previousLayout = layout;
+
+                    if ((elapsed >= 180 && stableFrames >= 4) || elapsed >= 2000) {
+                      const reduceMotion = appWindow.matchMedia('(prefers-reduced-motion: reduce)').matches;
+                      main.scrollTo({ top: Math.max(0, top), behavior: reduceMotion ? 'instant' : 'smooth' });
+                      return;
+                    }
+                  }
+                }
+                if (elapsed < 2500) appWindow.requestAnimationFrame(revealSection);
+              };
+              appWindow.requestAnimationFrame(revealSection);
+            })();
+          </script>
+        

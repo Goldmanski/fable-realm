@@ -17,6 +17,10 @@ from .illustration import Illustration
 # STORY
 # ============================================================
 
+class StoryEditConflict(Exception):
+    """The history changed after the author opened an edit."""
+
+
 class Story:
 
     # --------------------------------------------------------
@@ -286,33 +290,36 @@ class Story:
                 removed_relationship_ids.append(relationship.id)
 
         # Remove relationships
-        self.relationships = [
-            relationship
-            for relationship in self.relationships
-            if relationship.id not in removed_relationship_ids
-        ]
+        remaining_relationships = []
+        for relationship in self.relationships:
+            if relationship.id not in removed_relationship_ids:
+                remaining_relationships.append(relationship)
+        self.relationships = remaining_relationships
 
         # Clean scene references
         for chapter in self.chapters:
             for scene in chapter.scenes:
 
                 # Remove character ID
-                scene.character_ids = [
-                    id for id in scene.character_ids
-                    if id != character_id
-                ]
+                remaining_character_ids = []
+                for element_id in scene.character_ids:
+                    if element_id != character_id:
+                        remaining_character_ids.append(element_id)
+                scene.character_ids = remaining_character_ids
 
                 # Remove character dialogue
-                scene.dialogue = [
-                    line for line in scene.dialogue
-                    if line.speaker_character_id != character_id
-                ]
+                remaining_dialogue = []
+                for line in scene.dialogue:
+                    if line.speaker_character_id != character_id:
+                        remaining_dialogue.append(line)
+                scene.dialogue = remaining_dialogue
 
                 # Remove deleted relationship IDs
-                scene.relationship_ids = [
-                    id for id in scene.relationship_ids
-                    if id not in removed_relationship_ids
-                ]
+                remaining_relationship_ids = []
+                for element_id in scene.relationship_ids:
+                    if element_id not in removed_relationship_ids:
+                        remaining_relationship_ids.append(element_id)
+                scene.relationship_ids = remaining_relationship_ids
 
         return True
 
@@ -351,10 +358,11 @@ class Story:
 
         for chapter in self.chapters:
             for scene in chapter.scenes:
-                scene.artifact_ids = [
-                    id for id in scene.artifact_ids
-                    if id != artifact_id
-                ]
+                remaining_artifact_ids = []
+                for element_id in scene.artifact_ids:
+                    if element_id != artifact_id:
+                        remaining_artifact_ids.append(element_id)
+                scene.artifact_ids = remaining_artifact_ids
 
         return True
 
@@ -369,10 +377,11 @@ class Story:
 
         for chapter in self.chapters:
             for scene in chapter.scenes:
-                scene.relationship_ids = [
-                    id for id in scene.relationship_ids
-                    if id != relationship_id
-                ]
+                remaining_relationship_ids = []
+                for element_id in scene.relationship_ids:
+                    if element_id != relationship_id:
+                        remaining_relationship_ids.append(element_id)
+                scene.relationship_ids = remaining_relationship_ids
 
         return True
 
@@ -419,7 +428,7 @@ class Story:
         return True
 
 # ============================================================
-# MANUAL TEST
+# MANUAL TESTS
 # ============================================================
 
 if __name__ == "__main__":
@@ -595,6 +604,13 @@ if __name__ == "__main__":
         title="The Revelation",
     )
 
+    # Protect the only chapter before adding the next two.
+    original_chapter = story.get_chapter(1)
+    assert original_chapter is not None
+    removed = story.remove_chapter(original_chapter.id)
+    assert removed is False
+    assert story.chapters == [original_chapter]
+
     # ADD CHAPTERS
 
     print(story.add_chapter(chapter_2))
@@ -649,8 +665,11 @@ if __name__ == "__main__":
 
     # REMOVE CHAPTER
 
-    print(story.remove_chapter(3))
+    removed = story.remove_chapter(3)
+    print(removed)
     print(story.get_chapter(3))
+    assert removed is True
+    assert story.get_chapter(3) is None
 
     # TEST NONEXISTENT CHAPTER REMOVAL
 
@@ -931,4 +950,9 @@ if __name__ == "__main__":
     assert story.remove_illustration(999) is False
 
     print("ILLUSTRATION TESTS PASSED")
-    
+
+    # --------------------------------------------------------
+    # TEST SUMMARY
+    # --------------------------------------------------------
+
+    print("\n--- ALL TESTS PASSED ---")

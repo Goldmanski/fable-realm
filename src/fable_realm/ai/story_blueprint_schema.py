@@ -57,3 +57,4 @@ if __name__ == "__main__":
     print("Main conflict:", blueprint.main_conflict)
     print("Plot outline:", blueprint.plot_outline)
     print("Story direction:", blueprint.story_direction)
+    assert blueprint.story_direction

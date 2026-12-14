@@ -1,10 +1,13 @@
+# ============================================================
+# IMPORTS
+# ============================================================
 
 from ..ai.provider import AIResponse
 import json
 from ..ai.story_blueprint_schema import StoryBlueprintSchema
 from ..ai.story_blueprint_schema import BlueprintSectionResponseSchema
 from ..domain.story_blueprint import StoryBlueprint
-from ..ai.initial_story_schema import InitialStorySchema
+from ..ai.initial_story_schema import InitialStorySchema, opening_response_schema
 from uuid import uuid4
 from ..domain.blueprint_section import BlueprintSection
 
@@ -373,7 +376,7 @@ class StoryAIService:
     # --------------------------------------------------------
 
     def generate_initial_story(
-        self, blueprint, model, project_id=None, validation_feedback=None
+        self, blueprint, model, project_id=None, validation_feedback=None, requirements=None
     ):
         """
         Generates the initial story content based on an approved StoryBlueprint.
@@ -395,8 +398,14 @@ class StoryAIService:
         4. Expand characters with coherent descriptions and roles.
         5. Create locations, artifacts and relationships where appropriate.
         6. Generate only the beginning of the story, not the entire plot.
-        7. Include a prologue and several meaningful initial scenes.
+        7. Include a prologue and several meaningful initial scenes. Count the prologue
+        as chapter 1. Number all chapters from 1. Use non-empty titles and narrative.
+        Follow the author's chapter, scene and dialogue requirements in Story Direction.
+        Give conversations multiple meaningful turns. A solitary scene may be silent.
+        List each character, artifact and relationship only once per scene.
         8. Keep the narrative coherent and internally consistent.
+        Keep chapter numbers in the number field only. Use a plain title without a chapter prefix.
+        Every chapter needs a scene. Include every speaker in the characters of their scene.
         9. Every dialogue speaker must be an exact name from the generated characters list.
         Never use generic speaker names such as "Villager", "Guard" or "Stranger"
         unless that character is explicitly defined in the characters list.
@@ -465,6 +474,24 @@ class StoryAIService:
         {blueprint.story_direction.value}
         """
 
+        response_model = InitialStorySchema
+        if requirements is not None:
+            response_model = opening_response_schema(
+                requirements.chapters, requirements.scenes_per_chapter
+            )
+            system_message += (
+                "\nThe requested opening length is a requirement. Use consecutive chapter "
+                "numbers, with the prologue counted as chapter 1. If the Blueprint suggests "
+                "fewer chapters or scenes, distribute the opening events across enough chapters "
+                "and scenes to meet the requested minimums. Keep individual scenes concise."
+            )
+            user_message += (
+                f"Minimum chapters including the prologue: {requirements.chapters}. "
+                f"Minimum scenes in each chapter: {requirements.scenes_per_chapter}. "
+                f"Minimum dialogue lines per scene with two or more characters: {requirements.dialogue_lines}. "
+                "Solitary scenes may be silent."
+            )
+
         if validation_feedback is not None:
             # Report the rejected reference as data. The new response must
             # still include the complete story and pass the same validator.
@@ -475,13 +502,20 @@ class StoryAIService:
                 + json.dumps({"validation_error": validation_feedback}, ensure_ascii=False)
             )
 
+        # A longer opening needs more room for structured scenes and dialogue.
+        max_tokens = 5000
+        if requirements is not None:
+            scene_count = requirements.chapters * requirements.scenes_per_chapter
+            requested_tokens = 2000 + requirements.chapters * 500 + scene_count * (900 + requirements.dialogue_lines * 100)
+            max_tokens = min(16000, max(max_tokens, requested_tokens))
+
         return self.generate_text(
             user_message=user_message,
             system_message=system_message,
             model=model,
             temperature=0.8,
-            max_tokens=5000,
-            response_model=InitialStorySchema,
+            max_tokens=max_tokens,
+            response_model=response_model,
             operation="generate_initial_story",
             project_id=project_id,
         )
@@ -492,305 +526,392 @@ class StoryAIService:
 
 if __name__ == "__main__":
 
-    from .ai_service import AIService
-    from .story_service import StoryService
-    from ..ai.provider_factory import AIProviderFactory
-    from ..infrastructure.ai_usage_repository import AIUsageRepository
-    from .ai_usage_service import AIUsageService
-    from ..domain.concept import Concept
-    import streamlit as st
+    import sys
+    from unittest.mock import MagicMock, patch
 
-    # --------------------------------------------------------
-    # CREATE SERVICES
-    # --------------------------------------------------------
+    # External services require an explicit integration run.
+    run_integration_tests = "--integration-tests" in sys.argv and "--local-tests" not in sys.argv
 
-    factory = AIProviderFactory()
+    if run_integration_tests:
+        from .ai_service import AIService
+        from .story_service import StoryService
+        from ..ai.provider_factory import AIProviderFactory
+        from ..infrastructure.ai_usage_repository import AIUsageRepository
+        from .ai_usage_service import AIUsageService
+        from ..domain.concept import Concept
+        import streamlit as st
 
-    ai_service = AIService(
-        provider_factory=factory,
-        provider_name="openai",
-        api_key=st.secrets["openai"]["api_key"],
-    )
+        # --------------------------------------------------------
+        # CREATE SERVICES
+        # --------------------------------------------------------
 
-    story_service = StoryService()
+        factory = AIProviderFactory()
 
-    repository = AIUsageRepository()
-    ai_usage_service = AIUsageService(repository)
+        ai_service = AIService(
+            provider_factory=factory,
+            provider_name="openai",
+            api_key=st.secrets["openai"]["api_key"],
+        )
 
-    # --------------------------------------------------------
-    # CREATE STORY AI SERVICE
-    # --------------------------------------------------------
+        story_service = StoryService()
 
-    service = StoryAIService(
-        ai_service=ai_service,
-        story_service=story_service,
-        ai_usage_service=ai_usage_service,
-    )
+        repository = AIUsageRepository()
+        ai_usage_service = AIUsageService(repository)
 
-    # --------------------------------------------------------
-    # TEST GENERATE TEXT
-    # --------------------------------------------------------
+        # --------------------------------------------------------
+        # CREATE STORY AI SERVICE
+        # --------------------------------------------------------
 
-    response = service.generate_text(
-        user_message="Write a short story about a mysterious signal from Mars.",
-        model="gpt-4o",
-        temperature=0.8,
-        max_tokens=150,
-    )
+        service = StoryAIService(
+            ai_service=ai_service,
+            story_service=story_service,
+            ai_usage_service=ai_usage_service,
+        )
 
-    print("\n--- GENERATED TEXT ---")
-    print(response.content)
-    print(response.model)
+        # --------------------------------------------------------
+        # TEST GENERATE TEXT
+        # --------------------------------------------------------
 
-    if response.usage is not None:
-        print(response.usage["total_tokens"])
-
-    # --------------------------------------------------------
-    # TEST GENERATE TEXT VALIDATION
-    # --------------------------------------------------------
-
-    try:
-        service.generate_text(
-            user_message="   ",
+        response = service.generate_text(
+            user_message="Write a short story about a mysterious signal from Mars.",
             model="gpt-4o",
+            temperature=0.8,
+            max_tokens=150,
         )
-    except ValueError as error:
-        print("Empty user message:", error)
 
-    try:
-        service.generate_text(
-            user_message="Test message",
-            model="",
+        print("\n--- GENERATED TEXT ---")
+        print(response.content)
+        print(response.model)
+
+        if response.usage is not None:
+            print(response.usage["total_tokens"])
+
+        # --------------------------------------------------------
+        # TEST GENERATE TEXT VALIDATION
+        # --------------------------------------------------------
+
+        try:
+            service.generate_text(
+                user_message="   ",
+                model="gpt-4o",
+            )
+        except ValueError as error:
+            print("Empty user message:", error)
+
+        try:
+            service.generate_text(
+                user_message="Test message",
+                model="",
+            )
+        except ValueError as error:
+            print("Empty model:", error)
+
+        try:
+            service.generate_text(
+                user_message="Test message",
+                model="gpt-4o",
+                system_message="   ",
+            )
+        except ValueError as error:
+            print("Empty system message:", error)
+
+        try:
+            service.generate_text(
+                user_message="Test message",
+                model="gpt-4o",
+                temperature=2.5,
+            )
+        except ValueError as error:
+            print("Invalid temperature:", error)
+
+        try:
+            service.generate_text(
+                user_message="Test message",
+                model="gpt-4o",
+                max_tokens=0,
+            )
+        except ValueError as error:
+            print("Invalid max tokens:", error)
+
+        # --------------------------------------------------------
+        # TEST DEPENDENCIES
+        # --------------------------------------------------------
+
+        print("\n--- STORY AI SERVICE ---")
+
+        print(service.ai_service is ai_service)
+        print(service.story_service is story_service)
+
+        # --------------------------------------------------------
+        # TEST GENERATE STORY CONCEPT
+        # --------------------------------------------------------
+
+        project = story_service.create_project(
+            id=1,
+            title="The Last Signal",
         )
-    except ValueError as error:
-        print("Empty model:", error)
 
-    try:
-        service.generate_text(
-            user_message="Test message",
-            model="gpt-4o",
-            system_message="   ",
-        )
-    except ValueError as error:
-        print("Empty system message:", error)
-
-    try:
-        service.generate_text(
-            user_message="Test message",
-            model="gpt-4o",
-            temperature=2.5,
-        )
-    except ValueError as error:
-        print("Invalid temperature:", error)
-
-    try:
-        service.generate_text(
-            user_message="Test message",
-            model="gpt-4o",
-            max_tokens=0,
-        )
-    except ValueError as error:
-        print("Invalid max tokens:", error)
-
-    # --------------------------------------------------------
-    # TEST DEPENDENCIES
-    # --------------------------------------------------------
-
-    print("\n--- STORY AI SERVICE ---")
-
-    print(service.ai_service is ai_service)
-    print(service.story_service is story_service)
-
-    # --------------------------------------------------------
-    # TEST GENERATE STORY CONCEPT
-    # --------------------------------------------------------
-
-    project = story_service.create_project(
-        id=1,
-        title="The Last Signal",
-    )
-
-    response = service.generate_story_concept(
-        project=project,
-        user_idea="A mysterious signal is received from an abandoned Mars colony.",
-        model="gpt-4o",
-    )
-
-    print("\n--- STORY CONCEPT ---")
-    print(response.content)
-    print(response.model)
-
-    # --------------------------------------------------------
-    # TEST INVALID INPUT
-    # --------------------------------------------------------
-
-    print("\n--- INVALID INPUT ---")
-
-    try:
-        service.generate_story_concept(
-            project=None,
-            user_idea="A mysterious signal from Mars.",
-            model="gpt-4o",
-        )
-    except ValueError as error:
-        print(error)
-
-    try:
-        service.generate_story_concept(
+        response = service.generate_story_concept(
             project=project,
-            user_idea="   ",
+            user_idea="A mysterious signal is received from an abandoned Mars colony.",
             model="gpt-4o",
         )
-    except ValueError as error:
-        print(error)
 
-    # --------------------------------------------------------
-    # TEST INVALID PROJECT TITLE
-    # --------------------------------------------------------
+        print("\n--- STORY CONCEPT ---")
+        print(response.content)
+        print(response.model)
 
-    project.title = "   "
+        # --------------------------------------------------------
+        # TEST INVALID INPUT
+        # --------------------------------------------------------
 
-    try:
-        service.generate_story_concept(
+        print("\n--- INVALID INPUT ---")
+
+        try:
+            service.generate_story_concept(
+                project=None,
+                user_idea="A mysterious signal from Mars.",
+                model="gpt-4o",
+            )
+        except ValueError as error:
+            print(error)
+
+        try:
+            service.generate_story_concept(
+                project=project,
+                user_idea="   ",
+                model="gpt-4o",
+            )
+        except ValueError as error:
+            print(error)
+
+        # --------------------------------------------------------
+        # TEST INVALID PROJECT TITLE
+        # --------------------------------------------------------
+
+        project.title = "   "
+
+        try:
+            service.generate_story_concept(
+                project=project,
+                user_idea="A mysterious signal from Mars.",
+                model="gpt-4o",
+            )
+        except ValueError as error:
+            print(error)
+
+        project.title = "The Last Signal"
+
+        # --------------------------------------------------------
+        # TEST INVALID MODEL
+        # --------------------------------------------------------
+
+        try:
+            service.generate_story_concept(
+                project=project,
+                user_idea="A mysterious signal from Mars.",
+                model="",
+            )
+        except ValueError as error:
+            print(error)
+
+        # --------------------------------------------------------
+        # TEST GENERATE STORY BLUEPRINT
+        # --------------------------------------------------------
+
+        concept = Concept(
+            id=1,
+            project_id=project.id,
+        )
+
+        # FILL CONCEPT SECTIONS
+
+        concept.story_idea.value = (
+            "A mysterious signal is received from an abandoned Mars colony."
+        )
+        concept.genre.value = "Science Fiction"
+        concept.world.value = "A remote human settlement on Mars."
+        concept.main_characters.value = "Elias, a young engineer."
+        concept.atmosphere.value = "Dark and mysterious."
+        concept.main_conflict.value = "The signal threatens the colony."
+        concept.story_direction.value = "A psychological science fiction thriller."
+
+        # ACCEPT ALL CONCEPT SECTIONS
+
+        concept.story_idea.accepted = True
+        concept.genre.accepted = True
+        concept.world.accepted = True
+        concept.main_characters.accepted = True
+        concept.atmosphere.accepted = True
+        concept.main_conflict.accepted = True
+        concept.story_direction.accepted = True
+
+        concept.update_status()
+
+        assert concept.status == "Ready"
+
+        blueprint_response = service.generate_story_blueprint(
             project=project,
-            user_idea="A mysterious signal from Mars.",
+            concept=concept,
             model="gpt-4o",
         )
-    except ValueError as error:
-        print(error)
 
-    project.title = "The Last Signal"
+        blueprint = blueprint_response.content
+
+        # VERIFY GENERATED BLUEPRINT
+
+        assert isinstance(blueprint, StoryBlueprint)
+        assert blueprint.project_id == project.id
+        assert blueprint.id is not None
+
+        assert blueprint.title.value
+        assert blueprint.synopsis.value
+        assert blueprint.genre.value
+        assert blueprint.world.value
+        assert blueprint.main_characters.value
+        assert blueprint.atmosphere.value
+        assert blueprint.main_conflict.value
+        assert blueprint.plot_outline.value
+        assert blueprint.story_direction.value
+
+        # VERIFY SOURCE VALUES
+
+        assert blueprint.title.source_value is None
+        assert blueprint.synopsis.source_value == concept.story_idea.value
+        assert blueprint.genre.source_value == concept.genre.value
+        assert blueprint.world.source_value == concept.world.value
+        assert blueprint.main_characters.source_value == concept.main_characters.value
+        assert blueprint.atmosphere.source_value == concept.atmosphere.value
+        assert blueprint.main_conflict.source_value == concept.main_conflict.value
+        assert blueprint.story_direction.source_value == concept.story_direction.value
+
+        # VERIFY ACCEPTANCE
+
+        assert blueprint.title.accepted is False
+        assert blueprint.genre.accepted is False
+        assert blueprint.world.accepted is False
+
+        print("\n--- GENERATED STORY BLUEPRINT ---")
+        print("Title:", blueprint.title.value)
+        print("Synopsis:", blueprint.synopsis.value)
+        print("Genre:", blueprint.genre.value)
+        print("World:", blueprint.world.value)
+        print("Main characters:", blueprint.main_characters.value)
+        print("Atmosphere:", blueprint.atmosphere.value)
+        print("Main conflict:", blueprint.main_conflict.value)
+        print("Plot outline:", blueprint.plot_outline.value)
+        print("Story direction:", blueprint.story_direction.value)
+
+        print("TEST GENERATE STORY BLUEPRINT PASSED")
 
     # --------------------------------------------------------
-    # TEST INVALID MODEL
+    # TEST INITIAL STORY PROMPT WITH AND WITHOUT VALIDATION FEEDBACK
     # --------------------------------------------------------
 
+    prompt_service = StoryAIService(MagicMock(), MagicMock(), MagicMock())
+    prompt_service.generate_text = MagicMock()
+    test_blueprint = MagicMock(spec=StoryBlueprint)
+    section = MagicMock(value="Orra")
+    test_blueprint.title = section
+    test_blueprint.synopsis = section
+    test_blueprint.genre = section
+    test_blueprint.world = section
+    test_blueprint.main_characters = section
+    test_blueprint.atmosphere = section
+    test_blueprint.main_conflict = section
+    test_blueprint.plot_outline = section
+    test_blueprint.story_direction = section
+
+    prompt_service.generate_initial_story(test_blueprint, "test")
+    first_prompt = prompt_service.generate_text.call_args.kwargs["user_message"]
+    assert "validation_error" not in first_prompt
+
+    feedback = 'Unknown location: "Wieża"'
+    prompt_service.generate_initial_story(test_blueprint, "test", validation_feedback=feedback)
+    retry_prompt = prompt_service.generate_text.call_args.kwargs["user_message"]
+    feedback_line = retry_prompt.splitlines()[-1]
+    assert "Wieża" in feedback_line
+    assert json.loads(feedback_line) == {"validation_error": feedback}
+
+    print("VALIDATION FEEDBACK TEST PASSED")
+
+    from ..domain.story_settings import OpeningRequirements
+    limits = OpeningRequirements(chapters=2, scenes_per_chapter=2, dialogue_lines=6)
+    prompt_service.generate_initial_story(test_blueprint, "test", requirements=limits)
+    opening_prompt = prompt_service.generate_text.call_args.kwargs["user_message"]
+    print("Opening requirements:", limits)
+    assert "including the prologue: 2" in opening_prompt
+    assert "each chapter: 2" in opening_prompt
+    assert "two or more characters: 6" in opening_prompt
+
+    # Verify the structured request independently of the prompt wording.
+    from pydantic import ValidationError
+
+    response_model = prompt_service.generate_text.call_args.kwargs["response_model"]
+    payload = {"characters": [], "locations": [], "artifacts": [], "relationships": []}
+    scene = {
+        "title": "The Road", "narrative": "Ada leaves.", "dialogue": [],
+        "characters": [], "location": "Road", "artifacts": [],
+    }
+    chapter = {"number": 1, "title": "Departure", "scenes": [scene, scene]}
+    payload["chapters"] = [chapter]
     try:
-        service.generate_story_concept(
-            project=project,
-            user_idea="A mysterious signal from Mars.",
-            model="",
+        response_model.model_validate(payload)
+    except ValidationError as error:
+        print("Rejected short opening:", error.errors()[0]["loc"])
+        assert error.errors()[0]["loc"] == ("chapters",)
+    else:
+        raise AssertionError("A one-chapter opening passed.")
+
+    payload["chapters"].append({"number": 2, "title": "Arrival", "scenes": [scene]})
+    try:
+        response_model.model_validate(payload)
+    except ValidationError as error:
+        print("Rejected short chapter:", error.errors()[0]["loc"])
+        assert error.errors()[0]["loc"] == ("chapters", 1, "scenes")
+    else:
+        raise AssertionError("A one-scene chapter passed.")
+
+    payload["chapters"][1]["scenes"].append(scene)
+    opening = response_model.model_validate(payload)
+    print("Validated chapters:", len(opening.chapters))
+    assert isinstance(opening, InitialStorySchema)
+    assert len(opening.chapters) == 2
+
+    if run_integration_tests:
+        # ============================================================
+        # TEST: GENERATE INITIAL STORY
+        # ============================================================
+
+        print("\nTEST: Generate initial story")
+
+        initial_story_response = service.generate_initial_story(
+            blueprint=blueprint,
+            model="gpt-4o",
         )
-    except ValueError as error:
-        print(error)
+
+        initial_story = initial_story_response.content
+
+        assert isinstance(initial_story, InitialStorySchema)
+
+        assert len(initial_story.characters) > 0
+        assert len(initial_story.chapters) > 0
+
+        for chapter in initial_story.chapters:
+            assert len(chapter.scenes) > 0
+
+        print("Generated characters:", len(initial_story.characters))
+        print("Generated chapters:", len(initial_story.chapters))
+
+        for chapter in initial_story.chapters:
+            print(f"\nChapter: {chapter.title}")
+            for scene in chapter.scenes:
+                print(f"  Scene: {scene.title}")
+
+        print("TEST PASSED")
 
     # --------------------------------------------------------
-    # TEST GENERATE STORY BLUEPRINT
+    # TEST SUMMARY
     # --------------------------------------------------------
 
-    concept = Concept(
-        id=1,
-        project_id=project.id,
-    )
-
-    # FILL CONCEPT SECTIONS
-
-    concept.story_idea.value = (
-        "A mysterious signal is received from an abandoned Mars colony."
-    )
-    concept.genre.value = "Science Fiction"
-    concept.world.value = "A remote human settlement on Mars."
-    concept.main_characters.value = "Elias, a young engineer."
-    concept.atmosphere.value = "Dark and mysterious."
-    concept.main_conflict.value = "The signal threatens the colony."
-    concept.story_direction.value = "A psychological science fiction thriller."
-
-    # ACCEPT ALL CONCEPT SECTIONS
-
-    concept.story_idea.accepted = True
-    concept.genre.accepted = True
-    concept.world.accepted = True
-    concept.main_characters.accepted = True
-    concept.atmosphere.accepted = True
-    concept.main_conflict.accepted = True
-    concept.story_direction.accepted = True
-
-    concept.update_status()
-
-    assert concept.status == "Ready"
-
-    blueprint_response = service.generate_story_blueprint(
-        project=project,
-        concept=concept,
-        model="gpt-4o",
-    )
-
-    blueprint = blueprint_response.content
-
-    # VERIFY GENERATED BLUEPRINT
-
-    assert isinstance(blueprint, StoryBlueprint)
-    assert blueprint.project_id == project.id
-    assert blueprint.id is not None
-
-    assert blueprint.title.value
-    assert blueprint.synopsis.value
-    assert blueprint.genre.value
-    assert blueprint.world.value
-    assert blueprint.main_characters.value
-    assert blueprint.atmosphere.value
-    assert blueprint.main_conflict.value
-    assert blueprint.plot_outline.value
-    assert blueprint.story_direction.value
-
-    # VERIFY SOURCE VALUES
-
-    assert blueprint.title.source_value is None
-    assert blueprint.synopsis.source_value == concept.story_idea.value
-    assert blueprint.genre.source_value == concept.genre.value
-    assert blueprint.world.source_value == concept.world.value
-    assert blueprint.main_characters.source_value == concept.main_characters.value
-    assert blueprint.atmosphere.source_value == concept.atmosphere.value
-    assert blueprint.main_conflict.source_value == concept.main_conflict.value
-    assert blueprint.story_direction.source_value == concept.story_direction.value
-
-    # VERIFY ACCEPTANCE
-
-    assert blueprint.title.accepted is False
-    assert blueprint.genre.accepted is False
-    assert blueprint.world.accepted is False
-
-    print("\n--- GENERATED STORY BLUEPRINT ---")
-    print("Title:", blueprint.title.value)
-    print("Synopsis:", blueprint.synopsis.value)
-    print("Genre:", blueprint.genre.value)
-    print("World:", blueprint.world.value)
-    print("Main characters:", blueprint.main_characters.value)
-    print("Atmosphere:", blueprint.atmosphere.value)
-    print("Main conflict:", blueprint.main_conflict.value)
-    print("Plot outline:", blueprint.plot_outline.value)
-    print("Story direction:", blueprint.story_direction.value)
-
-    print("TEST GENERATE STORY BLUEPRINT PASSED")
-
-    # ============================================================
-    # TEST: GENERATE INITIAL STORY
-    # ============================================================
-
-    print("\nTEST: Generate initial story")
-
-    initial_story_response = service.generate_initial_story(
-        blueprint=blueprint,
-        model="gpt-4o",
-    )
-
-    initial_story = initial_story_response.content
-
-    assert isinstance(initial_story, InitialStorySchema)
-
-    assert len(initial_story.characters) > 0
-    assert len(initial_story.chapters) > 0
-
-    for chapter in initial_story.chapters:
-        assert len(chapter.scenes) > 0
-
-    print("Generated characters:", len(initial_story.characters))
-    print("Generated chapters:", len(initial_story.chapters))
-
-    for chapter in initial_story.chapters:
-        print(f"\nChapter: {chapter.title}")
-        for scene in chapter.scenes:
-            print(f"  Scene: {scene.title}")
-
-    print("TEST PASSED")
-    
+    print("\n--- ALL TESTS PASSED ---")

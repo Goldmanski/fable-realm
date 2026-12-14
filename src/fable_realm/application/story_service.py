@@ -265,7 +265,7 @@ class StoryService:
         return library_artifact
 
 # ============================================================
-# MANUAL TEST
+# MANUAL TESTS
 # ============================================================
 
 if __name__ == "__main__":
@@ -282,6 +282,7 @@ if __name__ == "__main__":
     )
 
     print(project.id)
+    assert project.id is not None
     print(project.title)
     print(project.status)
     print(project.story_id)

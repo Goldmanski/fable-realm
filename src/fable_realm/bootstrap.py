@@ -1,3 +1,6 @@
+# ============================================================
+# IMPORTS
+# ============================================================
 
 import streamlit as st
 
@@ -7,13 +10,14 @@ from .ai.openai_image_provider import OpenAIImageProvider
 from .application.ai_service import AIService
 from .application.ai_usage_service import AIUsageService
 from .application.blueprint_service import BlueprintService
-from .application.concept_ai_service import ConceptAIService
+from .application.coauthor_concept_service import ConceptAIService
 from .application.concept_service import ConceptService
 from .application.creative_library_service import CreativeLibraryService
 from .application.project_creation_service import ProjectCreationService
 from .application.story_ai_service import StoryAIService
 from .application.story_initialization_service import StoryInitializationService
 from .application.story_service import StoryService
+from .application.studio_service import StudioService
 
 from .infrastructure.ai_usage_repository import AIUsageRepository
 from .infrastructure.blueprint_repository import BlueprintRepository
@@ -24,6 +28,10 @@ from .infrastructure.digital_ocean_image_storage import DigitalOceanImageStorage
 from .infrastructure.story_project_repository import StoryProjectRepository
 from .infrastructure.story_repository import StoryRepository
 
+
+# ============================================================
+# CREATE SERVICES
+# ============================================================
 
 def create_services():
 
@@ -82,6 +90,7 @@ def create_services():
         concept_message_repository=concept_message_repository,
         story_project_repository=story_project_repository,
         concept_ai_service=concept_ai_service,
+        blueprint_repository=blueprint_repository,
     )
 
     blueprint_service = BlueprintService(
@@ -136,9 +145,55 @@ def create_services():
     # --------------------------------------------------------
 
     return {
+        "studio_service": StudioService(
+            creation=project_creation_service,
+            blueprints=blueprint_service,
+            projects=story_project_repository,
+            concepts=concept_service,
+            stories=story_repository,
+            images=image_storage,
+        ),
+        "story_origin_service": project_creation_service.origins,
+        "story_ai_service": story_ai_service,
         "concept_service": concept_service,
         "blueprint_service": blueprint_service,
         "project_creation_service": project_creation_service,
         "creative_library_service": creative_library_service,
         "ai_usage_service": ai_usage_service,
     }
+
+
+# ============================================================
+# MANUAL TESTS
+# ============================================================
+
+if __name__ == "__main__":
+
+    from unittest.mock import patch
+
+    # --------------------------------------------------------
+    # TEST SHARED SERVICES
+    # --------------------------------------------------------
+
+    secrets = {
+        "openai": {"api_key": "test"},
+        "spaces": {
+            "access_key": "test", "secret_key": "test",
+            "region": "test", "bucket_name": "test",
+        },
+    }
+
+    # Only check how dependencies are connected. Keep external clients local.
+    with patch.object(st, "secrets", secrets), patch("__main__.AIService"), patch(
+        "__main__.OpenAIImageProvider"
+    ), patch("__main__.DigitalOceanImageStorage"):
+        services = create_services()
+
+    creation = services["project_creation_service"]
+    assert creation.concept_service is services["concept_service"]
+    assert creation.story_ai_service is services["blueprint_service"].story_ai_service
+    assert creation.ai_usage_service is services["ai_usage_service"]
+
+    print("SHARED SERVICES PASSED")
+
+    print("\n--- ALL TESTS PASSED ---")

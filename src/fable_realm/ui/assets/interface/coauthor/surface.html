@@ -1,0 +1,65 @@
+
+        <style>
+        #{root_id} {{
+            position: relative !important;
+            display: block !important;
+            box-sizing: border-box !important;
+            width: 100% !important;
+            height: {height}px !important;
+            min-height: {height}px !important;
+            max-height: {height}px !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            overflow: hidden !important;
+            border: 0 !important;
+            border-radius: 8px !important;
+            background: {BIOS_BACKGROUND} !important;
+            text-align: left !important;
+        }}
+        #{target_id} {{
+            position: absolute !important;
+            top: {padding_top}px !important;
+            left: {padding_left}px !important;
+            right: {padding_left}px !important;
+            display: block !important;
+            width: auto !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            color: {COAUTHOR_GREEN} !important;
+            font-family: {COAUTHOR_FONT} !important;
+            font-size: 13px !important;
+            font-weight: 500 !important;
+            line-height: 1.8 !important;
+            letter-spacing: .12px !important;
+            white-space: pre-wrap !important;
+            overflow-wrap: anywhere !important;
+            text-align: left !important;
+            text-indent: 0 !important;
+            text-shadow: {COAUTHOR_GLOW};
+            visibility: {visibility};
+        }}
+        #{target_id} .fable-coauthor-cursor {{
+            position: absolute;
+            display: inline-block;
+            left: 0;
+            top: 0;
+            margin: 0;
+            pointer-events: none;
+            color: {COAUTHOR_GREEN};
+            font: 700 13px/1 {COAUTHOR_FONT};
+            text-shadow: {COAUTHOR_GLOW};
+            animation: fable-coauthor-cursor-blink 1.05s steps(2, start) infinite;
+        }}
+        @keyframes fable-coauthor-cursor-blink {{
+            0%, 100% {{ opacity: 1; }}
+            50% {{ opacity: 0; }}
+        }}
+        @media (prefers-reduced-motion: reduce) {{
+            #{target_id} .fable-coauthor-cursor {{ animation: none; opacity: 1; }}
+        }}
+        </style>
+        <div id="{root_id}" class="fable-coauthor-surface">
+            <div id="{target_id}" class="fable-coauthor-text fable-coauthor-animated"
+                 data-message-id="{safe_id}" aria-label="{safe_message}" {typewriter_attr}>{safe_message}</div>
+        </div>
+        

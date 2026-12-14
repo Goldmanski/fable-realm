@@ -81,6 +81,12 @@ class OpenAIImageProvider(ImageProvider):
 # ============================================================
 
 if __name__ == "__main__":
+    import sys
+
+    # These exercises use external services or write data to the test database.
+    if "--integration-tests" not in sys.argv or "--local-tests" in sys.argv:
+        print("Integration exercises skipped. Use --integration-tests with test credentials.")
+        raise SystemExit(0)
 
     print("\n=== CREATE ===")
 

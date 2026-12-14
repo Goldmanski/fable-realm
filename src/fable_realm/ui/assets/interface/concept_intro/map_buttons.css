@@ -1,0 +1,208 @@
+
+/* Map-specific geometry only. The reusable card surface and interaction
+   states come from BUTTON_TILE in buttons.py. */
+button.concept-process-card.fable-button--tile {
+    display: flex !important;
+    flex: 1 1 0 !important;
+    width: auto !important;
+    min-width: 0 !important;
+    height: 76px !important;
+    min-height: 76px !important;
+    max-height: 76px !important;
+    padding: 8px 7px 7px !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 4px !important;
+    overflow: hidden !important;
+    font-family: Georgia, serif !important;
+    text-align: center !important;
+    white-space: normal !important;
+}
+
+button.concept-process-card.fable-button--tile > span {
+    position: relative !important;
+    z-index: 2 !important;
+    -webkit-text-fill-color: currentColor !important;
+}
+
+button.concept-process-card.fable-button--tile .concept-process-icon {
+    color: #D6B77E;
+    font-size: 20px;
+    line-height: 1;
+    text-shadow: 0 0 10px rgba(214,183,126,.18);
+}
+
+button.concept-process-card.fable-button--tile .concept-process-title {
+    color: #F1E6D2;
+    font-family: Georgia, serif !important;
+    font-size: clamp(10px, .95vw, 13px) !important;
+    font-weight: 500 !important;
+    line-height: 1.15 !important;
+    letter-spacing: .4px !important;
+    text-align: center;
+    white-space: nowrap;
+}
+
+button.concept-process-card.fable-button--tile .concept-process-status {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    align-self: stretch !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    gap: 5px !important;
+    margin-inline: auto !important;
+    color: #D6B77E;
+    font: 700 7px/1 Arial, sans-serif;
+    letter-spacing: 1px;
+    text-align: center !important;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+button.concept-process-card.fable-button--tile .concept-process-status-icon {
+    display: inline-flex !important;
+    position: relative !important;
+    align-items: center !important;
+    justify-content: center !important;
+    flex: 0 0 9px !important;
+    width: 9px !important;
+    height: 9px !important;
+    margin: 0 !important;
+    line-height: 0 !important;
+}
+
+/* Use the same Arial checkmark glyph as Blueprint's ACCEPTED status. */
+button.concept-process-card.fable-button--tile .concept-process-status-check {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    flex: 0 0 9px !important;
+    width: 9px !important;
+    height: 9px !important;
+    margin: 0 !important;
+    color: #59B96D !important;
+    font: 700 10px/1 Arial, sans-serif !important;
+    line-height: 1 !important;
+    text-shadow: none !important;
+}
+
+/* The map's route SVG is viewport-fixed globally. Explicitly reset that
+   positioning for these inline status symbols so they sit beside the label. */
+button.concept-process-card.fable-button--tile .concept-process-status-icon svg {
+    display: block !important;
+    position: static !important;
+    inset: auto !important;
+    top: auto !important;
+    right: auto !important;
+    bottom: auto !important;
+    left: auto !important;
+    flex: 0 0 9px !important;
+    width: 9px !important;
+    height: 9px !important;
+    overflow: visible !important;
+    fill: none !important;
+    stroke: currentColor !important;
+    stroke-width: 1.45 !important;
+    stroke-linecap: round !important;
+    stroke-linejoin: round !important;
+    pointer-events: none !important;
+}
+
+/* Status labels stay neutral; only their accompanying icons carry state color. */
+button.concept-process-card.fable-button--tile.completed .concept-process-status,
+button.concept-process-card.fable-button--tile.available .concept-process-status {
+    color: #D6B77E !important;
+    text-shadow: 0 0 7px rgba(229,201,143,.16) !important;
+}
+
+button.concept-process-card.fable-button--tile.completed .concept-process-status-icon {
+    color: #59B96D !important;
+    text-shadow: none !important;
+}
+
+button.concept-process-card.fable-button--tile.available .concept-process-status-icon {
+    color: #D6B77E !important;
+    text-shadow: none !important;
+}
+
+button.concept-process-card.fable-button--tile.locked .concept-process-status {
+    color: #9B958B !important;
+    text-shadow: none !important;
+}
+
+button.concept-process-card.fable-button--tile.locked .concept-process-status-icon {
+    color: #9B958B !important;
+    text-shadow: none !important;
+}
+
+button.concept-process-card.fable-button--tile.locked .concept-process-icon,
+button.concept-process-card.fable-button--tile.locked .concept-process-title {
+    color: #9B958B !important;
+    -webkit-text-fill-color: #9B958B !important;
+    text-shadow: none !important;
+}
+
+@media (max-width: 800px) {
+    button.concept-process-card.fable-button--tile {
+        flex: 1 0 78px !important;
+        height: 66px !important;
+        min-height: 66px !important;
+        max-height: 66px !important;
+        padding: 5px 3px !important;
+    }
+
+    button.concept-process-card.fable-button--tile .concept-process-icon {
+        font-size: 17px !important;
+    }
+
+    button.concept-process-card.fable-button--tile .concept-process-title {
+        font-size: 9px !important;
+        white-space: normal !important;
+    }
+
+    button.concept-process-card.fable-button--tile .concept-process-status {
+        font-size: 6px !important;
+        letter-spacing: .5px !important;
+    }
+}
+
+/* Persistent Blueprint-style selection. This is driven by data-selected,
+   not :hover or :focus, so the stronger frame remains after the pointer leaves. */
+button.concept-process-card.fable-button--tile[data-selected="true"] {
+    border: 1.5px solid #D6B77E !important;
+    border-color: #D6B77E !important;
+    box-shadow:
+        inset 2px 0 #D6B77E,
+        0 0 0 1px rgba(214,183,126,.20),
+        0 0 12px rgba(214,183,126,.09) !important;
+}
+
+button.concept-process-card.fable-button--tile[data-selected="true"]:hover:not(:disabled) {
+    border: 1.5px solid var(--fable-button-gold-border-hover) !important;
+    box-shadow:
+        inset 2px 0 #D6B77E,
+        var(--fable-button-gold-hover-outer-glow) !important;
+}
+
+button.concept-process-card.fable-button--tile[data-selected="true"]:active:not(:disabled) {
+    border: 1.5px solid #D6B77E !important;
+    box-shadow: inset 2px 0 #D6B77E !important;
+}
+
+/* A selected tile often keeps keyboard/mouse focus after it is clicked.
+   BUTTON_TILE has a generic focus rule that intentionally removes the
+   hover/focus glow; that rule must not hide the persistent Blueprint-style
+   selected frame or its left accent. Keep selection visible until another
+   tile becomes selected, regardless of whether this tile still has focus. */
+button.concept-process-card.fable-button--tile[data-selected="true"]:focus:not(:active):not(:hover),
+button.concept-process-card.fable-button--tile[data-selected="true"]:focus-visible:not(:active):not(:hover) {
+    outline: none !important;
+    border: 1.5px solid #D6B77E !important;
+    border-color: #D6B77E !important;
+    box-shadow:
+        inset 2px 0 #D6B77E,
+        0 0 0 1px rgba(214,183,126,.20),
+        0 0 12px rgba(214,183,126,.09) !important;
+}

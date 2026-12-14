@@ -32,6 +32,7 @@ class AIResponse:
     ):
         self.content = content
         self.model = model
+        # Read as "usage when it exists, otherwise a fresh dictionary".
         self.usage = usage if usage is not None else {}
 
 # ============================================================
@@ -142,3 +143,4 @@ if __name__ == "__main__":
     print("\n--- AI REQUEST WITH RESPONSE MODEL ---")
     print(structured_request.model)
     print(structured_request.response_model)
+    assert structured_request.response_model is StoryBlueprintSchema

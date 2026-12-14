@@ -1,0 +1,74 @@
+
+<svg
+                        id="concept-map-svg"
+                        class="concept-map-svg"
+                        viewBox="0 0 1675 939"
+                        preserveAspectRatio="xMidYMid slice"
+                        aria-hidden="true"
+                    >
+                        <defs>
+                            <mask id="route-mask-concept" maskUnits="userSpaceOnUse" x="0" y="0" width="1675" height="939">
+                                <path id="route-reveal-concept" class="route-reveal-mask" pathLength="1000"
+                                    d="M 462 581 C 442 578 424 563 423 542 C 422 521 434 499 449 479 C 466 457 488 437 507 415 C 522 398 535 378 546 360" />
+                            </mask>
+                            <mask id="route-mask-blueprint" maskUnits="userSpaceOnUse" x="0" y="0" width="1675" height="939">
+                                <path id="route-reveal-blueprint" class="route-reveal-mask" pathLength="1000"
+                                    d="M 462 581 C 442 578 424 563 423 542 C 422 521 434 499 449 479 C 466 457 488 437 507 415 C 522 398 535 378 546 360 C 577 374 601 390 625 390 C 648 390 665 370 687 361 C 708 352 729 355 750 365 C 774 376 800 381 820 380 C 830 380 832 380 834 380" />
+                            </mask>
+                            <mask id="route-mask-studio" maskUnits="userSpaceOnUse" x="0" y="0" width="1675" height="939">
+                                <path id="route-reveal-studio" class="route-reveal-mask" pathLength="1000"
+                                    d="M 462 581 C 442 578 424 563 423 542 C 422 521 434 499 449 479 C 466 457 488 437 507 415 C 522 398 535 378 546 360 C 577 374 601 390 625 390 C 648 390 665 370 687 361 C 708 352 729 355 750 365 C 774 376 800 381 820 380 C 830 380 832 380 834 380 C 850 366 865 345 886 331 C 908 317 933 309 956 310 C 972 311 979 327 970 345 C 962 363 954 378 967 392 C 989 412 1034 414 1085 405" />
+                            </mask>
+                            <mask id="route-mask-final" maskUnits="userSpaceOnUse" x="0" y="0" width="1675" height="939">
+                                <path id="route-reveal-final" class="route-reveal-mask" pathLength="1000"
+                                    d="M 462 581 C 442 578 424 563 423 542 C 422 521 434 499 449 479 C 466 457 488 437 507 415 C 522 398 535 378 546 360 C 577 374 601 390 625 390 C 648 390 665 370 687 361 C 708 352 729 355 750 365 C 774 376 800 381 820 380 C 830 380 832 380 834 380 C 850 366 865 345 886 331 C 908 317 933 309 956 310 C 972 311 979 327 970 345 C 962 363 954 378 967 392 C 989 412 1034 414 1085 405 C 1098 405 1138 414 1153 432 C 1163 451 1139 468 1105 479 C 1072 489 1040 487 1005 495 C 971 503 942 514 916 527 C 887 541 863 563 844 593" />
+                            </mask>
+                        </defs>
+
+                        <path id="route-highlight-concept" class="route-highlight" mask="url(#route-mask-concept)"
+                            d="M 462 581 C 442 578 424 563 423 542 C 422 521 434 499 449 479 C 466 457 488 437 507 415 C 522 398 535 378 546 360" />
+                        <path id="route-highlight-blueprint" class="route-highlight" mask="url(#route-mask-blueprint)"
+                            d="M 462 581 C 442 578 424 563 423 542 C 422 521 434 499 449 479 C 466 457 488 437 507 415 C 522 398 535 378 546 360 C 577 374 601 390 625 390 C 648 390 665 370 687 361 C 708 352 729 355 750 365 C 774 376 800 381 820 380 C 830 380 832 380 834 380" />
+                        <path id="route-highlight-studio" class="route-highlight" mask="url(#route-mask-studio)"
+                            d="M 462 581 C 442 578 424 563 423 542 C 422 521 434 499 449 479 C 466 457 488 437 507 415 C 522 398 535 378 546 360 C 577 374 601 390 625 390 C 648 390 665 370 687 361 C 708 352 729 355 750 365 C 774 376 800 381 820 380 C 830 380 832 380 834 380 C 850 366 865 345 886 331 C 908 317 933 309 956 310 C 972 311 979 327 970 345 C 962 363 954 378 967 392 C 989 412 1034 414 1085 405" />
+
+
+                        <path id="route-highlight-final" class="route-highlight" mask="url(#route-mask-final)"
+                            d="M 462 581 C 442 578 424 563 423 542 C 422 521 434 499 449 479 C 466 457 488 437 507 415 C 522 398 535 378 546 360 C 577 374 601 390 625 390 C 648 390 665 370 687 361 C 708 352 729 355 750 365 C 774 376 800 381 820 380 C 830 380 832 380 834 380 C 850 366 865 345 886 331 C 908 317 933 309 956 310 C 972 311 979 327 970 345 C 962 363 954 378 967 392 C 989 412 1034 414 1085 405 C 1098 405 1138 414 1153 432 C 1163 451 1139 468 1105 479 C 1072 489 1040 487 1005 495 C 971 503 942 514 916 527 C 887 541 863 563 844 593" />
+
+                        <circle id="pulse-get-started-1" class="marker-pulse-interactive" cx="462" cy="581" r="9" />
+                        <circle id="pulse-get-started-2" class="marker-pulse-interactive" cx="462" cy="581" r="9" />
+                        <circle id="pulse-get-started-3" class="marker-pulse-interactive" cx="462" cy="581" r="9" />
+                        <circle id="marker-get-started-halo" class="marker-halo" cx="462" cy="581" r="13" />
+                        <circle id="marker-get-started-core" class="marker completed" cx="462" cy="581" r="7" />
+                        <text id="marker-get-started-label" class="map-label" x="462" y="619">GET STARTED</text>
+
+                        <circle id="pulse-concept-1" class="marker-pulse-interactive" cx="546" cy="360" r="9" />
+                        <circle id="pulse-concept-2" class="marker-pulse-interactive" cx="546" cy="360" r="9" />
+                        <circle id="pulse-concept-3" class="marker-pulse-interactive" cx="546" cy="360" r="9" />
+                        <circle id="marker-concept-halo" class="marker-halo" cx="546" cy="360" r="15" />
+                        <circle id="marker-concept-core" class="marker" cx="546" cy="360" r="7" />
+                        <text id="marker-concept-label" class="map-label" x="546" y="332">CONCEPT</text>
+
+                        <circle id="pulse-blueprint-1" class="marker-pulse-interactive" cx="834" cy="380" r="9" />
+                        <circle id="pulse-blueprint-2" class="marker-pulse-interactive" cx="834" cy="380" r="9" />
+                        <circle id="pulse-blueprint-3" class="marker-pulse-interactive" cx="834" cy="380" r="9" />
+                        <circle id="marker-blueprint-halo" class="marker-halo" cx="834" cy="380" r="13" />
+                        <circle id="marker-blueprint-core" class="marker" cx="834" cy="380" r="7" />
+                        <text id="marker-blueprint-label" class="map-label" x="834" y="422">BLUEPRINT</text>
+
+                        <circle id="pulse-studio-1" class="marker-pulse-interactive" cx="1085" cy="405" r="9" />
+                        <circle id="pulse-studio-2" class="marker-pulse-interactive" cx="1085" cy="405" r="9" />
+                        <circle id="pulse-studio-3" class="marker-pulse-interactive" cx="1085" cy="405" r="9" />
+                        <circle id="marker-studio-halo" class="marker-halo" cx="1085" cy="405" r="13" />
+                        <circle id="marker-studio-core" class="marker" cx="1085" cy="405" r="7" />
+                        <text id="marker-studio-label" class="map-label" x="1085" y="375">STUDIO</text>
+
+                        <circle id="pulse-final-story-1" class="marker-pulse-interactive" cx="844" cy="593" r="9" />
+                        <circle id="pulse-final-story-2" class="marker-pulse-interactive" cx="844" cy="593" r="9" />
+                        <circle id="pulse-final-story-3" class="marker-pulse-interactive" cx="844" cy="593" r="9" />
+                        <circle id="marker-final-story-halo" class="marker-halo" cx="844" cy="593" r="13" />
+                        <circle id="marker-final-story-core" class="marker" cx="844" cy="593" r="7" />
+                        <text id="marker-final-story-label" class="map-label" x="844" y="559">FINAL STORY</text>
+                    </svg>
+            

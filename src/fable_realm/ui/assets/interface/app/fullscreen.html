@@ -1,0 +1,107 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+
+<style>
+
+html, body {
+    margin: 0;
+    padding: 0;
+    background: transparent;
+    overflow: hidden;
+}
+
+body {
+    box-sizing: border-box;
+    padding-top: 2px;
+}
+
+/* Shared Fable button styles are injected into this iframe. */
+
+</style>
+
+</head>
+
+<body>
+
+<button id="fullscreen_button" class="fable-button fable-button--gold fable-button--icon" aria-label="Enter full screen">
+    <span class="fable-button__label">⛶</span>
+</button>
+
+<script>
+
+const parentDocument = window.parent.document;
+const button = document.getElementById("fullscreen_button");
+
+const fullscreenControl = parentDocument.querySelector(
+    ".st-key-app_fullscreen_control"
+);
+
+
+function updateButton() {
+
+    const fullscreenActive = Boolean(
+        parentDocument.fullscreenElement
+    );
+
+    parentDocument.documentElement.classList.toggle(
+        "fable-app-fullscreen",
+        fullscreenActive
+    );
+
+    if (fullscreenActive) {
+
+        button.querySelector(".fable-button__label").textContent = "×";
+        button.setAttribute("aria-label", "Exit full screen");
+
+        fullscreenControl.dataset.tooltip = "Exit full screen";
+
+    } else {
+
+        button.querySelector(".fable-button__label").textContent = "⛶";
+        button.setAttribute("aria-label", "Enter full screen");
+
+        fullscreenControl.dataset.tooltip = "Enter full screen";
+
+    }
+
+}
+
+
+button.addEventListener("click", async function () {
+
+    try {
+
+        if (parentDocument.fullscreenElement) {
+
+            await parentDocument.exitFullscreen();
+
+        } else {
+
+            await parentDocument.documentElement.requestFullscreen();
+
+        }
+
+    } catch (error) {
+
+        fullscreenControl.dataset.tooltip = (
+            "Fullscreen unavailable. Use F11."
+        );
+
+    }
+
+});
+
+
+parentDocument.addEventListener(
+    "fullscreenchange",
+    updateButton
+);
+
+updateButton();
+
+</script>
+
+</body>
+</html>

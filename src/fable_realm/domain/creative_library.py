@@ -175,7 +175,7 @@ class CreativeLibrary:
         return False
 
 # ============================================================
-# MANUAL TEST
+# MANUAL TESTS
 # ============================================================
 
 if __name__ == "__main__":
@@ -284,7 +284,9 @@ if __name__ == "__main__":
     print(found_location.name)
     print(found_artifact.name)
 
-    print(library.get_character(character_id=999))
+    missing_character = library.get_character(character_id=999)
+    print(missing_character)
+    assert missing_character is None
 
     # --------------------------------------------------------
     # UPDATE ELEMENTS

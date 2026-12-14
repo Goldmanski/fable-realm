@@ -1,0 +1,227 @@
+
+      <script>
+        (() => {
+          let doc;
+          try { doc = window.parent.document; }
+          catch (error) { doc = document; }
+          const appWindow = doc.defaultView || window;
+          const selectors = {
+            workspace: '.st-key-studio_workspace',
+            workbench: '.st-key-studio_workbench',
+            panels: [
+              '.st-key-studio_story_structure',
+              '.st-key-studio_scene_workspace',
+              '.st-key-studio_right_panel'
+            ]
+          };
+          const stateKey = '__studioFullscreenWorkbenchState';
+          const state = appWindow[stateKey] || (appWindow[stateKey] = {
+            snapshots: new Map(),
+            targets: new Set(),
+            observer: null,
+            resizeHandler: null,
+            fullscreenHandler: null,
+            frame: null
+          });
+          state.observer?.disconnect();
+          if (state.resizeHandler) {
+            appWindow.removeEventListener('resize', state.resizeHandler);
+          }
+          if (state.fullscreenHandler) {
+            doc.removeEventListener('fullscreenchange', state.fullscreenHandler);
+          }
+
+          const properties = [
+            'height', 'min-height', 'max-height', 'box-sizing', 'display',
+            'flex', 'flex-direction', 'align-items', 'overflow'
+          ];
+          const capture = (element) => {
+            if (!state.snapshots.has(element)) {
+              const original = {};
+              properties.forEach((property) => {
+                original[property] = {
+                  value: element.style.getPropertyValue(property),
+                  priority: element.style.getPropertyPriority(property)
+                };
+              });
+              state.snapshots.set(element, original);
+            }
+            state.targets.add(element);
+          };
+          const setStyles = (element, values) => {
+            if (!element) return;
+            capture(element);
+            Object.entries(values).forEach(([property, value]) => {
+              if (element.style.getPropertyValue(property) !== value
+                  || element.style.getPropertyPriority(property) !== 'important') {
+                element.style.setProperty(property, value, 'important');
+              }
+            });
+          };
+          const restore = () => {
+            state.snapshots.forEach((original, element) => {
+              properties.forEach((property) => {
+                const saved = original[property];
+                if (saved.value) {
+                  element.style.setProperty(property, saved.value, saved.priority);
+                } else {
+                  element.style.removeProperty(property);
+                }
+              });
+            });
+            state.snapshots.clear();
+            state.targets.clear();
+          };
+          const fitInViewport = () => appWindow.matchMedia('(min-width: 1281px)').matches && (
+            doc.fullscreenElement
+            || doc.documentElement.matches(':fullscreen')
+            || appWindow.matchMedia('(min-height: 740px)').matches
+          );
+
+          const sync = () => {
+            state.frame = null;
+            if (!fitInViewport()) {
+              restore();
+              return;
+            }
+            const workspace = doc.querySelector(selectors.workspace);
+            const workbench = doc.querySelector(selectors.workbench);
+            const row = workbench && Array.from(
+              workbench.querySelectorAll('[data-testid="stHorizontalBlock"]')
+            ).find((element) => element.querySelector('.st-key-studio_story_structure'));
+            const panels = selectors.panels
+              .map((selector) => doc.querySelector(selector))
+              .filter(Boolean);
+            if (!workspace || !workbench || !row || panels.length !== 3) return;
+            const rightPanel = panels.find((panel) =>
+              panel.matches('.st-key-studio_right_panel')
+            );
+            const coauthorFrame = rightPanel?.querySelector(
+              '.st-key-studio_coauthor_frame'
+            );
+
+            const rowTop = row.getBoundingClientRect().top;
+            if (!Number.isFinite(rowTop) || rowTop <= 0) return;
+            const workspaceStyle = appWindow.getComputedStyle(workspace);
+            const bottomGap = Number.parseFloat(workspaceStyle.getPropertyValue('--fable-stage-bottom-gap'));
+            const viewportHeight = appWindow.innerHeight - rowTop - bottomGap;
+            const panelHeight = viewportHeight;
+            if (panelHeight < 240) return;
+            const height = `${panelHeight}px`;
+            const fillHeight = {
+              height,
+              'min-height': '0px',
+              'max-height': height,
+              'box-sizing': 'border-box'
+            };
+
+            // Fit the outer cards to the viewport's safe bottom margin.
+            setStyles(workbench, { ...fillHeight, overflow: 'visible' });
+            setStyles(row, { ...fillHeight, display: 'flex', 'align-items': 'stretch' });
+
+            panels.forEach((panel) => {
+              const column = panel.closest('[data-testid="stColumn"], [data-testid="column"]');
+              if (column) {
+                setStyles(column, {
+                  ...fillHeight,
+                  display: 'flex',
+                  'flex-direction': 'column',
+                  'align-items': 'stretch'
+                });
+                let ancestor = panel.parentElement;
+                while (ancestor && ancestor !== column) {
+                  setStyles(ancestor, {
+                    ...fillHeight,
+                    display: 'flex',
+                    'flex-direction': 'column',
+                    flex: '1 1 0%',
+                    overflow: 'visible'
+                  });
+                  ancestor = ancestor.parentElement;
+                }
+              }
+              const panelOverflow = panel.matches('.st-key-studio_story_structure')
+                ? 'visible'
+                : 'hidden';
+              setStyles(panel, {
+                ...fillHeight,
+                display: 'flex',
+                'flex-direction': 'column',
+                flex: `0 0 ${height}`,
+                overflow: panelOverflow
+              });
+              const innerBlock = panel.querySelector(
+                ':scope > [data-testid="stVerticalBlock"]'
+              );
+              if (innerBlock) {
+                setStyles(innerBlock, {
+                  ...fillHeight,
+                  display: 'flex',
+                  'flex-direction': 'column',
+                  flex: '1 1 0%',
+                  overflow: panelOverflow
+                });
+              }
+            });
+
+            if (rightPanel && coauthorFrame) {
+              const frameTop = coauthorFrame.getBoundingClientRect().top;
+              const targetBottom = rowTop + panelHeight;
+              const frameHeight = Math.max(0, Math.floor(targetBottom - frameTop));
+              if (frameHeight > 0) {
+                const frameSize = `${frameHeight}px`;
+                setStyles(coauthorFrame, {
+                  height: frameSize,
+                  'min-height': '0px',
+                  'max-height': frameSize,
+                  'box-sizing': 'border-box',
+                  display: 'flex',
+                  'flex-direction': 'column',
+                  flex: `0 0 ${frameSize}`,
+                  overflow: 'hidden'
+                });
+                const coauthorInnerBlock = coauthorFrame.querySelector(
+                  ':scope > [data-testid="stVerticalBlock"]'
+                );
+                if (coauthorInnerBlock) {
+                  setStyles(coauthorInnerBlock, {
+                    height: '100%',
+                    'min-height': '0px',
+                    'max-height': '100%',
+                    'box-sizing': 'border-box',
+                    display: 'flex',
+                    'flex-direction': 'column',
+                    flex: '1 1 0%',
+                    overflow: 'hidden'
+                  });
+                }
+              }
+            }
+          };
+          const schedule = () => {
+            if (state.frame !== null) appWindow.cancelAnimationFrame(state.frame);
+            state.frame = appWindow.requestAnimationFrame(sync);
+          };
+
+          state.resizeHandler = schedule;
+          state.fullscreenHandler = schedule;
+          appWindow.addEventListener('resize', schedule, { passive: true });
+          doc.addEventListener('fullscreenchange', schedule);
+          state.observer = new appWindow.ResizeObserver(schedule);
+          [
+            doc.querySelector(selectors.workspace),
+            doc.querySelector(selectors.workbench),
+            ...Array.from(
+              (doc.querySelector(selectors.workbench) || doc).querySelectorAll(
+                '[data-testid="stHorizontalBlock"]'
+              )
+            ).filter((element) => element.querySelector('.st-key-studio_story_structure')),
+            ...selectors.panels.map((selector) => doc.querySelector(selector)),
+            doc.querySelector('.st-key-studio_coauthor_frame')
+          ].filter(Boolean).forEach((element) => state.observer.observe(element));
+          appWindow.requestAnimationFrame(() => appWindow.requestAnimationFrame(sync));
+          appWindow.setTimeout(schedule, 180);
+          appWindow.setTimeout(schedule, 520);
+        })();
+      </script>
+    

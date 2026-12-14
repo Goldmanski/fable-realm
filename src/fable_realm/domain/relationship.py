@@ -28,7 +28,7 @@ class Relationship:
         self.description = description
 
 # ============================================================
-# MANUAL TEST
+# MANUAL TESTS
 # ============================================================
 
 if __name__ == "__main__":
@@ -44,5 +44,6 @@ if __name__ == "__main__":
     print(relationship.id)
     print(relationship.character_id)
     print(relationship.related_character_id)
+    assert relationship.related_character_id == 2
     print(relationship.relationship_type)
     print(relationship.description)

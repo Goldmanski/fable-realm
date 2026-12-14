@@ -1,8 +1,8 @@
-
 # ============================================================
 # IMPORTS
 # ============================================================
 
+from .database_ids import restore_id, optional_id
 from ..domain.story_project import StoryProject
 
 from .database_connection import get_connection
@@ -15,22 +15,17 @@ from .database_connection import get_connection
 class StoryProjectRepository:
 
     # --------------------------------------------------------
-    # ID CONVERSION
-    # --------------------------------------------------------
-
-    def _restore_id(self, value):
-
-        if value is None:
-            return None
-
-        if value.isdigit():
-            return int(value)
-
-        return value
-
-    # --------------------------------------------------------
     # SAVE
     # --------------------------------------------------------
+
+    def insert(self, project, user_id, connection):
+        # A duplicate project identifier must abort the creation transaction.
+        with connection.cursor() as cursor:
+            cursor.execute(
+                """INSERT INTO story_projects (id, title, status, story_id, user_id)
+                   VALUES (%s, %s, %s, NULL, %s)""",
+                (str(project.id), project.title, project.status, user_id),
+            )
 
     def save(self, project, user_id, connection=None):
 
@@ -70,6 +65,7 @@ class StoryProjectRepository:
                     status = EXCLUDED.status,
                     story_id = EXCLUDED.story_id
                 WHERE story_projects.user_id = EXCLUDED.user_id
+                  AND (story_projects.story_id IS NULL OR story_projects.story_id = EXCLUDED.story_id)
                 RETURNING id
                 """,
                 (
@@ -77,9 +73,7 @@ class StoryProjectRepository:
                     project.title,
                     project.status,
                     (
-                        str(project.story_id)
-                        if project.story_id is not None
-                        else None
+                        optional_id(project.story_id)
                     ),
                     user_id,
                 ),
@@ -115,10 +109,10 @@ class StoryProjectRepository:
                         return None
 
                     project = StoryProject(
-                        id=self._restore_id(row[0]),
+                        id=restore_id(row[0]),
                         title=row[1],
                         status=row[2],
-                        story_id=self._restore_id(row[3]),
+                        story_id=restore_id(row[3]),
                     )
 
                     return project
@@ -153,10 +147,10 @@ class StoryProjectRepository:
                         return None
 
                     project = StoryProject(
-                        id=self._restore_id(row[0]),
+                        id=restore_id(row[0]),
                         title=row[1],
                         status=row[2],
-                        story_id=self._restore_id(row[3]),
+                        story_id=restore_id(row[3]),
                     )
 
                     return project
@@ -193,10 +187,10 @@ class StoryProjectRepository:
                     for row in rows:
 
                         project = StoryProject(
-                            id=self._restore_id(row[0]),
+                            id=restore_id(row[0]),
                             title=row[1],
                             status=row[2],
-                            story_id=self._restore_id(row[3]),
+                            story_id=restore_id(row[3]),
                         )
 
                         projects.append(project)
@@ -208,10 +202,16 @@ class StoryProjectRepository:
 
 
 # ============================================================
-# MANUAL TEST
+# MANUAL TESTS
 # ============================================================
 
 if __name__ == "__main__":
+    import sys
+
+    # These exercises use external services or write data to the test database.
+    if "--integration-tests" not in sys.argv or "--local-tests" in sys.argv:
+        print("Integration exercises skipped. Use --integration-tests with test credentials.")
+        raise SystemExit(0)
 
     from ..domain.story import Story
     from ..domain.story_settings import StorySettings
@@ -285,6 +285,8 @@ if __name__ == "__main__":
 
     if loaded_project.id != project.id:
         raise Exception("Project ID test failed.")
+
+    assert loaded_project.id == project.id
 
     if loaded_project.title != project.title:
         raise Exception("Project title test failed.")

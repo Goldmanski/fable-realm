@@ -1,0 +1,208 @@
+
+            <script>
+            (() => {
+              let attempts = 0;
+              let firstLayoutSeenAt = null;
+              let lastLayoutChangeAt = null;
+              let previousLayoutSignature = null;
+              let stableFrameCount = 0;
+              let fallbackTimeoutId = null;
+
+              const appDocument = (() => {
+                try { return window.parent.document; }
+                catch (error) { return document; }
+              })();
+              const appWindow = appDocument.defaultView || window;
+
+              const requiredSelectors = [
+                ".st-key-blueprint_workspace_top",
+                ".st-key-blueprint_topbar",
+                ".st-key-blueprint_topbar [data-testid=\"stHorizontalBlock\"]",
+                ".st-key-blueprint_group_seed",
+                ".st-key-blueprint_group_world",
+                ".st-key-blueprint_group_arc",
+                ".st-key-blueprint_item_title",
+                ".st-key-blueprint_item_synopsis",
+                ".st-key-blueprint_item_genre",
+                ".st-key-blueprint_item_world",
+                ".st-key-blueprint_item_main_characters",
+                ".st-key-blueprint_item_atmosphere",
+                ".st-key-blueprint_item_main_conflict",
+                ".st-key-blueprint_item_plot_outline",
+                ".st-key-blueprint_item_story_direction",
+                ".st-key-blueprint_editor",
+                ".st-key-blueprint_context",
+                ".st-key-blueprint_approval",
+                ".st-key-blueprint_approval [data-testid=\"stHorizontalBlock\"]",
+                ".st-key-blueprint_context .fable-coauthor-heading--bios",
+                '.st-key-blueprint_context [class*="st-key-fable-coauthor-workspace-"]',
+                '.st-key-blueprint_context [data-testid="stTextArea"] textarea',
+                ".st-key-blueprint_editor [data-testid=\"stTextArea\"] textarea",
+                '[data-testid="stMain"]',
+              ];
+
+              const removeOverlay = () => {
+                const overlay = appDocument.getElementById(
+                  "fable-blueprint-transition-overlay"
+                );
+
+                if (fallbackTimeoutId !== null) {
+                  appWindow.clearTimeout(fallbackTimeoutId);
+                  fallbackTimeoutId = null;
+                }
+
+                if (overlay) overlay.remove();
+                appDocument.body.classList.remove("fable-blueprint-transition");
+              };
+
+              const getLayoutSignature = () => {
+                const elements = requiredSelectors.map((selector) =>
+                  appDocument.querySelector(selector)
+                );
+
+                if (elements.some((element) => !element)) return null;
+
+                const main = appDocument.querySelector(
+                  '[data-testid="stMain"]'
+                );
+
+                const measurements = elements.map((element) => {
+                  const rect = element.getBoundingClientRect();
+                  if (rect.width <= 0 || rect.height <= 0) return null;
+
+                  return [
+                    rect.top,
+                    rect.left,
+                    rect.width,
+                    rect.height,
+                    element.scrollHeight,
+                  ].map((value) => Math.round(value * 10) / 10);
+                });
+
+                if (measurements.some((measurement) => measurement === null)) {
+                  return null;
+                }
+
+                measurements.push([
+                  main ? main.scrollTop : null,
+                  main ? main.scrollHeight : null,
+                  main ? main.clientHeight : null,
+                ]);
+
+                return JSON.stringify(measurements);
+              };
+
+              const releaseOverlay = () => {
+                const overlay = appDocument.getElementById(
+                  "fable-blueprint-transition-overlay"
+                );
+                if (!overlay) return true;
+                if (appDocument.querySelector(".st-key-original_plan_summary")) {
+                  removeOverlay();
+                  return true;
+                }
+
+                const conceptStillMounted = Boolean(
+                  appDocument.querySelector(".st-key-concept_workspace")
+                );
+                const blueprintMounted = Boolean(
+                  appDocument.querySelector(".st-key-blueprint_workspace_top")
+                );
+                const errorVisible = Boolean(
+                  appDocument.querySelector('[data-testid="stAlert"]') ||
+                  appDocument.querySelector('[data-testid="stException"]')
+                );
+
+                if (conceptStillMounted) return false;
+
+                if (!blueprintMounted) {
+                  if (errorVisible) {
+                    removeOverlay();
+                    return true;
+                  }
+                  return false;
+                }
+
+                const signature = getLayoutSignature();
+                if (signature === null) {
+                  previousLayoutSignature = null;
+                  lastLayoutChangeAt = null;
+                  stableFrameCount = 0;
+                  return false;
+                }
+
+                const now = appWindow.performance.now();
+                if (firstLayoutSeenAt === null) firstLayoutSeenAt = now;
+
+                if (signature === previousLayoutSignature) {
+                  stableFrameCount += 1;
+                } else {
+                  previousLayoutSignature = signature;
+                  lastLayoutChangeAt = now;
+                  stableFrameCount = 0;
+                }
+
+                const layoutHasSettled =
+                  now - firstLayoutSeenAt >= 650 &&
+                  now - lastLayoutChangeAt >= 220 &&
+                  stableFrameCount >= 8;
+
+                if (!layoutHasSettled) return false;
+
+                removeOverlay();
+                return true;
+              };
+
+              const waitForPageSwap = () => {
+                if (releaseOverlay()) return;
+
+                attempts += 1;
+                if (attempts >= 900) {
+                  const conceptStillMounted = Boolean(
+                    appDocument.querySelector(".st-key-concept_workspace")
+                  );
+                  const blueprintMounted = Boolean(
+                    appDocument.querySelector(".st-key-blueprint_workspace_top")
+                  );
+                  const errorVisible = Boolean(
+                    appDocument.querySelector('[data-testid="stAlert"]') ||
+                    appDocument.querySelector('[data-testid="stException"]')
+                  );
+
+                  if (!conceptStillMounted && (blueprintMounted || errorVisible)) {
+                    removeOverlay();
+                  }
+                  return;
+                }
+
+                appWindow.requestAnimationFrame(waitForPageSwap);
+              };
+
+              // Never leave an update overlay on screen indefinitely if a
+              // nonessential widget is absent or Streamlit fails to finish a rerun.
+              fallbackTimeoutId = appWindow.setTimeout(() => {
+                const conceptStillMounted = Boolean(
+                  appDocument.querySelector(".st-key-concept_workspace")
+                );
+                const blueprintMounted = Boolean(
+                  appDocument.querySelector(".st-key-blueprint_workspace_top")
+                );
+                const errorVisible = Boolean(
+                  appDocument.querySelector('[data-testid="stAlert"]') ||
+                  appDocument.querySelector('[data-testid="stException"]')
+                );
+
+                if (!conceptStillMounted && (blueprintMounted || errorVisible)) {
+                  console.warn(
+                    "[FABLE_BLUEPRINT_TRANSITION] Releasing overlay via safety timeout."
+                  );
+                  removeOverlay();
+                }
+              }, 12000);
+
+              appWindow.requestAnimationFrame(() =>
+                appWindow.requestAnimationFrame(waitForPageSwap)
+              );
+            })();
+            </script>
+            

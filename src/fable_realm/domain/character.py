@@ -57,7 +57,7 @@ class Character:
         return character_copy
 
 # ============================================================
-# MANUAL TEST
+# MANUAL TESTS
 # ============================================================
 
 if __name__ == "__main__":
@@ -78,6 +78,8 @@ if __name__ == "__main__":
     # --------------------------------------------------------
 
     project_character = character.copy_for_project(new_id=101)
+    assert project_character.id == 101
+    assert project_character is not character
 
     # --------------------------------------------------------
     # DISPLAY BOTH OBJECTS

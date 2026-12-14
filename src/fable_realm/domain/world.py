@@ -53,7 +53,7 @@ class World:
         return world_copy
 
 # ============================================================
-# MANUAL TEST
+# MANUAL TESTS
 # ============================================================
 
 if __name__ == "__main__":
@@ -73,6 +73,8 @@ if __name__ == "__main__":
     # --------------------------------------------------------
 
     project_world = world.copy_for_project(new_id=101)
+    assert project_world.id == 101
+    assert project_world is not world
 
     # --------------------------------------------------------
     # MODIFY PROJECT COPY

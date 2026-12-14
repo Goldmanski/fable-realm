@@ -1,0 +1,145 @@
+
+    <script>
+    (() => {
+      const appDocument = (() => {
+        try { return window.parent.document; }
+        catch (error) { return document; }
+      })();
+      const appWindow = appDocument.defaultView || window;
+      const styleId = 'fable-workflow-palette-style';
+      let style = appDocument.getElementById(styleId);
+      if (!style) {
+        style = appDocument.createElement('style');
+        style.id = styleId;
+        appDocument.head.appendChild(style);
+      }
+      style.textContent = `
+        .fable-workflow-progress .fable-workflow-upcoming-arrow {
+          color: #2638CC !important;
+          -webkit-text-fill-color: #2638CC !important;
+        }
+        .fable-workflow-progress .fable-workflow-completed-check,
+        .fable-workflow-progress .fable-workflow-completed-check-pseudo::before,
+        .fable-workflow-progress .fable-workflow-completed-check-pseudo::after {
+          color: #59B96D !important;
+          -webkit-text-fill-color: #59B96D !important;
+        }
+        .blueprint-status-check {
+          color: #59B96D !important;
+        }
+        .blueprint-item-status-marker--accepted,
+        .blueprint-item-status-marker--accepted::before,
+        .blueprint-item-status-marker--accepted::after,
+        .fable-blueprint-accepted-check,
+        .fable-blueprint-accepted-check-pseudo::before,
+        .fable-blueprint-accepted-check-pseudo::after {
+          color: #59B96D !important;
+          -webkit-text-fill-color: #59B96D !important;
+        }
+      `;
+
+      const tintWorkflowStatusGlyphs = () => {
+        appDocument.querySelectorAll('.fable-workflow-progress').forEach((root) => {
+          const walker = appDocument.createTreeWalker(
+            root,
+            appWindow.NodeFilter.SHOW_TEXT
+          );
+          const textNodes = [];
+          while (walker.nextNode()) textNodes.push(walker.currentNode);
+
+          textNodes.forEach((node) => {
+            const parent = node.parentElement;
+            if (!parent || parent.closest(
+              '.fable-workflow-upcoming-arrow, .fable-workflow-completed-check'
+            )) return;
+            const value = node.nodeValue || '';
+            const arrowIndex = value.indexOf('→');
+            let glyphIndex = -1;
+            let glyph = '';
+            let className = '';
+            if (arrowIndex >= 0) {
+              let upcomingContext = parent;
+              while (
+                upcomingContext &&
+                upcomingContext !== root &&
+                !/\bUPCOMING\b/i.test(upcomingContext.textContent || '')
+              ) {
+                upcomingContext = upcomingContext.parentElement;
+              }
+              if (!upcomingContext || upcomingContext === root) return;
+              glyphIndex = arrowIndex;
+              glyph = '→';
+              className = 'fable-workflow-upcoming-arrow';
+            } else {
+              glyphIndex = Math.max(value.indexOf('✓'), value.indexOf('✔'));
+              if (glyphIndex < 0) return;
+              glyph = value[glyphIndex];
+              className = 'fable-workflow-completed-check';
+            }
+
+            const marker = appDocument.createElement('span');
+            marker.className = className;
+            marker.textContent = glyph;
+            const before = value.slice(0, glyphIndex);
+            const after = value.slice(glyphIndex + 1);
+            if (before) node.parentNode.insertBefore(appDocument.createTextNode(before), node);
+            node.parentNode.insertBefore(marker, node);
+            node.nodeValue = after;
+          });
+
+          root.querySelectorAll('*').forEach((element) => {
+            const before = appWindow.getComputedStyle(element, '::before').content || '';
+            const after = appWindow.getComputedStyle(element, '::after').content || '';
+            if (/[✓✔]|\\2713|\\2714/i.test(before + after)) {
+              element.classList.add('fable-workflow-completed-check-pseudo');
+            }
+          });
+        });
+
+        appDocument.querySelectorAll('[class*="st-key-blueprint_item_"]').forEach((item) => {
+          const button = item.querySelector('button');
+          if (!button || !/\bACCEPTED\b/i.test(button.textContent || '')) return;
+
+          const walker = appDocument.createTreeWalker(
+            button,
+            appWindow.NodeFilter.SHOW_TEXT
+          );
+          const textNodes = [];
+          while (walker.nextNode()) textNodes.push(walker.currentNode);
+          textNodes.forEach((node) => {
+            if (node.parentElement?.classList.contains('fable-blueprint-accepted-check')) return;
+            const match = (node.nodeValue || '').match(/^(\s*)([✓✔])(?=\s|$)/);
+            if (!match) return;
+            const check = appDocument.createElement('span');
+            check.className = 'fable-blueprint-accepted-check';
+            check.textContent = match[2];
+            const before = match[1];
+            const after = (node.nodeValue || '').slice(match[0].length);
+            if (before) node.parentNode.insertBefore(appDocument.createTextNode(before), node);
+            node.parentNode.insertBefore(check, node);
+            node.nodeValue = after;
+          });
+
+          [button, ...button.querySelectorAll('*')].forEach((element) => {
+            const before = appWindow.getComputedStyle(element, '::before').content || '';
+            const after = appWindow.getComputedStyle(element, '::after').content || '';
+            if (/[✓✔]/.test(before + after)) {
+              element.classList.add('fable-blueprint-accepted-check-pseudo');
+            }
+          });
+        });
+
+        appDocument.querySelectorAll('.blueprint-item-status-marker--accepted').forEach((marker) => {
+          marker.classList.add('fable-blueprint-accepted-check');
+        });
+      };
+
+      tintWorkflowStatusGlyphs();
+      if (!appWindow.__fableWorkflowPaletteObserver) {
+        const observer = new appWindow.MutationObserver(tintWorkflowStatusGlyphs);
+        appWindow.__fableWorkflowPaletteObserver = observer;
+        observer.observe(appDocument.body, { childList: true, subtree: true });
+      }
+    })();
+    </script>
+    

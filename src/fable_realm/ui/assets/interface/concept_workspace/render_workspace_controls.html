@@ -1,0 +1,110 @@
+
+                    <script>
+                    (() => {
+                      const appDocument = (() => {
+                        try { return window.parent.document; }
+                        catch (error) { return document; }
+                      })();
+                      const appWindow = appDocument.defaultView || window;
+                      const styleId = "fable-blueprint-transition-style";
+                      const overlayId = "fable-blueprint-transition-overlay";
+                      const buttonSelector =
+                        ".st-key-concept_workspace .st-key-concept_blueprint_action button";
+
+                      let transitionStyle = appDocument.getElementById(styleId);
+                      if (!transitionStyle) {
+                        transitionStyle = appDocument.createElement("style");
+                        transitionStyle.id = styleId;
+                        appDocument.head.appendChild(transitionStyle);
+                      }
+                      transitionStyle.textContent = `
+                          #${overlayId} {
+                            position: fixed;
+                            inset: 0;
+                            z-index: 1000002;
+                            display: flex;
+                            align-items: center;
+                            justify-content: center;
+                            box-sizing: border-box;
+                            background: #080b11;
+                            pointer-events: auto;
+                          }
+                          #${overlayId} .blueprint-transition-pill {
+                            display: flex;
+                            align-items: center;
+                            justify-content: center;
+                            gap: 9px;
+                            box-sizing: border-box;
+                            width: max-content;
+                            max-width: calc(100vw - 32px);
+                            padding: 8px 14px;
+                            border: 1px solid rgba(214,183,126,.4);
+                            border-radius: 999px;
+                            background: rgba(12,16,23,.96);
+                            box-shadow: 0 4px 15px rgba(0,0,0,.2);
+                            color: #E0D6C4;
+                          }
+                          #${overlayId} .blueprint-transition-ring {
+                            box-sizing: content-box;
+                            flex: 0 0 14px;
+                            width: 14px;
+                            height: 14px;
+                            border: 2px solid rgba(214,183,126,.25);
+                            border-top-color: #D6B77E;
+                            border-right-color: #D6B77E;
+                            border-radius: 50%;
+                            animation: fable-blueprint-transition-spin .8s linear infinite;
+                          }
+                          #${overlayId} .blueprint-transition-label {
+                            color: #F1E6D2;
+                            font: 12px/18px Georgia, serif;
+                            white-space: nowrap;
+                          }
+                          @keyframes fable-blueprint-transition-spin {
+                            to { transform: rotate(360deg); }
+                          }
+                          body.fable-blueprint-transition .st-key-app_nav_home,
+                          body.fable-blueprint-transition .st-key-app_nav_back {
+                            display: none !important;
+                          }
+                          body.fable-blueprint-transition [data-testid="stSpinner"] {
+                            display: none !important;
+                          }
+                          body.fable-blueprint-transition .st-key-app_fullscreen_control,
+                          body.fable-blueprint-transition .st-key-app_refresh_button {
+                            position: fixed !important;
+                            z-index: 1000003 !important;
+                          }
+                        `;
+
+                      const previousClickHandler =
+                        appDocument.__fableBlueprintTransitionClickHandler;
+                      if (previousClickHandler) {
+                        appDocument.removeEventListener("click", previousClickHandler, true);
+                      }
+
+                      const transitionClickHandler = (event) => {
+                        const clicked = event.target?.closest?.(buttonSelector);
+                        if (!clicked || clicked.disabled) return;
+                        if (appDocument.getElementById(overlayId)) return;
+
+                        const overlay = appDocument.createElement("div");
+                        overlay.id = overlayId;
+                        overlay.setAttribute("role", "status");
+                        overlay.setAttribute("aria-live", "polite");
+                        overlay.innerHTML = `
+                          <div class="blueprint-transition-pill">
+                            <span class="blueprint-transition-ring" aria-hidden="true"></span>
+                            <span class="blueprint-transition-label">Generating your Story Blueprint...</span>
+                          </div>
+                        `;
+                        appDocument.body.classList.add("fable-blueprint-transition");
+                        appDocument.body.appendChild(overlay);
+
+                      };
+
+                      appDocument.__fableBlueprintTransitionClickHandler = transitionClickHandler;
+                      appDocument.addEventListener("click", transitionClickHandler, true);
+                    })();
+                    </script>
+                    

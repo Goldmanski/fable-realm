@@ -1,0 +1,158 @@
+<style>
+        .st-key-studio_story_structure:has(.st-key-story_nav_layout) {overflow:hidden!important;}
+        .st-key-studio_story_structure > [data-testid="stVerticalBlock"] {min-height:0!important;overflow:hidden!important;}
+        .st-key-story_nav_layout {flex:1 1 0%!important;min-height:0!important;overflow:hidden!important;}
+        .st-key-studio_story_structure > [data-testid="stVerticalBlock"] > :has(.studio-panel-heading) {flex:0 0 auto!important;}
+        .st-key-story_nav_layout {display:flex!important;flex-direction:column!important;height:0!important;max-height:none!important;}
+        .st-key-story_nav_layout > [data-testid="stVerticalBlock"] {display:flex!important;flex-direction:column!important;flex:1 1 0%!important;min-height:0!important;height:0!important;gap:8px!important;}
+        .st-key-story_nav_layout > [data-testid="stVerticalBlock"] > :has(.st-key-story_nav_tree) {flex:1 1 0%!important;min-height:0!important;}
+        .st-key-story_nav_layout > [data-testid="stVerticalBlock"] > :has(.st-key-story_nav_review) {flex:0 0 auto!important;min-height:0!important;max-height:none!important;overflow:visible!important;}
+        .st-key-story_nav_tree {flex:1 1 0%!important;min-height:0!important;overflow:hidden!important;}
+        .st-key-story_nav_tree :is([data-testid="stVerticalBlock"],[data-testid="stElementContainer"],[data-testid="stCustomComponentV1"]) {height:100%!important;min-height:0!important;overflow:hidden!important;}
+        .st-key-story_nav_tree iframe {height:100%!important;min-height:0!important;display:block!important;}
+        .st-key-story_nav_review {flex:0 0 auto!important;min-height:0!important;height:auto!important;max-height:none!important;overflow:visible!important;padding-bottom:8px!important;}
+        .st-key-story_nav_review > [data-testid="stVerticalBlock"] {height:auto!important;max-height:none!important;overflow:visible!important;}
+        .st-key-story_nav_review .studio-review-cascade {height:auto!important;max-height:none!important;overflow:visible!important;padding-bottom:8px!important;}
+        .st-key-story_nav_review .studio-review-drawer > summary:focus {
+            outline:none!important;
+            box-shadow:none!important;
+        }
+        .st-key-story_nav_review .studio-review-drawer > summary:focus-visible {
+            outline:1px solid #5368bc!important;
+            outline-offset:2px!important;
+            border-radius:4px!important;
+        }
+
+        /* Native browser drawer: no Streamlit widget or rerun. */
+        .studio-review-drawer > summary {display:flex;align-items:center;justify-content:space-between;gap:6px;cursor:pointer;list-style:none;}
+        .studio-review-drawer > summary::-webkit-details-marker {display:none;}
+        .studio-review-drawer[open] .studio-review-drawer-chevron {
+            display:inline-flex;
+            align-items:center;
+            justify-content:center;
+            width:32px;
+            height:25px;
+            flex-shrink:0;
+            box-sizing:border-box;
+            color:#a6b5ff;
+            background:#191f36;
+            border:1px solid #5368bc;
+            border-radius:5px;
+            transition:background 150ms ease, box-shadow 150ms ease, transform 150ms ease;
+        }
+        .studio-review-drawer[open] .studio-review-drawer-chevron svg {
+            width:16px;
+            height:16px;
+        }
+        .studio-review-drawer[open] > summary:hover .studio-review-drawer-chevron {
+            background:#202a49;
+            box-shadow:0 0 8px #657dff88, inset 0 0 6px #657dff44;
+        }
+        .studio-review-drawer[open] > summary:active .studio-review-drawer-chevron {
+            transform:scale(.92);
+        }
+        @media (prefers-reduced-motion:reduce) {
+            .studio-review-drawer[open] .studio-review-drawer-chevron {transition:none;}
+        }
+        .studio-review-drawer-handle {display:none;}
+        .studio-review-drawer:not([open]) {padding:0!important;border-top:0!important;}
+        .studio-review-drawer:not([open]) > summary {margin:0!important;justify-content:center;}
+        .studio-review-drawer:not([open]) .studio-review-drawer-title,
+        .studio-review-drawer:not([open]) .studio-review-drawer-chevron {display:none;}
+        .studio-review-drawer:not([open]) .studio-review-drawer-handle {display:block;width:52px;text-align:center;border:1px solid #5368bc;border-radius:8px 8px 3px 3px;color:#c5d0ff;background:#171e32;font:18px/22px Georgia,serif;letter-spacing:-3px;padding-right:3px;animation:story-review-handle-pulse 2s ease-in-out infinite;}
+        .st-key-story_nav_review:has(.studio-review-drawer:not([open])) {padding-bottom:0!important;}
+        /* Allocate the remaining panel height to the tree, including when
+           the native review drawer closes. Match keyed blocks and wrappers. */
+        .st-key-studio_story_structure > [data-testid="stVerticalBlock"] > :is(.st-key-story_nav_layout, :has(.st-key-story_nav_layout)) {
+            display:flex!important;flex-direction:column!important;
+            flex:1 1 0%!important;min-height:0!important;height:0!important;
+        }
+        .st-key-story_nav_layout > [data-testid="stVerticalBlock"] {
+            display:grid!important;grid-template-rows:minmax(0,1fr) auto!important;
+            align-content:stretch!important;align-items:stretch!important;
+            flex:1 1 0%!important;height:100%!important;min-height:0!important;
+        }
+        .st-key-story_nav_layout > [data-testid="stVerticalBlock"] > :is(.st-key-story_nav_tree, :has(.st-key-story_nav_tree)) {
+            display:flex!important;flex-direction:column!important;
+            height:100%!important;min-height:0!important;max-height:none!important;
+        }
+        .st-key-story_nav_tree {height:100%!important;max-height:none!important;}
+        .st-key-story_nav_tree iframe {height:100%!important;max-height:none!important;}
+        .st-key-story_nav_layout > [data-testid="stVerticalBlock"] > :is(.st-key-story_nav_review, :has(.st-key-story_nav_review)) {
+            height:auto!important;min-height:0!important;max-height:none!important;overflow:visible!important;
+        }
+        .st-key-story_nav_review:has(.studio-review-drawer:not([open])) :is([data-testid="stElementContainer"], [data-testid="stMarkdown"], [data-testid="stMarkdownContainer"]) {
+            height:auto!important;min-height:0!important;max-height:none!important;overflow:visible!important;
+        }
+        .st-key-story_nav_review .studio-review-drawer:not([open]) {
+            height:auto!important;min-height:30px!important;max-height:none!important;overflow:visible!important;
+        }
+        .studio-review-drawer:not([open]) > summary {min-height:30px!important;overflow:visible!important;align-items:center!important;}
+        /* Streamlit may put the key on the vertical block itself. Size
+           the actual layout block, not only a nested vertical block. */
+        .st-key-studio_story_structure[data-testid="stVerticalBlock"],
+        .st-key-studio_story_structure > [data-testid="stVerticalBlock"] {
+            display:flex!important;flex-direction:column!important;
+            min-height:0!important;box-sizing:border-box!important;
+        }
+        .st-key-story_nav_layout,
+        .st-key-studio_story_structure :is([data-testid="stVerticalBlock"],[data-testid="stVerticalBlockBorderWrapper"]):has(> .st-key-story_nav_layout):not(.st-key-studio_story_structure):not(:has(.studio-panel-heading)) {
+            flex:1 1 0%!important;height:0!important;min-height:0!important;max-height:none!important;
+        }
+        .st-key-story_nav_layout[data-testid="stVerticalBlock"],
+        .st-key-story_nav_layout > [data-testid="stVerticalBlock"] {
+            display:flex!important;flex-direction:column!important;
+            justify-content:flex-start!important;gap:8px!important;
+        }
+        .st-key-story_nav_layout > [data-testid="stVerticalBlock"] {height:100%!important;flex:1 1 0%!important;}
+        .st-key-story_nav_tree,
+        .st-key-story_nav_layout :is([data-testid="stVerticalBlock"],[data-testid="stVerticalBlockBorderWrapper"]):has(> .st-key-story_nav_tree) {
+            flex:1 1 0%!important;height:0!important;min-height:0!important;max-height:none!important;
+            display:flex!important;flex-direction:column!important;
+        }
+        .st-key-story_nav_tree :is([data-testid="stVerticalBlock"],[data-testid="stElementContainer"],[data-testid="stCustomComponentV1"],iframe) {
+            flex:1 1 0%!important;height:100%!important;min-height:0!important;max-height:none!important;
+        }
+        .st-key-story_nav_review {flex:0 0 auto!important;height:auto!important;max-height:none!important;}
+        .st-key-story_nav_review:has(.studio-review-drawer:not([open])) {min-height:34px!important;overflow:visible!important;}
+        .st-key-story_nav_review .studio-review-drawer:not([open]) > summary {height:auto!important;max-height:none!important;min-height:30px!important;}
+        /* The collapsed handle sits inside the lower panel border. */
+        .st-key-studio_story_structure:has(.studio-review-drawer:not([open])) :is([data-testid="stVerticalBlock"], [data-testid="stVerticalBlockBorderWrapper"], [data-testid="stElementContainer"], [data-testid="stMarkdown"], [data-testid="stMarkdownContainer"]):has(.studio-review-drawer:not([open])),
+        .st-key-studio_story_structure:has(.studio-review-drawer:not([open])),
+        .st-key-studio_story_structure:has(.studio-review-drawer:not([open])) > [data-testid="stVerticalBlock"],
+        .st-key-story_nav_layout:has(.studio-review-drawer:not([open])),
+        .st-key-story_nav_layout:has(.studio-review-drawer:not([open])) > [data-testid="stVerticalBlock"] {
+            overflow:visible!important;
+        }
+        .studio-review-drawer:not([open]) .studio-review-drawer-handle {
+            position:relative;
+            z-index:5;
+            transform:translateY(var(--review-tab-offset, 0px));
+            box-sizing:border-box;
+            width:72px;
+            height:16px;
+            padding:0;
+            font:14px/14px Georgia,serif;
+            letter-spacing:-2px;
+            border:1px solid #5264E8;
+            border-radius:7px 7px 0 0;
+            background:#101725;
+            color:#d6dfff;
+            cursor:pointer;
+            animation:studio-illustration-blue-pulse 1.9s ease-in-out infinite;
+        }
+
+        /* Shared Story Structure / Review Path palette. */
+        .studio-review-cascade-node.depth-0 {--review-level-color:#C17B60;}
+        .studio-review-cascade-node.depth-1 {--review-level-color:#D4B675;}
+        .studio-review-cascade-node.depth-2 {--review-level-color:#86B391;}
+        .studio-review-cascade-node:not(.is-target) .studio-review-cascade-icon,
+        .studio-review-cascade-node:not(.is-target) .studio-review-cascade-type {
+            color:var(--review-level-color,#DED6C6)!important;
+        }
+        .studio-review-cascade-node:not(:last-child)::after {
+            border-color:var(--review-level-color,#DED6C6)!important;
+            opacity:.65;
+        }
+        @media (prefers-reduced-motion:reduce) {.studio-review-drawer-handle {animation:none!important;}}
+        </style>

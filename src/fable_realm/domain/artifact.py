@@ -54,7 +54,7 @@ class Artifact:
         return artifact_copy
 
 # ============================================================
-# MANUAL TEST
+# MANUAL TESTS
 # ============================================================
 
 if __name__ == "__main__":
@@ -74,6 +74,8 @@ if __name__ == "__main__":
     # --------------------------------------------------------
 
     project_artifact = artifact.copy_for_project(new_id=303)
+    assert project_artifact.id == 303
+    assert project_artifact is not artifact
 
     # --------------------------------------------------------
     # MODIFY PROJECT COPY

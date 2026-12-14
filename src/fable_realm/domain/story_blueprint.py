@@ -30,6 +30,8 @@ class StoryBlueprint:
         story_direction,
     ):
         self.id = id
+        self.revision = None
+        self.source_revision = None
         self.project_id = project_id
 
         self.title = title

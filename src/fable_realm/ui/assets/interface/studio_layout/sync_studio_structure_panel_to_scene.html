@@ -1,0 +1,50 @@
+
+      <script>
+        (() => {
+          let doc;
+          try { doc = window.parent.document; }
+          catch (error) { doc = document; }
+          const appWindow = doc.defaultView || window;
+          const structure = doc.querySelector('.st-key-studio_story_structure');
+          const scene = doc.querySelector('.st-key-studio_scene_workspace');
+          if (!structure || !scene) return;
+
+          const sync = () => {
+            if (!structure.isConnected || !scene.isConnected) return;
+            if (doc.fullscreenElement || doc.documentElement.matches(':fullscreen') || doc.defaultView.matchMedia('(min-width: 1281px) and (min-height: 740px)').matches) return;
+            const height = Math.round(scene.getBoundingClientRect().height);
+            if (!height) return;
+            structure.style.removeProperty('transform');
+            structure.style.setProperty('box-sizing', 'border-box', 'important');
+            structure.style.setProperty('height', `${height}px`, 'important');
+            structure.style.setProperty('min-height', `${height}px`, 'important');
+            structure.style.setProperty('max-height', `${height}px`, 'important');
+            delete structure.dataset.studioScenePanelShift;
+            delete structure.dataset.studioCoauthorBottomShift;
+          };
+
+          let scheduledFrame = null;
+          const scheduleSync = () => {
+            if (scheduledFrame !== null) appWindow.cancelAnimationFrame(scheduledFrame);
+            scheduledFrame = appWindow.requestAnimationFrame(() => {
+              scheduledFrame = null;
+              sync();
+            });
+          };
+          appWindow.__studioStructurePanelObserver?.disconnect();
+          if (appWindow.ResizeObserver) {
+            const observer = new appWindow.ResizeObserver(scheduleSync);
+            appWindow.__studioStructurePanelObserver = observer;
+            [structure, scene].forEach((element) => observer.observe(element));
+          }
+          if (appWindow.__studioStructurePanelResize) {
+            appWindow.removeEventListener('resize', appWindow.__studioStructurePanelResize);
+          }
+          appWindow.__studioStructurePanelResize = scheduleSync;
+          appWindow.addEventListener('resize', scheduleSync, { passive: true });
+          appWindow.requestAnimationFrame(() => appWindow.requestAnimationFrame(scheduleSync));
+          appWindow.setTimeout(scheduleSync, 220);
+          appWindow.setTimeout(scheduleSync, 620);
+        })();
+      </script>
+    

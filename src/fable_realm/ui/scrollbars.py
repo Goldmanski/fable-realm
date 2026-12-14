@@ -8,6 +8,10 @@ SCROLLBAR_COLOR = "#79694C"
 SCROLLBAR_HOVER_COLOR = "#AA9062"
 
 
+# ============================================================
+# SCROLLBAR CSS
+# ============================================================
+
 def scrollbar_css(selector):
     """Return CSS for one scrolling element or a grouped selector."""
 
@@ -57,9 +61,34 @@ def scrollbar_css(selector):
     """
 
 
+# ============================================================
+# RENDER SCROLLBAR SYSTEM
+# ============================================================
+
 def render_scrollbar_system(*selectors):
+    # The generator sends one CSS fragment per selector directly to join.
     st.html(
         "<style>"
         + "\n".join(scrollbar_css(s) for s in selectors)
         + "</style>"
     )
+
+
+# ============================================================
+# MANUAL TESTS
+# ============================================================
+
+if __name__ == "__main__":
+
+    # --------------------------------------------------------
+    # TEST SCROLLBAR SELECTOR
+    # --------------------------------------------------------
+
+    styles = scrollbar_css(".dialogue")
+    assert ".dialogue::-webkit-scrollbar" in styles
+    assert SCROLLBAR_COLOR in styles
+    assert SCROLLBAR_HOVER_COLOR in styles
+
+    print("SCROLLBAR SELECTOR PASSED")
+
+    print("\n--- ALL TESTS PASSED ---")

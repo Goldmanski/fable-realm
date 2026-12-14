@@ -53,11 +53,23 @@ class Scene:
         self.title = title
         self.content = content
 
-        self.dialogue = dialogue if dialogue is not None else []
-        self.character_ids = character_ids if character_ids is not None else []
+        if dialogue is not None:
+            self.dialogue = dialogue
+        else:
+            self.dialogue = []
+        if character_ids is not None:
+            self.character_ids = character_ids
+        else:
+            self.character_ids = []
         self.location_id = location_id
-        self.artifact_ids = artifact_ids if artifact_ids is not None else []
-        self.relationship_ids = relationship_ids if relationship_ids is not None else []
+        if artifact_ids is not None:
+            self.artifact_ids = artifact_ids
+        else:
+            self.artifact_ids = []
+        if relationship_ids is not None:
+            self.relationship_ids = relationship_ids
+        else:
+            self.relationship_ids = []
         self.illustration_id = illustration_id
 
     # --------------------------------------------------------
@@ -71,17 +83,14 @@ class Scene:
         self.content = content
 
     def character_detach_blockers(self, character_id, relationships):
-        dialogue = [
-            line for line in self.dialogue
-            if line.speaker_character_id == character_id
-        ]
-        attached_relationships = [
-            relationship for relationship in relationships
-            if relationship.id in self.relationship_ids
-            and character_id in (
-                relationship.character_id, relationship.related_character_id
-            )
-        ]
+        dialogue = []
+        for line in self.dialogue:
+            if line.speaker_character_id == character_id:
+                dialogue.append(line)
+        attached_relationships = []
+        for relationship in relationships:
+            if relationship.id in self.relationship_ids and character_id in (relationship.character_id, relationship.related_character_id):
+                attached_relationships.append(relationship)
         return dialogue, attached_relationships
 
     # --------------------------------------------------------
@@ -130,6 +139,8 @@ class Scene:
 # ============================================================
 
 if __name__ == "__main__":
+
+    from .relationship import Relationship
 
     # --------------------------------------------------------
     # TEST 1: CREATE SCENE
@@ -251,6 +262,24 @@ if __name__ == "__main__":
     assert scene.artifact_ids == [200]
     assert scene.relationship_ids == [300]
     assert scene.illustration_id == 400
+
+    # Only dialogue and relationships attached to this scene block removal.
+    attached = Relationship(300, 20, 10, "friend", "Crew members")
+    unrelated = Relationship(301, 10, 30, "friend", "Former colleagues")
+    relationships = [attached, unrelated]
+
+    dialogue, links = scene.character_detach_blockers(10, relationships)
+    assert dialogue == [dialogue_line_1]
+    assert links == [attached]
+
+    # The second speaker's line was removed in test 5.
+    dialogue, links = scene.character_detach_blockers(20, relationships)
+    assert dialogue == []
+    assert links == [attached]
+
+    dialogue, links = scene.character_detach_blockers(30, relationships)
+    assert dialogue == []
+    assert links == []
 
     print("TEST 6 PASSED")
 

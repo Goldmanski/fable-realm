@@ -3,7 +3,24 @@
 # IMPORTS
 # ============================================================
 
+import re
+
 from .scene import Scene
+
+
+# ============================================================
+# CHAPTER TITLES
+# ============================================================
+
+def chapter_title_without_number(title):
+    """Keep the title independent of the chapter's position in the story."""
+    text = str(title or "").strip()
+    # Only remove a numbered heading with a separator. Preserve titles like Chapter 11 Bankruptcy.
+    prefix = r"^chapter\s+(?:\d+|[ivxlcdm]+)\s*(?:[-–—:·]|\.(?!\d)|$)\s*"
+    clean_title = re.sub(prefix, "", text, flags=re.IGNORECASE)
+    return clean_title or "Untitled Chapter"
+
+
 
 # ============================================================
 # CHAPTER
@@ -111,10 +128,20 @@ class Chapter:
         return True
 
 # ============================================================
-# MANUAL TEST
+# MANUAL TESTS
 # ============================================================
 
 if __name__ == "__main__":
+
+    # Check generated headings and titles that intentionally contain numbers.
+    title = chapter_title_without_number("Chapter 2 - Beneath the Surface")
+    print("Chapter title:", title)
+    assert title == "Beneath the Surface"
+    assert chapter_title_without_number("CHAPTER III: Orra") == "Orra"
+    assert chapter_title_without_number("Chapter 11 Bankruptcy") == "Chapter 11 Bankruptcy"
+    assert chapter_title_without_number("Chapter 2") == "Untitled Chapter"
+    assert chapter_title_without_number("Chapter 2.5 - Orra") == "Chapter 2.5 - Orra"
+    assert chapter_title_without_number("Prologue") == "Prologue"
 
     chapter = Chapter(
         id=1,
@@ -201,8 +228,16 @@ if __name__ == "__main__":
 
     print("\n--- REMOVE SCENE ---")
 
-    print(chapter.remove_scene(1))
+    removed = chapter.remove_scene(1)
+    print(removed)
     print(len(chapter.scenes))
+    assert removed is True
+    assert chapter.scenes == [scene_2]
+
+    # The chapter must keep its last scene.
+    removed = chapter.remove_scene(scene_2.id)
+    assert removed is False
+    assert chapter.scenes == [scene_2]
 
     # --------------------------------------------------------
     # TEST NONEXISTENT SCENE
@@ -228,3 +263,9 @@ if __name__ == "__main__":
 
     # Missing scene
     print(chapter.reorder_scenes([1]))
+
+    # --------------------------------------------------------
+    # TEST SUMMARY
+    # --------------------------------------------------------
+
+    print("\n--- ALL TESTS PASSED ---")

@@ -1,8 +1,8 @@
-
 # ============================================================
 # IMPORTS
 # ============================================================
 
+from .database_ids import restore_id
 from ..domain.concept_message import ConceptMessage
 
 from .database_connection import get_connection
@@ -14,79 +14,69 @@ from .database_connection import get_connection
 class ConceptMessageRepository:
 
     # --------------------------------------------------------
-    # ID CONVERSION
-    # --------------------------------------------------------
-
-    def _restore_id(self, value):
-
-        if value is None:
-            return None
-
-        if value.isdigit():
-            return int(value)
-
-        return value
-
-    # --------------------------------------------------------
     # SAVE
     # --------------------------------------------------------
 
-    def save(self, message, user_id):
+    def save(self, message, user_id, connection=None):
+        if connection is not None:
+            return self._save(message, user_id, connection)
 
         connection = get_connection()
-
         try:
             with connection:
-                with connection.cursor() as cursor:
-
-                    # VERIFY PROJECT OWNERSHIP
-
-                    cursor.execute(
-                        """
-                        SELECT concepts.id
-                        FROM concepts
-
-                        JOIN story_projects
-                            ON concepts.project_id = story_projects.id
-
-                        WHERE concepts.id = %s
-                        AND story_projects.user_id = %s
-                        """,
-                        (
-                            str(message.concept_id),
-                            user_id,
-                        ),
-                    )
-
-                    if cursor.fetchone() is None:
-                        raise ValueError("Concept does not belong to this user")
-
-                    # SAVE MESSAGE
-
-                    cursor.execute(
-                        """
-                        INSERT INTO concept_messages (
-                            id,
-                            concept_id,
-                            role,
-                            content,
-                            created_at
-                        )
-                        VALUES (%s, %s, %s, %s, %s)
-                        """,
-                        (
-                            str(message.id),
-                            str(message.concept_id),
-                            message.role,
-                            message.content,
-                            message.created_at,
-                        ),
-                    )
-
-            return message
-
+                return self._save(message, user_id, connection)
         finally:
             connection.close()
+
+    def _save(self, message, user_id, connection):
+        with connection.cursor() as cursor:
+
+            # VERIFY PROJECT OWNERSHIP
+
+            cursor.execute(
+                """
+                SELECT concepts.id
+                FROM concepts
+
+                JOIN story_projects
+                    ON concepts.project_id = story_projects.id
+
+                WHERE concepts.id = %s
+                AND story_projects.user_id = %s
+                AND story_projects.story_id IS NULL FOR UPDATE OF story_projects
+                """,
+                (
+                    str(message.concept_id),
+                    user_id,
+                ),
+            )
+
+            if cursor.fetchone() is None:
+                raise ValueError("Concept does not belong to this user")
+
+            # SAVE MESSAGE
+
+            cursor.execute(
+                """
+                INSERT INTO concept_messages (
+                    id,
+                    concept_id,
+                    role,
+                    content,
+                    created_at
+                )
+                VALUES (%s, %s, %s, %s, %s)
+                """,
+                (
+                    str(message.id),
+                    str(message.concept_id),
+                    message.role,
+                    message.content,
+                    message.created_at,
+                ),
+            )
+
+        return message
 
     # --------------------------------------------------------
     # GET BY CONCEPT ID
@@ -137,8 +127,8 @@ class ConceptMessageRepository:
                     for row in rows:
 
                         message = ConceptMessage(
-                            id=self._restore_id(row[0]),
-                            concept_id=self._restore_id(row[1]),
+                            id=restore_id(row[0]),
+                            concept_id=restore_id(row[1]),
                             role=row[2],
                             content=row[3],
                             created_at=row[4],
@@ -157,6 +147,12 @@ class ConceptMessageRepository:
 # ============================================================
 
 if __name__ == "__main__":
+    import sys
+
+    # These exercises use external services or write data to the test database.
+    if "--integration-tests" not in sys.argv or "--local-tests" in sys.argv:
+        print("Integration exercises skipped. Use --integration-tests with test credentials.")
+        raise SystemExit(0)
 
     from datetime import datetime, timezone
     from uuid import uuid4

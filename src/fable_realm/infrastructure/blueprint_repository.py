@@ -1,8 +1,8 @@
-
 # ============================================================
 # IMPORTS
 # ============================================================
 
+from .database_ids import restore_id
 from psycopg2.extras import Json
 
 from ..domain.story_blueprint import StoryBlueprint
@@ -15,21 +15,14 @@ from .database_connection import get_connection
 # BLUEPRINT REPOSITORY
 # ============================================================
 
+def _optional_json(value):
+    # Keep absent values as SQL NULL.
+    if value is None:
+        return None
+    return Json(value)
+
+
 class BlueprintRepository:
-
-    # --------------------------------------------------------
-    # ID CONVERSION
-    # --------------------------------------------------------
-
-    def _restore_id(self, value):
-
-        if value is None:
-            return None
-
-        if value.isdigit():
-            return int(value)
-
-        return value
 
     # --------------------------------------------------------
     # SAVE
@@ -50,6 +43,7 @@ class BlueprintRepository:
                         SELECT id
                         FROM story_projects
                         WHERE id = %s AND user_id = %s
+                        AND story_id IS NULL FOR UPDATE
                         """,
                         (
                             str(blueprint.project_id),
@@ -63,6 +57,28 @@ class BlueprintRepository:
                         )
 
                     # SAVE BLUEPRINT
+
+                    # All plan writers lock this project first. Check the version
+                    # after that lock, including any time spent waiting for AI.
+                    cursor.execute(
+                        "SELECT xmin::text FROM story_blueprints WHERE project_id = %s",
+                        (str(blueprint.project_id),),
+                    )
+                    current = cursor.fetchone()
+                    revision = None
+                    if current:
+                        revision = current[0]
+                    if revision != blueprint.revision:
+                        raise ValueError("The Blueprint changed. Reload the plan and try again.")
+
+                    if blueprint.source_revision is not None:
+                        cursor.execute(
+                            "SELECT xmin::text FROM concepts WHERE project_id = %s",
+                            (str(blueprint.project_id),),
+                        )
+                        source = cursor.fetchone()
+                        if not source or source[0] != blueprint.source_revision:
+                            raise ValueError("Concept changed during generation. Review it and retry.")
 
                     cursor.execute(
                         """
@@ -156,7 +172,7 @@ class BlueprintRepository:
 
                         WHERE story_blueprints.project_id = EXCLUDED.project_id
 
-                        RETURNING id
+                        RETURNING xmin::text
                         """,
                         (
                             str(blueprint.id),
@@ -178,14 +194,10 @@ class BlueprintRepository:
                             blueprint.world.accepted,
 
                             (
-                                Json(blueprint.main_characters.source_value)
-                                if blueprint.main_characters.source_value is not None
-                                else None
+                                _optional_json(blueprint.main_characters.source_value)
                             ),
                             (
-                                Json(blueprint.main_characters.value)
-                                if blueprint.main_characters.value is not None
-                                else None
+                                _optional_json(blueprint.main_characters.value)
                             ),
                             blueprint.main_characters.accepted,
 
@@ -198,14 +210,10 @@ class BlueprintRepository:
                             blueprint.main_conflict.accepted,
 
                             (
-                                Json(blueprint.plot_outline.source_value)
-                                if blueprint.plot_outline.source_value is not None
-                                else None
+                                _optional_json(blueprint.plot_outline.source_value)
                             ),
                             (
-                                Json(blueprint.plot_outline.value)
-                                if blueprint.plot_outline.value is not None
-                                else None
+                                _optional_json(blueprint.plot_outline.value)
                             ),
                             blueprint.plot_outline.accepted,
 
@@ -215,11 +223,14 @@ class BlueprintRepository:
                         ),
                     )
 
-                    if cursor.fetchone() is None:
+                    saved = cursor.fetchone()
+                    if saved is None:
                         raise ValueError(
                             "Blueprint does not belong to this project"
                         )
 
+            blueprint.revision = saved[0]
+            blueprint.source_revision = None
             return blueprint
 
         finally:
@@ -276,7 +287,8 @@ class BlueprintRepository:
 
                             story_blueprints.story_direction_source_value,
                             story_blueprints.story_direction_value,
-                            story_blueprints.story_direction_accepted
+                            story_blueprints.story_direction_accepted,
+                            story_blueprints.xmin::text
 
                         FROM story_blueprints
 
@@ -298,8 +310,8 @@ class BlueprintRepository:
                         return None
 
                     blueprint = StoryBlueprint(
-                        id=self._restore_id(row[0]),
-                        project_id=self._restore_id(row[1]),
+                        id=restore_id(row[0]),
+                        project_id=restore_id(row[1]),
                         title=BlueprintSection(
                             value=row[2],
                             accepted=row[3],
@@ -346,6 +358,7 @@ class BlueprintRepository:
                         ),
                     )
 
+                    blueprint.revision = row[-1]
                     return blueprint
 
         finally:
@@ -407,6 +420,12 @@ class BlueprintRepository:
 # ============================================================
 
 if __name__ == "__main__":
+    import sys
+
+    # These exercises use external services or write data to the test database.
+    if "--integration-tests" not in sys.argv or "--local-tests" in sys.argv:
+        print("Integration exercises skipped. Use --integration-tests with test credentials.")
+        raise SystemExit(0)
 
     from uuid import uuid4
 

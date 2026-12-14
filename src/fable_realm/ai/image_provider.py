@@ -35,6 +35,7 @@ class ImageResponse:
         self.image_data = image_data
         self.content_type = content_type
         self.model = model
+        # Use the supplied usage object when present. Otherwise create a new empty dictionary.
         self.usage = usage if usage is not None else {}
 
 # ============================================================

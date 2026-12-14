@@ -286,6 +286,10 @@ WORKFLOW_PROGRESS_STYLES = """
 """
 
 
+# ============================================================
+# CALCULATE WORKFLOW PERCENTAGE
+# ============================================================
+
 def calculate_workflow_percentage(active_step, completed_items, total_items):
     """Calculate cumulative progress across Concept, Blueprint and Studio.
 
@@ -325,16 +329,15 @@ def _render_checkpoints(progress_percentage, active_step):
 
     for threshold, label, stage_number in checkpoints:
         is_reached = progress_percentage >= threshold
+        # Append the class when this stage is reached, otherwise append an empty string.
         reached_class = " is-reached" if is_reached else ""
-        pulsing_class = (
-            " is-pulsing"
-            if is_reached and active_step == stage_number
-            else ""
-        )
-        accessible_label = (
-            f"{label} — reached" if is_reached
-            else f"{label} — not reached"
-        )
+        pulsing_class = ""
+        if is_reached and active_step == stage_number:
+            pulsing_class = " is-pulsing"
+        if is_reached:
+            accessible_label = f"{label} — reached"
+        else:
+            accessible_label = f"{label} — not reached"
         markup.append(
             f'<span class="fable-workflow-progress__checkpoint'
             f'{reached_class}{pulsing_class}" '
@@ -344,6 +347,10 @@ def _render_checkpoints(progress_percentage, active_step):
 
     return "".join(markup)
 
+
+# ============================================================
+# RENDER WORKFLOW PROGRESS
+# ============================================================
 
 def render_workflow_progress(active_step, completed_items, total_items):
     """Render the shared, data-driven Concept → Blueprint → Studio indicator.
@@ -422,3 +429,35 @@ def render_workflow_progress(active_step, completed_items, total_items):
     # Keep the same rendering path used by the original shared component.
     # The indicator is static HTML/CSS, so no JavaScript-enabled renderer is needed.
     st.markdown(markup, unsafe_allow_html=True)
+
+
+# ============================================================
+# MANUAL TESTS
+# ============================================================
+
+if __name__ == "__main__":
+
+    # --------------------------------------------------------
+    # TEST STAGE BOUNDARIES
+    # --------------------------------------------------------
+
+    assert calculate_workflow_percentage(1, 0, 7) == 0
+    assert calculate_workflow_percentage(1, 7, 7) == calculate_workflow_percentage(2, 0, 9)
+    assert calculate_workflow_percentage(3, 10, 6) == 100
+
+    print("STAGE BOUNDARIES PASSED")
+
+    # --------------------------------------------------------
+    # TEST INVALID TOTAL
+    # --------------------------------------------------------
+
+    try:
+        calculate_workflow_percentage(1, 1, 0)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("Zero total accepted.")
+
+    print("INVALID TOTAL PASSED")
+
+    print("\n--- ALL TESTS PASSED ---")

@@ -1,6 +1,10 @@
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, create_model
 
+
+# ============================================================
+# CHARACTER SCHEMA
+# ============================================================
 
 class CharacterSchema(BaseModel):
     name: str = Field(description="Character's full name.")
@@ -8,15 +12,27 @@ class CharacterSchema(BaseModel):
     role: str = Field(description="Character's role in the story.")
 
 
+# ============================================================
+# LOCATION SCHEMA
+# ============================================================
+
 class LocationSchema(BaseModel):
     name: str
     description: str
 
 
+# ============================================================
+# ARTIFACT SCHEMA
+# ============================================================
+
 class ArtifactSchema(BaseModel):
     name: str
     description: str
 
+
+# ============================================================
+# RELATIONSHIP SCHEMA
+# ============================================================
 
 class RelationshipSchema(BaseModel):
     character_name: str = Field(
@@ -30,10 +46,18 @@ class RelationshipSchema(BaseModel):
     description: str
 
 
+# ============================================================
+# DIALOGUE LINE SCHEMA
+# ============================================================
+
 class DialogueLineSchema(BaseModel):
     speaker: str = Field(description="Name of the speaking character.")
     text: str
 
+
+# ============================================================
+# SCENE SCHEMA
+# ============================================================
 
 class SceneSchema(BaseModel):
     title: str
@@ -52,11 +76,19 @@ class SceneSchema(BaseModel):
     )
 
 
+# ============================================================
+# CHAPTER SCHEMA
+# ============================================================
+
 class ChapterSchema(BaseModel):
     number: int
     title: str
     scenes: list[SceneSchema]
 
+
+# ============================================================
+# INITIAL STORY SCHEMA
+# ============================================================
 
 class InitialStorySchema(BaseModel):
     characters: list[CharacterSchema]
@@ -64,6 +96,25 @@ class InitialStorySchema(BaseModel):
     artifacts: list[ArtifactSchema]
     relationships: list[RelationshipSchema]
     chapters: list[ChapterSchema]
+
+
+# ============================================================
+# OPENING LENGTH
+# ============================================================
+
+def opening_response_schema(chapter_minimum, scene_minimum):
+    # Derived schemas expose minimum list lengths to the model and validate
+    # them when Instructor parses the response. The base types stay compatible.
+    opening_chapter = create_model(
+        "OpeningChapter",
+        __base__=ChapterSchema,
+        scenes=(list[SceneSchema], Field(min_length=scene_minimum)),
+    )
+    return create_model(
+        "StoryOpening",
+        __base__=InitialStorySchema,
+        chapters=(list[opening_chapter], Field(min_length=chapter_minimum)),
+    )
 
 
 # ============================================================

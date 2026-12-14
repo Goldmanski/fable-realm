@@ -36,6 +36,7 @@ if __name__ == "__main__":
 
     print("Test 1 - OpenAI provider:")
     print(type(provider).__name__)
+    assert type(provider).__name__ == "OpenAIProvider"
 
     # Test 2: Unsupported provider
     try:

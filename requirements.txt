@@ -1,6 +1,7 @@
 # Python 3.11.9
 
 # Application and AI
+markdown-it-py==4.3.0
 streamlit==1.43.2
 pandas==1.5.3
 openai==2.54.0

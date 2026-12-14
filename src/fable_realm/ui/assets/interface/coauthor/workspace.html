@@ -1,0 +1,467 @@
+
+                <style>
+        .st-key-{workspace_key} {{
+            display: block !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            overflow: hidden !important;
+            {workspace_sizing_css}
+        }}
+
+        .{ai_heading_class}, .{user_heading_class} {{
+            display: flex !important;
+            align-items: flex-end !important;
+            justify-content: flex-start !important;
+            gap: 6px !important;
+            width: 100% !important;
+            height: 100% !important;
+            box-sizing: border-box !important;
+            padding-left: 16px !important;
+            color: {USER_TERMINAL_TEXT} !important;
+            font: 14px/1.2 {COAUTHOR_FONT} !important;
+            letter-spacing: 0 !important;
+            white-space: nowrap !important;
+        }}
+        .{ai_heading_class}::before, .{user_heading_class}::before {{
+            content: ">";
+            display: inline-block;
+            flex: 0 0 auto;
+            font: 14px/1 {COAUTHOR_FONT};
+        }}
+        .{ai_heading_class}::before, .{user_heading_class}::before {{
+            color: {USER_TERMINAL_TEXT};
+        }}
+        .{channel_meta_class} {{
+            color: currentColor !important;
+            opacity: .66 !important;
+            font-size: 10px !important;
+            font-weight: 400 !important;
+            letter-spacing: .35px !important;
+        }}
+
+        /* This is the same Streamlit block anchored by Concept's top/right/
+           bottom/left insets. Auto dimensions are essential: the insets own
+           its bounds, then the grid divides the available height. */
+        .st-key-{workspace_key}[data-testid="stVerticalBlock"] {{
+            display: grid !important;
+            grid-template-columns: minmax(0, 1fr) !important;
+            grid-template-rows: 22px minmax(0, 2fr) 21px 22px minmax({user_min_height}px, 1fr) !important;
+            grid-auto-rows: 0 !important;
+            row-gap: 2px !important;
+            box-sizing: border-box !important;
+            {workspace_sizing_css}
+            padding: {workspace_padding} !important;
+            {workspace_frame_css}
+            border-radius: 0 !important;
+            box-shadow: none !important;
+            margin: 0 !important;
+            overflow: hidden !important;
+        }}
+
+        /* One shared computer display with two distinct retro windows. */
+        .{ai_heading_class}, .{user_heading_class} {{
+            display: flex !important;
+            align-items: center !important;
+            justify-content: flex-start !important;
+            gap: 6px !important;
+            width: 100% !important;
+            height: 100% !important;
+            box-sizing: border-box !important;
+            padding: 0 !important;
+            border: 0 !important;
+            border-radius: 0 !important;
+            color: #A6ADB7 !important;
+            font: 14px/1.2 {COAUTHOR_FONT} !important;
+            letter-spacing: 0 !important;
+            white-space: nowrap !important;
+            overflow: hidden !important;
+        }}
+        .{ai_heading_class} {{
+            background: transparent !important;
+            transform: translateY(3px) !important;
+        }}
+        .{user_heading_class} {{
+            color: #A6ADB7 !important;
+            background: transparent !important;
+            border-top: 0 !important;
+            justify-content: space-between !important;
+            overflow: visible !important;
+        }}
+        .{user_heading_labels_class} {{
+            display: inline-flex !important;
+            align-items: center !important;
+            gap: 0 !important;
+            min-width: 0 !important;
+        }}
+        .{mic_button_class} {{
+            display: inline-flex !important;
+            align-items: flex-start !important;
+            align-self: flex-start !important;
+            justify-content: center !important;
+            flex: 0 0 auto !important;
+            box-sizing: border-box !important;
+            height: 27px !important;
+            min-height: 27px !important;
+            max-height: 27px !important;
+            margin: 0 1px 0 auto !important;
+            padding: 0 8px !important;
+            border: 0 !important;
+            border-radius: 0 !important;
+            background: {BIOS_TABS_BLUE} !important;
+            color: {BIOS_TEXT} !important;
+            font: 14px/1.2 {COAUTHOR_FONT} !important;
+            font-weight: 400 !important;
+            letter-spacing: 0 !important;
+            white-space: nowrap !important;
+            cursor: default !important;
+            opacity: 1 !important;
+            transition: transform 100ms ease, box-shadow 100ms ease !important;
+            -webkit-text-fill-color: {BIOS_TEXT} !important;
+            filter: none !important;
+            text-shadow: none !important;
+        }}
+        .{mic_content_class} {{
+            display: inline-flex !important;
+            align-items: center !important;
+            gap: 7px !important;
+            height: 22px !important;
+            white-space: nowrap !important;
+        }}
+        .{mic_button_class}:disabled,
+        .{mic_button_class} {{
+            background-color: {BIOS_TABS_BLUE} !important;
+            background-image: none !important;
+            color: {BIOS_TEXT} !important;
+            -webkit-text-fill-color: {BIOS_TEXT} !important;
+            opacity: 1 !important;
+        }}
+        .{mic_button_class}:disabled span,
+        .{mic_button_class} span,
+        .{mic_icon_class} {{
+            color: {BIOS_TEXT} !important;
+            -webkit-text-fill-color: {BIOS_TEXT} !important;
+            opacity: 1 !important;
+        }}
+        .{mic_button_class}:hover,
+        .{mic_button_class}:disabled:hover {{
+            background-color: #D8D2C4 !important;
+            background-image: none !important;
+            color: {BIOS_ACTIVE_SURFACE} !important;
+            -webkit-text-fill-color: {BIOS_ACTIVE_SURFACE} !important;
+            cursor: pointer !important;
+        }}
+        .{mic_button_class}:hover span,
+        .{mic_button_class}:disabled:hover span,
+        .{mic_button_class}:hover .{mic_icon_class} {{
+            color: {BIOS_ACTIVE_SURFACE} !important;
+            -webkit-text-fill-color: {BIOS_ACTIVE_SURFACE} !important;
+        }}
+        .{mic_button_class}:active:not(:disabled) {{
+            transform: translate(1px, 1px) !important;
+            box-shadow: inset 1px 1px 0 rgba(0, 0, 0, .24) !important;
+        }}
+        @media (prefers-reduced-motion: reduce) {{
+            .{mic_button_class} {{ transition: none !important; }}
+        }}
+        .{mic_icon_class} {{
+            display: block !important;
+            flex: 0 0 14px !important;
+            width: 14px !important;
+            height: 14px !important;
+            background:
+                linear-gradient(currentColor, currentColor) 5px 0 / 4px 1px,
+                linear-gradient(currentColor, currentColor) 4px 1px / 1px 6px,
+                linear-gradient(currentColor, currentColor) 9px 1px / 1px 6px,
+                linear-gradient(currentColor, currentColor) 5px 7px / 4px 1px,
+                linear-gradient(currentColor, currentColor) 2px 4px / 1px 4px,
+                linear-gradient(currentColor, currentColor) 3px 8px / 1px 1px,
+                linear-gradient(currentColor, currentColor) 4px 9px / 1px 1px,
+                linear-gradient(currentColor, currentColor) 5px 10px / 4px 1px,
+                linear-gradient(currentColor, currentColor) 9px 9px / 1px 1px,
+                linear-gradient(currentColor, currentColor) 10px 8px / 1px 1px,
+                linear-gradient(currentColor, currentColor) 11px 4px / 1px 4px,
+                linear-gradient(currentColor, currentColor) 6px 11px / 2px 2px,
+                linear-gradient(currentColor, currentColor) 4px 13px / 6px 1px !important;
+            background-repeat: no-repeat !important;
+            color: {BIOS_TEXT} !important;
+        }}
+        .{ai_heading_class}::before, .{user_heading_class}::before {{
+            content: none !important;
+        }}
+        .{channel_meta_class} {{
+            margin-left: 6px !important;
+            padding-left: 0 !important;
+            border: 0 !important;
+            color: currentColor !important;
+            opacity: 1 !important;
+            font-size: inherit !important;
+            font-weight: 400 !important;
+            letter-spacing: 0 !important;
+        }}
+        .st-key-{workspace_key} #{output_id} {{
+            box-sizing: border-box !important;
+            border: 1px solid {BIOS_BORDER} !important;
+            border-radius: 0 !important;
+            background: {BIOS_BACKGROUND} !important;
+            box-shadow: none !important;
+        }}
+
+        .st-key-{workspace_key}[data-testid="stVerticalBlock"] > [data-testid="stElementContainer"] {{
+            position: relative !important;
+            inset: auto !important;
+            box-sizing: border-box !important;
+            width: 100% !important;
+            min-width: 0 !important;
+            min-height: 0 !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            overflow: hidden !important;
+        }}
+        .st-key-{workspace_key}[data-testid="stVerticalBlock"] > [data-testid="stElementContainer"]:nth-child(1) {{
+            height: 22px !important;
+            min-height: 22px !important;
+            max-height: 22px !important;
+        }}
+        .st-key-{workspace_key}[data-testid="stVerticalBlock"] > [data-testid="stElementContainer"]:nth-child(3) {{
+            height: 22px !important;
+            min-height: 22px !important;
+            max-height: 22px !important;
+            overflow: visible !important;
+        }}
+        .st-key-{workspace_key}[data-testid="stVerticalBlock"] > [data-testid="stElementContainer"]:nth-child(3) {{
+            grid-row: 4 !important;
+        }}
+        .st-key-{workspace_key}[data-testid="stVerticalBlock"] > [data-testid="stElementContainer"]:nth-child(2) {{
+            display: flex !important;
+            grid-row: 2 !important;
+            height: 100% !important;
+            max-height: 100% !important;
+        }}
+        .st-key-{workspace_key}[data-testid="stVerticalBlock"] > [data-testid="stElementContainer"]:nth-child(2) [data-testid="stHtml"],
+        .st-key-{workspace_key}[data-testid="stVerticalBlock"] > [data-testid="stElementContainer"]:nth-child(2) iframe {{
+            display: block !important;
+            flex: 1 1 auto !important;
+            width: 100% !important;
+            height: 100% !important;
+            min-width: 0 !important;
+            min-height: 0 !important;
+            max-height: 100% !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            overflow: hidden !important;
+        }}
+        .st-key-{workspace_key}[data-testid="stVerticalBlock"] > [data-testid="stElementContainer"]:nth-child(4) {{
+            grid-row: 5 !important;
+            display: flex !important;
+            height: 100% !important;
+            max-height: 100% !important;
+        }}
+        .st-key-{workspace_key}[data-testid="stVerticalBlock"] > *:has(.st-key-{input_panel_key}) {{
+            grid-row: 5 !important;
+            display: flex !important;
+            width: 100% !important;
+            height: 100% !important;
+            min-width: 0 !important;
+            min-height: 0 !important;
+            max-height: 100% !important;
+            overflow: hidden !important;
+        }}
+        /* BIOS terminal: blue setup palette, square single frame, and
+           Enter handled by the shared runtime. */
+        .st-key-{input_panel_key} {{
+            position: relative !important;
+            display: flex !important;
+            flex-direction: column !important;
+            flex: 1 1 0% !important;
+            box-sizing: border-box !important;
+            width: 100% !important;
+            height: 100% !important;
+            min-width: 0 !important;
+            min-height: 0 !important;
+            max-height: 100% !important;
+            gap: 0 !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            border: 1px solid {BIOS_BORDER} !important;
+            border-radius: 0 !important;
+            background: {BIOS_BACKGROUND} !important;
+            box-shadow: none !important;
+            overflow: hidden !important;
+        }}
+        .st-key-{input_panel_key}:focus-within {{
+            border-color: #A6ADB7 !important;
+            box-shadow: none !important;
+        }}
+
+        .st-key-{input_panel_key} [data-testid="stForm"] {{
+            position: relative !important;
+            display: flex !important;
+            flex: 1 1 0% !important;
+            flex-direction: column !important;
+            box-sizing: border-box !important;
+            width: 100% !important;
+            height: 100% !important;
+            min-width: 0 !important;
+            min-height: 0 !important;
+            max-height: 100% !important;
+            gap: 0 !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            overflow: hidden !important;
+        }}
+
+        .st-key-{input_panel_key} [data-testid="stVerticalBlockBorderWrapper"],
+        .st-key-{input_panel_key} [data-testid="stVerticalBlockBorderWrapper"] > div,
+        .st-key-{input_panel_key} [data-testid="stForm"] [data-testid="stVerticalBlock"] {{
+            display: flex !important;
+            flex: 1 1 0% !important;
+            flex-direction: column !important;
+            box-sizing: border-box !important;
+            width: 100% !important;
+            height: 100% !important;
+            min-width: 0 !important;
+            min-height: 0 !important;
+            max-height: none !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            overflow: hidden !important;
+        }}
+
+        .st-key-{input_panel_key} [data-testid="stVerticalBlock"] {{
+            position: static !important;
+            display: flex !important;
+            flex-direction: column !important;
+            align-items: stretch !important;
+            box-sizing: border-box !important;
+            width: 100% !important;
+            height: 100% !important;
+            min-width: 0 !important;
+            min-height: 0 !important;
+            gap: 0 !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            overflow: hidden !important;
+        }}
+
+        .st-key-{input_panel_key} [data-testid="stElementContainer"]:has([data-testid="stTextArea"]) {{
+            display: flex !important;
+            flex: 1 1 auto !important;
+            width: 100% !important;
+            height: 100% !important;
+            min-width: 0 !important;
+            min-height: 0 !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            max-height: none !important;
+            flex-basis: 0% !important;
+            overflow: hidden !important;
+        }}
+
+        .st-key-{input_key},
+        .st-key-{input_panel_key} [data-testid="stTextArea"],
+        .st-key-{input_panel_key} [data-testid="stTextAreaRootElement"],
+        .st-key-{input_panel_key} [data-baseweb="textarea"],
+        .st-key-{input_key} [data-testid="stTextArea"],
+        .st-key-{input_key} [data-testid="stTextAreaRootElement"],
+        .st-key-{input_key} [data-baseweb="textarea"],
+        .st-key-{input_panel_key} [data-baseweb="textarea"] {{
+            box-sizing: border-box !important;
+            display: flex !important;
+            flex-direction: column !important;
+            align-items: stretch !important;
+            width: 100% !important;
+            height: 100% !important;
+            min-width: 0 !important;
+            min-height: 0 !important;
+            max-height: none !important;
+            flex: 1 1 0% !important;
+            margin: 0 !important;
+            border-radius: 0 !important;
+            overflow: hidden !important;
+            clip-path: none !important;
+            background: {BIOS_BACKGROUND} !important;
+        }}
+
+        .st-key-{input_key} [data-baseweb="textarea"],
+        .st-key-{input_panel_key} [data-baseweb="textarea"] {{
+            flex: 1 1 auto !important;
+            border: 0 !important;
+            border-radius: 0 !important;
+            background: {BIOS_SURFACE} !important;
+            box-shadow: none !important;
+            overflow: hidden !important;
+            clip-path: none !important;
+            background-clip: padding-box !important;
+        }}
+
+        /* BaseWeb paints the visible textarea surface on this inner wrapper;
+           rounding only the outer textarea root leaves a square strip below. */
+        .st-key-{input_key} [data-baseweb="base-input"],
+        .st-key-{input_panel_key} [data-baseweb="base-input"] {{
+            box-sizing: border-box !important;
+            width: 100% !important;
+            height: 100% !important;
+            min-height: 0 !important;
+            border: 0 !important;
+            border-radius: 0 !important;
+            overflow: hidden !important;
+            background: {BIOS_SURFACE} !important;
+            background-clip: padding-box !important;
+        }}
+
+        .st-key-{input_key} textarea,
+        .st-key-{input_panel_key} textarea {{
+            box-sizing: border-box !important;
+            display: block !important;
+            flex: 1 1 auto !important;
+            width: 100% !important;
+            height: 100% !important;
+            min-height: 0 !important;
+            max-height: none !important;
+            border-radius: 0 !important;
+            padding: 13px 15px !important;
+            border: 0 !important;
+            outline: 0 !important;
+            background: transparent !important;
+            color: {BIOS_TEXT} !important;
+            caret-color: {BIOS_TEXT} !important;
+            caret-shape: block !important;
+            font-family: {COAUTHOR_FONT} !important;
+            font-size: 13px !important;
+            line-height: 1.55 !important;
+            letter-spacing: .15px !important;
+            text-align: left !important;
+            vertical-align: top !important;
+            white-space: pre-wrap !important;
+            overflow-wrap: anywhere !important;
+            word-break: break-word !important;
+            overflow-x: hidden !important;
+            overflow-y: auto !important;
+            resize: none !important;
+            box-shadow: none !important;
+            background-clip: padding-box !important;
+        }}
+
+        .st-key-{input_key} textarea::placeholder,
+        .st-key-{input_panel_key} textarea::placeholder {{
+            color: {BIOS_MUTED} !important;
+            font-family: {COAUTHOR_FONT} !important;
+            opacity: 1 !important;
+        }}
+
+        .st-key-{input_panel_key} [data-testid="stElementContainer"]:has(button[type="submit"]),
+        .st-key-{input_panel_key} [data-testid="stElementContainer"]:has([data-testid="stFormSubmitButton"]),
+        .st-key-{input_panel_key} [data-testid="stFormSubmitButton"],
+        .st-key-{input_panel_key} button[type="submit"] {{
+            display: none !important;
+            width: 0 !important;
+            height: 0 !important;
+            min-height: 0 !important;
+            max-height: 0 !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            border: 0 !important;
+        }}
+        {workspace_compact_css}
+        </style>
+        

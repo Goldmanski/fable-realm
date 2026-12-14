@@ -1,7 +1,15 @@
+# ============================================================
+# IMPORTS
+# ============================================================
+
 import streamlit as st
 
 from src.fable_realm.ui.buttons import BUTTON_GOLD, render_button_system
 
+
+# ============================================================
+# NAVIGATE TO
+# ============================================================
 
 def navigate_to(page):
     if page == "intro":
@@ -32,6 +40,10 @@ def _button(label, key, page=None):
     elif st.button(label, key=key, use_container_width=True):
         st.toast(f"{label.strip()} is coming soon.")
 
+
+# ============================================================
+# RENDER NAVIGATION
+# ============================================================
 
 def render_navigation(
     active_page,
@@ -147,6 +159,17 @@ def render_navigation(
     </style>
     """)
 
+    # Long summaries scroll with their controls so the buttons never cover text.
+    if active_page == "summary":
+        st.html("""
+        <style>
+        body .st-key-app_navigation {
+            position: static !important;
+            padding-right: 120px;
+        }
+        </style>
+        """)
+
     with st.container(key="app_navigation"):
         if hero:
             spacer, language, sign_in = st.columns([10, 1.2, 1.2])
@@ -160,15 +183,18 @@ def render_navigation(
             with home:
                 _button("⌂ HOME", "app_nav_home", "home")
 
+        elif active_page == "studio" and not studio:
+            home, world_map, _ = st.columns([1.2, 1.2, 10.0])
+            with home:
+                _button("⌂ HOME", "app_nav_home", "home")
+            with world_map:
+                _button("🗺 MAP", "app_nav_world_map", "intro")
+
         elif back_page is not None:
             show_world_map = (
-                (
-                    active_page in ("concept", "blueprint")
-                    and back_page in ("intro", "concept")
-                )
-                or (active_page == "studio" and back_page == "blueprint")
+                active_page in ("concept", "blueprint")
+                and back_page in ("intro", "concept")
             )
-
             if show_world_map:
                 home, world_map, back, _ = st.columns([1.2, 1.2, 1.2, 8.8])
                 with home:
@@ -191,6 +217,7 @@ def render_navigation(
             with language:
                 _button("ENGLISH ⌄", "app_nav_language")
             with sign_in:
+                # Use the first label for a signed-in user and the second label otherwise.
                 account_label = "SIGN OUT" if st.session_state.get("authenticated") else "SIGN IN"
                 _button(account_label, "app_nav_sign_in")
             with tokens:
@@ -200,7 +227,8 @@ def render_navigation(
             with subscribe:
                 _button("SUBSCRIBE", "app_nav_subscribe")
 
-    st.html('<div class="app-navigation-spacer"></div>')
+    if active_page != "summary":
+        st.html('<div class="app-navigation-spacer"></div>')
 
     # Navigation buttons use the same explicit global design tokens as every
     # other Fable Realm action; compact changes geometry only.
@@ -218,3 +246,45 @@ def render_navigation(
         ],
         helper_key="app_navigation_button_system",
     )
+
+
+# ============================================================
+# MANUAL TESTS
+# ============================================================
+
+if __name__ == "__main__":
+
+    from unittest.mock import patch
+
+    # --------------------------------------------------------
+    # TEST INTRO AND BLUEPRINT NAVIGATION
+    # --------------------------------------------------------
+
+    session = {"concept_workspace_active": True}
+    with patch.object(st, "session_state", session):
+        navigate_to("intro")
+        assert session["current_page"] == "concept"
+        assert session["concept_workspace_active"] is False
+        navigate_to("blueprint")
+        navigate_to("blueprint")
+        assert session["blueprint_scroll_reset_token"] == 2
+
+    print("INTRO AND BLUEPRINT NAVIGATION PASSED")
+
+    # Studio offers the map. Only summaries offer Back to the map.
+    with patch.object(st, "button") as button, patch("__main__.render_button_system"):
+        render_navigation("studio")
+        keys = []
+        for call in button.call_args_list:
+            keys.append(call.kwargs["key"])
+        print("Studio controls:", keys)
+        assert keys == ["app_nav_home", "app_nav_world_map"]
+
+        button.reset_mock()
+        render_navigation("summary", back_page="intro")
+        back = button.call_args.kwargs
+        print("Summary return destination:", back["args"])
+        assert back["key"] == "app_nav_back"
+        assert back["args"] == ("intro",)
+
+    print("\n--- ALL TESTS PASSED ---")

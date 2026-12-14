@@ -1,0 +1,589 @@
+
+    <script>
+    (() => {
+      // Older Streamlit runs this script inside an iframe. Chrome blocks
+      // programmatic focus there unless the host iframe delegates the feature.
+      // Set permission on this runtime iframe, then reload its srcdoc once so
+      // the new document inherits it before autofocus runs.
+      const focusPolicy = "focus-without-user-activation";
+      try {
+        const runtimeFrame = window.frameElement;
+        const currentAllow = runtimeFrame?.getAttribute("allow") || "";
+        const alreadyDelegated = currentAllow
+          .split(";")
+          .some((rule) => rule.trim().split(/\s+/)[0] === focusPolicy);
+        const parentDocument = window.parent.document;
+        const parentAllowsFocus = !parentDocument.featurePolicy ||
+          !parentDocument.featurePolicy.allowsFeature ||
+          parentDocument.featurePolicy.allowsFeature(focusPolicy);
+        const frameSource = runtimeFrame?.getAttribute("srcdoc");
+
+        if (
+          runtimeFrame &&
+          !alreadyDelegated &&
+          parentAllowsFocus &&
+          frameSource !== null
+        ) {
+          runtimeFrame.setAttribute(
+            "allow",
+            `${currentAllow}${currentAllow.trim() ? "; " : ""}${focusPolicy}`
+          );
+          window.parent.__fableCoauthorInputIdentity = null;
+          window.parent.__fableCoauthorTypingObserver?.disconnect();
+          window.parent.__fableCoauthorTypingObserver = null;
+          window.parent.__fableCoauthorTypingObserverVersion = null;
+          runtimeFrame.srcdoc = `${frameSource}\n<!-- fable-coauthor-focus-policy -->`;
+          return;
+        }
+      } catch (error) {
+        // Keep the shared typewriter active if the host browser disallows access.
+      }
+
+      const appDocument = (() => {
+        try { return window.parent.document; }
+        catch (error) { return document; }
+      })();
+      const appWindow = appDocument.defaultView || window;
+      const selector = '.fable-coauthor-animated[data-typewriter="true"]';
+      const coauthorInputSelector =
+        '[class*="st-key-fable-coauthor-input-panel-"] textarea:not(:disabled), ' +
+        '[class*="st-key-fable-coauthor-user-input-"] textarea:not(:disabled), ' +
+        'textarea[placeholder*="STORY INPUT"]:not(:disabled), ' +
+        '[data-testid="stChatInput"] textarea:not(:disabled), ' +
+        '[class*="st-key-blueprint_improve_"] textarea:not(:disabled), ' +
+        '[class*="st-key-blueprint_improve_"] input:not(:disabled), ' +
+        '.st-key-studio_ai_message textarea:not(:disabled)';
+      const coauthorInputFocusSelector = '.fable-coauthor-input:not(:disabled)';
+      const findCoauthorInputs = () => {
+        const inputs = Array.from(appDocument.querySelectorAll(coauthorInputSelector));
+        const activeInputs = new Set(inputs);
+        appDocument.querySelectorAll('.fable-coauthor-input').forEach((input) => {
+          if (!activeInputs.has(input)) input.classList.remove('fable-coauthor-input');
+        });
+        inputs.forEach((input) => input.classList.add('fable-coauthor-input'));
+        return Array.from(appDocument.querySelectorAll(coauthorInputFocusSelector));
+      };
+      const states = appWindow.__fableCoauthorTypingStates ||
+        (appWindow.__fableCoauthorTypingStates = new Map());
+      const compilerStates = appWindow.__fableCoauthorCompilerStates ||
+        (appWindow.__fableCoauthorCompilerStates = new Map());
+      // One shared pacing multiplier for the intro, post-user processing,
+      // and AI response typewriters: 20% more time per animation beat.
+      const COAUTHOR_TIMING_SCALE = 1.2;
+      const scaleCoauthorDelay = (milliseconds) =>
+        Math.round(milliseconds * COAUTHOR_TIMING_SCALE);
+      const COAUTHOR_TIMING = Object.freeze({
+        characterBase: 6,
+        characterJitter: 5,
+        spacePauseChance: 0.34,
+        spacePauseBase: 7,
+        spacePauseJitter: 12,
+        commaPauseBase: 42,
+        commaPauseJitter: 34,
+        sentencePauseBase: 58,
+        sentencePauseJitter: 42,
+        occasionalPauseChance: 0.035,
+        occasionalPauseBase: 24,
+        occasionalPauseJitter: 30,
+        lineBreakBase: 24,
+        lineBreakJitter: 18,
+        statusBase: 320,
+        statusJitter: 120,
+      });
+      const coauthorCharacterDelay = (character) => {
+        if (character === "\n") {
+          return scaleCoauthorDelay(
+            COAUTHOR_TIMING.lineBreakBase +
+              Math.floor(Math.random() * COAUTHOR_TIMING.lineBreakJitter)
+          );
+        }
+        let delay = COAUTHOR_TIMING.characterBase +
+          Math.floor(Math.random() * COAUTHOR_TIMING.characterJitter);
+        if (character === " " && Math.random() < COAUTHOR_TIMING.spacePauseChance) {
+          delay += COAUTHOR_TIMING.spacePauseBase +
+            Math.floor(Math.random() * COAUTHOR_TIMING.spacePauseJitter);
+        } else if (",;:".includes(character)) {
+          delay += COAUTHOR_TIMING.commaPauseBase +
+            Math.floor(Math.random() * COAUTHOR_TIMING.commaPauseJitter);
+        } else if (".!?".includes(character)) {
+          delay += COAUTHOR_TIMING.sentencePauseBase +
+            Math.floor(Math.random() * COAUTHOR_TIMING.sentencePauseJitter);
+        } else if (Math.random() < COAUTHOR_TIMING.occasionalPauseChance) {
+          delay += COAUTHOR_TIMING.occasionalPauseBase +
+            Math.floor(Math.random() * COAUTHOR_TIMING.occasionalPauseJitter);
+        }
+        return scaleCoauthorDelay(Math.max(8, delay));
+      };
+
+      const getCoauthorInputIdentity = (input) => {
+        if (!input) return null;
+        const owner = input.closest(
+          '[class*="st-key-fable-coauthor-input-panel-"], ' +
+          '[class*="st-key-fable-coauthor-user-input-"], ' +
+          '[class*="st-key-blueprint_improve_"], ' +
+          '.st-key-studio_ai_message, [data-testid="stChatInput"]'
+        );
+        const ownerClass = Array.from(owner?.classList || []).find((name) =>
+          name.startsWith("st-key-fable-coauthor-input-panel-") ||
+          name.startsWith("st-key-fable-coauthor-user-input-") ||
+          name.startsWith("st-key-blueprint_improve_") ||
+          name === "st-key-studio_ai_message"
+        );
+        return ownerClass || owner?.id ||
+          input.getAttribute("aria-label") || input.getAttribute("placeholder") || input.id;
+      };
+
+      const syncCoauthorInputAutofocus = () => {
+        const input = findCoauthorInputs()[0];
+        const inputIdentity = getCoauthorInputIdentity(input);
+        if (!inputIdentity) {
+          appWindow.__fableCoauthorInputIdentity = null;
+          return;
+        }
+        if (appWindow.__fableCoauthorInputIdentity === inputIdentity) return;
+        appWindow.__fableCoauthorInputIdentity = inputIdentity;
+        const startingActiveElement = appDocument.activeElement;
+        const retryDelays = [0, 90, 220, 480];
+        const focusAttempt = (attemptIndex) => {
+          const currentInput = findCoauthorInputs()[0];
+          if (!currentInput) {
+            if (attemptIndex + 1 < retryDelays.length) {
+              appWindow.setTimeout(
+                () => focusAttempt(attemptIndex + 1),
+                retryDelays[attemptIndex + 1]
+              );
+            } else {
+              appWindow.__fableCoauthorInputIdentity = null;
+            }
+            return;
+          }
+          if (getCoauthorInputIdentity(currentInput) !== inputIdentity) return;
+
+          const activeElement = appDocument.activeElement;
+          if (
+            attemptIndex > 0 &&
+            activeElement !== startingActiveElement &&
+            activeElement !== currentInput
+          ) return;
+
+          currentInput.focus({ preventScroll: true });
+          if (
+            appDocument.activeElement !== currentInput &&
+            attemptIndex + 1 < retryDelays.length
+          ) {
+            appWindow.setTimeout(
+              () => focusAttempt(attemptIndex + 1),
+              retryDelays[attemptIndex + 1]
+            );
+          } else if (appDocument.activeElement !== currentInput) {
+            appWindow.__fableCoauthorInputIdentity = null;
+          }
+        };
+        appWindow.requestAnimationFrame(() => focusAttempt(0));
+      };
+
+      const getNodes = (target) => {
+        const walker = appDocument.createTreeWalker(
+          target,
+          appWindow.NodeFilter.SHOW_TEXT,
+          {
+            acceptNode(node) {
+              if (node.parentElement && node.parentElement.closest('.fable-coauthor-cursor')) {
+                return appWindow.NodeFilter.FILTER_REJECT;
+              }
+              // Keep empty text nodes in the traversal. The typewriter clears
+              // each node while preparing its first frame; dropping a node as
+              // soon as its value becomes empty shifts every later segment
+              // and makes appendAtIndex address a missing node on the next
+              // timer tick.
+              return appWindow.NodeFilter.FILTER_ACCEPT;
+            }
+          }
+        );
+        const nodes = [];
+        let node;
+        while ((node = walker.nextNode())) nodes.push(node);
+        return nodes;
+      };
+
+      const ensureCursor = (target) => {
+        let cursor = target.querySelector('.fable-coauthor-cursor');
+        if (cursor) return cursor;
+        cursor = appDocument.createElement('span');
+        cursor.className = 'fable-coauthor-cursor';
+        cursor.setAttribute('aria-hidden', 'true');
+        cursor.textContent = '▌';
+        target.appendChild(cursor);
+        return cursor;
+      };
+
+      const positionCursor = (target, nodes, segments, characterIndex) => {
+        const cursor = ensureCursor(target);
+        if (!nodes.length) return;
+
+        let remaining = Math.max(0, characterIndex);
+        let node = nodes[nodes.length - 1];
+        let offset = (segments[segments.length - 1] || '').length;
+        for (let itemIndex = 0; itemIndex < segments.length; itemIndex += 1) {
+          const segmentLength = (segments[itemIndex] || '').length;
+          if (remaining <= segmentLength) {
+            node = nodes[itemIndex];
+            offset = remaining;
+            break;
+          }
+          remaining -= segmentLength;
+        }
+
+        const range = appDocument.createRange();
+        range.setStart(node, Math.min(offset, node.nodeValue.length));
+        range.collapse(true);
+        let caretRect = range.getBoundingClientRect();
+        let caretLeft = caretRect.left;
+        let caretTop = caretRect.top;
+        if ((!caretRect.height || !caretRect.width) && offset > 0) {
+          range.setStart(node, offset - 1);
+          range.setEnd(node, offset);
+          caretRect = range.getBoundingClientRect();
+          caretLeft = caretRect.right;
+          caretTop = caretRect.top;
+        }
+
+        const targetRect = target.getBoundingClientRect();
+        if (caretRect.height) {
+          cursor.style.left = `${caretLeft - targetRect.left + target.scrollLeft}px`;
+          cursor.style.top = `${caretTop - targetRect.top + target.scrollTop}px`;
+        }
+      };
+
+      const writePrefix = (nodes, segments, index) => {
+        let remaining = index;
+        nodes.forEach((node, itemIndex) => {
+          const segment = segments[itemIndex] || '';
+          const count = Math.max(0, Math.min(remaining, segment.length));
+          node.nodeValue = segment.slice(0, count);
+          remaining -= count;
+        });
+      };
+
+      const appendAtIndex = (nodes, segments, index) => {
+        let offset = index;
+        for (let itemIndex = 0; itemIndex < segments.length; itemIndex += 1) {
+          const segment = segments[itemIndex] || '';
+          if (offset < segment.length) {
+            nodes[itemIndex].nodeValue = segment.slice(0, offset + 1);
+            return;
+          }
+          offset -= segment.length;
+        }
+      };
+
+      const startTarget = (target) => {
+        const messageId = target.getAttribute('data-message-id') || target.id;
+        if (!messageId) return false;
+        let nodes = getNodes(target);
+        if (!nodes.length) return false;
+
+        let state = states.get(messageId);
+        if (!state) {
+          const segments = nodes.map((node) => node.nodeValue || '');
+          const fullText = segments.join('');
+          if (!fullText) return false;
+          state = {
+            segments,
+            fullText,
+            index: 0,
+            running: false,
+            complete: false,
+            timerId: null,
+            lastProgressAt: 0,
+            missingTargetAttempts: 0,
+          };
+          states.set(messageId, state);
+        } else if (state.complete) {
+          // A completed response must remain fully visible after Streamlit reruns.
+          target.style.visibility = 'visible';
+          const completeNodes = getNodes(target);
+          positionCursor(target, completeNodes, state.segments, state.fullText.length);
+          return true;
+        }
+
+        if (nodes.length !== state.segments.length) {
+          const currentSegments = nodes.map((node) => node.nodeValue || '');
+          if (currentSegments.join('').length >= state.index) {
+            state.segments = currentSegments;
+            state.fullText = currentSegments.join('');
+          }
+        }
+
+        const now = appWindow.Date.now();
+        if (state.running) {
+          writePrefix(nodes, state.segments, state.index);
+          target.style.visibility = 'visible';
+          positionCursor(target, nodes, state.segments, state.index);
+          const timerPending = state.timerId !== null && state.timerId !== undefined;
+          if (timerPending && now - state.lastProgressAt < 1800) return false;
+          if (now - state.lastProgressAt < 1800) return false;
+          state.running = false;
+          state.timerId = null;
+        }
+
+        state.running = true;
+        state.lastProgressAt = now;
+        target.style.visibility = 'visible';
+        writePrefix(nodes, state.segments, state.index);
+        positionCursor(target, nodes, state.segments, state.index);
+
+        const finish = () => {
+          const currentTarget = appDocument.getElementById(target.id);
+          if (!currentTarget || !currentTarget.isConnected) {
+            state.running = false;
+            state.timerId = null;
+            return false;
+          }
+          const currentNodes = getNodes(currentTarget);
+          writePrefix(currentNodes, state.segments, state.fullText.length);
+          currentTarget.style.visibility = 'visible';
+          positionCursor(currentTarget, currentNodes, state.segments, state.fullText.length);
+          state.index = state.fullText.length;
+          state.running = false;
+          state.complete = true;
+          state.timerId = null;
+          state.lastProgressAt = appWindow.Date.now();
+          const nextTargetId = currentTarget.getAttribute('data-typewriter-next');
+          if (nextTargetId && !state.followupScheduled) {
+            state.followupScheduled = true;
+            const holdDuration = Math.max(
+              0,
+              Number(currentTarget.getAttribute('data-typewriter-hold') || 0)
+            );
+            state.followupTimer = appWindow.setTimeout(() => {
+              const introTarget = appDocument.getElementById(messageId);
+              if (!introTarget) return;
+              introTarget.classList.add('fable-coauthor-system-intro--leaving');
+              state.followupTimer = appWindow.setTimeout(() => {
+                appDocument.getElementById(messageId)?.remove();
+                const nextTarget = appDocument.getElementById(nextTargetId);
+                if (!nextTarget) return;
+                nextTarget.style.visibility = 'visible';
+                nextTarget.setAttribute('data-typewriter', 'true');
+                startTarget(nextTarget);
+              }, 180);
+            }, holdDuration);
+          }
+          return true;
+        };
+
+        if (appWindow.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          return finish();
+        }
+
+        const typeNextCharacter = () => {
+          const currentTarget = appDocument.getElementById(target.id);
+          if (!currentTarget || !currentTarget.isConnected) {
+            state.missingTargetAttempts = (state.missingTargetAttempts || 0) + 1;
+            if (state.missingTargetAttempts >= 100) {
+              state.running = false;
+              state.timerId = null;
+              return;
+            }
+            state.lastProgressAt = appWindow.Date.now();
+            state.timerId = appWindow.setTimeout(typeNextCharacter, 60);
+            return;
+          }
+
+          nodes = getNodes(currentTarget);
+          if (nodes.length !== state.segments.length) {
+            const currentSegments = nodes.map((node) => node.nodeValue || '');
+            if (currentSegments.join('').length >= state.index) {
+              state.segments = currentSegments;
+              state.fullText = currentSegments.join('');
+            }
+          }
+          state.timerId = null;
+          state.missingTargetAttempts = 0;
+          writePrefix(nodes, state.segments, state.index);
+          if (state.index >= state.fullText.length) {
+            finish();
+            return;
+          }
+
+          const character = state.fullText.charAt(state.index);
+          appendAtIndex(nodes, state.segments, state.index);
+          state.index += 1;
+          state.lastProgressAt = appWindow.Date.now();
+          positionCursor(currentTarget, nodes, state.segments, state.index);
+
+          const delay = coauthorCharacterDelay(character);
+          state.timerId = appWindow.setTimeout(typeNextCharacter, delay);
+        };
+
+        typeNextCharacter();
+        return false;
+      };
+
+      // Enter sends the BIOS-style chat input; Shift+Enter inserts a newline.
+      // The hidden Streamlit form button provides the normal server-side submit
+      // event, so the textarea stays a native multiline widget.
+      const previousEnterSubmitHandler = appDocument.__fableCoauthorEnterSubmitHandler;
+      if (previousEnterSubmitHandler) {
+        appDocument.removeEventListener("keydown", previousEnterSubmitHandler, true);
+      }
+
+      const startCompilerAnimation = (input, outputOverride = null) => {
+        const workspace = input?.closest(
+          '[class*="st-key-fable-coauthor-workspace-"]'
+        );
+        const output = outputOverride ||
+          workspace?.querySelector(".fable-coauthor-response") ||
+          workspace?.querySelector(".fable-coauthor-text");
+        if (!output) return;
+        const messageId = output.getAttribute("data-message-id") || output.id;
+        if (!messageId) return;
+
+        let state = compilerStates.get(messageId);
+        if (!state) {
+          const inputLength = input
+            ? String(input.value || "").length
+            : Number(output.getAttribute("data-input-length") || 0);
+          const source = [
+            "Initializing narrative interface...",
+            "Establishing context connection...",
+            "Loading story context...",
+            "Preparing creative feedback...",
+          ];
+          state = {
+            messageId, source, displayText: "", line: 0, word: 0,
+            beat: 0, completed: [], timerId: null, output,
+          };
+          compilerStates.set(messageId, state);
+        }
+
+        // Streamlit replaces st.html output nodes during a rerun. Reattach the
+        // in-flight compiler state to the replacement node so it continues at
+        // its current character instead of flashing and starting over.
+        state.output = output;
+        output.__fableCoauthorCompiling = true;
+        output.setAttribute("data-thinking", "true");
+        if (input) {
+          output.setAttribute("data-input-length", String(String(input.value || "").length));
+        }
+        states.delete(messageId);
+        output.removeAttribute("data-typewriter");
+        output.querySelectorAll(".fable-coauthor-cursor").forEach((cursor) => cursor.remove());
+        output.style.visibility = "visible";
+        output.style.whiteSpace = "pre-wrap";
+        if (output.textContent !== state.displayText) {
+          output.textContent = state.displayText;
+        }
+        const tick = () => {
+          state.timerId = null;
+          const currentOutput = state.output;
+          if (!currentOutput || !currentOutput.isConnected ||
+              currentOutput.getAttribute("data-thinking") !== "true") {
+            if (currentOutput) currentOutput.__fableCoauthorCompiling = false;
+            compilerStates.delete(messageId);
+            return;
+          }
+          const words = state.source[state.line].split(" ");
+          const decoded = words.slice(0, state.word).join(" ");
+          const binary = words.slice(state.word).join(" ").replace(/[^ ]/g,
+            () => Math.random() < .5 ? "0" : "1");
+          state.displayText = [...state.completed,
+            "> " + [decoded, binary].filter(Boolean).join(" ") + " ▌"].join("\n");
+          if (currentOutput.textContent !== state.displayText) {
+            currentOutput.textContent = state.displayText;
+          }
+          let delay = 45 + Math.random() * 65;
+          if (++state.beat >= 3) {
+            state.beat = 0;
+            if (state.word < words.length) state.word++;
+            else {
+              state.completed.push("> " + state.source[state.line]);
+              state.line = (state.line + 1) % state.source.length;
+              if (state.line === 0) state.completed = [];
+              state.word = 0;
+              delay = 350 + Math.random() * 250;
+            }
+          }
+          state.timerId = appWindow.setTimeout(tick, delay);
+        };
+
+        if (state.timerId === null) tick();
+      };
+
+      const enterSubmitHandler = (event) => {
+        const target = event.target;
+        if (
+          !target ||
+          target.tagName !== "TEXTAREA" ||
+          event.key !== "Enter" ||
+          event.shiftKey ||
+          event.altKey ||
+          event.isComposing ||
+          event.keyCode === 229
+        ) return;
+
+        const inputWrapper = target.closest(
+          '[class*="st-key-fable-coauthor-input-panel-"]'
+        ) || target.closest('[class*="st-key-fable-coauthor-user-input-"]');
+        if (!inputWrapper) return;
+
+        const form = target.closest('[data-testid="stForm"]') ||
+          target.closest("form") ||
+          inputWrapper.querySelector('[data-testid="stForm"]') ||
+          inputWrapper;
+        // Streamlit's generated submit button has no literal type attribute;
+        // its DOM property is "submit". Find it by property, not CSS selector.
+        const submitButton = Array.from(form?.querySelectorAll("button") || [])
+          .find((button) => button.type === "submit");
+        if (!submitButton || submitButton.disabled) return;
+
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        startCompilerAnimation(target);
+        submitButton.click();
+      };
+      appDocument.__fableCoauthorEnterSubmitHandler = null;
+
+      const scanTargets = () => {
+        syncCoauthorInputAutofocus();
+        const targets = Array.from(appDocument.querySelectorAll(selector));
+        targets.forEach((target) => {
+          startTarget(target);
+        });
+
+        appDocument.querySelectorAll(
+          '.fable-coauthor-animated[data-thinking="true"]'
+        ).forEach((target) => startCompilerAnimation(null, target));
+
+        const inputs = Array.from(appDocument.querySelectorAll("textarea"))
+          .filter((target) => target.closest(
+            '[class*="st-key-fable-coauthor-input-panel-"], ' +
+            '[class*="st-key-fable-coauthor-user-input-"]'
+          ));
+        inputs.forEach((target) => {
+          const previousHandler = target.__fableCoauthorEnterSubmitHandler;
+          if (previousHandler === enterSubmitHandler) return;
+          if (previousHandler) {
+            target.removeEventListener("keydown", previousHandler, true);
+          }
+          target.__fableCoauthorEnterSubmitHandler = enterSubmitHandler;
+          target.addEventListener("keydown", enterSubmitHandler, true);
+        });
+      };
+
+      const runtimeVersion = "coauthor-main-document-v3";
+      if (appWindow.__fableCoauthorTypingObserverVersion !== runtimeVersion) {
+        appWindow.__fableCoauthorTypingObserver?.disconnect();
+        const observer = new appWindow.MutationObserver(() => scanTargets());
+        appWindow.__fableCoauthorTypingObserver = observer;
+        appWindow.__fableCoauthorTypingObserverVersion = runtimeVersion;
+        observer.observe(appDocument.body, { childList: true, subtree: true });
+      }
+
+      appWindow.requestAnimationFrame(scanTargets);
+      appWindow.setTimeout(scanTargets, 60);
+      appWindow.setTimeout(scanTargets, 220);
+    })();
+    </script>
+    

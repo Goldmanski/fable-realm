@@ -1,8 +1,8 @@
-
 # ============================================================
 # IMPORTS
 # ============================================================
 
+from .database_ids import restore_id
 from ..domain.creative_library import CreativeLibrary
 from ..domain.character import Character
 from ..domain.world import World
@@ -16,20 +16,6 @@ from .database_connection import get_connection
 # ============================================================
 
 class CreativeLibraryRepository:
-
-    # --------------------------------------------------------
-    # RESTORE ID
-    # --------------------------------------------------------
-
-    def _restore_id(self, value):
-
-        if value is None:
-            return None
-
-        if value.isdigit():
-            return int(value)
-
-        return value
 
     # --------------------------------------------------------
     # SAVE
@@ -191,7 +177,7 @@ class CreativeLibraryRepository:
     def _build_library(self, cursor, library_id):
 
         library = CreativeLibrary(
-            id=self._restore_id(library_id)
+            id=restore_id(library_id)
         )
 
         # GET CHARACTERS
@@ -208,7 +194,7 @@ class CreativeLibraryRepository:
 
         for row in cursor.fetchall():
             character = Character(
-                id=self._restore_id(row[0]),
+                id=restore_id(row[0]),
                 name=row[1],
                 description=row[2],
                 role=row[3],
@@ -230,7 +216,7 @@ class CreativeLibraryRepository:
 
         for row in cursor.fetchall():
             world = World(
-                id=self._restore_id(row[0]),
+                id=restore_id(row[0]),
                 name=row[1],
                 description=row[2],
             )
@@ -251,7 +237,7 @@ class CreativeLibraryRepository:
 
         for row in cursor.fetchall():
             location = Location(
-                id=self._restore_id(row[0]),
+                id=restore_id(row[0]),
                 name=row[1],
                 description=row[2],
             )
@@ -272,7 +258,7 @@ class CreativeLibraryRepository:
 
         for row in cursor.fetchall():
             artifact = Artifact(
-                id=self._restore_id(row[0]),
+                id=restore_id(row[0]),
                 name=row[1],
                 description=row[2],
             )
@@ -362,6 +348,12 @@ class CreativeLibraryRepository:
 # ============================================================
 
 if __name__ == "__main__":
+    import sys
+
+    # These exercises use external services or write data to the test database.
+    if "--integration-tests" not in sys.argv or "--local-tests" in sys.argv:
+        print("Integration exercises skipped. Use --integration-tests with test credentials.")
+        raise SystemExit(0)
 
     from ..domain.character import Character
     from ..domain.world import World
@@ -446,6 +438,7 @@ if __name__ == "__main__":
         raise Exception("Get by ID test failed: incorrect artifacts count")
 
     print("Library and all elements loaded correctly")
+    assert loaded_library.id == library.id
 
     # --------------------------------------------------------
     # VERIFY ELEMENT DATA

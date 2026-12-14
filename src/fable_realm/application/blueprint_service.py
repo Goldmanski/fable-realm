@@ -1,8 +1,9 @@
-
 # ============================================================
 # IMPORTS
 # ============================================================
 
+from ..domain.blueprint_section import validate_section_value
+from src.fable_realm.domain.story_origin import BLUEPRINT_FIELDS
 from ..infrastructure.blueprint_repository import BlueprintRepository
 from ..infrastructure.story_project_repository import StoryProjectRepository
 
@@ -16,17 +17,7 @@ class BlueprintService:
     # CONSTANTS
     # --------------------------------------------------------
 
-    SECTION_NAMES = [
-        "title",
-        "synopsis",
-        "genre",
-        "world",
-        "main_characters",
-        "atmosphere",
-        "main_conflict",
-        "plot_outline",
-        "story_direction",
-    ]
+    SECTION_NAMES = BLUEPRINT_FIELDS
 
     # --------------------------------------------------------
     # INITIALIZATION
@@ -63,13 +54,13 @@ class BlueprintService:
         section_name,
         value,
         user_id,
+        expected_revision=None,
     ):
 
         if section_name not in self.SECTION_NAMES:
             raise ValueError("Unknown blueprint section.")
 
-        if value is None or value == "" or value == []:
-            raise ValueError("Section value cannot be empty.")
+        validate_section_value(section_name, value)
 
         blueprint = self.get_blueprint(
             project_id=project_id,
@@ -80,6 +71,8 @@ class BlueprintService:
             raise ValueError(
                 "Blueprint not found or does not belong to this user."
             )
+        if expected_revision is not None and blueprint.revision != expected_revision:
+            raise ValueError("This plan changed. Reload and review it before continuing.")
 
         section = getattr(blueprint, section_name)
 
@@ -103,6 +96,7 @@ class BlueprintService:
         user_instruction,
         model,
         user_id,
+        expected_revision=None,
     ):
 
         if section_name not in self.SECTION_NAMES:
@@ -126,6 +120,8 @@ class BlueprintService:
             raise ValueError(
                 "Blueprint not found or does not belong to this user."
             )
+        if expected_revision is not None and blueprint.revision != expected_revision:
+            raise ValueError("This plan changed. Reload and review it before continuing.")
 
         response = self.story_ai_service.generate_blueprint_section(
             blueprint=blueprint,
@@ -136,15 +132,7 @@ class BlueprintService:
 
         value = response.content.value
 
-        if section_name in ["main_characters", "plot_outline"]:
-
-            if not isinstance(value, list) or not all(
-                isinstance(item, str) for item in value
-            ):
-                raise ValueError("Section must contain a list of strings.")
-
-        elif not isinstance(value, str):
-            raise ValueError("Section must contain a string.")
+        validate_section_value(section_name, value)
 
         section = getattr(blueprint, section_name)
 
@@ -166,6 +154,7 @@ class BlueprintService:
         project_id,
         section_name,
         user_id,
+        expected_revision=None,
     ):
 
         if section_name not in self.SECTION_NAMES:
@@ -180,11 +169,12 @@ class BlueprintService:
             raise ValueError(
                 "Blueprint not found or does not belong to this user."
             )
+        if expected_revision is not None and blueprint.revision != expected_revision:
+            raise ValueError("This plan changed. Reload and review it before continuing.")
 
         section = getattr(blueprint, section_name)
 
-        if section.value is None or section.value == "" or section.value == []:
-            raise ValueError("Cannot accept an empty section.")
+        validate_section_value(section_name, section.value)
 
         section.accept()
 
@@ -199,7 +189,7 @@ class BlueprintService:
     # ACCEPT ALL
     # --------------------------------------------------------
 
-    def accept_all(self, project_id, user_id):
+    def accept_all(self, project_id, user_id, expected_revision=None):
 
         blueprint = self.get_blueprint(
             project_id=project_id,
@@ -210,15 +200,16 @@ class BlueprintService:
             raise ValueError(
                 "Blueprint not found or does not belong to this user."
             )
+        if expected_revision is not None and blueprint.revision != expected_revision:
+            raise ValueError("This plan changed. Reload and review it before continuing.")
 
         for section_name in self.SECTION_NAMES:
 
             section = getattr(blueprint, section_name)
 
-            if section.value is None or section.value == "" or section.value == []:
-                continue
-
-            section.accept()
+            if section.value not in (None, "", []):
+                validate_section_value(section_name, section.value)
+                section.accept()
 
         self.blueprint_repository.save(
             blueprint=blueprint,
@@ -232,6 +223,33 @@ class BlueprintService:
 # ============================================================
 
 if __name__ == "__main__":
+    import sys
+
+    from unittest.mock import MagicMock
+
+    # Session B has saved a different title since session A opened the editor.
+    plans = MagicMock()
+    service = BlueprintService(plans, MagicMock())
+    plan = plans.get_by_project_id.return_value
+    plan.revision = "B"
+    plan.title.value = "A revised title"
+    try:
+        service.accept_section("project", "title", "user", expected_revision="A")
+    except ValueError as error:
+        print("Stale approval refused:", error)
+        assert "changed" in str(error)
+    else:
+        raise AssertionError("An unseen title was approved.")
+    plans.save.assert_not_called()
+    plan.title.accept.assert_not_called()
+    service.accept_section("project", "title", "user", expected_revision="B")
+    plans.save.assert_called_once()
+    print("Current revision accepted.")
+
+    # These exercises use external services or write data to the test database.
+    if "--integration-tests" not in sys.argv or "--local-tests" in sys.argv:
+        print("Integration exercises skipped. Use --integration-tests with test credentials.")
+        raise SystemExit(0)
 
     from uuid import uuid4
 
@@ -414,6 +432,7 @@ if __name__ == "__main__":
 
     print("\n--- TEST 5: EMPTY SECTION ---")
 
+    blueprint = service.get_blueprint(project_id, user_id)
     blueprint.world.update_value("")
 
     blueprint_repository.save(

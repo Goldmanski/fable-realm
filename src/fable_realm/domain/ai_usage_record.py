@@ -43,7 +43,7 @@ class AIUsageRecord:
         self.project_id = project_id
 
 # ============================================================
-# MANUAL TEST
+# MANUAL TESTS
 # ============================================================
 
 if __name__ == "__main__":

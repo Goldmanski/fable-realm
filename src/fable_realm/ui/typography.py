@@ -37,5 +37,31 @@ TYPOGRAPHY_STYLES = f"""
 
 # RENDER TYPOGRAPHY SYSTEM
 
+# ============================================================
+# RENDER TYPOGRAPHY SYSTEM
+# ============================================================
+
 def render_typography_system():
     st.html(TYPOGRAPHY_STYLES)
+
+
+# ============================================================
+# MANUAL TESTS
+# ============================================================
+
+if __name__ == "__main__":
+
+    from unittest.mock import patch
+
+    # --------------------------------------------------------
+    # TEST INSTALL TYPOGRAPHY STYLES
+    # --------------------------------------------------------
+
+    with patch.object(st, "html") as display:
+        render_typography_system()
+        display.assert_called_once_with(TYPOGRAPHY_STYLES)
+        assert "font" in TYPOGRAPHY_STYLES
+
+    print("INSTALL TYPOGRAPHY STYLES PASSED")
+
+    print("\n--- ALL TESTS PASSED ---")

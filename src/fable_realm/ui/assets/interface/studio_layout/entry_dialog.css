@@ -1,0 +1,36 @@
+/* Scope the theme to the first-entry confirmation, including the native close control. */
+[role="dialog"]:has(.st-key-studio_entry_confirm) {
+    background: linear-gradient(140deg, #151a22, #0c1016 65%);
+    border: 1px solid #806c48;
+    border-radius: 18px;
+    box-shadow: 0 18px 70px #0009;
+    color: #efe5d2;
+}
+
+[role="dialog"]:has(.st-key-studio_entry_confirm) header,
+[role="dialog"]:has(.st-key-studio_entry_confirm) h2,
+[role="dialog"]:has(.st-key-studio_entry_confirm) strong {
+    color: #e2c28a;
+    font-family: Georgia, serif;
+}
+
+[role="dialog"]:has(.st-key-studio_entry_confirm) button {
+    background: #0c1016;
+    color: #e2c28a;
+    border: 1px solid #806c48;
+    border-radius: 8px;
+}
+
+[role="dialog"] .st-key-studio_entry_confirm button {
+    background: linear-gradient(110deg, #c59e5c, #f1d49a);
+    color: #10141b;
+    font-weight: 700;
+}
+
+[role="dialog"]:has(.st-key-studio_entry_confirm) button:hover,
+[role="dialog"]:has(.st-key-studio_entry_confirm) button:focus-visible {
+    border-color: #ffe0a2;
+    box-shadow: 0 0 12px #ddb86e55;
+    outline: 2px solid #ddb86e;
+    outline-offset: 3px;
+}
