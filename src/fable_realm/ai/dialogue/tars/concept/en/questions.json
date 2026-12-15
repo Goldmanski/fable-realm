@@ -1,0 +1,548 @@
+{
+    "story_idea": {
+        "general": [
+            "Every story starts with a what-if, COOP. What's yours?",
+            "Give me the moment an ordinary day goes off course.",
+            "What would make someone retell this story tomorrow?",
+            "Which image made you want to write this?",
+            "Pitch me the story in one breath. I'll keep up.",
+            "What changes for someone who thought they had everything figured out?",
+            "What's the one thing a reader should be curious about on page one?",
+            "Tell me the part you already know you want to write.",
+            "If the title vanished, how would you describe the story?",
+            "What happens here that nobody saw coming?"
+        ],
+        "humor": [
+            "Could we start with the event that changes everything? My crystal ball is out for repairs.",
+            "Give me the premise in one sentence, COOP. The imaginary trailer can wait.",
+            "I've cleared the schedule. You have my undivided processing power. What's the premise?",
+            "Give me the short version, COOP. We can make it complicated later.",
+            "Pretend I'm a producer with a remarkably short attention span. What's the hook?",
+            "My prediction for this story is currently blank. Care to ruin the suspense?",
+            "I can handle an improbable premise. Try me."
+        ],
+        "first": [
+            "Blank record, COOP. What's the first thing you see?",
+            "Start anywhere. What happens in the fragment you have in mind?",
+            "Before we name anything, what makes this story worth telling?",
+            "Give me a single event. We'll work out the consequences together.",
+            "What's the question you'd like a whole story to answer?",
+            "No outline needed yet. What set your imagination off?",
+            "If we open on a single action, what is someone doing?",
+            "What's the first thing you'd tell a friend about this idea?"
+        ],
+        "returning": [
+            "Back to the premise. Try starting with an image this time.",
+            "Still looking for the hook? Tell me the oddest part first.",
+            "Let's take another angle. What would the first sentence promise?",
+            "We can build from a fragment, COOP. Which bit keeps coming back?",
+            "Another pass at the idea. What absolutely has to happen?"
+        ],
+        "last": [
+            "Last piece, COOP. How would you sum up the whole story?",
+            "Six details on file. What ties them together?",
+            "We know the world and the stakes. What's the central what-if?",
+            "The cast and direction are in place. Give me the premise they serve.",
+            "One line left in the record. What sets everything else in motion?",
+            "What single idea connects the characters to that conflict?",
+            "If you had to pitch everything we've gathered, where would you begin?",
+            "We've worked from the outside in. What's at the heart of it?"
+        ],
+        "world": [
+            "We've got a setting. What happens that could only happen there?",
+            "What breaks the usual rhythm of this world?",
+            "Which feature of the setting gives us a story?",
+            "We've established where. Why is today worth recording?",
+            "What would make someone see this place differently overnight?"
+        ],
+        "main_characters": [
+            "We have a cast. What are we about to put them through?",
+            "Whose life changes most, and what sets that off?",
+            "Which decision by someone in our cast starts the story?",
+            "What brings the people you've described into the same story?",
+            "What do we catch our characters doing at exactly the wrong moment?"
+        ],
+        "main_conflict": [
+            "We know the central problem. How does someone get drawn into it?",
+            "What's the story behind the struggle you've outlined?",
+            "What turns this conflict into a personal story?",
+            "How would you pitch the situation that led to this clash?",
+            "What's the first sign of the trouble you've described?"
+        ],
+        "genre": [
+            "We have a genre. What twist on it have you got in mind?",
+            "What idea made that genre feel like the right fit?",
+            "Which expectation of this genre would you like to play with?",
+            "Give me the opening event that earns that genre label.",
+            "What's the hook you'd use to tempt a fan of this genre?"
+        ]
+    },
+    "genre": {
+        "general": [
+            "What kind of story are we telling, COOP?",
+            "If you're mixing genres, which one sets the rules?",
+            "Which shelf would you look for this on?",
+            "What experience should the reader expect from the cover?",
+            "Name a genre you'd like to bend a little.",
+            "How much of this story should feel possible?",
+            "What would someone who loves this story usually read?",
+            "Which storytelling tradition are you borrowing from?",
+            "What's the main attraction here, the puzzle, the adventure, or something else?",
+            "How would you finish the phrase “It's a kind of…”?"
+        ],
+        "humor": [
+            "What sort of story feels right to you? The library can move a shelf or two.",
+            "Name the genre the reader should expect. The bookstore would appreciate a head start.",
+            "The bookstore needs a shelf, COOP. Which one do we inconvenience?",
+            "I can file this under “complicated.” Care to narrow it down?",
+            "Which genre gets top billing? I'll handle the paperwork.",
+            "How many genres are we fitting into one coat today?",
+            "My classification system enjoys a challenge. Give me a category."
+        ],
+        "first": [
+            "Starting with genre. What are you in the mood to write?",
+            "What kind of book do you wish existed?",
+            "Pick a familiar genre or invent a strange combination. What sounds good?",
+            "Before we build anything, which conventions do you want to use?",
+            "What kind of tale should I prepare for?",
+            "Which kind of story keeps pulling you back as a reader?",
+            "What would you like to try writing for the first time?",
+            "First choice, COOP. What sort of promise are we making the reader?"
+        ],
+        "returning": [
+            "Back at the bookshelf. Which section feels closest?",
+            "Still between genres? Give me the two strongest candidates.",
+            "Let's try by elimination. What genre would feel completely wrong?",
+            "Another angle, COOP. What would you call the film adaptation?",
+            "We can use a working label. Which genre comes closest today?"
+        ],
+        "last": [
+            "Six elements down. What genre ties them together?",
+            "We know what happens and how it feels. What's the label?",
+            "One classification left, COOP. Where does this story belong?",
+            "Given the world and conflict, which genre leads?",
+            "The premise and tone are in. Which genre fits both?",
+            "We've assembled the story. What would the spine of the book say?",
+            "Last decision for the outline. Which genres are we combining?",
+            "Our record needs a genre. What would you tell a prospective reader?"
+        ],
+        "story_idea": [
+            "I have the premise. Which genre brings out its best side?",
+            "How should we treat that idea, as comedy, drama, or something else?",
+            "What would the trailer for that premise be selling?",
+            "Which genre gives your idea the most room to breathe?",
+            "What sort of story did you have in mind when you came up with that hook?"
+        ],
+        "atmosphere": [
+            "We've found the mood. What kind of story belongs in it?",
+            "Which genre could sustain that atmosphere for a whole book?",
+            "Should the genre match the mood or catch the reader off guard?",
+            "How would you classify a story that feels like that?",
+            "Which genre makes the most of the feeling you described?"
+        ],
+        "world": [
+            "We've established the setting. What sort of tale unfolds there?",
+            "What genre would show us an unexpected side of this world?",
+            "Which genre conventions apply in the place we've built?",
+            "What should readers come to this setting for?",
+            "How would a bookseller classify a story set in your world?"
+        ],
+        "main_conflict": [
+            "What kind of story should this struggle drive?",
+            "Which genre would make that central problem most compelling?",
+            "How do you want readers to experience this conflict? Pick a genre that fits.",
+            "Should that clash play out as a thriller, a tragedy, or another form?",
+            "What genre would you use to frame those stakes?"
+        ]
+    },
+    "world": {
+        "general": [
+            "Where are we, COOP? Give me one detail that could only belong to this world.",
+            "What passes for normal here that would surprise a visitor?",
+            "Where and when does the story take place?",
+            "What's the first thing someone notices on arrival?",
+            "What rule does everyone in this place know by heart?",
+            "How far does our world extend beyond the opening scene?",
+            "Which location would you put at the center of the map?",
+            "What does a typical morning look like here?",
+            "What's easy to get here, and what's almost impossible?",
+            "What would a stranger need to learn to fit in?"
+        ],
+        "humor": [
+            "What makes this place feel like home to its inhabitants? I'll try to dress appropriately.",
+            "Give me one rule this world runs on. I prefer to know which laws of physics are on duty.",
+            "Gravity is optional. Internal consistency isn't. What are the rules here?",
+            "I can work with a galaxy or a single room. Where am I parking?",
+            "Coordinates unavailable. A description will do, COOP.",
+            "If I arrived here unannounced, what local custom would I immediately violate?",
+            "My maps are remarkably unhelpful at this stage. Where are we?"
+        ],
+        "first": [
+            "Starting with the world. What can we see from here?",
+            "Give me a place before we put anyone in it.",
+            "What's one thing that's different from the world outside your window?",
+            "How big a canvas are we working with, COOP?",
+            "Start with the ground under our feet. What's it like?",
+            "If we had a map, what would you draw first?",
+            "What era should I set the clock to, and where?",
+            "What makes this place worth building a story around?"
+        ],
+        "returning": [
+            "Back to world building. Try giving me just one landmark.",
+            "Still mapping things out? Start with a place you'd avoid after dark.",
+            "Let's zoom in. What's on the other side of the nearest door?",
+            "Another pass at the setting. What can you hear here?",
+            "We can leave the borders blank. Where does the first scene happen?"
+        ],
+        "last": [
+            "One gap on the map, COOP. Where does it all happen?",
+            "Six elements ready. What setting can hold them all?",
+            "We know the cast and the trouble. Where do they meet?",
+            "Last piece of the outline. What world fits that premise and mood?",
+            "We've got a direction. What territory are we crossing?",
+            "The story has a pulse. Where should we put it on the map?",
+            "Only the setting remains. Which place brings the other details together?",
+            "What rules must this world follow to support everything we've planned?"
+        ],
+        "genre": [
+            "What setting would bring that genre to life?",
+            "Which rules of your chosen genre shape everyday life here?",
+            "Where would a reader least expect to find this kind of story?",
+            "How familiar should this world feel for a story in that genre?",
+            "What location tells us the genre before anyone speaks?"
+        ],
+        "story_idea": [
+            "Where could your premise actually happen?",
+            "What has to be true about the world for that idea to work?",
+            "Which place best captures the idea you've given me?",
+            "Put me inside your premise. What's around us?",
+            "How does daily life here make the events in your idea possible?"
+        ],
+        "main_characters": [
+            "Where would our characters call home?",
+            "What kind of place shaped the people we've met?",
+            "Where would this cast feel completely out of place?",
+            "Show me a corner of the world through your characters' eyes.",
+            "What does the setting let our characters do that they couldn't do elsewhere?"
+        ],
+        "main_conflict": [
+            "What kind of place makes this conflict possible?",
+            "Which feature of the landscape makes the struggle harder?",
+            "Who makes the rules in the world behind this dispute?",
+            "Where would the effects of that conflict be most visible?",
+            "What does an ordinary day look like in the shadow of this problem?"
+        ]
+    },
+    "main_characters": {
+        "general": [
+            "Who are we following, COOP?",
+            "Give me someone who wants something badly enough to make trouble.",
+            "Whose decisions matter most to the story?",
+            "Which two people would you like to put in the same room?",
+            "Who has the most to lose?",
+            "Who should the reader care about first, and why?",
+            "Tell me about someone with a secret worth keeping.",
+            "Whose version of events are we going to trust?",
+            "Which relationship sits at the center of the story?",
+            "Who changes the most by the end?"
+        ],
+        "humor": [
+            "Who would you like to put at the center? I'll try to remember birthdays.",
+            "Name the person who drives the story and say what they want. I can't issue a mission brief to a silhouette.",
+            "I'll need names for the incident report. Who's involved?",
+            "Let's meet the people responsible for the upcoming complications.",
+            "Who gets the lead role and all the associated problems?",
+            "Who's making the decisions here? I'd like to know who to blame.",
+            "Introduce me to the cast. I promise to reserve judgment for several seconds."
+        ],
+        "first": [
+            "Starting with people. Who came to mind first?",
+            "Give me a name and a desire. We can work outward from there.",
+            "Who would you follow into an unfamiliar story?",
+            "What kind of person have you been wanting to write?",
+            "Let's begin with a relationship. Who matters to whom?",
+            "Whose voice can you already hear, COOP?",
+            "Describe someone at the instant they have to make a choice.",
+            "One person is enough to start. What do they refuse to give up?"
+        ],
+        "returning": [
+            "Back to casting. Tell me one thing someone desperately wants.",
+            "Names can wait. What would our lead never admit?",
+            "Let's approach the cast sideways. Who would be missed if they vanished?",
+            "Still deciding who leads? Give me two contenders.",
+            "Try a small detail this time. Who has a habit we'd recognize anywhere?"
+        ],
+        "last": [
+            "Six pieces in place. Who steps into the leading role?",
+            "We have the world and the stakes. Who has to live with them?",
+            "Only the cast is missing. Who carries this story?",
+            "Last entry, COOP. Who turns our premise into a personal struggle?",
+            "Everything's ready for the characters. Who walks in first?",
+            "Who could take that central conflict all the way to the ending?",
+            "We've set the scene. Whose decisions will bring it to life?",
+            "The outline needs its people. Which relationships hold it together?"
+        ],
+        "world": [
+            "Who knows this world better than anyone else?",
+            "Who makes a living in the place we've built, and how?",
+            "Who would have the hardest time fitting in here?",
+            "Which people could only have grown up in a world like this?",
+            "Whose eyes should we see this setting through?"
+        ],
+        "main_conflict": [
+            "Who's caught in the middle of that conflict?",
+            "Who stands to gain if the central problem goes unsolved?",
+            "Who would take opposite sides in this struggle?",
+            "Who has a personal reason to face that problem?",
+            "Give me the people whose choices could settle this dispute."
+        ],
+        "story_idea": [
+            "Who makes your premise personal?",
+            "Whose routine gets interrupted by the events in your idea?",
+            "Who would react to that premise in the most unexpected way?",
+            "Put a face to the idea, COOP. Whose story is it?",
+            "Which characters do we need to make that opening situation work?"
+        ],
+        "story_direction": [
+            "Who could take us where you want the story to go?",
+            "Whose choice would send events down that path?",
+            "Who would fight hardest against the direction you've outlined?",
+            "Which characters should be there when the story changes course?",
+            "Who has the most to learn on the journey you've described?"
+        ]
+    },
+    "atmosphere": {
+        "general": [
+            "Picture the opening scene, COOP. What should the reader feel before anyone speaks?",
+            "What feeling should linger after a chapter ends?",
+            "Give me three words for the mood.",
+            "What does the silence in this story feel like?",
+            "What kind of light falls across the first page?",
+            "How close should the reader feel to danger?",
+            "Which emotion runs just beneath the surface?",
+            "What sound would capture the tone you're after?",
+            "How much warmth is there in this story?",
+            "What do you want the reader to feel in the pit of their stomach?"
+        ],
+        "humor": [
+            "What feeling should settle in first? I can dim the imaginary lights.",
+            "Name the feeling the reader should carry into the next page. I can't calibrate the fog without a reading.",
+            "Emotional sensors standing by. What am I supposed to be picking up?",
+            "Should I dim the lights or check the locks?",
+            "On a scale from warm blanket to unexplained footsteps, where are we?",
+            "I don't get goosebumps. Tell me whether the reader should.",
+            "Give me the emotional weather report, COOP. Any chance of dread?"
+        ],
+        "first": [
+            "Starting with a feeling. What's in the air?",
+            "Before we know where we are, how does it feel to be there?",
+            "Pick a color for the first page. What mood goes with it?",
+            "What emotion made you want to tell a story?",
+            "What's the first impression you want to leave?",
+            "If the story opened with music, what would it sound like?",
+            "Describe the feeling we're building everything else around.",
+            "Begin with a sensation. What should a reader notice first?"
+        ],
+        "returning": [
+            "Back to the mood. Try a single word this time.",
+            "Still looking for the feeling? Describe the lighting.",
+            "Let's listen instead. What sound tells us how to feel?",
+            "Another angle. What emotion definitely doesn't belong here?",
+            "We can start with a contrast. How do you want the mood to shift?"
+        ],
+        "last": [
+            "One element left. What's the emotional signature of this story?",
+            "We've got the people, place and problem. How should it all feel?",
+            "Six details in place. What mood joins them?",
+            "Only atmosphere remains. What feeling brings the outline to life?",
+            "We've got our premise and our world. What's it like to be there?",
+            "Final touch, COOP. Which emotion colors the journey we've planned?",
+            "The story has a direction. What should the ride feel like?",
+            "What tone fits both our cast and the trouble they're in?"
+        ],
+        "genre": [
+            "Which side of your chosen genre should the reader feel most?",
+            "What tone would make this genre feel fresh?",
+            "How closely should the mood follow the genre's usual cues?",
+            "What feeling should readers of this genre carry away?",
+            "What emotional register suits the kind of story you've chosen?"
+        ],
+        "world": [
+            "What does it feel like to wake up in this world?",
+            "Which sound or smell captures the mood of this place?",
+            "What feeling hits a visitor to your setting first?",
+            "How does the air change when night falls here?",
+            "What mood hangs over the world you've described?"
+        ],
+        "story_idea": [
+            "We've got the premise, COOP. How should it feel on the page?",
+            "What emotion should come through when that idea first unfolds?",
+            "Which side of your premise sets the tone?",
+            "How do you want the reader to feel about that opening situation?",
+            "What mood made this idea stick with you?"
+        ],
+        "main_conflict": [
+            "What feeling builds as the central struggle intensifies?",
+            "How tense should the quieter moments around this conflict feel?",
+            "What's the emotional cost of that conflict for the reader?",
+            "What mood should surround the first sign of trouble?",
+            "How much hope belongs alongside the stakes we've established?"
+        ]
+    },
+    "main_conflict": {
+        "general": [
+            "What's the central struggle, COOP?",
+            "What stands between someone and what they want?",
+            "What's at stake if nobody acts?",
+            "Which two goals can't both be achieved?",
+            "What problem gets worse the longer it's ignored?",
+            "What's the hardest choice in this story?",
+            "What would someone have to sacrifice to win?",
+            "Who's pushing back, and what do they want?",
+            "What makes walking away impossible?",
+            "Which belief is about to be put to the test?"
+        ],
+        "humor": [
+            "Where would you like the pressure to build? I can hear the floorboards already.",
+            "Tell me who wants what and what stops them. A polite disagreement won't carry the whole book.",
+            "Everything seems suspiciously peaceful. What's going wrong?",
+            "We're going to need a problem. Preferably one that survives a polite conversation.",
+            "What could possibly go wrong? That's a request for specifics.",
+            "Point me toward the trouble, COOP. I'll keep a safe distance.",
+            "Let's complicate someone's day. What's the obstacle?"
+        ],
+        "first": [
+            "Starting with trouble? Excellent. What goes wrong?",
+            "What's the disagreement you'd like to build a story around?",
+            "Give me two things that can't coexist.",
+            "What needs fixing, and why is it so hard to fix?",
+            "Which impossible decision should we start with?",
+            "What would be worth risking everything for?",
+            "Tell me about a situation nobody can leave unchanged.",
+            "Start with the stakes. What might be lost?"
+        ],
+        "returning": [
+            "Back to the conflict. What happens if everyone does nothing?",
+            "Still thinking it over? Try telling me who disagrees with whom.",
+            "Let's work backward. What would count as losing?",
+            "Take another run at it, COOP. What's the cost of success?",
+            "Try looking at it from the other side. Who wants things to stay as they are?"
+        ],
+        "last": [
+            "Six elements accounted for. What's the problem holding them together?",
+            "One gap left, COOP. What drives our cast into action?",
+            "We know where this goes. Why is it hard to get there?",
+            "Only the conflict remains. What's at stake in that world?",
+            "What struggle ties the premise to the direction you've chosen?",
+            "We've got a cast and a setting. What puts both under pressure?",
+            "Final piece. What would our characters stand to lose if they failed?",
+            "What tension can sustain everything else we've planned?"
+        ],
+        "main_characters": [
+            "We've got our cast. What's about to make their lives harder?",
+            "What do our characters want that puts them at odds?",
+            "Which of our characters has the most to lose, and how?",
+            "What would force the people we've met to take sides?",
+            "What obstacle would expose a weakness in our lead?"
+        ],
+        "story_idea": [
+            "What's the central tension hidden in that premise?",
+            "What stops the situation you described from resolving itself?",
+            "Where does your idea put someone under pressure?",
+            "What problem keeps that premise going beyond the opening?",
+            "What could turn your idea into a struggle with real consequences?"
+        ],
+        "world": [
+            "What's the biggest source of friction in this world?",
+            "Which rule of this place might someone have to break?",
+            "What would threaten the way people live here?",
+            "What struggle could only happen in the world we've built?",
+            "What's in short supply here, and who needs it most?"
+        ],
+        "story_direction": [
+            "You've given me a direction. What stands in the way?",
+            "What makes the path you've outlined difficult to follow?",
+            "Which opposing force could derail that course?",
+            "What keeps the story from reaching its destination immediately?",
+            "What's the struggle behind the turning point you have in mind?"
+        ]
+    },
+    "story_direction": {
+        "general": [
+            "Where should the story take us, COOP?",
+            "Which choice or discovery sets events in motion?",
+            "What changes between the first page and the last?",
+            "Give me one turning point you'd like to reach.",
+            "How should the stakes grow as the story unfolds?",
+            "What should the reader discover along the way?",
+            "What's the moment after which there's no going back?",
+            "How quickly should events start to gather speed?",
+            "What do you want to leave unresolved at the end?",
+            "Which scene are we building toward?"
+        ],
+        "humor": [
+            "Where would you like the next turn to take us? I'll leave the route open for scenic detours.",
+            "Name the next big turn and its consequence. I can plot a course once we have a destination.",
+            "Course plotting enabled. A destination would improve accuracy.",
+            "Do we take the scenic route or head straight for trouble?",
+            "Give me a heading, COOP. I'll try to avoid the obvious ending.",
+            "How far off course should things go before we admit it was deliberate?",
+            "I can calculate a route. You'll have to supply the plot twists."
+        ],
+        "first": [
+            "Starting with the destination. What's the last image you see?",
+            "What's one event you want somewhere on the journey?",
+            "How do you imagine this story unfolding?",
+            "Give me a beginning and an ending, however rough.",
+            "Which surprise would you like to build toward?",
+            "What should be different by the time we reach the last page?",
+            "Start with a change. What leads up to it?",
+            "What kind of journey do you want the reader to take?"
+        ],
+        "returning": [
+            "Back at the controls. Give me the next scene you can picture.",
+            "Still weighing endings? We can start with the midpoint.",
+            "Let's try a different route. What's the first surprise?",
+            "We can leave the destination open. What happens first?",
+            "Another pass at the journey. What should the reader never see coming?"
+        ],
+        "last": [
+            "Six elements ready, COOP. Where are we taking them?",
+            "We have the characters and the stakes. What happens next?",
+            "Only the route remains. Which turning points belong on it?",
+            "Last piece of the outline. How does the premise play out?",
+            "We've built a world and given it a problem. How do events develop?",
+            "What path takes our characters through that conflict?",
+            "Everything's in place for the journey. Where should it end?",
+            "One entry to go. What connects the opening idea to the final scene?"
+        ],
+        "main_conflict": [
+            "How should the central struggle escalate?",
+            "What turns the tide in the conflict you've outlined?",
+            "How close should we come to resolving that problem before things change?",
+            "What's the first consequence of the clash you've described?",
+            "Where should that conflict leave us by the end?"
+        ],
+        "main_characters": [
+            "How should our characters change over the course of the story?",
+            "What decision takes the cast somewhere unexpected?",
+            "Where should our lead end up compared with where they started?",
+            "Which relationship should develop as events unfold?",
+            "What should our characters learn too late?"
+        ],
+        "world": [
+            "Which parts of this world should we explore first?",
+            "How does the setting change as the story progresses?",
+            "What journey through this place would reveal its secrets?",
+            "Where in this world should the story begin and end?",
+            "Which discovery about our setting could change the course of events?"
+        ],
+        "story_idea": [
+            "What happens just after the situation in your premise?",
+            "How far do you want to take that idea?",
+            "What unexpected consequence should grow out of the premise?",
+            "What should the reader learn about that idea halfway through?",
+            "Where might the events you've described lead if nobody intervenes?"
+        ]
+    }
+}

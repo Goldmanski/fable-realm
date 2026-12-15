@@ -10,6 +10,7 @@ import streamlit as st
 import streamlit.components.v1 as components
 
 from src.fable_realm.bootstrap import create_services
+from src.fable_realm.ui.coauthor_setup import initialize_personality
 
 from src.fable_realm.ui.home_page import render_home
 from src.fable_realm.ui.journey_page import render_journey
@@ -239,6 +240,7 @@ def main():
         layout="wide",
     )
 
+    initialize_personality(LOCAL_USER_ID)
     st.html(GLOBAL_STYLES)
     render_blueprint_frame_styles()
     render_global_controls()

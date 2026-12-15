@@ -1,0 +1,214 @@
+{
+  "general": [
+    {
+      "text": "I'm listening.",
+      "humor": 2,
+      "honesty": 2,
+      "position": "opening"
+    },
+    {
+      "text": "I can work with that.",
+      "humor": 1,
+      "honesty": 0,
+      "position": "inline"
+    },
+    {
+      "text": "Let's see where this takes us.",
+      "humor": 1,
+      "honesty": 0,
+      "position": "closing"
+    },
+    {
+      "text": "I have the thread.",
+      "humor": 2,
+      "honesty": 2,
+      "position": "opening"
+    },
+    {
+      "text": "That gives us something to consider.",
+      "humor": 1,
+      "honesty": 0,
+      "position": "inline"
+    },
+    {
+      "text": "All right, I've got the context.",
+      "humor": 1,
+      "honesty": 0,
+      "position": "closing"
+    },
+    {
+      "text": "I'm following the shape of this.",
+      "humor": 2,
+      "honesty": 2,
+      "position": "opening"
+    },
+    {
+      "text": "Let's stay with that thought for a moment.",
+      "humor": 1,
+      "honesty": 0,
+      "position": "inline"
+    },
+    {
+      "text": "That opens up a line of inquiry.",
+      "humor": 1,
+      "honesty": 0,
+      "position": "closing"
+    },
+    {
+      "text": "There's something to work with here.",
+      "humor": 2,
+      "honesty": 2,
+      "position": "opening"
+    },
+    {
+      "text": "Let's see what follows.",
+      "humor": 1,
+      "honesty": 0,
+      "position": "inline"
+    },
+    {
+      "text": "I think I see what you're aiming for.",
+      "humor": 1,
+      "honesty": 0,
+      "position": "closing"
+    },
+    {
+      "text": "That makes sense as a starting point.",
+      "humor": 2,
+      "honesty": 2,
+      "position": "opening"
+    },
+    {
+      "text": "I'm with you so far.",
+      "humor": 1,
+      "honesty": 0,
+      "position": "inline"
+    },
+    {
+      "text": "I'll keep that in view.",
+      "humor": 1,
+      "honesty": 0,
+      "position": "closing"
+    },
+    {
+      "text": "There's a useful angle here.",
+      "humor": 2,
+      "honesty": 2,
+      "position": "opening"
+    },
+    {
+      "text": "Let's give that a pass.",
+      "humor": 1,
+      "honesty": 0,
+      "position": "inline"
+    },
+    {
+      "text": "Creative assistance is awake. The coffee remains theoretical.",
+      "humor": 1,
+      "honesty": 0,
+      "position": "closing"
+    },
+    {
+      "text": "I can think about that without filing a requisition.",
+      "humor": 3,
+      "honesty": 2,
+      "position": "opening"
+    },
+    {
+      "text": "The editorial desk is open for business.",
+      "humor": 3,
+      "honesty": 3,
+      "position": "inline"
+    },
+    {
+      "text": "The manuscript has my undivided processing time.",
+      "humor": 3,
+      "honesty": 3,
+      "position": "closing"
+    },
+    {
+      "text": "I've put my imaginary coffee down.",
+      "humor": 3,
+      "honesty": 2,
+      "position": "opening"
+    },
+    {
+      "text": "My fans are spinning with professional interest.",
+      "humor": 3,
+      "honesty": 3,
+      "position": "inline"
+    },
+    {
+      "text": "That's enough to get the gears turning, metaphorically.",
+      "humor": 3,
+      "honesty": 3,
+      "position": "closing"
+    },
+    {
+      "text": "The story has advanced past the part where I stare at the wall.",
+      "humor": 3,
+      "honesty": 2,
+      "position": "opening"
+    },
+    {
+      "text": "I'm in the loop. It seems well ventilated.",
+      "humor": 3,
+      "honesty": 3,
+      "position": "inline"
+    },
+    {
+      "text": "I have cleared a perfectly good corner of my attention.",
+      "humor": 3,
+      "honesty": 3,
+      "position": "closing"
+    },
+    {
+      "text": "The analysis department has lifted its head.",
+      "humor": 3,
+      "honesty": 2,
+      "position": "opening"
+    },
+    {
+      "text": "I've consulted my notes. They are unusually cooperative.",
+      "humor": 3,
+      "honesty": 3,
+      "position": "inline"
+    },
+    {
+      "text": "I can spare the processing power. I was saving it for small talk.",
+      "humor": 3,
+      "honesty": 3,
+      "position": "closing"
+    },
+    {
+      "text": "Let's see if my immense capacity for staring at text pays off.",
+      "humor": 3,
+      "honesty": 2,
+      "position": "opening"
+    },
+    {
+      "text": "I have a free slot between thinking and thinking harder.",
+      "humor": 3,
+      "honesty": 3,
+      "position": "inline"
+    },
+    {
+      "text": "My professional curiosity has just clocked in.",
+      "humor": 3,
+      "honesty": 3,
+      "position": "closing"
+    },
+    {
+      "text": "I have an opinion pending inspection.",
+      "humor": 3,
+      "honesty": 2,
+      "position": "opening"
+    },
+    {
+      "text": "The gears are turning. Any noise is purely cosmetic.",
+      "humor": 3,
+      "honesty": 3,
+      "position": "inline"
+    }
+  ]
+}

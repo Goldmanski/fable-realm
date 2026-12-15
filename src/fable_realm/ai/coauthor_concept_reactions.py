@@ -1,0 +1,632 @@
+"""Local Concept dialogue. Only the presentation layer sees these lines."""
+
+import random
+import re
+
+from .coauthor_dialogue import load_dialogue, update_humor_cooldown
+from .coauthor_personalities import TARS, get_personality
+from .coauthor_calibration import tone_weight
+from .coauthor_shuffle_bag import draw_reaction
+from ..domain.story_origin import CONCEPT_FIELDS
+
+
+# ============================================================
+# CONCEPT DIALOGUE LIBRARIES
+# ============================================================
+
+LIBRARIES = ("arrival", "collection", "confirmation", "editing", "impact", "resolution", "behavior", "finish")
+
+# Keep consequential messages literal regardless of the humor slider.
+SERIOUS_EVENTS = {"critical", "conflict", "dependency", "recover"}
+
+WARNING_EVENTS = {"I": "low", "II": "moderate", "III": "critical"}
+
+
+def load_reactions():
+    pools = {}
+    for group in LIBRARIES:
+        reactions = load_dialogue("tars", "concept", "en", group)
+        for event, lines in reactions.items():
+            if event in pools:
+                raise ValueError(f"Duplicate Concept dialogue event: {event}")
+            pools[event] = lines
+    return pools
+
+
+POOLS = load_reactions()
+
+
+def speak(event, values, bags, tone, rng=random, *, structural=False):
+    key = ("concept", "en", event)
+    humor = get_personality().humor
+    last = tone.get("last_line")
+    serious = structural or event in SERIOUS_EVENTS or humor == 0
+    allow_humor = not serious and tone.get("cooldown", 0) == 0
+    if allow_humor and humor < 100:
+        allow_humor = rng.randrange(100) < humor
+
+    def weight(line):
+        score = tone_weight(line, seriousness_required=serious)
+        if humor == 100 and allow_humor and line.startswith("*"):
+            # Prefer a punchline early in the cycle while respecting the shared pause.
+            score *= 12
+        return score
+
+    lines = POOLS[event]
+    line = None
+    if not serious:
+        line = draw_reaction(bags, TARS.name, key, lines, rng,
+                             allow_humor=allow_humor, weight=weight, avoid=last)
+    if line is None:
+        # Keep deferred jokes in the main cycle. The plain pool stays available
+        # through a cooldown or a run of serious replies.
+        plain = []
+        for candidate in lines:
+            if not candidate.startswith("*"):
+                plain.append(candidate)
+        plain_key = ("concept", "en", event, "serious")
+        line = draw_reaction(bags, TARS.name, plain_key, plain, rng, weight=weight, avoid=last)
+        if line is None and plain:
+            # The next cycle can avoid the last line even if this cycle cannot.
+            bags.pop((TARS.name, plain_key), None)
+            line = draw_reaction(bags, TARS.name, plain_key, plain, rng, weight=weight, avoid=last)
+    if line is None:
+        update_humor_cooldown(tone, False)
+        return ""
+
+    tone["last_line"] = line
+    update_humor_cooldown(tone, line.startswith("*"))
+    return line.lstrip("*").format(**values)
+
+
+# ============================================================
+# STORY RECORD AND PROGRESS
+# ============================================================
+
+def label(field):
+    return field.replace("_", " ").title()
+
+
+def record_snapshot(concept, rows, state):
+    # Hashes are only compared inside this session. Keep story text out of reaction memory.
+    entries = {}
+    confirmed = set()
+    for field in CONCEPT_FIELDS:
+        value = (getattr(concept, field).value or "").strip()
+        if value:
+            entries[field] = hash(value)
+            if getattr(concept, field).accepted:
+                confirmed.add(field)
+    changes = []
+    for row in rows:
+        changes.append((row["key"], hash(row["previous_full"]), hash(row["proposed_full"])))
+    return {
+        "entries": entries,
+        "confirmed": confirmed,
+        "changes": tuple(sorted(changes)),
+        "warning": bool(state.get("warnings")),
+        "ready": concept.status == "Ready",
+    }
+
+
+def arrival(snapshot, new):
+    count = len(snapshot["entries"])
+    if snapshot["changes"]:
+        return "conflict"
+    if snapshot["ready"]:
+        return "complete"
+    if count == len(CONCEPT_FIELDS):
+        return "pending"
+    if count:
+        return "partial"
+    if new:
+        return "new"
+    return "empty"
+
+
+def collection_event(before, now, action, values):
+    entries = now["entries"]
+    old = before["entries"]
+    # Subtract earlier field names to count only sections filled for the first time.
+    added = entries.keys() - old.keys()
+    count = len(entries)
+    values["added"] = len(added)
+    names = []
+    for field in CONCEPT_FIELDS:
+        if field in added:
+            names.append(label(field))
+        elif field not in entries:
+            values["missing"] = label(field)
+    values["field"] = ", ".join(names)
+    if not added:
+        if old.keys() == entries.keys() and old != entries:
+            return "updated"
+        return None
+    if action == "recover":
+        return "recover"
+    if count == len(CONCEPT_FIELDS):
+        if not old:
+            return "all_at_once"
+        return "last"
+    if count == len(CONCEPT_FIELDS) - 1:
+        return "one_gap"
+    if len(added) > 1:
+        return "multiple"
+    if count == 1:
+        return "first"
+    if count == len(CONCEPT_FIELDS) // 2 + 1:
+        return "half"
+    return "next"
+
+
+def approval_event(before, now, action, values, memory):
+    approved = now["confirmed"] - before["confirmed"]
+    values["number"] = len(approved)
+    if before["changes"]:
+        if action == "discard":
+            memory["discarded"] = before["changes"]
+            return "discard"
+        if action != "confirm":
+            return None
+        if before["warning"] or memory.get("had_conflict"):
+            return "resolved"
+        if len(approved) == 1 and not now["ready"] and not before["confirmed"]:
+            return "updated"
+        if now["ready"] and len(before["confirmed"]) == len(CONCEPT_FIELDS):
+            return "refinished"
+        if len(approved) > 1:
+            return "several"
+        return "revised"
+    if not approved:
+        return None
+    if now["ready"]:
+        if action == "confirm_all" and len(approved) > 1:
+            return "batch"
+        if memory.get("completed"):
+            return "refinished"
+        return random.choice(("finished", "unlock"))
+    if len(approved) > 1:
+        return "several"
+    # Exactly one field remains after the empty and multiple-selection checks.
+    approved_field, = approved
+    values["field"] = label(approved_field)
+    pending = now["entries"].keys() - now["confirmed"]
+    if len(pending) == 1:
+        pending_field, = pending
+        values["pending"] = label(pending_field)
+        return "one_pending"
+    if not before["confirmed"]:
+        return "first_confirm"
+    return "single"
+
+
+# ============================================================
+# REVIEW AND EDITING DECISIONS
+# ============================================================
+
+def review_event(memory, now, state, action, values):
+    step = state["step"]
+    if state.get("question"):
+        return "creative"
+    if step == "edit":
+        if action == "resume":
+            return "reopen"
+        if memory.get("proposal_edits"):
+            return "again"
+        return "own"
+    if state.get("dependency"):
+        if action in ("keep", "auto", "return", "submit", "resume"):
+            return "dependency"
+        return None
+    if step == "ready":
+        return "ready"
+    if action == "undo":
+        if memory.pop("undo_dependency", False):
+            return "restore"
+        return "undo"
+    if action == "keep" and state.get("kept"):
+        last_kept = state["kept"][-1]
+        field = last_kept.split(".")[-1]
+        values["field"] = label(field)
+        return "keep"
+    if action == "auto":
+        return "automatic"
+    if action == "resume":
+        return "resume"
+    if action in ("apply", "skip", "review"):
+        return skipped_item_event(memory, state, action)
+    if action in ("submit", "recover"):
+        if state["warnings"]:
+            highest_level = state["warnings"][0][0]
+            return WARNING_EVENTS[highest_level]
+        if now["changes"] == memory.get("discarded"):
+            return "revisit"
+        return "proposal"
+    return None
+
+
+def skipped_item_event(memory, state, action):
+    # Mention a run of deferred choices only once, even when the queue wraps.
+    if state["index"] in state["skipped"]:
+        if memory.get("revisiting_skips"):
+            return None
+        memory["revisiting_skips"] = True
+        return "skipped"
+    memory.pop("revisiting_skips", None)
+    if action == "skip" and len(state["skipped"]) == 2 and not memory.get("defer_notice"):
+        memory["defer_notice"] = True
+        return "defer"
+    return None
+
+
+def editing_event(memory, now, action, field, values):
+    values["field"] = label(field)
+    if action == "return" or memory.get("unfinished") == field:
+        return "reopen"
+    memory["unfinished"] = field
+    edits = memory.get("edits", {}).get(field, 0)
+    # Count the edit being opened and comment only on every third visit.
+    if (edits + 1) % 3 == 0:
+        return "repeat"
+    if field in now["confirmed"]:
+        return "edit_saved"
+    return "edit_draft"
+
+
+# ============================================================
+# EVENT PRIORITY AND SESSION MEMORY
+# ============================================================
+
+def choose_event(memory, before, now, action, state, collection, values):
+    mode = collection.get("mode", "menu")
+    if collection.get("paused"):
+        if mode == "menu" and action in ("home", "return"):
+            return "pause"
+        return None
+    if now["changes"]:
+        if action == "return" and not state.get("question") and not state.get("dependency"):
+            if state["step"] == "edit":
+                return "reopen"
+            return "conflict"
+        return review_event(memory, now, state, action, values)
+    if mode == "edit":
+        return editing_event(memory, now, action, collection["field"], values)
+    if mode != "menu":
+        return None
+    if collection.get("clarification"):
+        return "creative"
+    if action in ("new", "return"):
+        return arrival(now, action == "new")
+    if action in ("confirm", "discard", "confirm_one", "confirm_all"):
+        return approval_event(before, now, action, values, memory)
+    newly_confirmed = now["confirmed"] - before["confirmed"]
+    if action == "submit" and newly_confirmed and not before["changes"]:
+        return approval_event(before, now, action, values, memory)
+    if action in ("submit", "recover"):
+        return collection_event(before, now, action, values)
+    return None
+
+
+def saved_decision(messages):
+    # Free-text decisions can return without a command. Check the saved reply.
+    if messages:
+        reply = messages[-1].content or ""
+        if reply.startswith("I discarded the proposal"):
+            return "discard"
+        if reply.startswith("Confirmed, Coop."):
+            return "confirm"
+    return "decision"
+
+
+def remember_edits(memory, before, now, state, collection, action):
+    has_changes = bool(now["changes"])
+    submitted_proposal = action == "submit" and has_changes and memory.get("editing_proposal")
+    if submitted_proposal and state.get("dependency") is None:
+        memory["proposal_edits"] = True
+    if action == "submit" and memory.get("editing_field"):
+        field = memory.pop("unfinished", memory["editing_field"])
+        if now["entries"].get(field) != before["entries"].get(field) or now["changes"]:
+            edits = memory.setdefault("edits", {})
+            edits[field] = edits.get(field, 0) + 1
+    memory["editing_field"] = None
+    if not has_changes and collection.get("mode") == "edit":
+        memory["editing_field"] = collection.get("field")
+    memory["editing_proposal"] = has_changes and state["step"] == "edit"
+    if action == "keep":
+        memory["undo_dependency"] = bool(state.get("dependency"))
+    if now["warning"]:
+        memory["had_conflict"] = True
+
+
+def update_progress_memory(memory, now):
+    if now["ready"]:
+        memory["completed"] = True
+    if not now["changes"]:
+        memory.pop("defer_notice", None)
+        memory.pop("revisiting_skips", None)
+        memory.pop("had_conflict", None)
+        memory.pop("proposal_edits", None)
+
+
+def model_acknowledged(event, messages):
+    # Keep the model's specific acknowledgment without consuming a local line.
+    progress_events = ("first", "next", "multiple", "updated", "half", "one_gap")
+    if event not in progress_events or not messages:
+        return False
+
+    reply = messages[-1].content or ""
+    if reply.startswith("Confirmed, Coop."):
+        return False
+    pattern = r"\b(recorded|added|updated|saved|captured|collected|noted|logged|established)\b"
+    return re.search(pattern, reply, re.IGNORECASE) is not None
+
+
+def refresh_reaction(session, concept, rows, state, collection, error, messages):
+    memory = collection.setdefault("dialogue", {})
+    now = record_snapshot(concept, rows, state)
+    before = memory.get("snapshot", now)
+    action = collection.pop("dialogue_action", None)
+    if session.get("concept_coauthor_startup_intro_pending"):
+        action = "new"
+    elif action is None and not memory:
+        action = "return"
+    memory["snapshot"] = now
+    # A rerun without an action reuses the visible line unless the record changed elsewhere.
+    changed_elsewhere = not action and before != now
+    if error or changed_elsewhere:
+        memory.pop("line", None)
+        memory.pop("event", None)
+        return
+    if not action:
+        return
+
+    if action == "decision" and not rows:
+        action = saved_decision(messages)
+    remember_edits(memory, before, now, state, collection, action)
+    values = {"count": len(now["entries"])}
+    event = choose_event(memory, before, now, action, state, collection, values)
+    update_progress_memory(memory, now)
+    memory["event"] = event
+    memory["line"] = ""
+    if not event or model_acknowledged(event, messages):
+        return
+
+    bags = session.setdefault("coauthor_reaction_bags", {})
+    tone = session.setdefault("concept_tars_tone", {})
+    structural = False
+    for level, _, _ in (state or {}).get("warnings", []):
+        if level == "III":
+            structural = True
+    memory["line"] = speak(event, values, bags, tone, structural=structural)
+
+
+# ============================================================
+# HOME MESSAGE FORMATTING
+# ============================================================
+
+def home_message(message, collection):
+    """Retain model questions, actual save details and the existing next-step guidance."""
+    memory = collection.get("dialogue", {})
+    line = memory.get("line")
+    if not line:
+        return message
+    event = memory["event"]
+    if event == "discard":
+        return line
+    # Only replace the service's known confirmation prefix. Keep names and linked saves.
+    confirmation = re.match(r"^Confirmed, Coop\. I (?:saved|updated) ([^.]+)\.\s*", message)
+    if confirmation:
+        target = confirmation.group(1)
+        message = message[confirmation.end():]
+        if "your Blueprint for review" in target:
+            message = "I updated " + target + ". " + message
+        elif target not in line and not target.startswith("all ") and target != "your Concept":
+            message = "Confirmed · " + target + "\n\n" + message
+        message = message.replace("All seven Concept elements are confirmed. Choose Continue to Blueprint.",
+                                  "Choose Continue to Blueprint.")
+        message = message.strip()
+    if event in ("all_at_once", "last", "pending", "recover", "one_pending"):
+        message = message.removeprefix("All seven elements are collected and awaiting confirmation. ")
+        message = message.removeprefix("All seven elements are collected. ")
+    if event == "complete" and message.startswith("All seven Concept elements are confirmed."):
+        message = "Choose Continue to Blueprint."
+    if event == "one_pending" and "Blueprint is locked until you confirm the remaining 1:" in message:
+        message = message.split("\n\n")[-1]
+    if event == "new":
+        # Preserve the model's first task and remove only a greeting.
+        message = re.sub(r"^(?:hello|hi|welcome|greetings)[, ]*(?:coop(?:er)?)?[.!] *", "", message, flags=re.I)
+    if message:
+        return line + "\n\n" + message
+    return line
+
+
+# ============================================================
+# MANUAL TESTS
+# ============================================================
+
+if __name__ == "__main__":
+    from copy import deepcopy
+    from types import SimpleNamespace
+    from unittest.mock import patch
+    from ..domain.concept import Concept
+    from .coauthor_concept_questions import QUESTIONS
+
+    rng = random.Random(12)
+    values = dict(count=3, field="World", pending="Genre", missing="Atmosphere", number=2, added=3)
+    unique = set()
+    for name, pool in POOLS.items():
+        bags = {}
+        last = ""
+        for cycle in range(3):
+            seen = set()
+            for attempt in range(100):
+                line = speak(name, values, bags, {}, rng)
+                if line:
+                    assert line != last and line not in seen and "{" not in line
+                    seen.add(line)
+                    last = line
+                if len(seen) == len(pool):
+                    break
+            assert len(seen) == len(pool), name
+        for line in pool:
+            unique.add(line.lstrip("*"))
+    print("New reactions", len(unique), "categories", len(POOLS))
+    assert len(unique) == 746
+    for pools in QUESTIONS.values():
+        for lines in pools.values():
+            unique.update(lines)
+    print("All distinct Concept lines", len(unique))
+    assert len(unique) == 1152
+
+    checked = set()
+    fields = list(CONCEPT_FIELDS)
+
+    def sample(count, accepted=0):
+        concept = Concept("local", "isolated")
+        for index, name in enumerate(fields[:count]):
+            section = getattr(concept, name)
+            section.value = "Test " + name
+            section.accepted = index < accepted
+        concept.update_status()
+        return concept
+
+    def scenario(expected, old, current, action="submit", *, mode="menu", memory=None,
+                 step="alert", changes=False, previous=False, paused=False, **state):
+        rows = [dict(key="concept.world", previous_full="old", proposed_full="new")]
+        previous_rows = []
+        if previous:
+            previous_rows = rows
+        prior = record_snapshot(old, previous_rows, {})
+        dialogue = dict(snapshot=prior)
+        dialogue.update(memory or {})
+        collection = dict(mode=mode, field="world", paused=paused, dialogue=dialogue, dialogue_action=action)
+        state.update(step=step)
+        session = {}
+        active = []
+        if changes:
+            active = rows
+        original = deepcopy(current.__dict__)
+        messages = [SimpleNamespace(content="A question?")]
+        refresh_reaction(session, current, active, state, collection, None, messages)
+        print("Expected event", expected, "selected", dialogue["event"])
+        assert dialogue["event"] == expected, (expected, dialogue)
+        if expected:
+            assert dialogue["line"]
+            checked.add(expected)
+        stable = deepcopy(session)
+        line = dialogue["line"]
+        refresh_reaction(session, current, active, state, collection, None, messages)
+        assert session == stable and dialogue["line"] == line
+        assert messages[0].content == "A question?"
+        for name in fields:
+            assert vars(getattr(current, name)) == vars(original[name])
+        refresh_reaction(session, current, active, state, collection, "Failed", messages)
+        assert not dialogue.get("line")
+        return prior["changes"]
+
+    for event, total, approved in (("new", 0, 0), ("empty", 0, 0), ("partial", 3, 0),
+                                   ("pending", 7, 4), ("complete", 7, 7)):
+        action = "return"
+        if event == "new":
+            action = "new"
+        scenario(event, sample(0), sample(total, approved), action)
+    for event, start, end in (("first", 0, 1), ("next", 2, 3), ("multiple", 1, 4),
+                              ("half", 3, 4), ("one_gap", 5, 6), ("last", 6, 7), ("all_at_once", 0, 7)):
+        scenario(event, sample(start), sample(end))
+    changed = sample(3)
+    changed.world.value = "Different"
+    scenario("updated", sample(3), changed)
+    scenario("recover", sample(1), sample(3), "recover")
+    scenario("first_confirm", sample(3), sample(3, 1), "confirm_one")
+    scenario("single", sample(5, 1), sample(5, 2), "confirm_one")
+    scenario("one_pending", sample(5, 3), sample(5, 4), "confirm_one")
+    scenario("batch", sample(7), sample(7, 7), "confirm_all")
+    scenario("several", sample(4), sample(4, 2), "confirm", previous=True)
+    scenario("refinished", sample(7, 7), sample(7, 7), "confirm", previous=True)
+    scenario("revised", sample(4, 1), sample(4, 1), "confirm", previous=True)
+    scenario("resolved", sample(4), sample(4, 1), "confirm", previous=True, memory={"had_conflict": True})
+    for event in ("unlock", "finished"):
+        with patch.object(random, "choice", return_value=event):
+            scenario(event, sample(7, 6), sample(7, 7), "confirm_one")
+    discarded = scenario("discard", sample(3), sample(3), "discard", previous=True)
+    for event, accepted, memory in (("edit_saved", 3, {}), ("edit_draft", 0, {}),
+                                    ("repeat", 3, {"edits": {"world": 2}}), ("reopen", 0, {"unfinished": "world"})):
+        scenario(event, sample(3), sample(3, accepted), "edit", mode="edit", memory=memory)
+
+    def review_case(event, action="submit", **options):
+        scenario(event, sample(3), sample(3), action, changes=True, **options)
+
+    review_case("proposal", warnings=[])
+    review_case("revisit", warnings=[], memory={"discarded": discarded})
+    review_case("conflict", "return")
+    for level, event in (("I", "low"), ("II", "moderate"), ("III", "critical")):
+        review_case(event, warnings=[(level, "concept.world", "Reason")])
+    review_case("creative", question="Choose?")
+    review_case("dependency", "keep", dependency="Needs revision.")
+    review_case("automatic", "auto", step="inspect")
+    review_case("own", "revise", step="edit")
+    review_case("again", "revise", step="edit", memory={"proposal_edits": True})
+    review_case("keep", "keep", kept=["concept.world"])
+    review_case("undo", "undo")
+    review_case("restore", "undo", memory={"undo_dependency": True})
+    review_case("ready", "accept_all", step="ready")
+    review_case("pause", "home", paused=True)
+    review_case("resume", "resume")
+    review_case("skipped", "apply", index=1, skipped=[1])
+    review_case("defer", "skip", index=2, skipped=[0, 1])
+    review_case(None, "full", step="full")
+    review_case(None, "skip", index=1, skipped=[0])
+    review_case(None, "inspect", step="inspect")
+    print("Events checked", len(checked))
+    assert checked == set(POOLS), set(POOLS) - checked
+
+    selection = {"dialogue": {"line": "World approved.", "event": "single"}}
+    reply = home_message("Confirmed, Coop. I saved World. How will it end?", selection)
+    print("Follow-up", reply)
+    assert reply == "World approved.\n\nHow will it end?"
+    linked = home_message("Confirmed, Coop. I updated Genre and your Blueprint for review. What now?", selection)
+    print("Linked save", linked)
+    assert "Genre and your Blueprint for review." in linked and "What now?" in linked
+    for event in ("critical", "dependency", "ready", "resolved"):
+        for line in POOLS[event]:
+            assert not line.startswith("*"), event
+    tone = {}
+    bags = {}
+    for _ in range(500):
+        cooldown = tone.get("cooldown", 0)
+        line = speak("new", values, bags, tone, rng)
+        if cooldown:
+            assert tone["cooldown"] < cooldown
+    print("Humor cooldown passed")
+
+    from .coauthor_calibration import line_tone
+    from .coauthor_personalities import activate_tars
+
+    for humor in (0, 33, 67, 100):
+        for honesty in (0, 33, 67, 100):
+            activate_tars(humor, honesty)
+            bags = {}
+            tone = {}
+            previous = ""
+            for index in range(120):
+                reply = speak("moderate", values, bags, tone, rng)
+                assert reply and reply != previous
+                previous = reply
+                used_humor, _ = line_tone(tone["last_line"])
+                if humor == 0:
+                    assert used_humor == 0
+            critical = speak("critical", values, bags, tone, rng)
+            print("Tone and warning", humor, honesty, critical)
+            assert critical and line_tone(tone["last_line"])[0] == 0
+
+    variants = []
+    for line in POOLS["moderate"]:
+        if line_tone(line) in ((0, 0), (0, 3), (3, 0), (3, 3)):
+            variants.append(line)
+    for humor in (0, 100):
+        for honesty in (0, 100):
+            activate_tars(humor, honesty)
+            best = max(variants, key=tone_weight)
+            print("Best match at extremes", humor, honesty, best)
+            assert line_tone(best) == (humor * 3 / 100, honesty * 3 / 100)
+    activate_tars(TARS.humor, TARS.honesty)

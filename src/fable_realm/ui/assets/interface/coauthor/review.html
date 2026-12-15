@@ -1,0 +1,70 @@
+<style>
+.coop-review {line-height:1.55}
+.coop-review header {display:flex;justify-content:center;align-items:center;gap:14px;
+ font-weight:bold;letter-spacing:1px;margin-bottom:8px}
+.coop-review header svg {font-size:38px;filter:drop-shadow(0 0 4px #59b96d55)}
+.coop-review nav {margin-top:10px;padding-top:8px;border-top:1px dashed currentColor;
+ display:flex;flex-wrap:wrap;gap:4px 12px}
+.coop-review nav button {font:inherit;line-height:1.6;border:1px solid transparent;
+ background:transparent;padding:2px 6px;cursor:pointer;text-align:left;
+ transition:transform 100ms ease,box-shadow 100ms ease}
+.coop-review nav button:is(:hover,:focus-visible) {background:#59b96d22;border-color:currentColor}
+.coop-review nav button:active {transform:translate(1px,1px);box-shadow:inset 1px 1px 0 rgba(0,0,0,.24)}
+@media (prefers-reduced-motion:reduce){.coop-review nav button {transition:none}}
+.coop-summary,.coop-entry {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:0 1em}
+.coop-meter {white-space:nowrap}
+.coop-meter span {letter-spacing:1px;font-size:.85em}
+.coop-entry:not(:first-child) {margin-top:1.2em;border-top:1px dashed #59b96d70;padding-top:1em}
+.coop-entry + br {display:none}
+.coop-preview {display:inline-block;margin:.35em 0 .25em}
+.coop-revision-label {display:inline-block;margin:.95em 0 .25em}
+.coop-decision-content > .coop-revision-label:first-child,
+.coop-warning + br + .coop-revision-label {margin-top:0}
+.coop-warning {display:block;margin:.55em 0 1em;border-left:2px solid #59b96d88;padding-left:.8em}
+.coop-warning + br {display:none}
+.coop-decision-content {scrollbar-color:#59b96d88 transparent;scrollbar-width:thin}
+.coop-prompt {opacity:.8}
+.coop-cursor {animation:coop-blink 1.05s steps(1,end) infinite}
+.coop-review header svg {animation:coop-signal 2s steps(4) infinite}
+@keyframes coop-signal {50% {opacity:.68}}
+@keyframes coop-in {from {opacity:.15;transform:translateY(3px)}}
+@media (prefers-reduced-motion:reduce){.coop-review,.coop-review header svg{animation:none}}
+</style>
+
+<style>
+.coop-review header {flex-direction:column;gap:0;line-height:1.2;text-align:center}
+.coop-review header pre {font:inherit;line-height:1;white-space:pre;margin:0 0 6px}
+.coop-review header pre {text-align:left !important;letter-spacing:0 !important;font-family:monospace !important}
+@keyframes coop-blink {50%{opacity:0}}
+.concept-section-row.threat-I .concept-section-state {color:#efdc91 !important}
+.concept-section-row.threat-II .concept-section-state {color:#ffa657 !important}
+.concept-section-row.threat-III .concept-section-state {color:#ff7474 !important}
+@media (prefers-reduced-motion:reduce){.coop-cursor{animation:none}}
+</style>
+
+<style>
+.coop-notice {border-left:2px solid currentColor;padding-left:.8em;margin-bottom:1lh}
+.coop-review nav .coop-batch:first-of-type, .coop-review nav button:not(.coop-batch) + .coop-batch {border-left:1px dashed #59b96d88;padding-left:1em}
+.coop-warning {max-width:100%;box-sizing:border-box;text-align:left}
+.coop-terminal-icon {width:14px;height:14px;max-width:none}
+.coop-review .coop-decision-content {scrollbar-gutter:stable;padding-right:.7em}
+.coop-cursor {display:inline-block;width:10px;height:16px;vertical-align:-3px;background:#59b96d;font-size:0}
+</style>
+
+<style>
+.coop-review .coop-prompt {display:flex !important;align-items:center !important;gap:7px;line-height:1.55}
+.coop-review .coop-cursor {display:inline-block !important;position:static !important;flex:0 0 10px !important;width:10px !important;height:16px !important;vertical-align:baseline !important;background:#59b96d !important;font-size:0 !important}
+</style>
+
+<style>
+.coop-review.coop-decision {display:flex;flex:1 1 auto;flex-direction:column;min-height:0}
+.coop-decision .fable-tars-status {flex:none}
+.coop-decision-content {flex:0 1 auto;min-width:0;min-height:0;overflow:auto;overscroll-behavior:contain}
+.coop-decision-content:focus-visible {outline:1px dashed currentColor;outline-offset:-1px}
+.coop-decision-content > .coop-prompt {margin-top:.65lh}
+.coop-decision-footer {flex:none;margin-top:auto}
+.coop-review .coop-cursor {width:8px !important;flex-basis:8px !important}
+.coop-collection-response {position:relative;min-height:1lh}
+.coop-collection-response:not([data-typewriter-complete]) ~ .coop-prompt {visibility:hidden}
+.coop-collection-response .fable-coauthor-cursor {animation-timing-function:steps(1,end)}
+</style>

@@ -6,9 +6,11 @@ from src.fable_realm.domain.story_origin import CONCEPT_FIELDS
 from ..infrastructure.database_connection import get_connection
 from uuid import uuid4
 import re
+from copy import deepcopy
+import logging
 
 from ..domain.blueprint_section import BLUEPRINT_SECTIONS, format_value, validate_section_value
-from ..ai.coauthor_concept_schema import ConceptBlueprintUpdatesSchema, ConceptSectionUpdateSchema
+from ..ai.coauthor_concept_schema import ConceptBlueprintUpdatesSchema, ConceptImpactSchema, ConceptSectionUpdateSchema, ConceptResponseSchema
 from ..domain.concept import Concept
 from ..domain.concept_message import ConceptMessage
 
@@ -19,6 +21,50 @@ from ..infrastructure.story_project_repository import StoryProjectRepository
 # ============================================================
 # RECOGNIZE CONCEPT DECISIONS
 # ============================================================
+
+def missing_fields(concept):
+    missing = []
+    for name in CONCEPT_FIELDS:
+        if not (getattr(concept, name).value or "").strip():
+            missing.append(name)
+    return missing
+
+
+def claims_completion(message):
+    return bool(re.search(
+        r"\b(?:concept|outline|story record)\b[^.!?\n]{0,100}\b(?:is|looks|seems|has been) (?:now )?(?:fully developed|complete|completed|ready)\b"
+        r"|\ball (?:seven|7) (?:elements|sections) (?:are |have been )?(?:collected|confirmed|complete)"
+        r"|\b(?:proceed|move on|continue) to (?:the )?blueprint\b",
+        message, re.IGNORECASE,
+    ))
+
+
+def collection_guidance(concept, recover=False):
+    missing = missing_fields(concept)
+    if missing:
+        labels = ", ".join(name.replace("_", " ").title() for name in missing)
+        instruction = "Please provide the missing details."
+        if recover:
+            instruction = "Choose Recover missing drafts from last message to recheck what you sent, or enter the details below."
+        return f"Coop, these sections are still empty in Story Record: {labels}. {instruction}"
+    pending = []
+    for name in CONCEPT_FIELDS:
+        if not getattr(concept, name).accepted:
+            pending.append(name.replace("_", " ").title())
+    if pending:
+        if len(pending) == len(CONCEPT_FIELDS):
+            return (
+                "All seven elements are collected and awaiting confirmation. "
+                "Choose Confirm all pending elements to unlock Blueprint, or review them individually first."
+            )
+        return (
+            "All seven elements are collected. Blueprint is locked until you confirm "
+            f"the remaining {len(pending)}: " + ", ".join(pending) + ".\n\n"
+            "Choose Confirm all pending elements, or open Review collected elements "
+            "to check them individually."
+        )
+    return "All seven Concept elements are confirmed. Choose Continue to Blueprint."
+
 
 def concept_change_decision(message):
     """Recognize standalone decisions without interpreting a revision as consent."""
@@ -62,14 +108,16 @@ def concept_proposal_message(pending_changes, summary=""):
     preview = concept_proposal_preview(pending_changes)
     lines = []
     summary = " ".join(summary.split())
-    if len(preview) > 1 and summary and len(summary) <= 400:
+    if summary and len(summary) <= 320 and "?" not in summary:
         lines.extend([summary, ""])
+
     for label, _, proposed in preview:
         if len(preview) <= 2 and len(proposed) <= 100 and "\n" not in proposed:
             lines.append(f"• {label} → {proposed}")
         else:
             lines.append(f"• {label}")
-    lines.extend(["", "Review the proposed changes, then confirm or discard them."])
+
+    lines.extend(["", "Would you like to confirm these changes?"])
     return "\n".join(lines)
 
 
@@ -233,11 +281,11 @@ class ConceptService:
 
     def _update_concept_sections(self, concept, response_content):
 
-        review_together = bool(concept.pending_changes)
+        review_together = bool(concept.pending_changes or response_content.impacts)
         for name in CONCEPT_FIELDS:
             update = getattr(response_content, name)
             section = getattr(concept, name)
-            if update and section.accepted and update.value.strip():
+            if update and section.value and update.value.strip():
                 if update.value.strip() != section.value:
                     review_together = True
                     break
@@ -258,9 +306,10 @@ class ConceptService:
                         "source": section_update.source,
                     }
                 elif not review_together and not section.accepted and new_value:
+                    was_collected = bool(section.value)
                     section.value = new_value
                     section.source = section_update.source
-                    section.accepted = section_update.source == "user" or section_update.accepted
+                    section.accepted = bool(was_collected and section_update.accepted)
 
         concept.update_status()
 
@@ -320,7 +369,149 @@ class ConceptService:
     # PROCESS MESSAGE
     # --------------------------------------------------------
 
-    def process_message(self, project_id, user_message, model, user_id, visible_revision=None):
+    def keep_original_element(self, project_id, user_id, revision, key, model):
+        """Keep the original in the draft and flag dependencies before approval."""
+        concept = deepcopy(self.concept_repository.get_by_project_id(project_id, user_id))
+        if not concept or concept.revision != revision or not concept.pending_changes:
+            raise ValueError("The proposal changed. Review the current version first.")
+        pending = concept.pending_changes
+        blueprint = None
+        if self.blueprint_repository is not None:
+            blueprint = self.blueprint_repository.get_by_project_id(project_id, user_id)
+        plan = pending.get("blueprint")
+        if plan and (blueprint is None or plan["revision"] != blueprint.revision):
+            raise ValueError("The Blueprint changed. Review the latest version first.")
+
+        if key == "undo":
+            if not pending.get("_undo_keep"):
+                raise ValueError("This decision has already been superseded.")
+            concept.pending_changes = pending["_undo_keep"]
+            concept.update_status()
+            note = "Previous proposal restored. Nothing has been applied."
+            self._save_exchange(concept, user_id, "Undo my decision", note)
+            return note
+        if pending.get("_dependency"):
+            raise ValueError("Resolve the current dependency before keeping another original.")
+        previous = deepcopy(pending)
+        previous.pop("_undo_keep", None)
+        area, _, field = key.partition(".")
+        if area == "concept" and field in CONCEPT_FIELDS and field in pending:
+            del pending[field]
+        elif area == "blueprint" and plan and field in plan["changes"]:
+            # Preserve the revision even for an empty plan to prevent automatic mirroring.
+            del plan["changes"][field]
+            plan.get("previous", {}).pop(field, None)
+        else:
+            raise ValueError("This element is no longer pending.")
+        if not any(name in pending for name in CONCEPT_FIELDS) and not (plan and plan["changes"]):
+            raise ValueError("Use Keep original version to discard the last suggestion.")
+
+        findings = [ConceptImpactSchema(**item) for item in pending.get("_impact", [])]
+        pending["_impact"] = [item for item in pending.get("_impact", []) if item["section"] != key]
+        pending.setdefault("_kept", []).append(key)
+        check = self.concept_ai_service.check_resolution(concept, blueprint, pending, findings, model, user_id)
+        if not check.consistent or not check.preserves_intent:
+            pending["_dependency"] = check.explanation or "Related elements need revision."
+        pending["_undo_keep"] = previous
+        concept.update_status()
+        self._save_exchange(concept, user_id, "Keep original for " + key, check.explanation)
+        return check.explanation
+
+    def resolve_automatically(self, project_id, user_id, revision, model):
+        """Prepare and verify a draft. Only an author decision can commit it."""
+        concept = self.concept_repository.get_by_project_id(project_id, user_id)
+        if not concept or concept.revision != revision or not concept.pending_changes:
+            raise ValueError("The proposal changed. Review the current version first.")
+        pending = concept.pending_changes
+        blueprint = None
+        if self.blueprint_repository is not None:
+            blueprint = self.blueprint_repository.get_by_project_id(project_id, user_id)
+        plan = pending.get("blueprint")
+        if plan and (blueprint is None or plan["revision"] != blueprint.revision):
+            raise ValueError("The Blueprint changed. Review the latest version first.")
+        candidate = ConceptResponseSchema(response="", impacts=pending.get("_impact", []))
+        if blueprint is None:
+            candidate.impacts = [item for item in candidate.impacts if item.section.startswith("concept.")]
+        for field in CONCEPT_FIELDS:
+            if field in pending:
+                setattr(candidate, field, ConceptSectionUpdateSchema(
+                    value=pending[field]["value"], source=pending[field].get("source", "ai")))
+        if plan:
+            candidate.blueprint_updates = ConceptBlueprintUpdatesSchema(**plan["changes"])
+        result = self.concept_ai_service.repair_proposal(concept, blueprint, candidate, model, user_id)
+        if result.question:
+            return ("question", result.question, [])
+        proposed = deepcopy(pending)
+        proposed.pop("_dependency", None)
+        proposed.pop("_undo_keep", None)
+        kept = pending.get("_kept", [])
+        for field in CONCEPT_FIELDS:
+            if "concept." + field in kept:
+                continue
+            update = getattr(result, field)
+            if update is None:
+                continue
+            value = update.strip()
+            old = getattr(concept, field).value or ""
+            if not old.strip() and field not in pending:
+                continue
+            if not value or (field in pending and value == old):
+                raise ValueError("The revision dropped a requested change. Please clarify your intent.")
+            if value != old and value != pending.get(field, {}).get("value"):
+                proposed[field] = {"previous": old, "value": value, "source": "ai"}
+        if blueprint is not None:
+            linked = proposed.setdefault("blueprint", {"revision": blueprint.revision, "previous": {}, "changes": {}})
+            if result.blueprint_updates:
+                for field, value in result.blueprint_updates.model_dump(exclude_none=True).items():
+                    if "blueprint." + field in kept:
+                        continue
+                    old = getattr(blueprint, field).value
+                    if not format_value(old).strip() and field not in linked["changes"]:
+                        continue
+                    validate_section_value(field, value)
+                    if value == old and field in linked["changes"]:
+                        raise ValueError("A requested Blueprint change was lost. Review the proposal.")
+                    if value != old:
+                        linked["changes"][field] = value
+                        linked["previous"][field] = format_value(old)
+            if not linked["changes"] and not plan:
+                proposed.pop("blueprint")
+
+        # Model suggestions cannot introduce a document that does not exist.
+        findings = result.impacts
+        if blueprint is None:
+            findings = [item for item in findings if item.section.startswith("concept.")]
+            proposed["_impact"] = [item.model_dump() for item in candidate.impacts]
+        if not pending.get("_dependency") and concept_proposal_preview(proposed) == concept_proposal_preview(pending):
+            for impact in candidate.impacts:
+                if impact.is_conflict or impact.open_question:
+                    return ("question", impact.open_question or impact.reason, [])
+        check = self.concept_ai_service.check_resolution(concept, blueprint, proposed, findings, model, user_id)
+        if not check.consistent or not check.preserves_intent:
+            raise ValueError("The proposed fix needs further review. " + check.explanation)
+        # The editor can repeat the original conflict even after correcting its text.
+        # Only the independent audit of the merged draft can clear that finding.
+        scope = ConceptResponseSchema(response="")
+        self._ensure_world_impact(proposed, scope)
+        impacts = candidate.impacts + findings + scope.impacts
+        proposed["_impact"] = []
+        levels = {}
+        for impact in impacts:
+            area, _, field = impact.section.partition(".")
+            if (area == "concept" and field in CONCEPT_FIELDS) or (
+                blueprint is not None and area == "blueprint" and field in BLUEPRINT_SECTIONS
+            ):
+                levels[impact.section] = max(levels.get(impact.section, ""), impact.level)
+        for section, level in levels.items():
+            verified = ConceptImpactSchema(section=section, level=level,
+                                           is_change_scope=True, reason=check.explanation)
+            proposed["_impact"].append(verified.model_dump())
+        concept.pending_changes = proposed
+        concept.update_status()
+        self._save_exchange(concept, user_id, "Resolve automatically", check.explanation)
+        return ("resolved", check.explanation)
+
+    def process_message(self, project_id, user_message, model, user_id, visible_revision=None, review_context=None, recover=False):
 
         concept, messages = self.get_concept(
             project_id=project_id,
@@ -333,11 +524,22 @@ class ConceptService:
         if not user_message or not user_message.strip():
             raise ValueError("Message content cannot be empty.")
 
+        if visible_revision is not None and visible_revision != concept.revision:
+            raise ValueError("Your Concept changed. Check the latest version first.")
+
+        # Navigation and selecting a suggestion never imply permission to save.
+        can_commit = not review_context or review_context.startswith("ready.")
         if concept.pending_changes:
             decision = concept_change_decision(user_message)
+            if decision and not can_commit:
+                if review_context.startswith("item "):
+                    return "apply"
+                if review_context.startswith("alert.") and "accept_all" not in review_context:
+                    return "inspect"
+                return "accept_all"
             if decision is not None:
                 self.resolve_pending_changes(
-                    project_id, user_id, visible_revision, decision, user_message=user_message
+                    project_id, user_id, visible_revision, decision, user_message=user_message, model=model
                 )
                 return None
 
@@ -348,14 +550,77 @@ class ConceptService:
             concept=concept,
             conversation_history=messages,
             blueprint=blueprint,
+            review_context=review_context,
             user_message=user_message,
             model=model,
             user_id=user_id,
         )
 
         content = response.content
+        # A model can supply a decision menu while omitting its boolean flag.
+        if content.clarification_options:
+            content.needs_clarification = True
+        missing_before = missing_fields(concept)
+        omitted = []
+        if not concept.pending_changes and not content.needs_clarification:
+            for name in missing_before:
+                update = getattr(content, name)
+                if update and update.value.strip():
+                    continue
+                label = name.replace("_", " ")
+                heading = rf"(?im)^\s*(?:\d+[.)]\s*)?{label}\s*(?::|$)"
+                if claims_completion(content.response) or re.search(heading, user_message):
+                    omitted.append(name)
+        retry = None
+        if omitted and not recover:
+            try:
+                retry = self.concept_ai_service.generate_response(
+                    concept=concept, conversation_history=messages, blueprint=blueprint,
+                    user_message=user_message, model=model, user_id=user_id, retry_fields=omitted,
+                )
+            except Exception as error:
+                # Preserve the original turn and any successfully extracted fields.
+                logging.getLogger(__name__).warning("Draft retry failed (%s)", type(error).__name__)
+        if retry is not None:
+            for name in CONCEPT_FIELDS:
+                update = getattr(retry.content, name)
+                if name not in omitted or not update or not update.value.strip():
+                    setattr(retry.content, name, getattr(content, name))
+            retry.content.blueprint_updates = content.blueprint_updates
+            retry.content.character_rename = content.character_rename
+            if not retry.content.impacts:
+                retry.content.impacts = content.impacts
+            response = retry
+            content = response.content
+        # A level I advisory must identify a question the author still needs to answer.
+        self._filter_advisories(content)
+        fills_empty_sections = False
+        changes_existing_section = False
+        for name in CONCEPT_FIELDS:
+            update = getattr(content, name)
+            if update is not None and update.value.strip():
+                section = getattr(concept, name)
+                if section.value:
+                    if update.value.strip() != section.value:
+                        changes_existing_section = True
+                else:
+                    fills_empty_sections = True
+        if fills_empty_sections and not changes_existing_section and not concept.pending_changes:
+            conflicts = []
+            for impact in content.impacts:
+                if impact.is_conflict or (impact.dimension and impact.reason.strip()):
+                    conflicts.append(impact)
+            content.impacts = conflicts
         self._complete_character_rename(concept, blueprint, content)
-        review_needed = False
+        if review_context and content.review_action and not content.blueprint_updates and not content.needs_clarification:
+            has_edits = False
+            for name in CONCEPT_FIELDS:
+                if getattr(content, name):
+                    has_edits = True
+            if not has_edits:
+                return content.review_action
+
+        review_needed = bool(content.impacts)
         if blueprint is not None and content.blueprint_updates is not None:
             for name, value in content.blueprint_updates.model_dump(exclude_none=True).items():
                 if value != getattr(blueprint, name).value:
@@ -364,7 +629,7 @@ class ConceptService:
         for name in CONCEPT_FIELDS:
             update = getattr(content, name)
             section = getattr(concept, name)
-            if update and (section.accepted or blueprint is not None):
+            if update and section.value:
                 if update.value.strip() and update.value.strip() != section.value:
                     review_needed = True
                     break
@@ -381,6 +646,12 @@ class ConceptService:
                 proposal=candidate,
             )
             content = response.content
+            if content.clarification_options:
+                content.needs_clarification = True
+            # An explicit empty assessment clears a superseded warning.
+            if "impacts" not in content.model_fields_set:
+                content.impacts = candidate.impacts
+            self._filter_advisories(content)
             conflict = content.main_conflict or candidate.main_conflict
             if blueprint is not None and conflict and not content.needs_clarification:
                 if conflict.value.strip() != concept.main_conflict.value:
@@ -410,6 +681,9 @@ class ConceptService:
                 self._complete_character_rename(concept, blueprint, content)
 
         if content.needs_clarification:
+            if review_context and concept.pending_changes:
+                # A follow-up question must not silently erase the current draft.
+                return ("question", content.response, content.clarification_options[:3])
             # Supersede an earlier proposal so a reply to the question cannot approve it.
             concept.pending_changes.clear()
             concept.update_status()
@@ -433,14 +707,32 @@ class ConceptService:
                     has_section_updates = True
                     break
             if not has_section_updates and not blueprint_changes:
+                if decision == "confirm" and not can_commit:
+                    if review_context.startswith("item "):
+                        return "apply"
+                    if review_context.startswith("alert.") and "accept_all" not in review_context:
+                        return "inspect"
+                    return "accept_all"
                 self.resolve_pending_changes(
                     project_id, user_id, visible_revision, decision == "confirm",
-                    user_message=user_message,
+                    user_message=user_message, model=model,
                 )
                 return None
 
-        previous_changes = concept.pending_changes.copy()
-        if blueprint is None:
+        if recover:
+            for name in CONCEPT_FIELDS:
+                if name not in missing_before:
+                    setattr(content, name, None)
+            blueprint_changes.clear()
+        previous_changes = deepcopy(concept.pending_changes)
+        kept = previous_changes.get("_kept", [])
+        for key in kept:
+            area, _, field = key.partition(".")
+            if area == "concept":
+                setattr(content, field, None)
+            else:
+                blueprint_changes.pop(field, None)
+        if blueprint is None or (not review_needed and not blueprint_changes and not concept.pending_changes):
             self._update_concept_sections(concept, content)
         else:
             # Treat the Concept and Blueprint changes as one reviewable proposal.
@@ -467,40 +759,192 @@ class ConceptService:
                 concept.pending_changes = proposed
                 concept.update_status()
 
+        if kept:
+            # Merge partial manual revisions without dropping other pending sections.
+            merged = deepcopy(previous_changes)
+            for name in CONCEPT_FIELDS:
+                if name in concept.pending_changes:
+                    merged[name] = concept.pending_changes[name]
+            plan = concept.pending_changes.get("blueprint")
+            if plan:
+                old_plan = merged.setdefault("blueprint", deepcopy(plan))
+                if old_plan["revision"] != plan["revision"]:
+                    raise ValueError("The Blueprint changed. Review the latest version first.")
+                for group in ("changes", "previous"):
+                    old_plan[group].update(plan[group])
+            concept.pending_changes = merged
+            if merged != previous_changes:
+                merged.pop("_undo_keep", None)
+                merged.pop("_dependency", None)
+                check = self.concept_ai_service.check_resolution(
+                    concept, blueprint, merged, content.impacts, model, user_id)
+                if not check.consistent or not check.preserves_intent:
+                    merged["_dependency"] = check.explanation or "Related elements need revision."
+
         answer = response.content.response
+        if review_context and concept.pending_changes == previous_changes:
+            return ("question", answer)
         if concept.pending_changes and concept.pending_changes != previous_changes:
+            self._ensure_world_impact(concept.pending_changes, content)
+            concept.pending_changes["_impact"] = []
+            for impact in content.impacts:
+                concept.pending_changes["_impact"].append(impact.model_dump())
             answer = concept_proposal_message(concept.pending_changes, answer)
             self.concept_repository.ensure_pending_change_storage()
+        elif not concept.pending_changes:
+            missing_after = missing_fields(concept)
+            if recover or (missing_before and not missing_after):
+                answer = collection_guidance(concept)
+            elif claims_completion(answer) or any(name in missing_after for name in omitted):
+                answer = collection_guidance(concept)
 
         response.content.response = answer
         self._save_exchange(concept, user_id, user_message, answer)
         return response
 
-    def resolve_pending_changes(self, project_id, user_id, revision, confirmed, user_message=None):
+    @staticmethod
+    def _filter_advisories(content):
+        findings = []
+        for impact in content.impacts:
+            if not impact.reason.strip():
+                continue
+            if impact.level == "I" and not impact.is_conflict and not impact.is_change_scope:
+                if not impact.dimension or not (impact.open_question or "").strip():
+                    continue
+            findings.append(impact)
+        content.impacts = findings
+
+    @staticmethod
+    def _ensure_world_impact(pending_changes, content):
+        """Report observed scope when the review omits an established World edit."""
+        world = pending_changes.get("world")
+        if not world or not world.get("previous"):
+            return
+        if any(impact.section == "concept.world" for impact in content.impacts):
+            return
+
+        previous = world["previous"]
+        rename = content.character_rename
+        if rename and rename.old_name.strip() and rename.new_name.strip():
+            pattern = r"(?<!\w)" + re.escape(rename.old_name.strip()) + r"(?!\w)"
+            previous = re.sub(pattern, lambda match: rename.new_name.strip(), previous, flags=re.IGNORECASE)
+        if re.findall(r"\w+", previous.casefold()) == re.findall(r"\w+", world["value"].casefold()):
+            return
+
+        linked_sections = []
+        for label, old_value, new_value in concept_proposal_preview(pending_changes):
+            if label != "Concept · World" and old_value and old_value != new_value:
+                linked_sections.append(label.removeprefix("Concept · ").replace("Blueprint · ", "Blueprint "))
+        level = "I"
+        reason = "This proposal revises the established World. Review the setting change before applying it."
+        if linked_sections:
+            level = "II"
+            reason = (
+                "The proposed World revision also includes updates to "
+                + ", ".join(linked_sections)
+                + ". Review those changes together before applying them."
+            )
+        content.impacts.append(ConceptImpactSchema(
+            section="concept.world", level=level, reason=reason, is_change_scope=True,
+        ))
+
+    def confirm_collected_sections(self, project_id, user_id, revision, names, model):
+        """Accept only the displayed, non-empty version of each selected section."""
+        concept = self.concept_repository.get_by_project_id(project_id, user_id)
+        if concept is None or concept.revision != revision or concept.pending_changes:
+            raise ValueError("The Concept changed. Review the current sections first.")
+        if not names:
+            raise ValueError("Choose a valid section.")
+        for name in names:
+            if name not in CONCEPT_FIELDS:
+                raise ValueError("Choose a valid section.")
+        for name in names:
+            value = getattr(concept, name).value
+            if not isinstance(value, str) or not value.strip():
+                raise ValueError("An empty section cannot be confirmed.")
+        for name in names:
+            getattr(concept, name).accepted = True
+        concept.update_status()
+        answer = self._confirmation_reply(concept, names, model, user_id)
+        self._save_exchange(concept, user_id, "Confirm collected sections", answer)
+
+    def _confirmation_reply(self, concept, names, model, user_id, revised=False, blueprint_updated=False):
+        missing = []
+        for name in CONCEPT_FIELDS:
+            section = getattr(concept, name)
+            if not section.value or not section.value.strip():
+                missing.append(name.replace("_", " ").title())
+
+        labels = [name.replace("_", " ").title() for name in names]
+        saved = "your Concept"
+        if len(labels) == 1:
+            saved = labels[0]
+        elif len(labels) == 2:
+            saved = " and ".join(labels)
+        elif len(labels) > 2:
+            saved = f"all {len(labels)} selected elements"
+        if blueprint_updated:
+            answer = "Confirmed, Coop. I updated your Blueprint for review."
+            if labels:
+                answer = f"Confirmed, Coop. I updated {saved} and your Blueprint for review."
+        elif revised:
+            answer = f"Confirmed, Coop. I updated {saved}."
+        else:
+            answer = f"Confirmed, Coop. I saved {saved}."
+        if missing and not model:
+            return answer + f" What should we establish about {missing[0]} next?"
+        if missing:
+            question = ""
+            try:
+                history = self.concept_message_repository.get_by_concept_id(
+                    concept_id=concept.id, user_id=user_id
+                )
+                question = self.concept_ai_service.confirmation_question(
+                    concept, history, answer, labels, missing, model, user_id
+                )
+            except Exception as error:
+                # Optional dialogue must never prevent an explicit confirmation.
+                logging.getLogger(__name__).warning(
+                    "Concept follow-up unavailable (%s)", type(error).__name__
+                )
+            if not question:
+                question = f"What should we establish about {missing[0]} next?"
+            answer += " " + question
+        else:
+            answer += " " + collection_guidance(concept)
+        return answer
+
+    def resolve_pending_changes(self, project_id, user_id, revision, confirmed, user_message=None, model=None):
         concept = self.concept_repository.get_by_project_id(project_id, user_id)
         if concept is None or concept.revision != revision or not concept.pending_changes:
             raise ValueError("The proposal changed. Review the current proposal first.")
 
         blueprint_proposal = None
         if confirmed:
+            if concept.pending_changes.get("_dependency"):
+                raise ValueError("Resolve the remaining dependency before confirming.")
             blueprint_proposal = concept.pending_changes.get("blueprint")
+            changed_names = []
             for name in CONCEPT_FIELDS:
                 change = concept.pending_changes.get(name)
                 if change:
+                    changed_names.append(name)
                     section = getattr(concept, name)
                     section.value = change["value"]
                     section.source = change["source"]
                     section.accepted = True
             question = "Confirm Concept changes"
-            answer = "Confirmed. I applied the proposed changes to your Concept."
-            if blueprint_proposal is not None:
-                answer = "Confirmed. I applied the proposal and updated your Blueprint for review."
         else:
             question = "Discard Concept changes"
             answer = "I discarded the proposal and kept your confirmed Concept."
 
         concept.pending_changes.clear()
         concept.update_status()
+        if confirmed:
+            answer = self._confirmation_reply(
+                concept, changed_names, model, user_id,
+                revised=True, blueprint_updated=blueprint_proposal is not None,
+            )
         self._save_exchange(
             concept, user_id, user_message or question, answer, blueprint_proposal
         )
@@ -526,6 +970,13 @@ if __name__ == "__main__":
         section.value = "Fantasy"
         section.source = "user"
         section.accepted = True
+    unconfirmed = deepcopy(draft)
+    for name in CONCEPT_FIELDS:
+        getattr(unconfirmed, name).accepted = False
+    guidance = collection_guidance(unconfirmed)
+    print("All seven awaiting confirmation:", guidance)
+    assert "awaiting confirmation" in guidance and "remaining" not in guidance
+
     draft.revision = "original"
     draft.update_status()
 
@@ -534,6 +985,77 @@ if __name__ == "__main__":
     coauthor = MagicMock()
     local_service = ConceptService(repository, MagicMock(), MagicMock(), coauthor)
     local_service._save_exchange = MagicMock()
+    isolated = deepcopy(local_service)
+    batch = isolated.concept_repository.get_by_project_id.return_value
+    batch.pending_changes = {
+        "genre": {"value": "Noir"}, "world": {"value": "Island"},
+        "blueprint": {"revision": "plan", "previous": {"genre": "Fantasy"}, "changes": {"genre": "Noir"}},
+    }
+    isolated.blueprint_repository = MagicMock()
+    isolated.blueprint_repository.get_by_project_id.return_value.revision = "plan"
+    audit = isolated.concept_ai_service.check_resolution.return_value
+    audit.consistent = False
+    audit.preserves_intent = True
+    audit.explanation = "Check the island."
+    isolated.keep_original_element("project", "user", "original", "concept.world", "test")
+    blocked = isolated._save_exchange.call_args.args[0]
+    assert blocked.pending_changes["_dependency"] == audit.explanation
+    assert blocked.pending_changes["_kept"] == ["concept.world"]
+    isolated.concept_repository.get_by_project_id.return_value = blocked
+    try:
+        isolated.resolve_pending_changes("project", "user", "original", True)
+        raise AssertionError("Inconsistent draft saved")
+    except ValueError as error:
+        print("Blocked partial draft", error)
+    isolated.keep_original_element("project", "user", "original", "undo", "test")
+    assert isolated._save_exchange.call_args.args[0].pending_changes == batch.pending_changes
+    isolated.concept_repository.get_by_project_id.return_value = batch
+    audit.consistent = True
+    for target in ("concept.world", "blueprint.genre"):
+        isolated.keep_original_element("project", "user", "original", target, "test")
+        staged = isolated._save_exchange.call_args.args[0]
+        print("Kept original", target, staged.pending_changes)
+        assert staged.world.value == "Fantasy" and staged.world.accepted
+        assert ("world" in staged.pending_changes) == (target != "concept.world")
+        assert bool(staged.pending_changes["blueprint"]["changes"]) == (target != "blueprint.genre")
+        assert staged.pending_changes["blueprint"]["revision"] == "plan"
+        assert staged.pending_changes["genre"]["value"] == "Noir"
+
+    # Reproduce a final message acknowledged in prose but missing its field updates.
+    final_fields = {
+        "atmosphere": "Silent and cold.",
+        "main_conflict": "The island is sinking.",
+        "story_direction": "The villagers escape by boat.",
+    }
+    stale_reply = "I've captured the details. The concept for Mira is now fully developed."
+    assert claims_completion(stale_reply)
+    for recover in (False, True):
+        isolated = deepcopy(local_service)
+        island = deepcopy(draft)
+        for field in final_fields:
+            getattr(island, field).value = None
+            getattr(island, field).accepted = False
+        island.update_status()
+        isolated.concept_repository.get_by_project_id.return_value = island
+        isolated.concept_message_repository.get_by_concept_id.return_value = []
+        updates = ConceptResponseSchema(response=stale_reply)
+        for field, value in final_fields.items():
+            setattr(updates, field, ConceptSectionUpdateSchema(value=value, source="user"))
+        replies = []
+        if not recover:
+            replies.append(SimpleNamespace(content=ConceptResponseSchema(response=stale_reply)))
+        replies.append(SimpleNamespace(content=updates))
+        isolated.concept_ai_service.generate_response.side_effect = replies
+        isolated.process_message("project", "Complete the island story", "test", "user", "original", recover=recover)
+        answer = isolated._save_exchange.call_args.args[3]
+        print("Recovered drafts:", recover, answer)
+        assert "remaining 3" in answer and "Confirm all pending elements" in answer
+        assert "fully developed" not in answer and island.status == "In Progress"
+        assert not missing_fields(island) and island.world.accepted
+        isolated.confirm_collected_sections("project", "user", "original", ["atmosphere"], "test")
+        assert "remaining 2" in isolated._save_exchange.call_args.args[3]
+        isolated.confirm_collected_sections("project", "user", "original", ["main_conflict", "story_direction"], "test")
+        assert island.status == "Ready" and "Continue to Blueprint" in isolated._save_exchange.call_args.args[3]
     response = ConceptResponseSchema(
         response="A change to the genre.",
         genre=ConceptSectionUpdateSchema(
@@ -544,10 +1066,199 @@ if __name__ == "__main__":
     local_service.process_message("project", "Change the genre to Mystery", "test", "user")
     print(response.response)
     assert "Concept · Genre → Mystery" in response.response
-    assert "?" not in response.response
+    assert "Would you like to confirm" in response.response
     assert "Fantasy" not in response.response
     assert draft.genre.value == "Fantasy"
     assert draft.status == "In Progress"
+
+    # Filling an empty section keeps prior facts and only stages real conflicts.
+    for conflict in (False, True):
+        probe = Concept("isolated", "isolated-project")
+        probe.world.value = "Orra has no sunlight."
+        probe.world.accepted = True
+        probe.revision = "probe"
+        isolated = deepcopy(local_service)
+        isolated.concept_repository.get_by_project_id.return_value = probe
+        isolated.concept_message_repository.get_by_concept_id.return_value = []
+        value = "Dark and mysterious."
+        if conflict:
+            value = "A bright sunlit city."
+        response_data = ConceptResponseSchema(
+            response="Understood, Coop.",
+            atmosphere=ConceptSectionUpdateSchema(value=value, source="user"),
+            impacts=[{"section": "concept.world", "level": "II",
+                      "reason": "Check the world.", "is_conflict": conflict}],
+        )
+        isolated.concept_ai_service.generate_response.return_value = SimpleNamespace(content=response_data)
+        isolated.process_message("isolated-project", value, "test", "user", "probe")
+        print("Empty section conflict:", conflict, "pending:", bool(probe.pending_changes))
+        assert bool(probe.pending_changes) == conflict
+        if conflict:
+            assert probe.atmosphere.value is None
+            assert probe.pending_changes["atmosphere"]["value"] == value
+        else:
+            assert probe.atmosphere.value == value
+            assert not probe.atmosphere.accepted
+        assert probe.world.value == "Orra has no sunlight."
+
+    # Confirm one collected section and refuse empty, stale or pending changes.
+    collected = Concept("collected", "isolated-project")
+    collected.revision = "collected-r1"
+    collected.world.value = "Orra is a city on Earth."
+    isolated = deepcopy(local_service)
+    isolated.concept_repository.get_by_project_id.return_value = collected
+    from .coauthor_concept_service import ConceptAIService
+    provider = MagicMock()
+    usage = MagicMock()
+    isolated.concept_ai_service = ConceptAIService(provider, usage)
+    previous = "Got it, Coop. We still need the cast and conflict. Who lives in Orra?"
+    history = [SimpleNamespace(role="assistant", content=previous)]
+    isolated.concept_message_repository.get_by_concept_id.return_value = history
+    follow_up = "Who in Orra has the most to lose?"
+    provider.generate.return_value.content = follow_up
+    isolated.confirm_collected_sections("isolated-project", "user", "collected-r1", ["world"], "test")
+    print("World confirmed:", collected.world.accepted)
+    assert collected.world.accepted and collected.status == "In Progress"
+    answer = isolated._save_exchange.call_args.args[3]
+    print("Contextual continuation:", answer)
+    assert answer == "Confirmed, Coop. I saved World. " + follow_up
+    prompt = provider.generate.call_args.kwargs["messages"]
+    assert prompt[-2]["content"] == previous
+    assert "World: Orra is a city on Earth." in prompt[-1]["content"]
+    assert "I saved World." in prompt[-1]["content"]
+    assert usage.record_usage.call_count == 1
+    for revision, names in (("stale", ["world"]), ("collected-r1", ["genre"])):
+        try:
+            isolated.confirm_collected_sections("isolated-project", "user", revision, names, "test")
+        except ValueError as error:
+            print("Refused confirmation:", error)
+        else:
+            raise AssertionError("Invalid confirmation was accepted.")
+
+    # All seven non-empty sections can be confirmed as one decision.
+    complete = Concept("complete", "isolated-project")
+    complete.revision = "all-r1"
+    for name in CONCEPT_FIELDS:
+        getattr(complete, name).value = "Collected " + name
+    history.append(SimpleNamespace(role="user", content="Ada could lose her maps."))
+    provider.generate.return_value.content = previous
+    isolated.confirm_collected_sections("isolated-project", "user", "collected-r1", ["world"], "test")
+    answer = isolated._save_exchange.call_args.args[3]
+    print("Repeated paragraph rejected:", answer)
+    assert previous not in answer and answer.count("?") == 1
+    assert provider.generate.call_args.kwargs["messages"][-2]["content"] == history[-1].content
+    partial = Concept("partial", "isolated-project")
+    partial.revision = "partial-r1"
+    partial.story_idea.value = "Orra rearranges itself every dawn."
+    partial.genre.value = "Mystery"
+    isolated.concept_repository.get_by_project_id.return_value = partial
+    provider.generate.return_value.content = "When Orra shifts at dawn, what stays in place?"
+    isolated.confirm_collected_sections(
+        "isolated-project", "user", "partial-r1", ["story_idea", "genre"], "test"
+    )
+    answer = isolated._save_exchange.call_args.args[3]
+    print("Partial bulk confirmation:", answer)
+    assert "I saved Story Idea and Genre." in answer and answer.endswith("in place?")
+    assert "Missing areas: World, Main Characters" in provider.generate.call_args.kwargs["messages"][-1]["content"]
+    partial.story_idea.accepted = False
+    partial.pending_changes = {"genre": {"value": "Horror", "source": "user"}}
+    provider.generate.return_value.content = "What makes dawn in Orra terrifying?"
+    isolated.process_message("isolated-project", "confirm", "test", "user", "partial-r1", "ready.")
+    answer = isolated._save_exchange.call_args.args[3]
+    print("Revised genre with missing sections:", answer)
+    assert answer == "Confirmed, Coop. I updated Genre. What makes dawn in Orra terrifying?"
+    assert partial.genre.accepted and not partial.story_idea.accepted and not partial.pending_changes
+    request = provider.generate.call_args.kwargs
+    assert request["model"] == "test" and "Genre: Horror" in request["messages"][-1]["content"]
+    isolated.concept_repository.get_by_project_id.return_value = collected
+    provider.generate.side_effect = TimeoutError()
+    collected.genre.value = "Mystery"
+    isolated.confirm_collected_sections("isolated-project", "user", "collected-r1", ["genre"], "test")
+    print("Saved despite timeout:", isolated._save_exchange.call_args.args[3])
+    assert collected.genre.accepted and "I saved Genre." in isolated._save_exchange.call_args.args[3]
+    collected.genre.value = None
+    collected.genre.accepted = False
+    isolated.concept_ai_service = MagicMock()
+    isolated.concept_repository.get_by_project_id.return_value = complete
+    isolated.confirm_collected_sections("isolated-project", "user", "all-r1", ["world"], "test")
+    print("Review remaining drafts:", isolated._save_exchange.call_args.args[3])
+    assert "Review collected elements" in isolated._save_exchange.call_args.args[3]
+    isolated.confirm_collected_sections("isolated-project", "user", "all-r1", list(CONCEPT_FIELDS), "test")
+    isolated.concept_ai_service.confirmation_question.assert_not_called()
+    print("Complete Concept:", complete.status)
+    assert complete.status == "Ready"
+    assert "Continue to Blueprint" in isolated._save_exchange.call_args.args[3]
+    isolated.concept_repository.get_by_project_id.return_value = collected
+
+    # A setting change is staged together with its consequences immediately.
+    isolated.concept_message_repository.get_by_concept_id.return_value = []
+    world_change = ConceptResponseSchema(
+        response="That changes the setting, Coop.",
+        world=ConceptSectionUpdateSchema(value="Orra is on Europa.", source="user"),
+        story_idea=ConceptSectionUpdateSchema(value="Orra shifts on Europa.", source="ai"),
+        impacts=[{"section": "concept.world", "level": "III", "reason": "The setting changes."}],
+    )
+    isolated.concept_ai_service.generate_response.return_value = SimpleNamespace(content=world_change)
+    isolated.process_message("isolated-project", "Move Orra to Europa", "test", "user", "collected-r1")
+    print("Setting proposal:", collected.pending_changes)
+    assert collected.world.value == "Orra is a city on Earth."
+    assert collected.pending_changes["world"]["value"] == "Orra is on Europa."
+    assert collected.pending_changes["story_idea"]["value"] == "Orra shifts on Europa."
+
+    # Exercise the decision tree on a separate draft before touching the original.
+    early = Concept("early", "probe")
+    early.world.value = "A city without daylight."
+    early.revision = "early"
+    isolated = deepcopy(local_service)
+    isolated.concept_repository.get_by_project_id.return_value = early
+    isolated.concept_ai_service.generate_response.return_value = SimpleNamespace(content=ConceptResponseSchema(
+        response="A change to the city.",
+        world=ConceptSectionUpdateSchema(value="A sunlit city.", source="user"),
+        impacts=[{"section": "concept.world", "level": "III", "reason": "Daylight returns."}],
+    ))
+    isolated.process_message("probe", "Bring back daylight", "test", "user")
+    print("Early warning", early.pending_changes)
+    assert early.pending_changes["_impact"][0]["level"] == "III"
+    assert early.world.value == "A city without daylight."
+    action = isolated.process_message("probe", "yes", "test", "user", "early", "alert.")
+    print("Stage without committing", action)
+    assert action == "inspect" and early.pending_changes
+
+    # A quiet model review cannot hide the scope of an actual setting revision.
+    for affected_story in (False, True):
+        probe = Concept("world-impact", "probe")
+        probe.world.value = "Orra is a city on Earth."
+        probe.world.accepted = True
+        probe.story_idea.value = "A mapmaker explores Orra on Earth."
+        probe.story_idea.accepted = True
+        isolated = deepcopy(local_service)
+        isolated.concept_repository.get_by_project_id.return_value = probe
+        update = ConceptResponseSchema(
+            response="Orra will be relocated.", impacts=[],
+            world=ConceptSectionUpdateSchema(value="Orra is a city on Europa.", source="user"),
+        )
+        if affected_story:
+            update.story_idea = ConceptSectionUpdateSchema(
+                value="A mapmaker explores Orra on Europa.", source="ai",
+            )
+        isolated.concept_ai_service.generate_response.return_value = SimpleNamespace(content=update)
+        isolated.process_message("probe", "Relocate Orra to Europa", "test", "user")
+        warning = probe.pending_changes["_impact"][0]
+        print("World scope after an empty model assessment:", warning)
+        expected_level = "I"
+        if affected_story:
+            expected_level = "II"
+        assert warning["level"] == expected_level and warning["is_change_scope"]
+        assert not warning["is_conflict"] and probe.world.value == "Orra is a city on Earth."
+        isolated.resolve_pending_changes("probe", "user", probe.revision, True)
+        assert probe.world.value == "Orra is a city on Europa." and not probe.pending_changes
+
+    neutral = ConceptResponseSchema(response="Copy edit.")
+    ConceptService._ensure_world_impact(
+        {"world": {"previous": "Orra is on Earth.", "value": "Orra is on Earth!"}}, neutral,
+    )
+    print("Formatting-only World edit:", neutral.impacts)
+    assert not neutral.impacts
 
     # Each confirmed section uses the same proposal path, even if AI omits the flag.
     for name in CONCEPT_FIELDS:
@@ -584,6 +1295,7 @@ if __name__ == "__main__":
     print("Confirmed genre:", reloaded.genre.value)
     assert reloaded.genre.value == "Historical mystery"
     assert reloaded.status == "Ready"
+    assert "Continue to Blueprint" in local_service._save_exchange.call_args.args[3]
     assert not reloaded.pending_changes
 
     repository.get_by_project_id.return_value = draft
@@ -696,14 +1408,107 @@ if __name__ == "__main__":
 
     coauthor.generate_response.side_effect = [
         SimpleNamespace(content=candidate), SimpleNamespace(content=ConceptResponseSchema(
-            response="Has the outbreak started?", needs_clarification=True
+            response="Has the outbreak started?",
+            clarification_options=["The outbreak has started", "The outbreak has yet to start"],
         ))
     ]
     clarification = local_service.process_message(
         "project", "Change when the outbreak starts", "test", "user"
     )
     assert clarification.content.response == "Has the outbreak started?"
+    assert clarification.content.needs_clarification
     assert not reloaded.pending_changes
+
+    # Verify a linked repair using only in-memory repositories and model responses.
+    from ..ai.coauthor_concept_schema import ResolutionCheckSchema, ResolutionDraftSchema
+    test_record = deepcopy(draft)
+    test_record.revision = "original"
+    test_record.world.value = "Earth."
+    test_record.pending_changes = {
+        "world": {"previous": "Earth.", "value": "Europa.", "source": "user"},
+        "_impact": [{"section": "blueprint.synopsis", "level": "III",
+                     "reason": "The synopsis still says Earth.", "is_conflict": True}],
+    }
+    test_plan = deepcopy(blueprint)
+    test_plan.synopsis.value = "Ada lives on Earth."
+    test_plan.world.value = None
+    isolated = ConceptService(MagicMock(), MagicMock(), None, MagicMock(), MagicMock())
+    isolated.concept_repository.get_by_project_id.return_value = test_record
+    isolated.blueprint_repository.get_by_project_id.return_value = test_plan
+    isolated._save_exchange = MagicMock()
+    repair = ResolutionDraftSchema(
+        story_idea=None, genre=None, world=None, main_characters=None, atmosphere=None,
+        main_conflict=None, story_direction=None, blueprint_updates=None, impacts=[], question=None,
+    )
+    isolated.concept_ai_service.repair_proposal.return_value = repair
+    before = deepcopy(test_record.pending_changes)
+    result = isolated.resolve_automatically("project", "user", "original", "test")
+    print("Unchanged conflict:", result)
+    assert result[0] == "question" and test_record.pending_changes == before
+    repair.blueprint_updates = ConceptBlueprintUpdatesSchema(synopsis="Ada lives on Europa.", world="Europa.")
+    audit = ResolutionCheckSchema(consistent=False, preserves_intent=True, explanation="Check the ending.")
+    isolated.concept_ai_service.check_resolution.return_value = audit
+    try:
+        isolated.resolve_automatically("project", "user", "original", "test")
+        raise AssertionError("Inconsistent draft saved")
+    except ValueError as error:
+        print("Rejected repair:", error)
+        assert "Check the ending" in str(error)
+    assert test_record.pending_changes == before and not isolated._save_exchange.called
+    audit.consistent = True
+    audit.explanation = "The synopsis now follows the new setting."
+    result = isolated.resolve_automatically("project", "user", "original", "test")
+    print("Verified repair:", result)
+    assert result[0] == "resolved" and isolated._save_exchange.call_count == 1
+    assert test_record.world.value == "Earth." and test_plan.synopsis.value == "Ada lives on Earth."
+    assert test_record.pending_changes["blueprint"]["changes"]["synopsis"] == "Ada lives on Europa."
+    assert "world" not in test_record.pending_changes["blueprint"]["changes"]
+    assert test_record.pending_changes["_impact"][0]["level"] == "III"
+
+    test_record.pending_changes.update(_kept=["concept.genre", "blueprint.synopsis"],
+                                       _dependency="Keep the original genre and synopsis.")
+    test_record.pending_changes["blueprint"]["changes"].pop("synopsis")
+    repair.genre = "An unwanted genre."
+    result = isolated.resolve_automatically("project", "user", "original", "test")
+    print("Locked originals after repair:", test_record.pending_changes["_kept"])
+    assert result[0] == "resolved" and "_dependency" not in test_record.pending_changes
+    assert "genre" not in test_record.pending_changes
+    assert "synopsis" not in test_record.pending_changes["blueprint"]["changes"]
+
+    # A model may suggest a future Blueprint while only Concept exists.
+    test_record.pending_changes = {
+        "story_direction": {"previous": "A mystery.", "value": "An outbreak interrupts the mystery."},
+        "_impact": [{"section": "concept.story_direction", "level": "III",
+                     "reason": "The outbreak changes causality.", "is_conflict": True}],
+    }
+    test_record.story_direction.value = "A mystery."
+    isolated.blueprint_repository.get_by_project_id.return_value = None
+    repair.genre = None
+    repair.story_direction = "The outbreak cuts off the route, so the search continues underground."
+    repair.impacts = [ConceptImpactSchema(section="blueprint.synopsis", level="III",
+                                          reason="Update the synopsis.")]
+    audit.explanation = "The search continues despite the outbreak."
+    result = isolated.resolve_automatically("project", "user", "original", "test")
+    print("Concept-only structural repair:", result)
+    assert result[0] == "resolved"
+    checked = isolated.concept_ai_service.check_resolution.call_args.args
+    assert checked[1] is None and "blueprint" not in checked[2] and not checked[3]
+    assert test_record.story_direction.value == "A mystery."
+    assert test_record.pending_changes["story_direction"]["value"] == repair.story_direction
+    assert "blueprint" not in test_record.pending_changes
+    assert len(test_record.pending_changes["_impact"]) == 1
+    assert test_record.pending_changes["_impact"][0]["level"] == "III"
+
+    # A previously linked plan disappearing is a real stale proposal.
+    test_record.pending_changes["blueprint"] = {"revision": "old", "changes": {"world": "Europa."}}
+    isolated._save_exchange.reset_mock()
+    try:
+        isolated.resolve_automatically("project", "user", "original", "test")
+        raise AssertionError("Lost linked plan was ignored")
+    except ValueError as error:
+        print("Stale linked proposal:", error)
+        assert "Blueprint changed" in str(error)
+    assert not isolated._save_exchange.called
 
     # These exercises use external services or write data to the test database.
     if "--integration-tests" not in sys.argv or "--local-tests" in sys.argv:

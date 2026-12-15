@@ -3,6 +3,7 @@
 # ============================================================
 
 from ..ai.provider import AIResponse
+from ..ai.coauthor_continuity import CONTINUITY_RULES
 import json
 from ..ai.story_blueprint_schema import StoryBlueprintSchema
 from ..ai.story_blueprint_schema import BlueprintSectionResponseSchema
@@ -338,6 +339,7 @@ class StoryAIService:
         system_message = (
             "You are a creative writing assistant. "
             "Your task is to revise one selected section of a Story Blueprint. "
+            + CONTINUITY_RULES +
             "Preserve the user's original creative intent and maintain "
             "consistency with the rest of the Blueprint. "
             "Do not modify or contradict other sections. "

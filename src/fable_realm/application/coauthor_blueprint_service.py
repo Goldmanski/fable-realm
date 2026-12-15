@@ -1,5 +1,7 @@
 """Prepare the co-author's Blueprint review independently of Streamlit."""
 import hashlib
+from ..ai.coauthor_interjections import CoauthorReviewReply, DELIVERY_INSTRUCTIONS
+from ..ai.coauthor_continuity import CONTINUITY_RULES
 from ..ai.coauthor_personalities import build_coauthor_prompt
 from ..domain.blueprint_section import BLUEPRINT_SECTIONS, format_value
 
@@ -29,7 +31,7 @@ def blueprint_review_signature(blueprint):
 # GENERATE COAUTHOR SUGGESTION
 # ============================================================
 
-def generate_coauthor_suggestion(story_ai_service, blueprint, section_name):
+def generate_coauthor_suggestion(story_ai_service, blueprint, section_name, *, include_delivery=False):
     """Generate one concise story-development suggestion without rewriting prose."""
 
     if story_ai_service is None:
@@ -71,6 +73,11 @@ Adapt the length to the complexity of the issue. Be concise without sacrificing 
 Do not rewrite the selected section in this automatic review.
 """.strip()
 
+    system_message += CONTINUITY_RULES + (
+        "Prioritize a real continuity issue over optional suggestions. If present, "
+        "give its level, the affected section and a concrete reason. For level I "
+        "ask one focused question. Omit levels for compatible details."
+    )
     concept_notes = "No separate Concept notes were saved."
     if concept_context:
         concept_notes = "\n".join(concept_context)
@@ -85,17 +92,24 @@ Do not rewrite the selected section in this automatic review.
         + "\n\nProvide one concise Co-Author observation for this section, focusing on creative story development or a real consistency issue—not text editing."
     )
 
+    response_model = None
+    if include_delivery:
+        system_message += "\n" + DELIVERY_INSTRUCTIONS
+        response_model = CoauthorReviewReply
     response = story_ai_service.generate_text(
         user_message=user_message,
-        system_message=build_coauthor_prompt(system_message),
+        system_message=build_coauthor_prompt(system_message, managed_humor=include_delivery),
         model=DEFAULT_MODEL,
         temperature=0.8,
         max_tokens=1200,
         operation="blueprint_coauthor_suggestion",
         project_id=blueprint.project_id,
+        response_model=response_model,
     )
 
     suggestion = response.content
+    if isinstance(suggestion, CoauthorReviewReply) and suggestion.comment.strip():
+        return suggestion
     if not isinstance(suggestion, str) or not suggestion.strip():
         raise ValueError("The AI Co-Author returned an empty suggestion.")
 

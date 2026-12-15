@@ -7,6 +7,58 @@ from src.fable_realm.ai.coauthor_personalities import get_personality
 COAUTHOR_GREEN = "#59B96D"
 
 
+def focus_styles(groups=None):
+    """Use Studio's inset pulse for the open editor or consecutive outline rows."""
+    if groups is None:
+        target = ".st-key-blueprint_editor"
+        rules = ".st-key-blueprint_editor::after { opacity: 1; }"
+    else:
+        target = ".concept-section-row"
+        rules = ""
+        for first, count in groups.items():
+            rules += f".concept-section-row:nth-child({first})::after {{ opacity: 1; --rows: {count}; }}"
+
+    return f"""
+    <style>
+    @keyframes tars-focus {{
+        0%, 100% {{
+            border-color: #1828B0;
+            box-shadow: inset 0 0 0 1px rgba(24,40,176,.85), inset 0 0 12px rgba(24,40,176,.42), inset 0 0 24px rgba(24,40,176,.20);
+        }}
+        50% {{
+            border-color: #5264E8;
+            box-shadow: inset 0 0 0 1px rgba(82,100,232,.95), inset 0 0 16px rgba(82,100,232,.72), inset 0 0 32px rgba(82,100,232,.38);
+        }}
+    }}
+    {target} {{ position: relative; }}
+    {target}::after {{
+        content: "";
+        position: absolute;
+        inset: 0 0 auto;
+        box-sizing: border-box;
+        /* The outline has equal-height cards separated by a 12px gap. */
+        height: calc(100% * var(--rows, 1) + 12px * (var(--rows, 1) - 1));
+        border: 1px solid #1828B0;
+        border-radius: inherit;
+        pointer-events: none;
+        z-index: 2;
+        opacity: 0;
+        transition: height 220ms ease, opacity 180ms ease;
+        animation: tars-focus 1.9s ease-in-out infinite;
+    }}
+    {rules}
+    @media (prefers-reduced-motion: reduce) {{
+        {target}::after {{
+            transition: none;
+            animation: none;
+            border-color: #5264E8;
+            box-shadow: inset 0 0 12px rgba(82,100,232,.42);
+        }}
+    }}
+    </style>
+    """
+
+
 COAUTHOR_GLOW = (
     "0 0 1px rgba(145,224,158,.38), "
     "0 0 4px rgba(74,190,103,.18)"
@@ -76,11 +128,11 @@ GOLD_FRAME_CORNER_DATA_URI = (
 
 
 COAUTHOR_STARTUP_MESSAGE = (
-    "fable realm // ai core boot\n"
+    "▰▰▰▰▰▰▰▰  //  TARS  ·  SYSTEM BOOT\n"
     f"$ core.load --profile={get_personality().name.lower()}\n"
     "[ok] story context attached\n"
     "[ok] narrative engine online\n"
-    "[ready] preparing welcome message..."
+    "[ready] COOPER // link established"
 )
 
 

@@ -337,3 +337,111 @@
             }
         }
         
+/* Outline controls share the terminal's command and draft handling. */
+.st-key-concept_sidebar .concept-section-row {
+    position: relative;
+}
+.st-key-concept_sidebar button.concept-open {
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    width: 100%;
+    border: 1px solid transparent;
+    border-radius: inherit;
+    background: transparent;
+    cursor: pointer;
+    transition: box-shadow .15s ease, border-color .15s ease;
+}
+.st-key-concept_sidebar .concept-open:is(:hover, :focus-visible) {
+    border-color: rgba(82,100,232,.72);
+    box-shadow: inset 0 0 6px rgba(82,100,232,.22);
+}
+/* Match the press motion of Studio's scene element buttons. */
+@media (prefers-reduced-motion: no-preference) {
+    .st-key-concept_sidebar .concept-section-row {
+        transition: transform 100ms ease;
+    }
+    .st-key-concept_sidebar .concept-section-row:has(.concept-open:active) {
+        transform: translate(1px, 1px);
+    }
+}
+.concept-sidebar-count-value { position: relative; }
+.st-key-concept_sidebar .concept-sidebar-heading .concept-sidebar-count {
+    flex-direction: column;
+    gap: 4px;
+    translate: none;
+    align-self: center !important;
+}
+.st-key-concept_sidebar .concept-sidebar-heading .concept-sidebar-title {
+    align-self: center;
+}
+.concept-count-caption {
+    color: #d6b77e;
+    font: 700 9px/1.4 Arial,sans-serif;
+    letter-spacing: 1px;
+}
+.st-key-fable-coauthor-input-panel-concept [data-baseweb="textarea"] {
+    position: relative;
+}
+.st-key-fable-coauthor-input-panel-concept [data-baseweb="textarea"]:has(textarea:placeholder-shown)::after {
+    content: "ENTER // SEND     SHIFT+ENTER // NEW LINE";
+    position: absolute;
+    right: 14px;
+    bottom: 10px;
+    font: 11px/1.4 monospace;
+    white-space: pre;
+    color: #a6adb7;
+    pointer-events: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+    .concept-sidebar-count.just-unlocked .concept-sidebar-count-value {
+        animation: concept-confirmed .8s ease-out;
+    }
+    .concept-sidebar-count.just-unlocked .concept-sidebar-count-value::before {
+        content: "0";
+        position: absolute;
+        left: 0;
+        color: #d6b77e;
+        background: #0c1118;
+        animation: concept-decode .42s steps(1) forwards;
+    }
+    .st-key-concept_sidebar:has(.just-unlocked) .st-key-concept_blueprint_action [data-testid="stButton"]::after {
+        content: "";
+        position: absolute;
+        z-index: 4;
+        right: 9%;
+        top: calc(50% - 3px);
+        width: 10px;
+        height: 9px;
+        border: 1px solid #d6b77e;
+        border-radius: 2px;
+        pointer-events: none;
+        animation: concept-release 1s ease forwards;
+    }
+    .st-key-concept_sidebar:has(.just-unlocked) .st-key-concept_blueprint_action [data-testid="stButton"]::before {
+        content: "";
+        position: absolute;
+        z-index: 4;
+        right: calc(9% + 2px);
+        top: calc(50% - 10px);
+        width: 6px;
+        height: 7px;
+        border: 1px solid #d6b77e;
+        border-bottom: 0;
+        border-radius: 5px 5px 0 0;
+        pointer-events: none;
+        animation: concept-unlock 1s ease forwards;
+    }
+    .st-key-concept_sidebar:has(.just-unlocked) .st-key-concept_blueprint_action [data-testid="stButton"] {
+        position: relative !important;
+    }
+    @keyframes concept-confirmed { 45% { text-shadow: 0 0 12px #d6b77e; } }
+    @keyframes concept-decode { 25%,75% { content:"1"; } 50% { content:"0"; } 100% { opacity:0; } }
+    @keyframes concept-release { 0%,70% { opacity:1; } 100% { opacity:0; } }
+    @keyframes concept-unlock {
+        0%,30% { transform: none; }
+        65%,100% { transform: translate(3px,-3px) rotate(25deg); }
+        70% { opacity:1; }
+        100% { opacity:0; }
+    }
+}

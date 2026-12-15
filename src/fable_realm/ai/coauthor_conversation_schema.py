@@ -1,6 +1,7 @@
 """Typed response to a single author message."""
 from typing import Literal
 from pydantic import BaseModel
+from .coauthor_interjections import InterjectionCue
 
 
 # ============================================================
@@ -10,6 +11,7 @@ from pydantic import BaseModel
 class DialogueConversationResponse(BaseModel):
     intent: Literal["discuss", "propose", "select_version", "accept", "reject", "clarify"]
     comment: str
+    delivery: InterjectionCue | None = None
     proposed_text: str | None
     version_number: int | None
 

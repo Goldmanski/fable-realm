@@ -1,0 +1,184 @@
+{
+  "missing_information": [
+    {
+      "text": "My notes have a small blank.",
+      "humor": 2,
+      "honesty": 2,
+      "position": "opening"
+    },
+    {
+      "text": "One detail would bring this into focus.",
+      "humor": 1,
+      "honesty": 0,
+      "position": "inline"
+    },
+    {
+      "text": "I can see the outline of the answer.",
+      "humor": 1,
+      "honesty": 0,
+      "position": "closing"
+    },
+    {
+      "text": "A little more signal would help.",
+      "humor": 2,
+      "honesty": 2,
+      "position": "opening"
+    },
+    {
+      "text": "The next step needs one more coordinate.",
+      "humor": 1,
+      "honesty": 0,
+      "position": "inline"
+    },
+    {
+      "text": "There's still room to pin this down.",
+      "humor": 1,
+      "honesty": 0,
+      "position": "closing"
+    },
+    {
+      "text": "The missing piece might be a small one.",
+      "humor": 2,
+      "honesty": 2,
+      "position": "opening"
+    },
+    {
+      "text": "One loose end is still waving at us.",
+      "humor": 1,
+      "honesty": 0,
+      "position": "inline"
+    },
+    {
+      "text": "That gap looks fillable.",
+      "humor": 1,
+      "honesty": 0,
+      "position": "closing"
+    },
+    {
+      "text": "The file could use one more line.",
+      "humor": 2,
+      "honesty": 2,
+      "position": "opening"
+    },
+    {
+      "text": "A single detail may do the work.",
+      "humor": 1,
+      "honesty": 0,
+      "position": "inline"
+    },
+    {
+      "text": "The map stops just short of the turn.",
+      "humor": 1,
+      "honesty": 0,
+      "position": "closing"
+    },
+    {
+      "text": "I almost have a clear picture.",
+      "humor": 2,
+      "honesty": 2,
+      "position": "opening"
+    },
+    {
+      "text": "The record needs a little punctuation of its own.",
+      "humor": 1,
+      "honesty": 0,
+      "position": "inline"
+    },
+    {
+      "text": "This would be easier with a name on it.",
+      "humor": 1,
+      "honesty": 0,
+      "position": "closing"
+    },
+    {
+      "text": "The next page is waiting for one answer.",
+      "humor": 3,
+      "honesty": 2,
+      "position": "opening"
+    },
+    {
+      "text": "The empty field has taken a commanding lead.",
+      "humor": 3,
+      "honesty": 3,
+      "position": "inline"
+    },
+    {
+      "text": "My guess would have to invent its own evidence.",
+      "humor": 3,
+      "honesty": 3,
+      "position": "closing"
+    },
+    {
+      "text": "The blank has declined to comment.",
+      "humor": 3,
+      "honesty": 2,
+      "position": "opening"
+    },
+    {
+      "text": "I have a question where a fact ought to be.",
+      "humor": 3,
+      "honesty": 3,
+      "position": "inline"
+    },
+    {
+      "text": "My notes currently say a very articulate nothing.",
+      "humor": 3,
+      "honesty": 3,
+      "position": "closing"
+    },
+    {
+      "text": "The missing variable is enjoying the silence.",
+      "humor": 3,
+      "honesty": 2,
+      "position": "opening"
+    },
+    {
+      "text": "My psychic module remains imaginary.",
+      "humor": 3,
+      "honesty": 3,
+      "position": "inline"
+    },
+    {
+      "text": "I can interpolate numbers. Plot facts are another matter.",
+      "humor": 3,
+      "honesty": 3,
+      "position": "closing"
+    },
+    {
+      "text": "The next step requires an actual input.",
+      "humor": 3,
+      "honesty": 2,
+      "position": "opening"
+    },
+    {
+      "text": "The answer has left an impressive amount of white space.",
+      "humor": 3,
+      "honesty": 3,
+      "position": "inline"
+    },
+    {
+      "text": "The mysterious absence is being very consistent.",
+      "humor": 3,
+      "honesty": 3,
+      "position": "closing"
+    },
+    {
+      "text": "That gap won't resolve itself before lunch.",
+      "humor": 3,
+      "honesty": 2,
+      "position": "opening"
+    },
+    {
+      "text": "The record has a vacancy in a crucial position.",
+      "humor": 3,
+      "honesty": 3,
+      "position": "inline"
+    },
+    {
+      "text": "I'm parking the guess until it learns to cite a fact.",
+      "humor": 3,
+      "honesty": 3,
+      "position": "closing"
+    }
+  ]
+}

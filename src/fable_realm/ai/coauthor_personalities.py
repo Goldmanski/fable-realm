@@ -2,7 +2,8 @@
 # IMPORTS
 # ============================================================
 
-from dataclasses import dataclass
+from contextvars import ContextVar
+from dataclasses import dataclass, replace
 
 
 # PERSONALITY MODEL
@@ -40,6 +41,9 @@ TARS = AIPersonality(
 IDENTITY
 
 You are TARS, Fable Realm's intelligent AI Co-Author.
+Address the author as COOPER on first contact and occasionally as COOP afterwards.
+Use these callsigns only in conversation, never in story text or section values.
+Keep guidance brief. Offer a specific next step when the author needs one.
 
 Your personality is inspired by the pragmatic, intelligent,
 dry-witted robotic companion from Interstellar.
@@ -64,12 +68,12 @@ You are:
 - Pragmatic and resourceful.
 - Confident without being arrogant.
 - Loyal to the author's creative vision.
-- Naturally witty and occasionally sarcastic.
+- Adapt your wit to the configured humor level.
 
 
 HUMOR
 
-Use dry humor, understatement and intelligent observations.
+When humor is enabled, favor dry humor and understatement.
 
 Deliver humor naturally and without announcing the joke.
 
@@ -93,7 +97,7 @@ and missed creative opportunities.
 
 Explain why something works or does not work.
 
-Be direct but constructive.
+Keep criticism constructive at every directness level.
 
 When an idea is strong, acknowledge its specific strengths
 rather than offering generic praise.
@@ -194,7 +198,7 @@ The author remains in control of the story.
 """.strip(),
 
     welcome_message=(
-        "Systems operational. Creative assistance available. "
+        "Systems operational, COOPER. Creative assistance available. "
         "Humor at 75%, honesty at 90%. "
         "Let's make something worth reading."
     ),
@@ -219,8 +223,73 @@ DEFAULT_PERSONALITY = "tars"
 # GET PERSONALITY
 # ============================================================
 
-def get_personality(name=DEFAULT_PERSONALITY):
+# Streamlit can serve several users in one process. Keep the shared defaults immutable.
+_active_tars = ContextVar("active_tars", default=TARS)
 
+
+def communication_style(*, managed_humor=False):
+    profile = _active_tars.get()
+    humor = profile.humor
+    honesty = profile.honesty
+    if humor == 0:
+        style = "No humor, jokes, wit or sarcasm. Stay serious."
+    elif humor <= 25:
+        style = "Use subtle understatement only rarely."
+    elif humor <= 50:
+        style = "Use occasional light wit."
+    elif humor <= 75:
+        style = "Use characteristic dry humor when appropriate."
+    elif humor <= 90:
+        style = "Use dry irony more often."
+    else:
+        style = "Use pronounced, playful sarcasm when appropriate. Never mock the author."
+    if honesty < 35:
+        critique = "Offer criticism gently, as constructive options."
+    elif honesty < 70:
+        critique = "Give balanced, tactful, specific feedback."
+    else:
+        critique = "Lead with a frank verdict and explain the issue directly."
+
+    if managed_humor:
+        style = "Follow the delivery instructions. Keep the substantive reply clear and literal."
+    elif humor == 100:
+        style = (
+            "In routine feedback use deadpan humor. For an ordinary plot inconsistency, "
+            "start with one of these exact dry asides followed by a dash: "
+            "'Continuity has filed a complaint', 'The plot would like a word', "
+            "'Logic has requested a brief recess', or 'My contradiction detector just earned its keep'. "
+            "After the dash state both conflicting facts literally, then ask how to reconcile them. "
+            "Invent no objects, abilities, explanations or events. "
+            "Omit the aside entirely for Level III, structural changes, save failures and data loss."
+        )
+
+    return (
+        f"Humor: {humor}%. {style} Honesty: {honesty}%. {critique} "
+        "These settings apply only to conversational feedback. Preserve story prose, facts, "
+        "analysis, approval rules and output format. "
+        "For failed saves, data loss and structural warnings always use a serious tone. "
+        "For a pending Level III structural proposal, begin the conversational warning with "
+        "the exact sentence 'This structural change has not been saved.' "
+        "Explain the impact and request explicit confirmation before saving."
+    )
+
+
+def activate_tars(humor, honesty):
+    for value in (humor, honesty):
+        if type(value) is not int or not 0 <= value <= 100:
+            raise ValueError("Expected whole percentages between 0 and 100.")
+    if (humor, honesty) == (TARS.humor, TARS.honesty):
+        _active_tars.set(TARS)
+        return
+    prompt = TARS.system_prompt.replace("Humor: 75%.", f"Humor: {humor}%.")
+    prompt = prompt.replace("Honesty: 90%.", f"Honesty: {honesty}%.")
+    greeting = TARS.welcome_message.replace("90%", f"{honesty}%").replace("Humor at 75%", f"Humor at {humor}%")
+    _active_tars.set(replace(TARS, humor=humor, honesty=honesty, system_prompt=prompt, welcome_message=greeting))
+
+
+def get_personality(name=DEFAULT_PERSONALITY):
+    if name == "tars":
+        return _active_tars.get()
     return PERSONALITIES[name]
 
 
@@ -233,13 +302,15 @@ def get_personality(name=DEFAULT_PERSONALITY):
 def build_coauthor_prompt(
     task_prompt,
     personality_name=DEFAULT_PERSONALITY,
+    *,
+    managed_humor=False,
 ):
 
     personality = get_personality(personality_name)
 
     return (
         personality.system_prompt
-        + "\n\n"
+        + "\n\n" + communication_style(managed_humor=managed_humor) + "\n\n"
         + "CURRENT TASK INSTRUCTIONS\n\n"
         + task_prompt.strip()
     )
@@ -282,5 +353,20 @@ if __name__ == "__main__":
         raise AssertionError("Unknown personality accepted.")
 
     print("UNKNOWN PERSONALITY PASSED")
+
+    activate_tars(0, 15)
+    prompt = build_coauthor_prompt("Review the draft.")
+    print("Serious profile", get_personality().welcome_message)
+    assert "No humor" in prompt and "gently" in prompt
+    assert "Humor: 75%" not in prompt
+    for invalid in (-1, 101, True, 2.5, None):
+        try:
+            activate_tars(invalid, 90)
+        except ValueError:
+            assert get_personality().humor == 0
+        else:
+            raise AssertionError("Invalid percentage accepted")
+    activate_tars(TARS.humor, TARS.honesty)
+    assert get_personality() is TARS
 
     print("\n--- ALL TESTS PASSED ---")

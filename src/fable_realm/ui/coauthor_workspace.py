@@ -2,7 +2,10 @@
 from ._assets import read_ui_asset
 
 import streamlit as st
+
+from .coauthor_setup import render_setup_bridge
 from .coauthor_theme import (
+    COAUTHOR_STARTUP_MESSAGE,
     BIOS_ACTIVE_SURFACE,
     BIOS_BACKGROUND,
     BIOS_BORDER,
@@ -11,6 +14,7 @@ from .coauthor_theme import (
     BIOS_TABS_BLUE,
     BIOS_TEXT,
     COAUTHOR_FONT,
+    COAUTHOR_GREEN,
     USER_TERMINAL_TEXT,
 )
 from .coauthor_terminal import (
@@ -41,6 +45,8 @@ def render_coauthor_workspace(
     min_height=0,
     workspace_height=None,
     command_height=86,
+    review_panel=None,
+    status_text=None,
     immediate_command=None,
     compact=False,
     frame_mode="default",
@@ -58,7 +64,7 @@ def render_coauthor_workspace(
     if workspace_id:
         layout_id = _safe_message_id(workspace_id)
     else:
-        layout_id = safe_id
+        layout_id = safe_command_key if command_key else safe_id
     workspace_key = f"fable-coauthor-workspace-{layout_id}"
     ai_heading_class = f"{workspace_key}-ai-heading"
     user_heading_class = f"{workspace_key}-user-heading"
@@ -138,6 +144,7 @@ def render_coauthor_workspace(
             user_heading_class=user_heading_class,
             USER_TERMINAL_TEXT=USER_TERMINAL_TEXT,
             COAUTHOR_FONT=COAUTHOR_FONT,
+            COAUTHOR_GREEN=COAUTHOR_GREEN,
             channel_meta_class=channel_meta_class,
             user_min_height=user_min_height,
             workspace_padding=workspace_padding,
@@ -173,6 +180,17 @@ def render_coauthor_workspace(
     elif thinking:
         message = str(thinking_message or "FABLE REALM // STORY COMPILER v1.4")
 
+    # Boot once per screen, even when the author changes scene or section.
+    screen = safe_command_key.split("-")[0]
+    boot_key = "coauthor_booted_" + screen
+    if not is_thinking and not review_panel and screen in ("concept", "studio", "blueprint"):
+        if not st.session_state.get(boot_key):
+            intro_message = COAUTHOR_STARTUP_MESSAGE
+        st.session_state[boot_key] = True
+    if is_thinking:
+        review_panel = None
+        intro_message = None
+
     submitted_command = None
     with st.container(key=workspace_key):
         st.html(
@@ -188,6 +206,8 @@ def render_coauthor_workspace(
             message,
             message_id=f"{safe_id}-output",
             intro_message=intro_message,
+            review_panel=review_panel,
+            status_text=status_text,
             animate=animate and not is_thinking,
             thinking=is_thinking,
             thinking_input_length=len(pending_command),
@@ -246,6 +266,7 @@ def render_coauthor_workspace(
 
     submitted_command = st.session_state.pop(submitted_key, None)
 
+    render_setup_bridge()
     render_coauthor_typewriter_runtime()
     return submitted_command
 

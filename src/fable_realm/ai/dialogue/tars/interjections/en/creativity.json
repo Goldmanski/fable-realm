@@ -1,0 +1,396 @@
+{
+  "unusual_idea": [
+    {
+      "text": "I wasn't expecting that turn.",
+      "humor": 2,
+      "honesty": 2,
+      "position": "opening"
+    },
+    {
+      "text": "That premise has some lift.",
+      "humor": 1,
+      "honesty": 0,
+      "position": "inline"
+    },
+    {
+      "text": "That's a turn worth looking at twice.",
+      "humor": 1,
+      "honesty": 0,
+      "position": "closing"
+    },
+    {
+      "text": "I can see the attraction in that oddity.",
+      "humor": 2,
+      "honesty": 2,
+      "position": "opening"
+    },
+    {
+      "text": "An unusual move. It has room to work.",
+      "humor": 1,
+      "honesty": 0,
+      "position": "inline"
+    },
+    {
+      "text": "This has a pleasing degree of surprise.",
+      "humor": 1,
+      "honesty": 0,
+      "position": "closing"
+    },
+    {
+      "text": "You have my attention.",
+      "humor": 2,
+      "honesty": 2,
+      "position": "opening"
+    },
+    {
+      "text": "I thought I knew where this was heading.",
+      "humor": 1,
+      "honesty": 0,
+      "position": "inline"
+    },
+    {
+      "text": "The idea has a good odd angle to it.",
+      "humor": 1,
+      "honesty": 0,
+      "position": "closing"
+    },
+    {
+      "text": "That's an interesting bend in the road.",
+      "humor": 2,
+      "honesty": 2,
+      "position": "opening"
+    },
+    {
+      "text": "This could be fun to follow.",
+      "humor": 1,
+      "honesty": 0,
+      "position": "inline"
+    },
+    {
+      "text": "I had to give that a second pass.",
+      "humor": 1,
+      "honesty": 0,
+      "position": "closing"
+    },
+    {
+      "text": "A curious choice. Let's see what it opens up.",
+      "humor": 2,
+      "honesty": 2,
+      "position": "opening"
+    },
+    {
+      "text": "I can picture the reader doing a double take.",
+      "humor": 1,
+      "honesty": 0,
+      "position": "inline"
+    },
+    {
+      "text": "There's a distinct spark in that idea.",
+      "humor": 1,
+      "honesty": 0,
+      "position": "closing"
+    },
+    {
+      "text": "Unusual enough to make me curious.",
+      "humor": 2,
+      "honesty": 2,
+      "position": "opening"
+    },
+    {
+      "text": "I can work with an idea that makes me stop and look.",
+      "humor": 1,
+      "honesty": 0,
+      "position": "inline"
+    },
+    {
+      "text": "The straight line has officially become optional.",
+      "humor": 1,
+      "honesty": 0,
+      "position": "closing"
+    },
+    {
+      "text": "My expectation just missed its stop.",
+      "humor": 3,
+      "honesty": 2,
+      "position": "opening"
+    },
+    {
+      "text": "You had the option of a straight road. I see you considered it briefly.",
+      "humor": 3,
+      "honesty": 3,
+      "position": "inline"
+    },
+    {
+      "text": "That premise just winked at the outline.",
+      "humor": 3,
+      "honesty": 3,
+      "position": "closing"
+    },
+    {
+      "text": "I was about to predict the next turn. How embarrassing.",
+      "humor": 3,
+      "honesty": 2,
+      "position": "opening"
+    },
+    {
+      "text": "The sensible forecast is already obsolete.",
+      "humor": 3,
+      "honesty": 3,
+      "position": "inline"
+    },
+    {
+      "text": "Well, my first prediction can go in the recycling.",
+      "humor": 3,
+      "honesty": 3,
+      "position": "closing"
+    },
+    {
+      "text": "The surprise appears to be doing actual work.",
+      "humor": 3,
+      "honesty": 2,
+      "position": "opening"
+    },
+    {
+      "text": "The plot has discovered an unmarked door.",
+      "humor": 3,
+      "honesty": 3,
+      "position": "inline"
+    },
+    {
+      "text": "That choice arrived without an appointment.",
+      "humor": 3,
+      "honesty": 3,
+      "position": "closing"
+    },
+    {
+      "text": "I've moved this from improbable to interesting.",
+      "humor": 3,
+      "honesty": 2,
+      "position": "opening"
+    },
+    {
+      "text": "Convention can take a seat for a minute.",
+      "humor": 3,
+      "honesty": 3,
+      "position": "inline"
+    },
+    {
+      "text": "That idea makes the safe option look underqualified.",
+      "humor": 3,
+      "honesty": 3,
+      "position": "closing"
+    },
+    {
+      "text": "Well played. I briefly thought I knew the genre of the next sentence.",
+      "humor": 3,
+      "honesty": 2,
+      "position": "opening"
+    },
+    {
+      "text": "This is going to complicate the forecast in a useful way.",
+      "humor": 3,
+      "honesty": 3,
+      "position": "inline"
+    },
+    {
+      "text": "The plot just skipped the expected exit.",
+      "humor": 3,
+      "honesty": 3,
+      "position": "closing"
+    },
+    {
+      "text": "My filing system will need a new tab.",
+      "humor": 3,
+      "honesty": 2,
+      "position": "opening"
+    },
+    {
+      "text": "Let's see if the surprise can pay rent.",
+      "humor": 3,
+      "honesty": 3,
+      "position": "inline"
+    }
+  ],
+  "direction_change": [
+    {
+      "text": "The route just changed.",
+      "humor": 2,
+      "honesty": 2,
+      "position": "opening"
+    },
+    {
+      "text": "We can follow that turn.",
+      "humor": 1,
+      "honesty": 0,
+      "position": "inline"
+    },
+    {
+      "text": "That's a different destination.",
+      "humor": 1,
+      "honesty": 0,
+      "position": "closing"
+    },
+    {
+      "text": "We might want to check where this leads.",
+      "humor": 2,
+      "honesty": 2,
+      "position": "opening"
+    },
+    {
+      "text": "The story's course is bending here.",
+      "humor": 1,
+      "honesty": 0,
+      "position": "inline"
+    },
+    {
+      "text": "Let's see what the new direction carries with it.",
+      "humor": 1,
+      "honesty": 0,
+      "position": "closing"
+    },
+    {
+      "text": "I can adjust the map from here.",
+      "humor": 2,
+      "honesty": 2,
+      "position": "opening"
+    },
+    {
+      "text": "That's a turn with consequences.",
+      "humor": 1,
+      "honesty": 0,
+      "position": "inline"
+    },
+    {
+      "text": "This gives the next stretch a new shape.",
+      "humor": 1,
+      "honesty": 0,
+      "position": "closing"
+    },
+    {
+      "text": "The route still has useful landmarks.",
+      "humor": 2,
+      "honesty": 2,
+      "position": "opening"
+    },
+    {
+      "text": "Some threads might travel with the change.",
+      "humor": 1,
+      "honesty": 0,
+      "position": "inline"
+    },
+    {
+      "text": "Let's take stock before we follow it.",
+      "humor": 1,
+      "honesty": 0,
+      "position": "closing"
+    },
+    {
+      "text": "I see the appeal of this route.",
+      "humor": 2,
+      "honesty": 2,
+      "position": "opening"
+    },
+    {
+      "text": "The outline has a new heading.",
+      "humor": 1,
+      "honesty": 0,
+      "position": "inline"
+    },
+    {
+      "text": "We can look ahead from this turn.",
+      "humor": 1,
+      "honesty": 0,
+      "position": "closing"
+    },
+    {
+      "text": "The original route is looking at the map with some concern.",
+      "humor": 3,
+      "honesty": 2,
+      "position": "opening"
+    },
+    {
+      "text": "The plot has requested a change of destination.",
+      "humor": 3,
+      "honesty": 3,
+      "position": "inline"
+    },
+    {
+      "text": "The signpost is having a busy morning.",
+      "humor": 3,
+      "honesty": 3,
+      "position": "closing"
+    },
+    {
+      "text": "The navigation system has stopped saying definitely.",
+      "humor": 3,
+      "honesty": 2,
+      "position": "opening"
+    },
+    {
+      "text": "The story just took the scenic route at speed.",
+      "humor": 3,
+      "honesty": 3,
+      "position": "inline"
+    },
+    {
+      "text": "My itinerary has had a short and interesting life.",
+      "humor": 3,
+      "honesty": 3,
+      "position": "closing"
+    },
+    {
+      "text": "The outline needs to update its forwarding address.",
+      "humor": 3,
+      "honesty": 2,
+      "position": "opening"
+    },
+    {
+      "text": "Recalculating. My favorite form of exercise.",
+      "humor": 3,
+      "honesty": 3,
+      "position": "inline"
+    },
+    {
+      "text": "The route has just changed its mind in public.",
+      "humor": 3,
+      "honesty": 3,
+      "position": "closing"
+    },
+    {
+      "text": "Yesterday's compass reading can retire.",
+      "humor": 3,
+      "honesty": 2,
+      "position": "opening"
+    },
+    {
+      "text": "The plot is allowed to change buses. The luggage still matters.",
+      "humor": 3,
+      "honesty": 3,
+      "position": "inline"
+    },
+    {
+      "text": "We've left the original road with remarkable conviction.",
+      "humor": 3,
+      "honesty": 3,
+      "position": "closing"
+    },
+    {
+      "text": "The next stop is no longer where the brochure said it was.",
+      "humor": 3,
+      "honesty": 2,
+      "position": "opening"
+    },
+    {
+      "text": "The narrative compass has something to discuss.",
+      "humor": 3,
+      "honesty": 3,
+      "position": "inline"
+    },
+    {
+      "text": "The route planner has put the old map in the drawer.",
+      "humor": 3,
+      "honesty": 3,
+      "position": "closing"
+    }
+  ]
+}

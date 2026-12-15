@@ -7,6 +7,7 @@ import streamlit as st
 from src.fable_realm.application.coauthor_changes import DialogueDraft
 from src.fable_realm.application.coauthor_editing import prepare_dialogue_change
 from src.fable_realm.ui.coauthor_panel import render_coauthor_header, render_coauthor_workspace
+from .coauthor_terminal import tars_home_panel
 from .studio_selection import (
     _id_match,
     _scene_element_data,
@@ -143,7 +144,8 @@ def _requires_restart(project_id, story, selected_scene, selected_element):
 # SHOW TERMINAL
 # ============================================================
 
-def _show_terminal(message, context_signature, project_id, scene_id, needs_review):
+def _show_terminal(message, context_signature, project_id, scene_id, needs_review, *, focus_label=None,
+                   scene_label=None, at_home=False, paused_impact=False):
     message_signature = hashlib.sha256(
         f"{context_signature}:{message}".encode("utf-8")
     ).hexdigest()
@@ -151,6 +153,21 @@ def _show_terminal(message, context_signature, project_id, scene_id, needs_revie
         "studio_coauthor_animated_signatures", set()
     )
     should_animate = message_signature not in animated_signatures
+    command_key = f"studio-{hashlib.sha1(f'{project_id}:{scene_id}'.encode('utf-8')).hexdigest()[:16]}"
+    path = [("TARS HOME", "home")]
+    if not at_home:
+        path.append(((scene_label or "Scene review").upper(), "scene"))
+        if focus_label:
+            path.append((focus_label.upper(), None))
+    review_panel = None
+    review_tab = "SCENE REVIEW"
+    if at_home:
+        resume_label = "Resume scene review"
+        if paused_impact:
+            resume_label = "Resume impact analysis"
+            review_tab = "IMPACT ANALYSIS"
+        review_panel = tars_home_panel("STUDIO", f"Current scene · {scene_label}",
+                                       resume_label, command_key)
 
     with st.container(key="studio_coauthor_frame"):
         render_coauthor_header(
@@ -160,11 +177,17 @@ def _show_terminal(message, context_signature, project_id, scene_id, needs_revie
             frame_container_key="studio_coauthor_frame",
             draw_bios_corner=False,
             compact=True,
+            breadcrumbs=path,
+            home_tabs=[(review_tab, "resume" if at_home else None)],
+            command_key=command_key,
         )
         instruction = render_coauthor_workspace(
             message=message,
             message_id=f"studio-{message_signature[:12]}",
-            command_key=f"studio-{hashlib.sha1(f'{project_id}:{scene_id}'.encode('utf-8')).hexdigest()[:16]}",
+            status_text=str(focus_label or scene_label or "Scene review").upper(),
+            command_key=command_key,
+            review_panel=review_panel,
+            immediate_command=lambda text: True if text.startswith("@tars:") else None,
             command_placeholder="message input >_",
             command_label="USER INPUT TERMINAL · STUDIO",
             submit_label="SEND  ↵",
@@ -178,7 +201,7 @@ def _show_terminal(message, context_signature, project_id, scene_id, needs_revie
             frame_mode="none",
         )
 
-    if should_animate and not needs_review:
+    if should_animate and not needs_review and not at_home:
         animated_signatures.add(message_signature)
 
     return instruction
@@ -230,13 +253,47 @@ def _render_right_ai_panel(story, selected_scene, story_ai_service, project_id, 
         message = current_output.get('text')
     else:
         message = suggestion
-    instruction = _show_terminal(message, context_signature, project_id, scene_id, needs_review)
+    focus_label = None
+    if selected_element:
+        focus_label = selected_element.get("label")
+    home_key = "studio_tars_home"
+    home_context = (str(project_id), scene_id, selected_element_key)
+    paused = st.session_state.get("studio_tars_paused_impact")
+    paused_here = bool(
+        paused and paused.project_id == str(project_id) and paused.scene_id == scene_id
+        and (st.session_state.get("studio_selected_scene_element") or {}).get("element_id") == paused.line_id
+    )
+    at_home = paused_here or st.session_state.get(home_key) == home_context
+    instruction = _show_terminal(
+        message, context_signature, project_id, scene_id, needs_review and not at_home,
+        focus_label=focus_label, scene_label=getattr(selected_scene, "title", None),
+        at_home=at_home, paused_impact=paused_here,
+    )
+    if instruction == "@tars:home" and not at_home:
+        st.session_state[home_key] = home_context
+        st.rerun()
+    if instruction == "@tars:resume" and at_home:
+        st.session_state.pop(home_key, None)
+        if paused_here:
+            st.session_state["studio_pending_dialogue_preview"] = paused
+            st.session_state.pop("studio_tars_paused_impact", None)
+        st.rerun()
+    if instruction == "@tars:scene" and selected_element and not at_home:
+        st.session_state.pop("studio_selected_scene_element", None)
+        st.rerun()
+    if instruction and instruction.startswith("@tars:"):
+        return
+    if at_home and instruction is None:
+        return
+
+    memory = st.session_state.setdefault("tars_interjections", {}).setdefault(str(project_id), {})
 
     # Render the terminal before starting the automatic review.
     if needs_review and instruction is None:
         try:
             suggestion, _ = respond(
                 origin=origin,
+                interjections=memory,
                 story_ai_service=story_ai_service,
                 project_id=project_id,
                 story=story,
@@ -280,6 +337,7 @@ def _render_right_ai_panel(story, selected_scene, story_ai_service, project_id, 
                     raise ValueError("The story changed. Reopen this edit after reviewing the latest story.")
             response_text, open_preview = respond(
                 origin=origin,
+                interjections=memory,
                 story_ai_service=story_ai_service,
                 project_id=project_id,
                 story=story,

@@ -7,6 +7,7 @@ import streamlit as st
 from markdown_it import MarkdownIt
 from src.fable_realm.ai.coauthor_personalities import get_personality
 from .coauthor_theme import (
+    BIOS_ACTIVE_SURFACE,
     BIOS_BACKGROUND,
     BIOS_TABS_BLUE,
     BIOS_TAB_ACTIVE,
@@ -73,6 +74,24 @@ def _safe_message_id(value):
 # RENDER COAUTHOR HEADER
 # ============================================================
 
+def tars_navigation_button(label, target, command_key):
+    return (
+        f'<button type="button" data-tars-key="{escape(_safe_message_id(command_key))}" '
+        f'data-tars-target="{escape(target)}">{escape(label)}</button>'
+    )
+
+
+def tars_home_panel(heading, message, resume_label, command_key):
+    resume = tars_navigation_button(resume_label, "resume", command_key)
+    return (
+        '<div class="coop-review coop-decision">'
+        f'<div class="fable-tars-status">{escape(heading)}</div>'
+        f'<div class="coop-decision-content"><span data-tars-copy="saved">{escape(message)}</span></div>'
+        '<div class="coop-decision-footer"><nav aria-label="TARS actions">'
+        f'{resume}</nav></div></div>'
+    )
+
+
 def render_coauthor_header(
     wrapper_class="",
     right_label=None,
@@ -82,6 +101,10 @@ def render_coauthor_header(
     frame_container_key=None,
     draw_bios_corner=True,
     compact=False,
+    breadcrumbs=None,
+    home_tabs=(),
+    command_key=None,
+    context_tabs=(),
 ):
     """Render the same AI Co-Author heading in any page's existing panel."""
     extra_class = _safe_classes(wrapper_class)
@@ -104,7 +127,27 @@ def render_coauthor_header(
         copy_html = f'<div class="fable-coauthor-heading-copy">{copy}</div>'
     else:
         copy_html = ''
-    if show_bios_tabs:
+    if breadcrumbs:
+        parts = ['<nav class="fable-coauthor-header-tabs tars-breadcrumbs" aria-label="TARS navigation">']
+        for index, (label, target) in enumerate(breadcrumbs):
+            if index == len(breadcrumbs) - 1:
+                parts.append(f'<span class="is-active" aria-current="page">{escape(label)}</span>')
+            elif target:
+                parts.append(tars_navigation_button(label, target, command_key))
+            else:
+                parts.append(f'<span>{escape(label)}</span>')
+        extra_tabs = context_tabs
+        if len(breadcrumbs) == 1:
+            extra_tabs = home_tabs
+        for label, target in extra_tabs:
+            if target:
+                parts.append(tars_navigation_button(label, target, command_key))
+            else:
+                parts.append(f'<span aria-disabled="true">{escape(label)}</span>')
+        parts.append('<button type="button" class="bios-toggle" aria-expanded="false">BIOS SETUP</button>')
+        parts.append('</nav>')
+        bios_tabs_html = "".join(parts)
+    elif show_bios_tabs:
         bios_tabs_html = '<nav class="fable-coauthor-header-tabs" aria-label="BIOS setup tabs"><span>MAIN</span><span class="is-active">ADVANCED</span><span>SECURITY</span><span>BOOT</span><span class="is-exit">EXIT</span></nav>'
     else:
         bios_tabs_html = ''
@@ -128,7 +171,10 @@ def render_coauthor_header(
                        )
     compact_styles = ""
     if compact and extra_class:
-        compact_styles = f'.{extra_class} .fable-coauthor-header-tabs {{ font-size: 12px; }} .{extra_class} .fable-coauthor-header-tabs span {{ padding-right: 5px; padding-left: 5px; }}'
+        compact_styles = (
+            f'.{extra_class} .fable-coauthor-header-tabs '
+            '{ font-size: 12px; --bios-tab-padding: 10px; }'
+        )
     header_html = read_ui_asset("coauthor/header.html").format(
                       frame_styles=frame_styles,
                       BIOS_TEXT=BIOS_TEXT,
@@ -136,6 +182,7 @@ def render_coauthor_header(
                       COAUTHOR_FONT=COAUTHOR_FONT,
                       BIOS_TABS_BLUE=BIOS_TABS_BLUE,
                       BIOS_TAB_ACTIVE=BIOS_TAB_ACTIVE,
+                      BIOS_ACTIVE_SURFACE=BIOS_ACTIVE_SURFACE,
                       compact_styles=compact_styles,
                       classes=classes,
                       bios_corner_html=bios_corner_html,
@@ -214,6 +261,8 @@ def render_coauthor_bubble(
     message_id,
     *,
     intro_message=None,
+    review_panel=None,
+    status_text=None,
     animate=False,
     thinking=False,
     thinking_input_length=0,
@@ -232,6 +281,14 @@ def render_coauthor_bubble(
     source = str(message or "")
     # MarkdownIt keeps headings, emphasis and lists while rejecting raw HTML.
     message_html = _MARKDOWN.render(source).replace(">\n<", "><")
+    status_html = ""
+    if status_text and not review_panel:
+        status_html = f'<div class="fable-tars-status">{escape(status_text)}</div>'
+    if review_panel:
+        # Only the local review renderer supplies HTML. Story fragments are escaped there.
+        message_html = read_ui_asset("coauthor/review.html") + review_panel
+        animate = False
+        intro_message = None
     if animate:
         typewriter_attr = 'data-typewriter="true"'
     else:
@@ -296,6 +353,7 @@ def render_coauthor_bubble(
             target_class=target_class,
             target_attrs=target_attrs,
             target_html=target_html,
+            status_html=status_html,
         )
     )
 

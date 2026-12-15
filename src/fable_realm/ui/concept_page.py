@@ -38,6 +38,7 @@ def render_concept(services, user_id):
     )
 
     if not workspace_active:
+        st.session_state.pop("concept_dialogue_project", None)
         try:
             stages = _get_intro_stage_states(services, user_id, project_id)
         except Exception:
@@ -109,6 +110,11 @@ def render_concept(services, user_id):
             _signal_concept_render_ready()
             return
 
+    if (st.session_state.get("concept_dialogue_project") != project_id
+            or st.session_state.get("_fable_last_rendered_page") != "concept"):
+        collection = st.session_state.setdefault(f"concept_collection_{project_id}", {"mode": "menu"})
+        collection.setdefault("dialogue_action", "return")
+    st.session_state["concept_dialogue_project"] = project_id
     render_workspace(services, user_id, project_id, concept, messages)
     _signal_concept_render_ready()
 

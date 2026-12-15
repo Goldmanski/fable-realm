@@ -44,6 +44,53 @@
         catch (error) { return document; }
       })();
       const appWindow = appDocument.defaultView || window;
+      // Use the same Streamlit form for mouse, keyboard and conversational actions.
+      if (appDocument.coopClick) appDocument.removeEventListener("click", appDocument.coopClick);
+      appDocument.coopClick = (event) => {
+        const option = event.target.closest(".coop-review button[data-coop], button[data-tars-target][data-tars-key]");
+        if (!option) return;
+        const key = option.dataset.tarsKey || "concept";
+        const input = appDocument.querySelector(".st-key-fable-coauthor-input-panel-" + CSS.escape(key) + " textarea");
+        const form = input?.closest("form, [data-testid='stForm']");
+        const submit = form?.querySelector("button[kind^='secondaryFormSubmit'], [data-testid='stFormSubmitButton'] button")
+          || Array.from(form?.querySelectorAll("button") || []).find(b => b.type === "submit");
+        if (!input || !submit || submit.disabled) return;
+        if (input.value.trim()) {
+          input.focus();
+          input.setSelectionRange(input.value.length, input.value.length);
+          if (!input.__draftNotice) {
+            const notice = appDocument.createElement("div");
+            notice.setAttribute("role", "alert");
+            notice.className = "fable-tars-draft-notice";
+            const label = appDocument.createElement("strong");
+            label.textContent = "> UNSENT DRAFT";
+            notice.append(label, " · Send or clear your draft to continue, COOP.");
+            const field = input.closest('[data-testid="stTextArea"]') || input;
+            field.before(notice);
+            input.__draftNotice = notice;
+            input.addEventListener("input", () => {
+              notice.remove();
+              delete input.__draftNotice;
+            }, {once:true});
+          }
+          if (!appWindow.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+            input.animate([{boxShadow:"inset 0 0 0 2px #59b96d"}, {boxShadow:"none"}], 650);
+          }
+          return;
+        }
+        input.focus({preventScroll:true});
+        const setter = Object.getOwnPropertyDescriptor(appWindow.HTMLTextAreaElement.prototype, "value").set;
+        setter.call(input, option.dataset.coop || "@tars:" + option.dataset.tarsTarget);
+        input.dispatchEvent(new appWindow.Event("input", {bubbles:true}));
+        input.dispatchEvent(new appWindow.Event("change", {bubbles:true}));
+        appWindow.requestAnimationFrame(() => submit.click());
+      };
+      appDocument.addEventListener("click", appDocument.coopClick);
+      appWindow.requestAnimationFrame(() => {
+        appDocument.querySelectorAll(".tars-breadcrumbs").forEach(nav => {
+          nav.scrollLeft = nav.scrollWidth;
+        });
+      });
       const selector = '.fable-coauthor-animated[data-typewriter="true"]';
       const coauthorInputSelector =
         '[class*="st-key-fable-coauthor-input-panel-"] textarea:not(:disabled), ' +
@@ -255,12 +302,22 @@
         }
       };
 
+      const finishCursor = (target, nodes, state) => {
+        if (target.classList.contains('coop-collection-response')) {
+          target.setAttribute('data-typewriter-complete', 'true');
+          target.querySelector('.fable-coauthor-cursor')?.remove();
+        } else {
+          positionCursor(target, nodes, state.segments, state.fullText.length);
+        }
+      };
+
       const writePrefix = (nodes, segments, index) => {
         let remaining = index;
         nodes.forEach((node, itemIndex) => {
           const segment = segments[itemIndex] || '';
           const count = Math.max(0, Math.min(remaining, segment.length));
-          node.nodeValue = segment.slice(0, count);
+          const prefix = segment.slice(0, count);
+          if (node.nodeValue !== prefix) node.nodeValue = prefix;
           remaining -= count;
         });
       };
@@ -303,7 +360,7 @@
           // A completed response must remain fully visible after Streamlit reruns.
           target.style.visibility = 'visible';
           const completeNodes = getNodes(target);
-          positionCursor(target, completeNodes, state.segments, state.fullText.length);
+          finishCursor(target, completeNodes, state);
           return true;
         }
 
@@ -343,10 +400,10 @@
           const currentNodes = getNodes(currentTarget);
           writePrefix(currentNodes, state.segments, state.fullText.length);
           currentTarget.style.visibility = 'visible';
-          positionCursor(currentTarget, currentNodes, state.segments, state.fullText.length);
           state.index = state.fullText.length;
           state.running = false;
           state.complete = true;
+          finishCursor(currentTarget, currentNodes, state);
           state.timerId = null;
           state.lastProgressAt = appWindow.Date.now();
           const nextTargetId = currentTarget.getAttribute('data-typewriter-next');
@@ -430,7 +487,7 @@
       }
 
       const startCompilerAnimation = (input, outputOverride = null) => {
-        const workspace = input?.closest(
+        const workspace = (input || outputOverride)?.closest(
           '[class*="st-key-fable-coauthor-workspace-"]'
         );
         const output = outputOverride ||
@@ -439,23 +496,35 @@
         if (!output) return;
         const messageId = output.getAttribute("data-message-id") || output.id;
         if (!messageId) return;
+        const bufferKey = workspace?.className.split(" ").find(name =>
+          name.startsWith("st-key-fable-coauthor-workspace-")) || messageId;
 
-        let state = compilerStates.get(messageId);
+        let state = compilerStates.get(bufferKey);
         if (!state) {
-          const inputLength = input
-            ? String(input.value || "").length
-            : Number(output.getAttribute("data-input-length") || 0);
           const source = [
             "Initializing narrative interface...",
             "Establishing context connection...",
-            "Loading story context...",
+            "▰▰▰ Scanning story context, COOP...",
             "Preparing creative feedback...",
           ];
           state = {
             messageId, source, displayText: "", line: 0, word: 0,
             beat: 0, completed: [], timerId: null, output,
           };
-          compilerStates.set(messageId, state);
+          compilerStates.set(bufferKey, state);
+          // A Streamlit rerun can replace both the bubble and the runtime.
+          // Keep watching for the replacement while the command is in flight.
+          const deadline = appWindow.Date.now() + 120000;
+          state.watchId = appWindow.setInterval(() => {
+            const container = appDocument.querySelector("." + appWindow.CSS.escape(bufferKey));
+            const liveBubble = container?.querySelector(".fable-coauthor-bubble");
+            if (liveBubble && !liveBubble.querySelector('[data-thinking="true"]')) {
+              transition(liveBubble);
+            }
+            if (compilerStates.get(bufferKey) !== state || appWindow.Date.now() >= deadline) {
+              appWindow.clearInterval(state.watchId);
+            }
+          }, 85);
         }
 
         // Streamlit replaces st.html output nodes during a rerun. Reattach the
@@ -463,6 +532,10 @@
         // its current character instead of flashing and starting over.
         state.output = output;
         output.__fableCoauthorCompiling = true;
+        // The review renderer nests its header in the response. Move it out
+        // before replacing the body so it stays visible during the server rerun.
+        const heading = output.querySelector(".fable-tars-status");
+        if (heading) output.before(heading);
         output.setAttribute("data-thinking", "true");
         if (input) {
           output.setAttribute("data-input-length", String(String(input.value || "").length));
@@ -472,16 +545,23 @@
         output.querySelectorAll(".fable-coauthor-cursor").forEach((cursor) => cursor.remove());
         output.style.visibility = "visible";
         output.style.whiteSpace = "pre-wrap";
-        if (output.textContent !== state.displayText) {
-          output.textContent = state.displayText;
-        }
+        const renderBuffer = (element, text) => {
+          if (element.textContent === text && element.querySelector(".fable-compiler-cursor")) return;
+          element.textContent = text;
+          const cursor = appDocument.createElement("span");
+          cursor.className = "fable-compiler-cursor";
+          cursor.setAttribute("aria-hidden", "true");
+          element.appendChild(cursor);
+        };
+        renderBuffer(output, state.displayText);
         const tick = () => {
           state.timerId = null;
           const currentOutput = state.output;
           if (!currentOutput || !currentOutput.isConnected ||
               currentOutput.getAttribute("data-thinking") !== "true") {
             if (currentOutput) currentOutput.__fableCoauthorCompiling = false;
-            compilerStates.delete(messageId);
+            // The server can replace the preview with another thinking node.
+            // Retain the buffer until the completed response is rendered.
             return;
           }
           const words = state.source[state.line].split(" ");
@@ -489,10 +569,8 @@
           const binary = words.slice(state.word).join(" ").replace(/[^ ]/g,
             () => Math.random() < .5 ? "0" : "1");
           state.displayText = [...state.completed,
-            "> " + [decoded, binary].filter(Boolean).join(" ") + " ▌"].join("\n");
-          if (currentOutput.textContent !== state.displayText) {
-            currentOutput.textContent = state.displayText;
-          }
+            "> " + [decoded, binary].filter(Boolean).join(" ") + " "].join("\n");
+          renderBuffer(currentOutput, state.displayText);
           let delay = 45 + Math.random() * 65;
           if (++state.beat >= 3) {
             state.beat = 0;
@@ -540,16 +618,512 @@
 
         event.preventDefault();
         event.stopImmediatePropagation();
-        startCompilerAnimation(target);
+        // Numbered choices are immediate. Keep the menu visible until the next render.
+        if (!appDocument.querySelector(".coop-review") || !/^\d+$/.test(target.value.trim())) {
+          startCompilerAnimation(target);
+        }
         submitButton.click();
       };
       appDocument.__fableCoauthorEnterSubmitHandler = null;
 
+      // Keep the final layout intact while revealing prose. Ranges follow browser wrapping.
+      const copySelector = '[data-tars-copy],.fable-coauthor-response:not(:has(.coop-decision)),.coop-collection-response';
+      const readCopies = appWindow.__tarsReadCopies ||= new Set();
+      const stageCopy = (bubble, previous, snapshot, wait) => {
+        appWindow.__tarsEndCopy?.();
+        const prompt = bubble.querySelector(".coop-prompt");
+        const read = [], write = [], live = [], shadowed = [];
+        const highlights = appWindow.CSS.highlights;
+        const hidden = highlights && new appWindow.Highlight();
+        const pulse = highlights && new appWindow.Highlight();
+        const parts = Array.from(bubble.querySelectorAll(copySelector));
+        const active = bubble.querySelector('[data-typewriter-next]');
+        if (active) live.push(active);
+        for (const el of parts) {
+          if (el.closest("[data-thinking=true]") || active?.dataset.typewriterNext === el.id) continue;
+          const id = el.dataset.messageId || el.id;
+          const original = states.get(id)?.fullText || el.innerText;
+          const key = original.trim().replace(/\s+/g," ");
+          if (!key) continue;
+          snapshot.copies.add(key);
+          const fresh = el.dataset.tarsCopy==="new" || el.dataset.typewriter==="true";
+          if (el.dataset.typewriter==="true" && !states.get(id)?.complete) {
+            live.push(el);
+            continue;
+          }
+          const unread = fresh && !readCopies.has(key);
+          if (!hidden || (!unread && previous?.copies?.has(key))) continue;
+          const range = appDocument.createRange();
+          range.selectNodeContents(el);
+          hidden.add(range);
+          // The BIOS glow otherwise reveals a faint copy of the hidden characters.
+          for (const part of [el,...el.querySelectorAll("*")]) {
+            shadowed.push([part,part.style.textShadow,part.style.getPropertyPriority("text-shadow")]);
+            part.style.setProperty("text-shadow","none","important");
+          }
+          const item = {el,key,range};
+          if (unread) write.push(item);
+          else read.push(item);
+        }
+        if (!live.length && !write.length && !read.length && (!prompt || previous?.area===snapshot.area)) return;
+        if (hidden) {
+          if (!appDocument.getElementById("tars-copy-style")) {
+            const style = appDocument.createElement("style");
+            style.id = "tars-copy-style";
+            style.textContent = "::highlight(tars-hidden){color:transparent;text-shadow:none}::highlight(tars-scan){color:#a6f9b4;text-shadow:0 0 4px #59b96d}";
+            appDocument.head.appendChild(style);
+          }
+          highlights.set("tars-hidden",hidden);
+          highlights.set("tars-scan",pulse);
+        }
+        if (prompt) prompt.style.visibility="hidden";
+        for (const el of live) {
+          el.__tarsPending=true;
+          el.style.visibility="hidden";
+        }
+        const events = ["pointerdown","wheel","keydown","touchstart"];
+        let timer, cursor, ended=false;
+        const finish = (event) => {
+          if (ended) return;
+          ended=true;
+          appWindow.clearTimeout(timer);
+          cursor?.remove();
+          for (const [part,value,priority] of shadowed)
+            part.style.setProperty("text-shadow",value,priority);
+          highlights?.delete("tars-hidden");
+          highlights?.delete("tars-scan");
+          if (prompt) prompt.style.removeProperty("visibility");
+          for (const name of events) appDocument.removeEventListener(name,finish,true);
+          if (event && !event.target?.closest?.("button")) {
+            for (const item of write) readCopies.add(item.key);
+            while (readCopies.size>150) readCopies.delete(readCopies.values().next().value);
+          }
+          for (const el of live) {
+            el.__tarsPending=false;
+            if (el.isConnected) startTarget(el);
+          }
+          appWindow.__tarsEndCopy=null;
+        };
+        appWindow.__tarsEndCopy=finish;
+        for (const name of events) appDocument.addEventListener(name,finish,true);
+        const later = (fn,ms) => {
+          timer=appWindow.setTimeout(()=> {
+            if (!bubble.isConnected) return finish();
+            fn();
+          },ms);
+        };
+        const type = () => {
+          const item=write[0];
+          if (!item) return finish();
+          if (!cursor) {
+            cursor=appDocument.createElement("span");
+            cursor.setAttribute("aria-hidden","true");
+            cursor.style.cssText="position:fixed;pointer-events:none;width:8px;height:15px;background:#59b96d;z-index:91";
+            appDocument.body.appendChild(cursor);
+          }
+          const nodes=getNodes(item.el);
+          const clip=item.el.closest(".coop-decision-content") || bubble;
+          let index=0,offset=0;
+          const tick = () => {
+            while (index<nodes.length && offset>=nodes[index].length) {index++;offset=0;}
+            if (index===nodes.length) {
+              hidden.delete(item.range);
+              readCopies.add(item.key);
+              write.shift();
+              return type();
+            }
+            const node=nodes[index];
+            const ch=String.fromCodePoint(node.data.codePointAt(offset));
+            const caret=appDocument.createRange();
+            caret.setStart(node,offset);
+            offset+=ch.length;
+            caret.setEnd(node,offset);
+            item.range.setStart(node,offset);
+            const r=caret.getBoundingClientRect();
+            const bounds=clip.getBoundingClientRect();
+            cursor.style.visibility=r.top>=bounds.top && r.bottom<=bounds.bottom ? "visible":"hidden";
+            cursor.style.left=r.right+"px";
+            cursor.style.top=(r.top+r.height/2-7)+"px";
+            later(tick,coauthorCharacterDelay(ch));
+          };
+          tick();
+        };
+        const scan = () => {
+          if (!read.length) return type();
+          const lines=[];
+          for (const item of read) {
+            let last=-Infinity;
+            for (const node of getNodes(item.el)) {
+              const probe=appDocument.createRange();
+              let offset=0;
+              for (const ch of node.data) {
+                probe.setStart(node,offset);
+                offset+=ch.length;
+                probe.setEnd(node,offset);
+                const r=probe.getBoundingClientRect();
+                if (!r.width) continue;
+                if (r.top>last+3) {
+                  last=r.top;
+                  lines.push({item,range:probe.cloneRange()});
+                } else lines.at(-1).range.setEnd(node,offset);
+              }
+            }
+          }
+          const start=appWindow.performance.now();
+          const step=Math.min(75,560/Math.max(1,lines.length-1));
+          let index=0;
+          const reveal = () => {
+            pulse.clear();
+            const elapsed=appWindow.performance.now()-start;
+            while (index<lines.length && index*step<=elapsed) {
+              const {item,range}=lines[index++];
+              item.range.setStart(range.endContainer,range.endOffset);
+              pulse.add(range);
+            }
+            if (index<lines.length) return later(reveal,Math.max(12,step));
+            later(()=>{
+              pulse.clear();
+              for (const item of read) hidden.delete(item.range);
+              type();
+            },Math.max(155,350-elapsed));
+          };
+          reveal();
+        };
+        later(scan,wait);
+      };
+
+      // Measure only visible glyphs. A drop owns its destination for the whole flight.
+      const terminalTargets = (bubble, box) => {
+        const targets = [];
+        const clip = bubble.querySelector(".coop-decision-content");
+        const bounds = clip?.getBoundingClientRect();
+        const range = appDocument.createRange();
+        const walker = appDocument.createTreeWalker(bubble, appWindow.NodeFilter.SHOW_TEXT);
+        const segmenter = appWindow.Intl.Segmenter && new appWindow.Intl.Segmenter();
+        let node;
+        while ((node = walker.nextNode())) {
+          const el = node.parentElement;
+          if (!node.data.trim() || el.closest("style,script,[hidden],.fable-coauthor-cursor")) continue;
+          if (el.closest(copySelector) || el.closest(".coop-prompt,.fable-coauthor-system-intro")) continue;
+          const writer = el.closest('[data-typewriter="true"]');
+          if (writer && states.get(writer.dataset.messageId || writer.id)?.running) continue;
+          const style = appWindow.getComputedStyle(el);
+          if (style.visibility !== "visible") continue;
+          const limit = clip?.contains(el) ? bounds : box;
+          range.selectNodeContents(node);
+          const lines = range.getClientRects();
+          if (!lines.length || lines[0].top >= limit.bottom || lines[lines.length-1].bottom <= limit.top) continue;
+          const button = el.closest("button");
+          const meter = el.closest(".coop-meter");
+          const heading = el.closest(".fable-tars-status");
+          const zone = button ? "button" : meter ? "meter" : heading ? "heading" : "body";
+          const label = button ? node.data.replace(/^\[\d+\] /,"") : node.data;
+          const prefix = node.data.length - label.length;
+          const origin = button ? button.getBoundingClientRect().top-box.top :
+            clip?.contains(el) ? bounds.top-box.top : 0;
+          const font = style.fontWeight + " " + style.fontSize + " " + style.fontFamily;
+          const chars = segmenter ? segmenter.segment(node.data) : node.data;
+          // A title can grow while its status or section name stays the same.
+          // Count glyphs within each field, independently of wrapping and markup.
+          let headingField = 0;
+          let fieldStart = 0;
+          let offset = 0;
+          for (const part of chars) {
+            const ch = part.segment || part;
+            const start = offset;
+            offset += ch.length;
+            if (!ch.trim()) continue;
+            range.setStart(node,start);
+            range.setEnd(node,offset);
+            const r = range.getBoundingClientRect();
+            if (r.top >= limit.bottom) break;
+            if (r.bottom <= limit.top || !r.width || r.right <= box.left || r.left >= box.right) continue;
+            // Labels keep their identity when wrapping moves them or button numbers change.
+            let slot = zone + ":" + label + ":" + (start < prefix ? "index" : "text");
+            let position = start < prefix ? start : start - prefix;
+            if (meter) {
+              slot = "meter:" + el.tagName;
+            } else if (heading) {
+              if (ch === "·") {
+                headingField++;
+                fieldStart = start;
+              }
+              slot = "heading:" + headingField;
+              position = start - fieldStart;
+            }
+            const id = slot + ":" + position + ":" + ch;
+            targets.push({x:r.left-box.left,y:r.top-box.top,w:r.width,h:r.height,ch,font,
+                          id,zone,origin});
+          }
+        }
+        for (const el of bubble.querySelectorAll(".fable-tars-status, .coop-decision-footer nav, .coop-entry, .coop-warning, img")) {
+          if (el.closest(copySelector)) continue;
+          const r = el.getBoundingClientRect();
+          const limit = clip?.contains(el) ? bounds : box;
+          if (r.bottom<=limit.top || r.top>=limit.bottom || !r.width) continue;
+          const x = r.left-box.left, y = r.top-box.top;
+          if (el.matches("img,.coop-cursor")) {
+            targets.push({x,y,w:r.width,h:r.height,icon:el,id:el.src || "cursor",
+                          origin:limit.top-box.top});
+          } else if (el.matches(".coop-warning")) {
+            for (let dy=0;dy<Math.min(r.bottom,limit.bottom)-r.top;dy+=6)
+              targets.push({x,y:y+dy,w:2,h:6,line:true});
+          } else {
+            const bottom = el.matches(".fable-tars-status");
+            const line = bottom ? r.bottom-1 : r.top;
+            if (line<limit.top || !parseFloat(appWindow.getComputedStyle(el)[bottom?"borderBottomWidth":"borderTopWidth"])) continue;
+            // Dashes form locally, without creating columns of rain across empty space.
+            for (let dx=0;dx<r.width;dx+=6)
+              targets.push({x:x+dx,y:line-box.top,w:6,h:1,line:true});
+          }
+        }
+        return targets;
+      };
+
+      const transition = (bubble) => {
+        const workspace = bubble.closest('[class*="st-key-fable-coauthor-workspace-"]');
+        if (!workspace || bubble.querySelector('[data-thinking="true"]')) return;
+        const title = bubble.querySelector(".fable-tars-status");
+        const prefix = "st-key-fable-coauthor-workspace-";
+        const key = Array.from(workspace.classList).find(name => name.startsWith(prefix));
+        compilerStates.delete(key);
+        // Streamlit updates the navigation before the response. Compare the
+        // rendered panel itself so a new tab cannot replay the outgoing view.
+        const area = key.slice(prefix.length).split("-")[0];
+        const box = bubble.getBoundingClientRect();
+        if (box.width<40 || box.height<30) return;
+        const content = bubble.querySelector(".coop-decision");
+        const response = bubble.querySelector(".fable-coauthor-response");
+        const body = content?.querySelector(".coop-decision-content") || response;
+        const writer = content ? body?.querySelector(".coop-collection-response") : response;
+        const messageId = writer?.dataset.messageId || writer?.id;
+        // A live reply can be mounted again as saved text on the next rerun.
+        // Its full message is stable while the typewriter advances.
+        const message = states.get(messageId)?.fullText || writer?.textContent || body?.textContent || "";
+        const route = JSON.stringify([
+          area, title?.textContent, content?.querySelector("nav")?.textContent,
+          message.trim().replace(/\s+/g, " ")
+        ]);
+        const previous = appWindow.__tarsSnapshot;
+        bubble.__readyForType = true;
+        if (previous?.route === route && bubble.__tarsPresented) return;
+        if (previous?.route === route && !appWindow.__tarsEndCopy) {
+          if (!bubble.__tarsPresented) {
+            bubble.__tarsPresented=true;
+            bubble.querySelectorAll(selector).forEach(startTarget);
+          }
+          return;
+        }
+        bubble.__tarsPresented=true;
+        appWindow.__tarsEndCopy?.();
+        appDocument.getElementById("tars-binary-transition")?.remove();
+        if (appWindow.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+          appWindow.__tarsSnapshot = {route,area,ids:new Set()};
+          bubble.querySelectorAll(selector).forEach(startTarget);
+          return;
+        }
+        const partial = previous?.area === area;
+        const cells = terminalTargets(bubble,box);
+        const ids = new Set(cells.map(cell => cell.id));
+        const snapshot = appWindow.__tarsSnapshot = {route,area,ids,copies:new Set()};
+        const targets = [], fixed = [];
+        for (const cell of cells) {
+          const retained = partial && (cell.line || previous.ids.has(cell.id));
+          (retained ? fixed : targets).push(cell);
+        }
+        const micro = partial && (targets.length<=8 || targets.every(cell=>cell.zone==="meter"));
+        const duration = !targets.length ? 0 : micro ? 380 : partial ? 1080 : 1350;
+        if (!targets.length) {
+          stageCopy(bubble,previous,snapshot,0);
+          return;
+        }
+        const canvas = appDocument.createElement("canvas");
+        canvas.id = "tars-binary-transition";
+        canvas.setAttribute("aria-hidden", "true");
+        canvas.style.cssText = "position:fixed;pointer-events:none;z-index:90;";
+        const w = canvas.width = Math.ceil(box.width);
+        const h = canvas.height = Math.ceil(box.height);
+        const ctx = canvas.getContext("2d");
+        if (!ctx || w*h > 3000000) {
+          stageCopy(bubble,previous,snapshot,0);
+          return;
+        }
+        const prose = [];
+        for (const el of bubble.querySelectorAll(copySelector)) {
+          const clip=el.closest(".coop-decision-content")?.getBoundingClientRect() || box;
+          for (const r of el.getClientRects()) {
+            const y=Math.max(clip.top,r.top);
+            const end=Math.min(clip.bottom,r.bottom);
+            if (end>y) prose.push([r.left-box.left,y-box.top,r.width,end-y]);
+          }
+        }
+        // A common speed and a later release for lower rows keep columns separated.
+        const scale = duration/1750;
+        const speed = h / ((duration-500*scale)*.58);
+        let lastFrame = 0;
+        for (const cell of targets) {
+          cell.cx = cell.x+cell.w/2;
+          cell.cy = cell.y+cell.h/2;
+          const lane = Math.round(cell.cx);
+          const phase = ((lane*lane*17 + lane*31) % 997)/997;
+          cell.bit = (Math.floor(phase*113) + Math.floor(cell.cy/7)) & 1;
+          if (cell.icon?.naturalWidth && cell.icon.src.startsWith("data:image/")) {
+            const stamp = appDocument.createElement("canvas");
+            stamp.width = cell.w;
+            stamp.height = cell.h;
+            const ink = stamp.getContext("2d");
+            ink.drawImage(cell.icon,0,0,cell.w,cell.h);
+            const mask = ink.getImageData(0,0,stamp.width,stamp.height).data;
+            cell.points = [];
+            for (let i=0;i<mask.length;i+=4) {
+              if (mask[i+3]>64) cell.points.push([i/4%stamp.width,Math.floor(i/4/stamp.width)]);
+            }
+          }
+          cell.hold = 160+Math.floor(phase*55);
+          const heading = partial && cell.zone === "heading";
+          cell.local = partial && !heading && (micro || cell.zone==="meter");
+          cell.top = partial ? Math.max((cell.origin || 0)+2,cell.cy-140) : 0;
+          cell.flips = 2+lane%3;
+          cell.release = phase*210*scale + cell.cy/h*(duration-560*scale)*.34;
+          // Even the first row gets a visible fall and a readable landing.
+          const visibleDistance=Math.max(0,cell.cy-cell.top);
+          cell.flight=Math.max(190,(cell.cy+8)/speed);
+          cell.distance=cell.cy+8;
+          if (partial) cell.distance=visibleDistance;
+          cell.land = cell.release + cell.flight;
+          cell.decode = cell.local ? 140+phase*95 : cell.land + cell.hold + cell.flips*50;
+          if (cell.local) cell.land = cell.decode;
+          lastFrame = Math.max(lastFrame,cell.decode+130);
+        }
+        stageCopy(bubble,previous,snapshot,lastFrame);
+        const start = appWindow.performance.now();
+        const stop = () => {
+          canvas.remove();
+          for (const event of events) appDocument.removeEventListener(event,stop,true);
+        };
+        const events = ["pointerdown","wheel","keydown","touchstart"];
+        for (const event of events) appDocument.addEventListener(event,stop,true);
+        const draw = now => {
+          if (!canvas.isConnected || now-start >= lastFrame) return stop();
+          const rect = bubble.getBoundingClientRect();
+          if (!bubble.isConnected || Math.abs(rect.width-w)>2 || Math.abs(rect.height-h)>2) {
+            if (appWindow.__tarsSnapshot === snapshot) appWindow.__tarsSnapshot = previous;
+            stop();
+            scanTargets();
+            return;
+          }
+          canvas.style.left = rect.left + "px";
+          canvas.style.top = rect.top + "px";
+          const elapsed = now-start;
+          ctx.globalAlpha = 1;
+          ctx.fillStyle = "#252630";
+          if (partial) {
+            ctx.clearRect(0,0,w,h);
+            for (const cell of targets) {
+              if (!cell.local && elapsed < cell.decode)
+                ctx.fillRect(Math.round(cell.x),cell.y,Math.round(cell.x+cell.w)-Math.round(cell.x),cell.h);
+            }
+          } else {
+            ctx.fillRect(0,0,w,h);
+          }
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.font = "bold 14px monospace";
+          ctx.fillStyle = "#58bd72";
+          for (const cell of targets) {
+            if (cell.local || cell.line || elapsed<cell.release || elapsed>=cell.land) continue;
+            const y = cell.cy - (cell.land-elapsed)/cell.flight*cell.distance;
+            if (y>=cell.top) ctx.fillText(String(cell.bit),cell.cx,y,cell.w);
+          }
+          // Punch out the actual live glyphs as they resolve. Later drops pass behind them.
+          for (const cell of targets) {
+            if (elapsed<cell.land) continue;
+            const age = elapsed-cell.decode;
+            if (cell.points && age>=0 && age<100) {
+              ctx.fillStyle = "#252630";
+              ctx.fillRect(cell.x,cell.y,cell.w,cell.h);
+              ctx.fillStyle = "#8aeb9f";
+              const spread = age/100;
+              for (const [x,y] of cell.points)
+                ctx.fillRect(cell.cx+(x-cell.w/2)*spread,cell.y+y,1,1);
+              continue;
+            }
+            if (cell.line && age<0) {
+              ctx.fillStyle = "#77dd91";
+              ctx.fillRect(cell.x,cell.y,cell.w>2?3:2,cell.h);
+              continue;
+            }
+            const left = Math.round(cell.x);
+            const width = Math.round(cell.x+cell.w)-left;
+            if (age<0) {
+              ctx.fillStyle = "#252630";
+              ctx.fillRect(left,cell.y,width,cell.h);
+              const flips = Math.max(0,Math.floor((elapsed-cell.land-cell.hold)/50)+1);
+              ctx.fillStyle = flips ? "#ccffd3" : "#8aeb9f";
+              ctx.fillText(String(cell.bit^(flips&1)),cell.cx,cell.cy,cell.w);
+            } else {
+              ctx.clearRect(left,Math.floor(cell.y)-1,width,Math.ceil(cell.h)+3);
+            }
+          }
+          for (const cell of targets) {
+            const age = elapsed-cell.decode;
+            if (age<0 || age>=100 || cell.line) continue;
+            ctx.globalAlpha = .68*(1-age/100);
+            ctx.fillStyle = "#acffba";
+            if (cell.ch) {
+              ctx.font = cell.font;
+              ctx.fillText(cell.ch,cell.cx,cell.cy,cell.w);
+            }
+          }
+          // Leave unchanged glyphs and dividers transparent even under a passing drop.
+          for (const cell of fixed) {
+            const left = Math.round(cell.x);
+            ctx.clearRect(left,Math.floor(cell.y)-1,Math.round(cell.x+cell.w)-left,Math.ceil(cell.h)+2);
+          }
+          for (const rect of prose) ctx.clearRect(...rect);
+          appWindow.requestAnimationFrame(draw);
+        };
+        appDocument.body.appendChild(canvas);
+        draw(start);
+        appWindow.setTimeout(stop,lastFrame+100);
+      };
+
+      /* BIOS_SETUP */
+
       const scanTargets = () => {
+        if (appDocument.querySelector(".bios-screen")) return;
         syncCoauthorInputAutofocus();
+        const output = appDocument.querySelector(".fable-coauthor-bubble");
+        // Hide only the first boot. Later mounts must leave unchanged controls visible.
+        if (output && !output.__tarsMounted) {
+          output.__tarsMounted = true;
+          if (!appWindow.__tarsSnapshot && !output.querySelector('[data-thinking="true"]') &&
+              !appWindow.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+            output.__tarsWait = output.animate([{opacity:0},{opacity:0}], 155);
+          }
+        }
+        if (output && !appWindow.__tarsFramePending) {
+          appWindow.__tarsFramePending = true;
+          appWindow.setTimeout(() => {
+            appWindow.__tarsFramePending = false;
+            const current = appDocument.querySelector(".fable-coauthor-bubble");
+            if (current && !appDocument.querySelector(".bios-screen")) {
+              current.__tarsWait?.cancel();
+              transition(current);
+            }
+          }, appWindow.__tarsSnapshot ? 75 : 115);
+        }
+        appDocument.querySelectorAll(".coop-decision-content").forEach(panel => {
+          const title = panel.previousElementSibling?.textContent;
+          if (panel.__reviewTitle !== title) {
+            panel.__reviewTitle = title;
+            panel.scrollTop = 0;
+          }
+        });
         const targets = Array.from(appDocument.querySelectorAll(selector));
         targets.forEach((target) => {
-          startTarget(target);
+          const panel=target.closest(".fable-coauthor-bubble");
+          if (!target.__tarsPending && (!panel || panel.__readyForType)) startTarget(target);
         });
 
         appDocument.querySelectorAll(
@@ -562,6 +1136,10 @@
             '[class*="st-key-fable-coauthor-user-input-"]'
           ));
         inputs.forEach((target) => {
+          if (target.__draftNotice && !target.value.trim()) {
+            target.__draftNotice.remove();
+            delete target.__draftNotice;
+          }
           const previousHandler = target.__fableCoauthorEnterSubmitHandler;
           if (previousHandler === enterSubmitHandler) return;
           if (previousHandler) {
@@ -572,14 +1150,14 @@
         });
       };
 
-      const runtimeVersion = "coauthor-main-document-v3";
-      if (appWindow.__fableCoauthorTypingObserverVersion !== runtimeVersion) {
-        appWindow.__fableCoauthorTypingObserver?.disconnect();
-        const observer = new appWindow.MutationObserver(() => scanTargets());
-        appWindow.__fableCoauthorTypingObserver = observer;
-        appWindow.__fableCoauthorTypingObserverVersion = runtimeVersion;
-        observer.observe(appDocument.body, { childList: true, subtree: true });
-      }
+      // Streamlit can replace the runtime iframe during a rerun. Bind the
+      // observer to the current script even when its source has not changed.
+      appWindow.__fableCoauthorTypingObserver?.disconnect();
+      const observer = new appWindow.MutationObserver(scanTargets);
+      appWindow.__fableCoauthorTypingObserver = observer;
+      observer.observe(appDocument.body, {
+        childList: true, subtree: true
+      });
 
       appWindow.requestAnimationFrame(scanTargets);
       appWindow.setTimeout(scanTargets, 60);

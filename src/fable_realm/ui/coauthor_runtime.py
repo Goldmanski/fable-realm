@@ -1,5 +1,7 @@
 """Co-Author animation and workflow progress in the browser."""
 
+import json
+
 from ._assets import read_ui_asset
 
 import streamlit as st
@@ -23,6 +25,11 @@ def render_workflow_progress_palette():
 def render_coauthor_typewriter_runtime():
     """Install one shared, rerun-safe irregular typewriter for all Co-Author views."""
     script = read_ui_asset("coauthor_runtime/render_coauthor_typewriter_runtime.html")
+    styles, markup = read_ui_asset("coauthor/setup.html").split("</style>", 1)
+    st.html(styles + "</style>")
+    setup_script = read_ui_asset("coauthor_runtime/setup.js")
+    setup_script = setup_script.replace("__SETUP_MARKUP__", json.dumps(markup))
+    script = script.replace("/* BIOS_SETUP */", setup_script)
     # Newer Streamlit versions can run this in the app document, which lets
     # autofocus work. Older versions do not accept unsafe_allow_javascript;
     # fall back to the component iframe so this runtime cannot abort the page

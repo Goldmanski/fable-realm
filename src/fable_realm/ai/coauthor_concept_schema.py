@@ -1,6 +1,7 @@
 
 from pydantic import BaseModel, Field
 from typing import Literal
+from .coauthor_interjections import InterjectionCue
 
 # ============================================================
 # CONCEPT SECTION UPDATE SCHEMA
@@ -50,7 +51,53 @@ class ConceptCharacterRenameSchema(BaseModel):
     new_name: str
 
 
+class ConceptImpactSchema(BaseModel):
+    section: str = Field(description="Exact key such as concept.world or blueprint.plot_outline")
+    level: Literal["I", "II", "III"]
+    reason: str = Field(description="Name the new fact, the established context and the specific consequence or missing link.")
+    dimension: Literal["origin", "universe", "technology", "magic", "era", "tone", "causality", "continuity"] | None = None
+    open_question: str | None = Field(
+        default=None,
+        description="For a level I continuity advisory, ask about the missing connection. Omit a resolved advisory. Leave empty for change scope."
+    )
+    is_conflict: bool = Field(
+        default=False,
+        description="True only for a specific contradiction with an established story fact."
+    )
+    is_change_scope: bool = Field(
+        default=False,
+        description="True for the impact of an actual edit on established story facts, even if the proposal keeps them consistent.",
+    )
+
+
+class ResolutionDraftSchema(BaseModel):
+    story_idea: str | None
+    genre: str | None
+    world: str | None
+    main_characters: str | None
+    atmosphere: str | None
+    main_conflict: str | None
+    story_direction: str | None
+    blueprint_updates: ConceptBlueprintUpdatesSchema | None
+    impacts: list[ConceptImpactSchema]
+    question: str | None
+
+
+class ResolutionCheckSchema(BaseModel):
+    consistent: bool
+    preserves_intent: bool
+    explanation: str
+
+
 class ConceptResponseSchema(BaseModel):
+    delivery: InterjectionCue | None = None
+    focused_sections: list[Literal[
+        "story_idea", "genre", "world", "main_characters", "atmosphere",
+        "main_conflict", "story_direction"
+    ]] = Field(default_factory=list, description="Concept fields the author is being asked about now.")
+    impacts: list[ConceptImpactSchema] = Field(default_factory=list)
+    review_action: Literal["inspect", "auto", "review", "apply", "revise", "skip", "back"] | None = None
+
 
     response: str = Field(
         description="Natural conversational response to the user."
@@ -86,6 +133,10 @@ class ConceptResponseSchema(BaseModel):
     needs_clarification: bool = Field(
         default=False,
         description="A creative decision is required before this proposal can be prepared."
+    )
+    clarification_options: list[str] = Field(
+        default_factory=list,
+        description="Up to three short choices for the clarification question, phrased as author instructions.",
     )
 
     missing_sections: list[str] = Field(
@@ -211,6 +262,11 @@ if __name__ == "__main__":
     second_response = ConceptResponseSchema(
         response="Second response."
     )
+
+    impact = ConceptImpactSchema(section="concept.world", level="III", reason="Gravity changes.")
+    first_response.impacts.append(impact)
+    print("Structural impact", first_response.impacts)
+    assert second_response.impacts == []
 
     first_response.missing_sections.append("genre")
 

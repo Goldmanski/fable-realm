@@ -55,6 +55,7 @@
             flex: 0 0 35px;
         }}
         .fable-coauthor-header-tabs {{
+            --bios-tab-padding: 13px;
             display: flex;
             align-items: stretch;
             width: 100%;
@@ -72,7 +73,7 @@
         .fable-coauthor-header-tabs span {{
             display: flex;
             align-items: center;
-            padding: 0 13px;
+            padding: 0 var(--bios-tab-padding);
             border: 1px solid transparent;
             border-bottom: 0;
         }}
@@ -84,6 +85,40 @@
         .fable-coauthor-header-tabs .is-exit {{
             margin-left: 0;
             opacity: 1;
+        }}
+        .fable-coauthor-header-tabs.tars-breadcrumbs {{
+            overflow-x: auto;
+            scrollbar-width: none;
+        }}
+        .tars-breadcrumbs > :is(span, button) {{
+            flex: 0 0 auto;
+            padding: 0 var(--bios-tab-padding);
+            border: 0;
+        }}
+        .tars-breadcrumbs button {{
+            background: transparent;
+            font: inherit;
+            color: inherit;
+            cursor: pointer;
+            transition: transform 100ms ease, box-shadow 100ms ease;
+        }}
+        .tars-breadcrumbs button:active {{
+            transform: translate(1px, 1px);
+            box-shadow: inset 1px 1px 0 rgba(0, 0, 0, .24);
+        }}
+        @media (prefers-reduced-motion: reduce) {{
+            .tars-breadcrumbs button {{ transition: none; }}
+        }}
+        .tars-breadcrumbs button:is(:hover, :focus-visible) {{
+            background: #D8D2C4;
+            color: {BIOS_ACTIVE_SURFACE};
+        }}
+        .tars-breadcrumbs button:focus-visible {{
+            outline: 1px solid currentColor;
+            outline-offset: -2px;
+        }}
+        .tars-breadcrumbs [aria-disabled="true"] {{
+            opacity: .65;
         }}
         .fable-coauthor-heading-copy {{
             margin: 0;

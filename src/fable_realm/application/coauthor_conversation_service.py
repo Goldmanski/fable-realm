@@ -3,6 +3,7 @@ import json
 import logging
 from ..ai.coauthor_conversation_schema import DialogueConversationResponse
 from ..ai.coauthor_personalities import build_coauthor_prompt
+from ..ai.coauthor_interjections import CoauthorReviewReply, DELIVERY_INSTRUCTIONS, add_interjection
 
 DEFAULT_MODEL = "gpt-4o"
 
@@ -25,6 +26,8 @@ def respond(
     author_message=None,
     draft=None,
     origin=None,
+    *,
+    interjections=None,
 ):
     """Review one scene element or answer an author within the scene context."""
     if story_ai_service is None:
@@ -49,9 +52,14 @@ def respond(
     if draft is not None:
         response_model = DialogueConversationResponse
 
+    if interjections is not None:
+        system_message += "\n" + DELIVERY_INSTRUCTIONS
+        if response_model is None:
+            response_model = CoauthorReviewReply
+
     response = story_ai_service.generate_text(
         user_message=user_message,
-        system_message=build_coauthor_prompt(system_message),
+        system_message=build_coauthor_prompt(system_message, managed_humor=interjections is not None),
         model=DEFAULT_MODEL,
         temperature=0.8,
         max_tokens=1200,
@@ -61,7 +69,12 @@ def respond(
     )
     text = getattr(response, "content", "")
     if draft is not None:
-        return record_reply(draft, author_message, text)
+        return record_reply(draft, author_message, text, interjections=interjections)
+    if isinstance(text, CoauthorReviewReply):
+        comment = text.comment.strip()
+        if not comment:
+            raise ValueError("The AI Co-Author returned an empty suggestion.")
+        return add_interjection(comment, text.delivery, interjections), False
     if not isinstance(text, str) or not text.strip():
         raise ValueError("The AI Co-Author returned an empty suggestion.")
 
@@ -74,7 +87,7 @@ def respond(
 # VALIDATE THE INTERPRETED INTENT BEFORE MUTATING THE DRAFT
 # ============================================================
 
-def record_reply(draft, author_message, text):
+def record_reply(draft, author_message, text, *, interjections=None):
     if not isinstance(text, DialogueConversationResponse) or not text.comment.strip():
         raise ValueError("The AI Co-Author returned an invalid response.")
     proposed = text.proposed_text
@@ -130,6 +143,9 @@ def record_reply(draft, author_message, text):
     if text.intent in {"propose", "select_version"}:
         displayed += "\n\nWould you like to accept this version or refine it further?"
     draft.add_exchange(author_message, displayed, text.intent, proposed, version_number)
+    if text.intent in {"discuss", "propose", "clarify"} and not ambiguous_action:
+        spoken = add_interjection(comment, text.delivery, interjections)
+        displayed = spoken + displayed[len(comment):]
     return displayed, text.intent == "accept"
 
 

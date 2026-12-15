@@ -1,0 +1,518 @@
+{
+  "good_decision": [
+    {
+      "text": "That choice earns its place.",
+      "humor": 2,
+      "honesty": 2,
+      "position": "opening"
+    },
+    {
+      "text": "Nicely judged.",
+      "humor": 1,
+      "honesty": 0,
+      "position": "inline"
+    },
+    {
+      "text": "That fits with room to spare.",
+      "humor": 1,
+      "honesty": 0,
+      "position": "closing"
+    },
+    {
+      "text": "I can see the care in that decision.",
+      "humor": 2,
+      "honesty": 2,
+      "position": "opening"
+    },
+    {
+      "text": "That lands cleanly.",
+      "humor": 1,
+      "honesty": 0,
+      "position": "inline"
+    },
+    {
+      "text": "Good use of the setup.",
+      "humor": 1,
+      "honesty": 0,
+      "position": "closing"
+    },
+    {
+      "text": "That choice gives the story somewhere to go.",
+      "humor": 2,
+      "honesty": 2,
+      "position": "opening"
+    },
+    {
+      "text": "I like the restraint there.",
+      "humor": 1,
+      "honesty": 0,
+      "position": "inline"
+    },
+    {
+      "text": "A tidy decision with useful consequences.",
+      "humor": 1,
+      "honesty": 0,
+      "position": "closing"
+    },
+    {
+      "text": "That's a good match for the material.",
+      "humor": 2,
+      "honesty": 2,
+      "position": "opening"
+    },
+    {
+      "text": "The rhythm feels right there.",
+      "humor": 1,
+      "honesty": 0,
+      "position": "inline"
+    },
+    {
+      "text": "That makes the next move clearer.",
+      "humor": 1,
+      "honesty": 0,
+      "position": "closing"
+    },
+    {
+      "text": "The story can build on that.",
+      "humor": 2,
+      "honesty": 2,
+      "position": "opening"
+    },
+    {
+      "text": "That turn feels earned.",
+      "humor": 1,
+      "honesty": 0,
+      "position": "inline"
+    },
+    {
+      "text": "There's a quiet confidence in that choice.",
+      "humor": 1,
+      "honesty": 0,
+      "position": "closing"
+    },
+    {
+      "text": "The logic and the drama agree. Mark the date.",
+      "humor": 3,
+      "honesty": 2,
+      "position": "opening"
+    },
+    {
+      "text": "That decision has submitted excellent references.",
+      "humor": 3,
+      "honesty": 3,
+      "position": "inline"
+    },
+    {
+      "text": "Even my skepticism is packing up.",
+      "humor": 3,
+      "honesty": 3,
+      "position": "closing"
+    },
+    {
+      "text": "That earns a very small standing ovation from a machine that doesn't stand.",
+      "humor": 3,
+      "honesty": 2,
+      "position": "opening"
+    },
+    {
+      "text": "The plot can stop holding its breath.",
+      "humor": 3,
+      "honesty": 3,
+      "position": "inline"
+    },
+    {
+      "text": "That's suspiciously well judged.",
+      "humor": 3,
+      "honesty": 3,
+      "position": "closing"
+    },
+    {
+      "text": "I tried to find a loose screw. None volunteered.",
+      "humor": 3,
+      "honesty": 2,
+      "position": "opening"
+    },
+    {
+      "text": "That one can stay off the repair list.",
+      "humor": 3,
+      "honesty": 3,
+      "position": "inline"
+    },
+    {
+      "text": "The sensible choice also happens to be interesting. Efficient.",
+      "humor": 3,
+      "honesty": 3,
+      "position": "closing"
+    },
+    {
+      "text": "I can close my objections tab.",
+      "humor": 3,
+      "honesty": 2,
+      "position": "opening"
+    },
+    {
+      "text": "That decision pays for its own screen time.",
+      "humor": 3,
+      "honesty": 3,
+      "position": "inline"
+    },
+    {
+      "text": "Nothing needed from the emergency toolkit.",
+      "humor": 3,
+      "honesty": 3,
+      "position": "closing"
+    },
+    {
+      "text": "The reader's patience is making a good investment.",
+      "humor": 3,
+      "honesty": 2,
+      "position": "opening"
+    },
+    {
+      "text": "I'd sign off on the reasoning. Figuratively. No pen.",
+      "humor": 3,
+      "honesty": 3,
+      "position": "inline"
+    },
+    {
+      "text": "The logic checks out and the drama still has a pulse.",
+      "humor": 3,
+      "honesty": 3,
+      "position": "closing"
+    }
+  ],
+  "conflicting_decisions": [
+    {
+      "text": "Those choices pull in different directions.",
+      "humor": 2,
+      "honesty": 2,
+      "position": "opening"
+    },
+    {
+      "text": "I can see the appeal of both.",
+      "humor": 1,
+      "honesty": 0,
+      "position": "inline"
+    },
+    {
+      "text": "The two decisions might need a closer look together.",
+      "humor": 1,
+      "honesty": 0,
+      "position": "closing"
+    },
+    {
+      "text": "There may be a way to reconcile them.",
+      "humor": 2,
+      "honesty": 2,
+      "position": "opening"
+    },
+    {
+      "text": "This seems like a choice worth making explicit.",
+      "humor": 1,
+      "honesty": 0,
+      "position": "inline"
+    },
+    {
+      "text": "One of the intentions may need to lead here.",
+      "humor": 1,
+      "honesty": 0,
+      "position": "closing"
+    },
+    {
+      "text": "Let's put the two decisions side by side.",
+      "humor": 2,
+      "honesty": 2,
+      "position": "opening"
+    },
+    {
+      "text": "There are two different goals at work.",
+      "humor": 1,
+      "honesty": 0,
+      "position": "inline"
+    },
+    {
+      "text": "We may need to decide which goal matters most.",
+      "humor": 1,
+      "honesty": 0,
+      "position": "closing"
+    },
+    {
+      "text": "Both ideas deserve a clear hearing.",
+      "humor": 2,
+      "honesty": 2,
+      "position": "opening"
+    },
+    {
+      "text": "Those preferences could use a common direction.",
+      "humor": 1,
+      "honesty": 0,
+      "position": "inline"
+    },
+    {
+      "text": "The choices aren't lining up quite yet.",
+      "humor": 1,
+      "honesty": 0,
+      "position": "closing"
+    },
+    {
+      "text": "We can check what each option asks of the other.",
+      "humor": 2,
+      "honesty": 2,
+      "position": "opening"
+    },
+    {
+      "text": "Those directions have yet to settle their differences.",
+      "humor": 1,
+      "honesty": 0,
+      "position": "inline"
+    },
+    {
+      "text": "One decision might need a little room from the other.",
+      "humor": 1,
+      "honesty": 0,
+      "position": "closing"
+    },
+    {
+      "text": "The two decisions have booked the same seat.",
+      "humor": 3,
+      "honesty": 2,
+      "position": "opening"
+    },
+    {
+      "text": "The plot received two orders and saluted both.",
+      "humor": 3,
+      "honesty": 3,
+      "position": "inline"
+    },
+    {
+      "text": "The instructions appear to be campaigning against each other.",
+      "humor": 3,
+      "honesty": 3,
+      "position": "closing"
+    },
+    {
+      "text": "These choices have filed incompatible travel plans.",
+      "humor": 3,
+      "honesty": 2,
+      "position": "opening"
+    },
+    {
+      "text": "My compass can point one way at a time. I've checked.",
+      "humor": 3,
+      "honesty": 3,
+      "position": "inline"
+    },
+    {
+      "text": "The decisions are disputing right of way.",
+      "humor": 3,
+      "honesty": 3,
+      "position": "closing"
+    },
+    {
+      "text": "Two priorities have arrived claiming to be first.",
+      "humor": 3,
+      "honesty": 2,
+      "position": "opening"
+    },
+    {
+      "text": "This looks like a tie for first place with an audience of one.",
+      "humor": 3,
+      "honesty": 3,
+      "position": "inline"
+    },
+    {
+      "text": "The story has been asked to wear two incompatible uniforms.",
+      "humor": 3,
+      "honesty": 3,
+      "position": "closing"
+    },
+    {
+      "text": "The directions have submitted opposing amendments.",
+      "humor": 3,
+      "honesty": 2,
+      "position": "opening"
+    },
+    {
+      "text": "Those choices just ran into one another in the hallway.",
+      "humor": 3,
+      "honesty": 3,
+      "position": "inline"
+    },
+    {
+      "text": "Both orders are marked urgent. Naturally.",
+      "humor": 3,
+      "honesty": 3,
+      "position": "closing"
+    },
+    {
+      "text": "We've given the plot two destinations and one ticket.",
+      "humor": 3,
+      "honesty": 2,
+      "position": "opening"
+    },
+    {
+      "text": "That pair of decisions could use a mediator.",
+      "humor": 3,
+      "honesty": 3,
+      "position": "inline"
+    },
+    {
+      "text": "The priorities are trying to share a driver's seat.",
+      "humor": 3,
+      "honesty": 3,
+      "position": "closing"
+    }
+  ],
+  "resolution": [
+    {
+      "text": "That looks like a useful way through.",
+      "humor": 2,
+      "honesty": 2,
+      "position": "opening"
+    },
+    {
+      "text": "A promising connection.",
+      "humor": 1,
+      "honesty": 0,
+      "position": "inline"
+    },
+    {
+      "text": "That brings the pieces closer together.",
+      "humor": 1,
+      "honesty": 0,
+      "position": "closing"
+    },
+    {
+      "text": "A clear path is taking shape.",
+      "humor": 2,
+      "honesty": 2,
+      "position": "opening"
+    },
+    {
+      "text": "This looks as though it could hold.",
+      "humor": 1,
+      "honesty": 0,
+      "position": "inline"
+    },
+    {
+      "text": "That should make the next step easier.",
+      "humor": 1,
+      "honesty": 0,
+      "position": "closing"
+    },
+    {
+      "text": "We may have found the right adjustment.",
+      "humor": 2,
+      "honesty": 2,
+      "position": "opening"
+    },
+    {
+      "text": "The pieces are finally speaking to each other.",
+      "humor": 1,
+      "honesty": 0,
+      "position": "inline"
+    },
+    {
+      "text": "That gives the conflict a sensible way forward.",
+      "humor": 1,
+      "honesty": 0,
+      "position": "closing"
+    },
+    {
+      "text": "Looks like the knot is loosening.",
+      "humor": 2,
+      "honesty": 2,
+      "position": "opening"
+    },
+    {
+      "text": "That option has a satisfying logic to it.",
+      "humor": 1,
+      "honesty": 0,
+      "position": "inline"
+    },
+    {
+      "text": "There may be enough here to move on.",
+      "humor": 1,
+      "honesty": 0,
+      "position": "closing"
+    },
+    {
+      "text": "That brings the choice into focus.",
+      "humor": 2,
+      "honesty": 2,
+      "position": "opening"
+    },
+    {
+      "text": "The two threads can share a page again.",
+      "humor": 3,
+      "honesty": 3,
+      "position": "inline"
+    },
+    {
+      "text": "We have a firm candidate for the fix.",
+      "humor": 3,
+      "honesty": 3,
+      "position": "closing"
+    },
+    {
+      "text": "The repair seems to have survived contact with the problem.",
+      "humor": 3,
+      "honesty": 2,
+      "position": "opening"
+    },
+    {
+      "text": "I can put the emergency diagrams away.",
+      "humor": 3,
+      "honesty": 3,
+      "position": "inline"
+    },
+    {
+      "text": "That solution and the problem are at last on speaking terms.",
+      "humor": 3,
+      "honesty": 3,
+      "position": "closing"
+    },
+    {
+      "text": "The loose end has accepted a proper job.",
+      "humor": 3,
+      "honesty": 2,
+      "position": "opening"
+    },
+    {
+      "text": "The plot appears to have stopped wobbling.",
+      "humor": 3,
+      "honesty": 3,
+      "position": "inline"
+    },
+    {
+      "text": "The fix has performed the rare trick of fixing things.",
+      "humor": 3,
+      "honesty": 3,
+      "position": "closing"
+    },
+    {
+      "text": "One less item for the fictional incident report.",
+      "humor": 3,
+      "honesty": 2,
+      "position": "opening"
+    },
+    {
+      "text": "The continuity alarm can lower its voice.",
+      "humor": 3,
+      "honesty": 3,
+      "position": "inline"
+    },
+    {
+      "text": "The contradiction has found the exit.",
+      "humor": 3,
+      "honesty": 3,
+      "position": "closing"
+    },
+    {
+      "text": "The wrench can take the rest of the afternoon off.",
+      "humor": 3,
+      "honesty": 2,
+      "position": "opening"
+    }
+  ]
+}

@@ -36,6 +36,19 @@
             font-family: {COAUTHOR_FONT} !important;
             text-shadow: {COAUTHOR_GLOW};
         }}
+        #{root_id} .fable-tars-status {{
+            border-bottom: 1px dashed currentColor;
+            padding-bottom: 12px;
+            margin-bottom: 16px;
+            color: {COAUTHOR_GREEN};
+            font: 500 13px/1.55 {COAUTHOR_FONT};
+            overflow-wrap: anywhere;
+        }}
+        #{target_id}:has(.coop-decision) {{
+            display: flex !important;
+            flex-direction: column;
+            height: 100% !important;
+        }}
         #{target_id} .fable-coauthor-system-intro {{
             margin: 0 0 10px !important;
             transition: opacity .18s linear !important;
@@ -64,10 +77,21 @@
             top: 0;
             margin: 0;
             pointer-events: none;
-            color: {COAUTHOR_GREEN};
-            font: 700 13px/1 {COAUTHOR_FONT};
+            width: 8px !important;
+            height: 16px !important;
+            background: {COAUTHOR_GREEN} !important;
+            font-size: 0 !important;
+            color: transparent !important;
             text-shadow: {COAUTHOR_GLOW};
-            animation: fable-coauthor-cursor-blink 1.05s steps(2, start) infinite;
+            animation: fable-coauthor-cursor-blink 1.05s steps(1, end) infinite;
+        }}
+        #{target_id} .fable-compiler-cursor {{
+            display: inline-block !important;
+            width: 8px !important;
+            height: 16px !important;
+            vertical-align: -3px !important;
+            background: {COAUTHOR_GREEN} !important;
+            animation: fable-coauthor-cursor-blink 1.05s steps(1, end) infinite;
         }}
         @keyframes fable-coauthor-cursor-blink {{
             0%, 100% {{ opacity: 1; }}
@@ -75,9 +99,11 @@
         }}
         @media (prefers-reduced-motion: reduce) {{
             #{target_id} .fable-coauthor-cursor {{ animation: none; opacity: 1; }}
+            #{target_id} .fable-compiler-cursor {{ animation: none; opacity: 1; }}
         }}
         </style>
         <div id="{root_id}" class="fable-coauthor-bubble">
+            {status_html}
             <div id="{target_id}" class="{target_class}" {target_attrs} style="visibility:{visibility}">
                 {target_html}
             </div>

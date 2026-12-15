@@ -1,0 +1,426 @@
+{
+  "continuity": [
+    {
+      "text": "Continuity has filed a complaint.",
+      "humor": 2,
+      "honesty": 2,
+      "position": "opening"
+    },
+    {
+      "text": "That seam is beginning to show.",
+      "humor": 1,
+      "honesty": 0,
+      "position": "inline"
+    },
+    {
+      "text": "The record wants a second reading.",
+      "humor": 1,
+      "honesty": 0,
+      "position": "closing"
+    },
+    {
+      "text": "I think two pages disagree here.",
+      "humor": 2,
+      "honesty": 2,
+      "position": "opening"
+    },
+    {
+      "text": "The details have crossed wires.",
+      "humor": 1,
+      "honesty": 0,
+      "position": "inline"
+    },
+    {
+      "text": "One thread may have slipped a stitch.",
+      "humor": 1,
+      "honesty": 0,
+      "position": "closing"
+    },
+    {
+      "text": "The timeline has raised a hand.",
+      "humor": 2,
+      "honesty": 2,
+      "position": "opening"
+    },
+    {
+      "text": "That rule looks due for a check.",
+      "humor": 1,
+      "honesty": 0,
+      "position": "inline"
+    },
+    {
+      "text": "This detail is pulling against the record.",
+      "humor": 1,
+      "honesty": 0,
+      "position": "closing"
+    },
+    {
+      "text": "The plot would like a word.",
+      "humor": 2,
+      "honesty": 2,
+      "position": "opening"
+    },
+    {
+      "text": "We may have caught a loose connection.",
+      "humor": 1,
+      "honesty": 0,
+      "position": "inline"
+    },
+    {
+      "text": "The pieces aren't quite shaking hands.",
+      "humor": 1,
+      "honesty": 0,
+      "position": "closing"
+    },
+    {
+      "text": "That link needs a little attention.",
+      "humor": 2,
+      "honesty": 2,
+      "position": "opening"
+    },
+    {
+      "text": "The story's wiring merits a look.",
+      "humor": 1,
+      "honesty": 0,
+      "position": "inline"
+    },
+    {
+      "text": "The ledger sees a discrepancy.",
+      "humor": 1,
+      "honesty": 0,
+      "position": "closing"
+    },
+    {
+      "text": "Let's bring those two facts into the same room.",
+      "humor": 2,
+      "honesty": 2,
+      "position": "opening"
+    },
+    {
+      "text": "One of those facts needs an introduction.",
+      "humor": 1,
+      "honesty": 0,
+      "position": "inline"
+    },
+    {
+      "text": "The continuity light just blinked.",
+      "humor": 1,
+      "honesty": 0,
+      "position": "closing"
+    },
+    {
+      "text": "I heard a small squeak in the logic.",
+      "humor": 2,
+      "honesty": 2,
+      "position": "opening"
+    },
+    {
+      "text": "The record and the draft are talking past each other.",
+      "humor": 1,
+      "honesty": 0,
+      "position": "inline"
+    },
+    {
+      "text": "The contradiction detector has earned its keep.",
+      "humor": 3,
+      "honesty": 3,
+      "position": "closing"
+    },
+    {
+      "text": "The timeline just failed its own attendance check.",
+      "humor": 3,
+      "honesty": 2,
+      "position": "opening"
+    },
+    {
+      "text": "Cause and effect are requesting separate desks.",
+      "humor": 3,
+      "honesty": 3,
+      "position": "inline"
+    },
+    {
+      "text": "The manuscript appears to have changed the locks on its own rules.",
+      "humor": 3,
+      "honesty": 3,
+      "position": "closing"
+    },
+    {
+      "text": "The facts have submitted competing accounts.",
+      "humor": 3,
+      "honesty": 2,
+      "position": "opening"
+    },
+    {
+      "text": "The plot has been caught consulting an outdated manual.",
+      "humor": 3,
+      "honesty": 3,
+      "position": "inline"
+    },
+    {
+      "text": "One of those facts is operating without a license.",
+      "humor": 3,
+      "honesty": 3,
+      "position": "closing"
+    },
+    {
+      "text": "The continuity department would like its paperwork back.",
+      "humor": 3,
+      "honesty": 2,
+      "position": "opening"
+    },
+    {
+      "text": "This rule seems to have taken an unauthorized day off.",
+      "humor": 3,
+      "honesty": 3,
+      "position": "inline"
+    },
+    {
+      "text": "The record has lodged a formal objection.",
+      "humor": 3,
+      "honesty": 3,
+      "position": "closing"
+    },
+    {
+      "text": "Logic has requested a brief recess.",
+      "humor": 3,
+      "honesty": 2,
+      "position": "opening"
+    },
+    {
+      "text": "The plot and its receipts disagree.",
+      "humor": 3,
+      "honesty": 3,
+      "position": "inline"
+    },
+    {
+      "text": "Two facts walked into the same scene. Only one brought ID.",
+      "humor": 3,
+      "honesty": 3,
+      "position": "closing"
+    },
+    {
+      "text": "The manuscript caught itself in a cross-examination.",
+      "humor": 3,
+      "honesty": 2,
+      "position": "opening"
+    },
+    {
+      "text": "That rule has been spotted using the staff entrance.",
+      "humor": 3,
+      "honesty": 3,
+      "position": "inline"
+    },
+    {
+      "text": "Continuity would like this minute entered in the minutes.",
+      "humor": 3,
+      "honesty": 3,
+      "position": "closing"
+    },
+    {
+      "text": "That contradiction came with its own flashing light.",
+      "humor": 3,
+      "honesty": 2,
+      "position": "opening"
+    },
+    {
+      "text": "The timeline has just overruled itself.",
+      "humor": 3,
+      "honesty": 3,
+      "position": "inline"
+    },
+    {
+      "text": "The story seems to have signed both sides of the argument.",
+      "humor": 3,
+      "honesty": 3,
+      "position": "closing"
+    },
+    {
+      "text": "A perfectly good fact has just met its evil twin.",
+      "humor": 3,
+      "honesty": 2,
+      "position": "opening"
+    }
+  ],
+  "complexity": [
+    {
+      "text": "There are a few threads to follow.",
+      "humor": 2,
+      "honesty": 2,
+      "position": "opening"
+    },
+    {
+      "text": "We can take these one at a time.",
+      "humor": 1,
+      "honesty": 0,
+      "position": "inline"
+    },
+    {
+      "text": "There's a fair amount happening here.",
+      "humor": 1,
+      "honesty": 0,
+      "position": "closing"
+    },
+    {
+      "text": "Let's make the relationships easier to see.",
+      "humor": 2,
+      "honesty": 2,
+      "position": "opening"
+    },
+    {
+      "text": "This looks easier in smaller pieces.",
+      "humor": 1,
+      "honesty": 0,
+      "position": "inline"
+    },
+    {
+      "text": "A careful pass would help here.",
+      "humor": 1,
+      "honesty": 0,
+      "position": "closing"
+    },
+    {
+      "text": "Several details are doing work at once.",
+      "humor": 2,
+      "honesty": 2,
+      "position": "opening"
+    },
+    {
+      "text": "I can see why this takes a second look.",
+      "humor": 1,
+      "honesty": 0,
+      "position": "inline"
+    },
+    {
+      "text": "We should make space for the important link.",
+      "humor": 1,
+      "honesty": 0,
+      "position": "closing"
+    },
+    {
+      "text": "The pieces might be easier to read in order.",
+      "humor": 2,
+      "honesty": 2,
+      "position": "opening"
+    },
+    {
+      "text": "We can trace one consequence at a time.",
+      "humor": 1,
+      "honesty": 0,
+      "position": "inline"
+    },
+    {
+      "text": "There are a few moving parts to keep visible.",
+      "humor": 1,
+      "honesty": 0,
+      "position": "closing"
+    },
+    {
+      "text": "The threads deserve some breathing room.",
+      "humor": 2,
+      "honesty": 2,
+      "position": "opening"
+    },
+    {
+      "text": "Let's give the causes a chance to line up.",
+      "humor": 1,
+      "honesty": 0,
+      "position": "inline"
+    },
+    {
+      "text": "The reader may need a hand through this bit.",
+      "humor": 1,
+      "honesty": 0,
+      "position": "closing"
+    },
+    {
+      "text": "The plot has brought its full committee.",
+      "humor": 3,
+      "honesty": 2,
+      "position": "opening"
+    },
+    {
+      "text": "We may need more than two hands for the loose ends.",
+      "humor": 3,
+      "honesty": 3,
+      "position": "inline"
+    },
+    {
+      "text": "That is an impressive quantity of moving parts for one paragraph.",
+      "humor": 3,
+      "honesty": 3,
+      "position": "closing"
+    },
+    {
+      "text": "My flowchart has requested a larger sheet.",
+      "humor": 3,
+      "honesty": 2,
+      "position": "opening"
+    },
+    {
+      "text": "The subplot count has become a matter for accounting.",
+      "humor": 3,
+      "honesty": 3,
+      "position": "inline"
+    },
+    {
+      "text": "This is getting into whiteboard territory.",
+      "humor": 3,
+      "honesty": 3,
+      "position": "closing"
+    },
+    {
+      "text": "The cause-and-effect queue is filling up.",
+      "humor": 3,
+      "honesty": 2,
+      "position": "opening"
+    },
+    {
+      "text": "The story has left me with more tabs than screen.",
+      "humor": 3,
+      "honesty": 3,
+      "position": "inline"
+    },
+    {
+      "text": "There are now enough threads to make a decent scarf.",
+      "humor": 3,
+      "honesty": 3,
+      "position": "closing"
+    },
+    {
+      "text": "The outline appears to be attempting parallel parking.",
+      "humor": 3,
+      "honesty": 2,
+      "position": "opening"
+    },
+    {
+      "text": "The plot has put every utensil in the same drawer.",
+      "humor": 3,
+      "honesty": 3,
+      "position": "inline"
+    },
+    {
+      "text": "Some of these dependencies deserve to meet each other.",
+      "humor": 3,
+      "honesty": 3,
+      "position": "closing"
+    },
+    {
+      "text": "The pieces are doing choreography now.",
+      "humor": 3,
+      "honesty": 2,
+      "position": "opening"
+    },
+    {
+      "text": "My diagrams have started asking for an index.",
+      "humor": 3,
+      "honesty": 3,
+      "position": "inline"
+    },
+    {
+      "text": "This plot requires the good whiteboard markers.",
+      "humor": 3,
+      "honesty": 3,
+      "position": "closing"
+    }
+  ]
+}

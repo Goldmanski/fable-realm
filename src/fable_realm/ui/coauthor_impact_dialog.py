@@ -4,6 +4,9 @@
 
 import streamlit as st
 
+from .coauthor_concept_review import icon
+from .coauthor_theme import BIOS_TAB_ACTIVE, BIOS_TABS_BLUE, BIOS_TEXT, COAUTHOR_FONT
+
 from ..application.coauthor_impact_assessment import (
     assess_dialogue_impact,
     assessment_fingerprint,
@@ -24,6 +27,55 @@ def clear_preview():
 
 @st.dialog("Story Impact Analysis", width="large")
 def show_dialogue_preview(change, context, context_error, story_ai_service, model):
+    st.html(f"""
+        <style>
+        .st-key-studio_impact_nav [data-testid="stHorizontalBlock"] {{
+            gap: 0;
+            background: {BIOS_TABS_BLUE};
+            overflow-x: auto;
+        }}
+        .st-key-studio_impact_nav [data-testid="stColumn"] {{
+            flex: 0 0 auto;
+            width: auto;
+        }}
+        .st-key-studio_impact_nav button, .studio-impact-active {{
+            display: flex;
+            align-items: center;
+            min-height: 28px;
+            padding: 0 10px;
+            border: 0;
+            border-radius: 0;
+            color: {BIOS_TEXT};
+            font: 12px {COAUTHOR_FONT};
+            white-space: nowrap;
+        }}
+        .st-key-studio_impact_nav button {{
+            background: transparent;
+        }}
+        .st-key-studio_impact_nav button p {{
+            font: inherit;
+        }}
+        .st-key-studio_impact_nav button:is(:hover, :focus-visible) {{
+            background: #d8d2c4;
+            color: #24252e;
+        }}
+        .studio-impact-active {{
+            background: {BIOS_TAB_ACTIVE};
+        }}
+        </style>
+    """)
+    with st.container(key="studio_impact_nav"):
+        home, dialogue, impact = st.columns(3)
+        if home.button("TARS HOME", key="studio_impact_home"):
+            st.session_state["studio_tars_paused_impact"] = change
+            st.session_state.pop("studio_pending_dialogue_preview", None)
+            st.rerun()
+        if dialogue.button("DIALOGUE REVIEW", key="studio_impact_dialogue"):
+            clear_preview()
+            st.rerun()
+        with impact:
+            st.html('<span class="studio-impact-active" aria-current="page">IMPACT ANALYSIS</span>')
+
     # Show the exact text that the author accepted in the conversation.
     st.caption("DIALOGUE CHANGE · PREVIEW")
     current, proposed = st.columns(2)
@@ -91,7 +143,8 @@ def show_dialogue_preview(change, context, context_error, story_ai_service, mode
                 label = 'Editorial observation'
             else:
                 label = 'Potential conflict'
-            with st.expander(f"Level {finding.level} · {label} · {finding.title}"):
+            st.html(f'<b style="color:#59b96d">{icon(finding.level, terminal=True)} [{finding.level}] {label.upper()}</b>')
+            with st.expander(finding.title):
                 st.write(finding.explanation)
                 st.caption("Excerpt from the proposed dialogue")
                 st.write(finding.proposal_excerpt)
@@ -106,13 +159,7 @@ def show_dialogue_preview(change, context, context_error, story_ai_service, mode
     # Saving stays disabled until the approval flow is implemented.
     st.button("Approve", disabled=True, help="Available after impact analysis and saving are implemented.")
 
-    back, cancel = st.columns(2)
-    if back.button("Back to TARS"):
-        # Keep the draft so the author can continue the conversation.
-        clear_preview()
-        st.rerun()
-
-    if cancel.button("Cancel edit"):
+    if st.button("Cancel edit"):
         # Discard both the preview and the draft for this dialogue line.
         clear_preview()
         key = (change.project_id, change.story_id, change.scene_id, change.line_id)
@@ -154,11 +201,11 @@ if __name__ == "__main__":
     preview = unwrap(show_dialogue_preview)
     with patch("__main__.st") as interface:
         interface.session_state = session
-        back = MagicMock()
-        cancel = MagicMock()
-        interface.columns.return_value = (back, cancel)
-        back.button.return_value = True
-        cancel.button.return_value = False
+        interface.button.return_value = False
+        home, dialogue, impact, current, proposed = [MagicMock() for _ in range(5)]
+        interface.columns.side_effect = [(home, dialogue, impact), (current, proposed)] * 2
+        home.button.return_value = False
+        dialogue.button.return_value = True
         session["studio_pending_dialogue_preview"] = change
         session["studio_dialogue_impact_error"] = "Review failed"
         preview(change, None, "Missing context", None, "test")
@@ -166,8 +213,8 @@ if __name__ == "__main__":
         assert "studio_pending_dialogue_preview" not in session
         assert "studio_dialogue_impact_error" not in session
 
-        back.button.return_value = False
-        cancel.button.return_value = True
+        dialogue.button.return_value = False
+        interface.button.side_effect = lambda label, **kwargs: label == "Cancel edit"
         session["studio_pending_dialogue_preview"] = change
         session["studio_coauthor_current_output"] = {"context_signature": "scene"}
         preview(change, None, "Missing context", None, "test")

@@ -1,0 +1,67 @@
+{
+  "repeat": [
+    "Another look at {field}. What still needs work?",
+    "We've revisited {field} a few times. What matters most here?",
+    "*{field} is getting the deluxe treatment. What's next?",
+    "What's the one thing about {field} you want to get right?",
+    "Let's narrow it down. What should stay fixed in {field}?",
+    "What detail keeps bringing you back to {field}?",
+    "We can take another run at {field}. What's the goal?",
+    "Which part of {field} still feels unsettled?",
+    "*Precision work, COOP. Where should we adjust {field}?",
+    "What would make this version of {field} feel finished?",
+    "Let's try a different angle on {field}. Any preferences?",
+    "What's the smallest useful change to {field}?",
+    "Where does {field} need a little more attention?",
+    "What have we yet to capture in {field}?",
+    "Your eye is on {field} again. What's missing?"
+  ],
+  "revisit": [
+    "We've seen this suggestion before. Take another look.",
+    "That earlier idea is back for consideration.",
+    "This matches a proposal you set aside.",
+    "We're revisiting a previously discarded version.",
+    "Here's that earlier option again.",
+    "This proposal was off the table once before.",
+    "You've seen these edits in an earlier review.",
+    "A familiar revision is back in play.",
+    "This matches the change we dropped earlier.",
+    "We're taking another look at that alternative."
+  ],
+  "defer": [
+    "This decision can stay open a little longer.",
+    "We can come back to that section again.",
+    "Take your time with the deferred choice.",
+    "The skipped item remains open for review.",
+    "We can work through the other choices first.",
+    "That section is still on our list.",
+    "I'll keep the deferred decision in view.",
+    "There's still room to reconsider the skipped entry.",
+    "The open choice can wait.",
+    "We'll leave that item pending for now."
+  ],
+  "recover": [
+    "I've recovered material for {field}.",
+    "I found more of your earlier notes.",
+    "The recovery pass filled in {field}.",
+    "I've brought those details into the record.",
+    "Earlier details recovered, COOP.",
+    "I've picked up the missing material for {field}.",
+    "That second pass recovered more text.",
+    "I found something for {field} in your message.",
+    "Your previous message supplied more detail.",
+    "We've recovered draft material for review."
+  ],
+  "reopen": [
+    "Back to the unfinished revision. Where should we pick up?",
+    "Let's continue that edit. What should change?",
+    "We're back in revision mode. What's the plan?",
+    "That edit is still open. What do you have in mind?",
+    "Picking up the revision again. What needs attention?",
+    "We left this edit unfinished. What should I adjust?",
+    "Ready to continue with the wording?",
+    "Back to your revision, COOP. What should it say?",
+    "We can finish this edit now. What's your preference?",
+    "Where would you like to resume the revision?"
+  ]
+}
