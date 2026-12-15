@@ -14,7 +14,17 @@
     "What's the smallest useful change to {field}?",
     "Where does {field} need a little more attention?",
     "What have we yet to capture in {field}?",
-    "Your eye is on {field} again. What's missing?"
+    "Your eye is on {field} again. What's missing?",
+    "We've revisited this section several times.",
+    "What should this pass change?",
+    "Let's define what this revision needs to accomplish.",
+    "Which part still feels unsettled?",
+    "This section has seen a few passes.",
+    "What would settle this section for you?",
+    "*Another version. The drafts are starting to form a committee.",
+    "*This section is getting plenty of exercise.",
+    "*I can keep counting versions. I suggest we count decisions.",
+    "*The revision queue remembers this one."
   ],
   "revisit": [
     "We've seen this suggestion before. Take another look.",
@@ -26,7 +36,17 @@
     "You've seen these edits in an earlier review.",
     "A familiar revision is back in play.",
     "This matches the change we dropped earlier.",
-    "We're taking another look at that alternative."
+    "We're taking another look at that alternative.",
+    "We've reviewed this proposal before.",
+    "This is a direction you previously set aside.",
+    "We can take another look at that proposal.",
+    "What made you want to revisit this direction?",
+    "The earlier proposal is back for review.",
+    "Let's reconsider this version in light of your current plan.",
+    "We can reopen the same idea for a fresh decision.",
+    "You declined this proposal earlier. Has your goal changed?",
+    "*A familiar proposal has reentered the room.",
+    "*Our earlier draft has requested a second audition."
   ],
   "defer": [
     "This decision can stay open a little longer.",
@@ -63,5 +83,36 @@
     "Back to your revision, COOP. What should it say?",
     "We can finish this edit now. What's your preference?",
     "Where would you like to resume the revision?"
+  ],
+  "keep_streak": [
+    "You've kept several originals in this review.",
+    "The existing versions have held up through several choices.",
+    "Several original sections are staying in place.",
+    "We can check the remaining proposals against those originals.",
+    "Your recent choices favor the current versions.",
+    "Those originals give us a baseline for the next decision.",
+    "The review has preserved several existing entries.",
+    "Let's see how the remaining draft fits the sections you're keeping.",
+    "*The originals are having a surprisingly good day.",
+    "*The old versions have mounted an effective defense."
+  ],
+  "apply_streak": [
+    "You've selected several suggestions in this review.",
+    "The latest choices follow the proposed versions.",
+    "Several proposals now have your approval for this draft.",
+    "*A run of approvals. I'll try to remain objective.",
+    "*The suggestions are on a winning streak. No victory speech."
+  ],
+  "return_later": [
+    "Welcome back to Concept.",
+    "We can pick up from the current outline.",
+    "Let's see where your outline stands.",
+    "The record is here when you're ready.",
+    "We can return to the decisions still open.",
+    "Here's where we left the Concept.",
+    "You can resume from the current record.",
+    "Take a moment to reread the outline before continuing.",
+    "*Welcome back. The outline has behaved itself.",
+    "*Your notes have been practicing patience."
   ]
 }

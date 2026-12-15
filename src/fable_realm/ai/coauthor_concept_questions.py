@@ -6,6 +6,7 @@ from .coauthor_dialogue import load_dialogue, update_humor_cooldown
 from .coauthor_personalities import TARS, get_personality
 from .coauthor_calibration import tone_weight
 from .coauthor_shuffle_bag import draw_reaction
+from .coauthor_dialogue_memory import fresh_line, remember_line
 
 
 # ============================================================
@@ -65,7 +66,13 @@ def opening_question(field, collected, visited, bags, rng=random, *, tone=None):
     def weight(line):
         return tone_weight(line, humor_pool=category == "humor")
 
-    return draw_reaction(bags, TARS.name, key, pools[category], rng, weight=weight)
+    recent = tone.setdefault("recent", [])
+    line = draw_reaction(bags, TARS.name, key, pools[category], rng, weight=weight,
+                         eligible=lambda text: fresh_line(text, recent))
+    if line is None:
+        line = draw_reaction(bags, TARS.name, key, pools[category], rng, weight=weight)
+    remember_line(line, recent)
+    return line
 
 
 def prefer_fresh_pool(field, candidates, category, bags, rng):

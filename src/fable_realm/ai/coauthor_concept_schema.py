@@ -89,13 +89,21 @@ class ResolutionCheckSchema(BaseModel):
     explanation: str
 
 
+class ConceptDeliveryCue(InterjectionCue):
+    emotional: Literal["ordinary", "serious", "sensitive"] = "ordinary"
+
+
 class ConceptResponseSchema(BaseModel):
-    delivery: InterjectionCue | None = None
+    delivery: ConceptDeliveryCue | None = None
     focused_sections: list[Literal[
         "story_idea", "genre", "world", "main_characters", "atmosphere",
         "main_conflict", "story_direction"
     ]] = Field(default_factory=list, description="Concept fields the author is being asked about now.")
     impacts: list[ConceptImpactSchema] = Field(default_factory=list)
+    discussion_only: bool = Field(
+        default=False,
+        description="The latest request is discussion, critique, comparison or recap without a requested edit or decision.",
+    )
     review_action: Literal["inspect", "auto", "review", "apply", "revise", "skip", "back"] | None = None
 
 

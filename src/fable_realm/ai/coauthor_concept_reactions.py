@@ -7,6 +7,7 @@ from .coauthor_dialogue import load_dialogue, update_humor_cooldown
 from .coauthor_personalities import TARS, get_personality
 from .coauthor_calibration import tone_weight
 from .coauthor_shuffle_bag import draw_reaction
+from .coauthor_dialogue_memory import fresh_line, remember_line
 from ..domain.story_origin import CONCEPT_FIELDS
 
 
@@ -14,7 +15,12 @@ from ..domain.story_origin import CONCEPT_FIELDS
 # CONCEPT DIALOGUE LIBRARIES
 # ============================================================
 
-LIBRARIES = ("arrival", "collection", "confirmation", "editing", "impact", "resolution", "behavior", "finish")
+LIBRARIES = (
+    "arrival", "collection", "confirmation", "editing", "impact", "resolution",
+    "behavior", "finish", "clarification", "record", "review", "recovery",
+)
+RECOVERY_EVENTS = {"stale_proposal", "ai_failed", "message_failed", "recover_partial",
+                   "recover_missing", "decision_block"}
 
 # Keep consequential messages literal regardless of the humor slider.
 SERIOUS_EVENTS = {"critical", "conflict", "dependency", "recover"}
@@ -40,7 +46,7 @@ def speak(event, values, bags, tone, rng=random, *, structural=False):
     key = ("concept", "en", event)
     humor = get_personality().humor
     last = tone.get("last_line")
-    serious = structural or event in SERIOUS_EVENTS or humor == 0
+    serious = structural or event in SERIOUS_EVENTS or event in RECOVERY_EVENTS or event in {"auto_partial", "keep_related"} or humor == 0
     allow_humor = not serious and tone.get("cooldown", 0) == 0
     if allow_humor and humor < 100:
         allow_humor = rng.randrange(100) < humor
@@ -53,10 +59,18 @@ def speak(event, values, bags, tone, rng=random, *, structural=False):
         return score
 
     lines = POOLS[event]
+    recent = tone.setdefault("recent", [])
+
+    def eligible(line):
+        return fresh_line(line.lstrip("*").format(**values), recent)
+
     line = None
     if not serious:
         line = draw_reaction(bags, TARS.name, key, lines, rng,
-                             allow_humor=allow_humor, weight=weight, avoid=last)
+                             allow_humor=allow_humor, weight=weight, avoid=last, eligible=eligible)
+        if line is None:
+            line = draw_reaction(bags, TARS.name, key, lines, rng,
+                                 allow_humor=allow_humor, weight=weight, avoid=last)
     if line is None:
         # Keep deferred jokes in the main cycle. The plain pool stays available
         # through a cooldown or a run of serious replies.
@@ -65,7 +79,10 @@ def speak(event, values, bags, tone, rng=random, *, structural=False):
             if not candidate.startswith("*"):
                 plain.append(candidate)
         plain_key = ("concept", "en", event, "serious")
-        line = draw_reaction(bags, TARS.name, plain_key, plain, rng, weight=weight, avoid=last)
+        line = draw_reaction(bags, TARS.name, plain_key, plain, rng, weight=weight,
+                             avoid=last, eligible=eligible)
+        if line is None:
+            line = draw_reaction(bags, TARS.name, plain_key, plain, rng, weight=weight, avoid=last)
         if line is None and plain:
             # The next cycle can avoid the last line even if this cycle cannot.
             bags.pop((TARS.name, plain_key), None)
@@ -76,7 +93,9 @@ def speak(event, values, bags, tone, rng=random, *, structural=False):
 
     tone["last_line"] = line
     update_humor_cooldown(tone, line.startswith("*"))
-    return line.lstrip("*").format(**values)
+    spoken = line.lstrip("*").format(**values)
+    remember_line(spoken, recent)
+    return spoken
 
 
 # ============================================================
@@ -372,32 +391,162 @@ def refresh_reaction(session, concept, rows, state, collection, error, messages)
         action = "return"
     memory["snapshot"] = now
     # A rerun without an action reuses the visible line unless the record changed elsewhere.
-    changed_elsewhere = not action and before != now
-    if error or changed_elsewhere:
+    changed_elsewhere = not error and not action and before != now
+    if (error and "error_event" not in collection) or changed_elsewhere:
         memory.pop("line", None)
         memory.pop("event", None)
         return
-    if not action:
+    if not action and not error:
         return
 
     if action == "decision" and not rows:
         action = saved_decision(messages)
     remember_edits(memory, before, now, state, collection, action)
     values = {"count": len(now["entries"])}
-    event = choose_event(memory, before, now, action, state, collection, values)
+    event = None
+    local = collection.get("reaction_preferences")
+    if local is not None:
+        behavior = local["behavior"]
+        if not rows:
+            for name in ("keep", "apply", "deferred_announced"):
+                behavior.pop(name, None)
+        previous = memory.get("view")
+        memory["view"] = None
+        previous_question = memory.pop("question_text", None)
+        if state.get("question") or collection.get("clarification"):
+            memory["view"] = "question"
+            memory["question_text"] = clarification_text(state, collection)
+        if error:
+            event = collection.pop("error_event", "message_failed")
+        else:
+            event = contextual_event(
+                concept, rows, state, collection, action, previous, behavior,
+                previous_question=previous_question,
+            )
+            behavior.pop("after_break", None)
+    if not event:
+        event = choose_event(memory, before, now, action, state, collection, values)
     update_progress_memory(memory, now)
     memory["event"] = event
     memory["line"] = ""
     if not event or model_acknowledged(event, messages):
         return
 
-    bags = session.setdefault("coauthor_reaction_bags", {})
-    tone = session.setdefault("concept_tars_tone", {})
-    structural = False
+    if local is None:
+        bags = session.setdefault("coauthor_reaction_bags", {})
+        tone = session.setdefault("concept_tars_tone", {})
+    else:
+        bags = local["bags"]
+        tone = local["tone"]
+    structural = collection.get("quiet_reply", False)
     for level, _, _ in (state or {}).get("warnings", []):
         if level == "III":
             structural = True
     memory["line"] = speak(event, values, bags, tone, structural=structural)
+
+
+# ============================================================
+# CONTEXTUAL REACTIONS
+# ============================================================
+
+def clarification_text(state, collection):
+    question = state.get("question") or collection.get("clarification_message") or ""
+    if not question:
+        return None
+    choices = state.get("clarification") or collection.get("clarification") or []
+    return " ".join(re.findall(r"\w+", " ".join([question, *choices]).casefold()))
+
+
+def contextual_event(concept, rows, state, collection, action, previous, behavior, *, previous_question=None):
+    mode = collection.get("mode", "menu")
+    paused = collection.get("paused")
+    if state.get("question") or (mode == "menu" and collection.get("clarification")):
+        if not action or action in ("navigate", "home", "record", "element"):
+            return None
+        if action in ("auto", "auto_choice"):
+            return "auto_choice"
+        if collection.get("clarification_structural") or any(
+            level == "III" for level, _, _ in state.get("warnings", [])
+        ):
+            return "clarify_structural"
+        if previous == "question" and previous_question:
+            if previous_question == clarification_text(state, collection):
+                return "clarify_again"
+        if len(state.get("clarification") or collection.get("clarification", [])) >= 2:
+            return "clarify_options"
+        if collection.get("delivery_situation") == "missing_information":
+            return "clarify_missing"
+        return "clarify_intent"
+    if rows and not paused:
+        return contextual_review(rows, state, action, behavior)
+    if action == "return" and behavior.get("after_break") and mode == "menu" and not rows:
+        return "return_later"
+    if action == "recover" and not rows:
+        if collection.get("recovery_outcome") in ("recover_partial", "recover_missing"):
+            return collection["recovery_outcome"]
+    record_actions = ("record", "element", "list", "confirmed", "navigate", "return")
+    entered_record = action in record_actions or bool(action and action.startswith("section:"))
+    if mode in ("list", "confirmed", "item") and not paused and entered_record:
+        target = (mode, collection.get("field") if mode == "item" else None)
+        visited = collection.setdefault("record_reactions", set())
+        if target in visited:
+            return None
+        visited.add(target)
+        if mode == "confirmed":
+            return "record_confirmed"
+        if mode == "list":
+            if all((getattr(concept, field).value or "").strip() for field in CONCEPT_FIELDS):
+                return "record_complete"
+            return "record_partial"
+        section = getattr(concept, collection["field"])
+        if (section.value or "").strip():
+            return "record_item_confirmed" if section.accepted else "record_item_pending"
+    return None
+
+
+def contextual_review(rows, state, action, behavior):
+    step = state["step"]
+    warnings = state.get("warnings", [])
+    if action == "auto":
+        return "auto_partial" if state.get("dependency") else "auto_verified"
+    if action == "keep" and state.get("dependency"):
+        return "keep_related"
+    if action in ("keep", "apply"):
+        count = behavior.get(action, 0) + 1
+        behavior[action] = count
+        behavior.pop("apply" if action == "keep" else "keep", None)
+        if count == 3 and step != "ready":
+            return "keep_streak" if action == "keep" else "apply_streak"
+    elif action in ("skip", "undo", "discard", "confirm", "submit"):
+        behavior.pop("keep", None)
+        behavior.pop("apply", None)
+    if action in ("inspect", "affected") and step == "inspect":
+        if len(rows) >= 5:
+            return "scope_major"
+        return "scope_single" if len(rows) == 1 else "scope_many"
+    if action == "review" and step == "item":
+        return "individual_start"
+    if action in ("full",) and step == "full":
+        if state["index"] not in state["done"]:
+            return "individual_full"
+    if action in ("apply", "skip") and step in ("item", "full"):
+        pending = set(range(len(rows))) - set(state["done"])
+        if pending and pending.issubset(state["skipped"]):
+            if not behavior.get("deferred_announced"):
+                behavior["deferred_announced"] = True
+                return "individual_deferred"
+        else:
+            behavior.pop("deferred_announced", None)
+        if action == "apply":
+            if len(pending) == 1:
+                return "individual_last"
+            if len(state["done"]) == 1:
+                return "individual_first"
+    if action == "submit" and state.get("revision_feedback"):
+        return state["revision_feedback"]
+    if action == "review" and step in ("alert", "local"):
+        return "proposal_revisit"
+    return None
 
 
 # ============================================================
@@ -451,6 +600,9 @@ if __name__ == "__main__":
     from ..domain.concept import Concept
     from .coauthor_concept_questions import QUESTIONS
 
+    from .coauthor_personalities import activate_tars
+
+    activate_tars(100, TARS.honesty)
     rng = random.Random(12)
     values = dict(count=3, field="World", pending="Genre", missing="Atmosphere", number=2, added=3)
     unique = set()
@@ -462,7 +614,7 @@ if __name__ == "__main__":
             for attempt in range(100):
                 line = speak(name, values, bags, {}, rng)
                 if line:
-                    assert line != last and line not in seen and "{" not in line
+                    assert line != last and line not in seen and "{" not in line, (name, cycle, line)
                     seen.add(line)
                     last = line
                 if len(seen) == len(pool):
@@ -471,12 +623,12 @@ if __name__ == "__main__":
         for line in pool:
             unique.add(line.lstrip("*"))
     print("New reactions", len(unique), "categories", len(POOLS))
-    assert len(unique) == 746
+    assert len(unique) == 1106
     for pools in QUESTIONS.values():
         for lines in pools.values():
             unique.update(lines)
     print("All distinct Concept lines", len(unique))
-    assert len(unique) == 1152
+    assert len(unique) == 1512
 
     checked = set()
     fields = list(CONCEPT_FIELDS)
@@ -577,6 +729,63 @@ if __name__ == "__main__":
     review_case(None, "full", step="full")
     review_case(None, "skip", index=1, skipped=[0])
     review_case(None, "inspect", step="inspect")
+    def context_case(expected, *, action="submit", mode="menu", count=0,
+                     step="alert", collected=1, approved=0, prior=None,
+                     progress=None, initial=None, previous_question=None, **review_values):
+        concept = sample(collected, approved)
+        collection = dict(mode=mode, field=fields[0])
+        collection.update(initial or {})
+        state = dict(step=step, index=0, done=[], skipped=[])
+        state.update(review_values)
+        event = contextual_event(concept, [None] * count, state,
+                                 collection, action, prior, progress or {},
+                                 previous_question=previous_question)
+        print("Context", expected, "selected", event)
+        assert event == expected
+        checked.add(event)
+
+    context_case("clarify_missing", initial={"clarification": ["Detail"],
+                                           "delivery_situation": "missing_information"})
+    context_case("clarify_options", question="Choose?", clarification=["A", "B"])
+    context_case("clarify_intent", question="What did you mean?")
+    context_case("clarify_again", question="Still open?", prior="question", previous_question="still open")
+    context_case("clarify_intent", question="New topic?", prior="question", previous_question="still open")
+    context_case("clarify_structural", question="Choose?", warnings=[("III", "concept.world", "Scope")])
+    context_case("auto_choice", question="Choose?", action="auto_choice")
+    context_case("record_partial", action="list", mode="list")
+    context_case("record_complete", action="list", mode="list", collected=7)
+    context_case("record_confirmed", action="confirmed", mode="confirmed", approved=1)
+    context_case("record_item_pending", action="navigate", mode="item")
+    context_case("record_item_confirmed", action="navigate", mode="item", approved=1)
+    context_case("scope_single", action="inspect", step="inspect", count=1)
+    context_case("scope_many", action="inspect", step="inspect", count=3)
+    context_case("scope_major", action="inspect", step="inspect", count=5)
+    context_case("individual_start", action="review", step="item", count=3)
+    context_case("individual_first", action="apply", step="item", count=3, done=[0], index=1)
+    context_case("individual_last", action="apply", step="item", count=3, done=[0, 1], index=2)
+    context_case("individual_full", action="full", step="full", count=3)
+    context_case("individual_deferred", action="skip", step="item", count=3, done=[0], skipped=[1, 2])
+    context_case("proposal_revisit", action="review", count=3)
+    context_case("auto_verified", action="auto", count=3)
+    context_case("auto_partial", action="auto", count=3, dependency="Related issue remains")
+    context_case("keep_related", action="keep", count=3, dependency="Original retained")
+    context_case("keep_streak", action="keep", count=3, progress={"keep": 2})
+    context_case("apply_streak", action="apply", count=4, progress={"apply": 2})
+    context_case("return_later", action="return", progress={"after_break": True})
+    for feedback in ("proposal_updated", "revision_cleared", "revision_new_conflict"):
+        context_case(feedback, count=3, revision_feedback=feedback)
+    for result in ("recover_partial", "recover_missing"):
+        context_case(result, action="recover", initial={"recovery_outcome": result})
+    for event in ("stale_proposal", "ai_failed", "message_failed", "decision_block"):
+        fixture = sample(1)
+        preferences = {"bags": {}, "tone": {}, "behavior": {}}
+        collection = {"error_event": event, "reaction_preferences": preferences}
+        refresh_reaction({}, fixture, [], {"step": "alert"}, collection, "Failed", [])
+        print("Error reaction", event, collection["dialogue"]["event"])
+        assert collection["dialogue"]["event"] == event
+        assert collection["dialogue"]["line"]
+        assert not preferences["tone"]["last_line"].startswith("*")
+        checked.add(event)
     print("Events checked", len(checked))
     assert checked == set(POOLS), set(POOLS) - checked
 

@@ -27,9 +27,12 @@ def read_preferences(path, defaults):
 
 
 def write_preferences(path, humor, honesty):
+    write_preference_data(path, {"humor": humor, "honesty": honesty})
+
+
+def write_preference_data(path, data):
     # A failed write must leave the previous settings usable.
     path.parent.mkdir(parents=True, exist_ok=True)
-    data = {"humor": humor, "honesty": honesty}
     file = NamedTemporaryFile(dir=path.parent, delete=False, mode="w", encoding="utf-8")
     temporary = Path(file.name)
     try:

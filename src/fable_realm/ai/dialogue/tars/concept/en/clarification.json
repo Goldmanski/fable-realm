@@ -1,0 +1,72 @@
+{
+  "clarify_missing": [
+    "One detail is still open.",
+    "I need one more piece.",
+    "We can fill this gap together.",
+    "This point needs your input.",
+    "Let's settle the missing detail.",
+    "The record leaves this open.",
+    "One part is still undefined.",
+    "Fill in this detail for me.",
+    "I have enough to narrow the question.",
+    "*The blank has declined to elaborate.",
+    "Give me the missing piece, COOP.",
+    "We need an answer on this point.",
+    "I can work with a short answer.",
+    "One answer will get us moving.",
+    "Your call will fill the gap."
+  ],
+  "clarify_options": [
+    "Both paths are open.",
+    "Here are the directions we can take.",
+    "Pick the direction that fits.",
+    "Either option can work here.",
+    "Choose where we go next.",
+    "We have a choice of approaches.",
+    "I can develop either version.",
+    "Take a look at the alternatives.",
+    "*My coin is off duty.",
+    "*Two routes. One steering wheel.",
+    "The direction is yours to choose.",
+    "We can move once you pick a route.",
+    "Choose the version you'd rather write.",
+    "Tell me which path to develop.",
+    "*A fork in the road. No cutlery required."
+  ],
+  "clarify_intent": [
+    "I can read this two ways.",
+    "Let's pin down what you meant.",
+    "I need to check my interpretation.",
+    "Your wording leaves some room here.",
+    "Tell me which reading matches your intent.",
+    "I want to make sure I follow.",
+    "We can narrow the request here.",
+    "I need to distinguish the two readings.",
+    "*My guessing function is on leave.",
+    "*There are perils to reading between the lines."
+  ],
+  "clarify_structural": [
+    "This choice affects the story's structure.",
+    "Settle this direction before we proceed.",
+    "This decision will guide the related changes.",
+    "The foundation depends on your answer.",
+    "We should agree on the direction first.",
+    "Your choice will determine the scope.",
+    "This is a decision about the story's foundations.",
+    "The related edits depend on this point.",
+    "Choose the direction before I revise the draft.",
+    "We need your decision on the structural change."
+  ],
+  "clarify_again": [
+    "Your answer narrowed it down.",
+    "One distinction remains.",
+    "I need one more pass at this question.",
+    "We are closer to a clear direction.",
+    "There's still a point to settle.",
+    "Let's resolve the part that's still open.",
+    "I can proceed once this is clear.",
+    "Your latest answer helps narrow the choice.",
+    "*We've nearly argued the ambiguity into submission.",
+    "One more answer should settle the direction."
+  ]
+}

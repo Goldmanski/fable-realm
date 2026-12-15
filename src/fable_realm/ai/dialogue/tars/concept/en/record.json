@@ -1,0 +1,62 @@
+{
+  "record_partial": [
+    "Here is what's on record so far.",
+    "We have a partial outline to work with.",
+    "These are the sections we've gathered.",
+    "You can review what we have so far.",
+    "The collected sections are ready to inspect.",
+    "Here's our progress to date.",
+    "The outline is taking shape.",
+    "Look through the material we've collected.",
+    "*The blanks still have the advantage of brevity.",
+    "*Half a map is useful if you start on the right half."
+  ],
+  "record_complete": [
+    "All seven sections are here.",
+    "The outline has a full set of sections.",
+    "You can inspect the complete outline here.",
+    "Every Concept section has material to review.",
+    "Here's the full Concept record.",
+    "The complete set is ready to read.",
+    "All sections are represented in this list.",
+    "The outline is assembled.",
+    "*Seven sections. A modest stack by human standards.",
+    "*Everything is on the list. The list seems pleased."
+  ],
+  "record_confirmed": [
+    "Here are the sections you've confirmed.",
+    "This view shows your confirmed material.",
+    "These entries have your approval.",
+    "You can revisit the confirmed sections here.",
+    "Here is the approved part of the outline.",
+    "These are the entries you've signed off on.",
+    "Read through the current confirmed material.",
+    "Your confirmed decisions are gathered here.",
+    "*The approved entries are enjoying their new status.",
+    "*These sections have passed inspection. Yours, specifically."
+  ],
+  "record_item_pending": [
+    "This entry is ready for your review.",
+    "You can confirm or revise this draft.",
+    "This version is waiting for your approval.",
+    "Read this version before you decide.",
+    "This is the material currently under review.",
+    "You can still change this draft.",
+    "Confirm it when it feels right.",
+    "This entry is collected and open for review.",
+    "*The draft is patiently awaiting judgment.",
+    "*This entry has applied for permanent residence."
+  ],
+  "record_item_confirmed": [
+    "Here's the version you confirmed.",
+    "This is the current approved text.",
+    "You're looking at your confirmed version.",
+    "Your approved entry is here.",
+    "This section already has your approval.",
+    "You can reopen this section for revision.",
+    "This version is on record with your approval.",
+    "Review the current confirmed material.",
+    "*Official status. Still vulnerable to second thoughts.",
+    "*You approved this one. I refrained from issuing a medal."
+  ]
+}

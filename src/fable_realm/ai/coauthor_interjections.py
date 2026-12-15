@@ -6,6 +6,7 @@ from typing import Literal
 from pydantic import BaseModel, Field
 
 from .coauthor_dialogue import load_dialogue
+from .coauthor_dialogue_memory import fresh_line, remember_line
 from .coauthor_personalities import get_personality
 from .coauthor_shuffle_bag import draw_reaction
 
@@ -106,7 +107,7 @@ def construction(line):
     return " ".join(words[:2])
 
 
-def add_interjection(comment, cue, memory, *, serious=False, rng=random):
+def add_interjection(comment, cue, memory, *, serious=False, rng=random, shared_recent=None, chance_multiplier=1):
     if cue is None or memory is None or serious or cue.serious or not cue.english:
         return comment
     if not comment.strip() or SERIOUS_COPY.search(comment):
@@ -120,7 +121,7 @@ def add_interjection(comment, cue, memory, *, serious=False, rng=random):
     if delay and humor < 90:
         memory["pause"] = delay - 1
         return comment
-    if rng.random() * 100 >= humor_chance(humor):
+    if chance_multiplier <= 0 or rng.random() * 100 >= humor_chance(humor) * chance_multiplier:
         return comment
 
     recent = memory.setdefault("recent", [])
@@ -132,6 +133,7 @@ def add_interjection(comment, cue, memory, *, serious=False, rng=random):
     if (humor >= 75 and original and len(original) <= 135
             and "\n" not in original
             and not SERIOUS_COPY.search(original) and construction(original) not in recent
+            and (shared_recent is None or fresh_line(original, shared_recent))
             and rng.random() < 0.25):
         line = original
     else:
@@ -148,15 +150,18 @@ def add_interjection(comment, cue, memory, *, serious=False, rng=random):
         bags = memory.setdefault("bags", {})
         line = draw_reaction(
             bags, profile.name, cue.situation, list(entries), rng, weight=weight,
-            eligible=lambda text: construction(text) not in recent,
+            eligible=lambda text: construction(text) not in recent
+            and (shared_recent is None or fresh_line(text, shared_recent)),
         )
-        if line is None:
-            # Let earlier constructions recur near the end of a bag cycle.
+        if line is None and shared_recent is None:
+            # Callers without shared memory can reuse an earlier construction.
             line = draw_reaction(bags, profile.name, cue.situation, list(entries), rng, weight=weight)
         if line is None:
             return comment
         position = entries[line]["position"]
 
+    if shared_recent is not None:
+        remember_line(line, shared_recent)
     recent.append(construction(line))
     del recent[:-3]
     memory["pause"] = 1

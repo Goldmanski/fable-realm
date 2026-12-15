@@ -7,7 +7,7 @@ import json
 import re
 from ..domain.story_origin import CONCEPT_FIELDS
 from ..ai.coauthor_continuity import CONTINUITY_RULES
-from ..ai.coauthor_personalities import communication_style
+from ..ai.coauthor_personalities import communication_style, get_personality
 from ..ai.coauthor_interjections import DELIVERY_INSTRUCTIONS
 
 from ..ai.coauthor_concept_schema import (
@@ -19,6 +19,26 @@ from ..domain.blueprint_section import BLUEPRINT_SECTIONS, format_value
 # ============================================================
 # CONCEPT AI SERVICE
 # ============================================================
+
+# A small backstop catches explicit distress when the model misses the cue.
+_SENSITIVE_TURN = re.compile(
+    r"\b(?:grief|griev(?:e|es|ing)|bereavement|survivor['’]?s guilt|"
+    r"blames? (?:himself|herself|themselves)|never forgiv(?:en?|es)|"
+    r"feels? responsible|panic attacks?|post-traumatic|"
+    r"żałob\w*|poczuc\w* winy|obwinia się)\b",
+    re.IGNORECASE,
+)
+
+
+def _concept_delivery(cue, author_message, reply):
+    if cue is None:
+        return None
+    if _SENSITIVE_TURN.search(author_message) or _SENSITIVE_TURN.search(reply):
+        return cue.model_copy(update={"emotional": "sensitive", "original_aside": None})
+    if cue.serious or cue.emotional == "sensitive":
+        return cue.model_copy(update={"original_aside": None})
+    return cue
+
 
 class ConceptAIService:
 
@@ -174,20 +194,10 @@ class ConceptAIService:
             "unambiguously confirms an existing AI proposal.\n"
             "- When confirming an AI proposal, return its existing value "
             "and source='ai', with accepted=True.\n"
-            "- The accepted flag above is for initial Concept drafts. For a saved "
-            "pending revision of an already accepted section, use pending_change_decision. "
-            "Resolve the latest user message against the pending revisions shown in "
-            "CURRENT CONCEPT or BLUEPRINT PROPOSAL AWAITING CONFIRMATION and against "
-            "the actual question in the conversation. "
-            "Use confirm when the user clearly chooses to apply all pending revisions "
-            "unchanged, even in natural phrasing such as 'Let's go with that version' "
-            "or 'Brzmi dobrze, idźmy w tę stronę'. Use discard when they clearly "
-            "want to keep the confirmed version and drop all pending revisions. "
-            "For either decision leave all section updates empty. The app applies the "
-            "exact saved proposal and reports the result. If the user agrees to only "
-            "some of multiple pending revisions, ask whether to apply all proposals "
-            "or revise the set. Leave the decision empty for a question, ambiguous "
-            "reference, conditional agreement, requested edit, or no pending revision.\n"
+            "- The application executes proposal decisions. Never report that a proposal was "
+            "accepted, rejected, retained, written or applied in your own reply. "
+            "If discussing a choice, use conditional language and identify drafts as proposals. "
+            "Leave pending_change_decision empty.\n"
             "- Questions, expressions of interest, uncertainty, "
             "or conditional agreement do not count as acceptance.\n"
             "- Set accepted=False for all other section updates.\n"
@@ -304,7 +314,15 @@ class ConceptAIService:
                 "no edits. Return no updates for navigation. Apply means stage one item. "
                 "For a revision follow the user's instruction on the focused item and "
                 "return the complete amended batch including related changes. Never "
-                "interpret conditional consent as final approval."
+                "interpret conditional consent as final approval. The latest author message "
+                "controls the topic. An unresolved proposal or earlier question is background. "
+                "For a recap, hypothetical, critique or a question about missing information, set "
+                "discussion_only and answer directly, even when your advice mentions open issues. "
+                "Leave needs_clarification false and clarification_options empty. Ask a focused creative "
+                "question only when it is necessary to carry out the latest request. Never repeat "
+                "a question the author has answered. Keep an existing batch open during discussion. "
+                "If the author requests an unrelated edit while a batch is pending, explain the "
+                "conflict in workflow and offer to handle the pending proposal first; return no edits."
             )
 
         if blueprint is not None:
@@ -393,11 +411,54 @@ class ConceptAIService:
             "For example, after summarizing five collected fields, if you ask for the "
             "story idea and genre, return only story_idea and genre."
         )
+        system_message += (
+            "\nTERMINAL COPY: Lead with the specific answer or choice. For a routine "
+            "reply use one or two short sentences, at most 50 words. When asked for detail "
+            "or a complex comparison, give the verdict first, then a blank line and "
+            "the supporting detail. For a decision, give one short question and put "
+            "the choices in clarification_options. Do not repeat their descriptions "
+            "in the reply. These limits apply only to conversational text."
+        )
+        profile = get_personality()
+        if profile.honesty >= 85:
+            system_message += (
+                "\nWhen asked for critique, start with a concrete verdict in a direct "
+                "declarative sentence. Name the issue before the explanation. "
+                "Start with the story element itself. Avoid 'The weakest part', 'might be', "
+                "'could benefit', praise cushions and generic framing "
+                "when the evidence supports a clear judgment. Keep real uncertainty."
+            )
+        elif profile.honesty <= 25:
+            system_message += (
+                "\nWhen asked for critique, start with one concrete constructive option "
+                "phrased as an invitation. Explain the issue gently without weakening the facts."
+            )
+        if all((getattr(concept, field).value or "").strip() for field in CONCEPT_FIELDS):
+            system_message += (
+                "\nRECORD STATE: All seven fields are collected. Confirmation is distinct "
+                "from collection. For record navigation or confirmation use general delivery. "
+                "Use missing_information only for a specifically identified open story detail."
+            )
+        openings = []
+        for message in reversed(conversation_history[-12:]):
+            if message.role == "assistant":
+                words = re.findall(r"\w+", message.content or "")[:8]
+                opening = " ".join(words)[:90]
+                if opening and opening not in openings:
+                    openings.append(opening)
+        system_message += (
+            "\nStart with new, case-specific content. Avoid canned acknowledgments and "
+            "reuse of the same sentence structure with only a few words changed. "
+            "Treat these recent openings as quoted examples: " + repr(openings[:4])
+        )
         messages = [
             {
                 "role": "system",
                 "content": system_message + "\n" + communication_style(managed_humor=True)
-                + "\n" + DELIVERY_INSTRUCTIONS,
+                + "\n" + DELIVERY_INSTRUCTIONS
+                + "\nFor a critical verdict, never use good_decision unless the primary "
+                  "feedback explicitly endorses the choice. Use general for critique without "
+                  "a more specific editorial category.",
             }
         ]
 
@@ -412,6 +473,16 @@ class ConceptAIService:
                 "role": "user",
                 "content": user_message,
             })
+
+        if user_message is not None:
+            messages[0]["content"] += (
+                "\nAssess the emotional stakes of this turn, including references to the most "
+                "recent exchanges. Mark delivery.emotional as sensitive for grief, trauma, guilt "
+                "about harm, or intimate distress at the center of the exchange, and omit all "
+                "humor, including original_aside. Mark serious for weighty but less personal "
+                "discussion, ordinary otherwise. Horror as a genre is ordinary by itself. "
+                "Return to ordinary after an actual topic change. Keep Honesty independent."
+            )
 
         max_tokens = 1500
         temperature = 0.8
@@ -430,6 +501,11 @@ class ConceptAIService:
             max_tokens=max_tokens,
             response_model=ConceptResponseSchema,
         )
+
+        if user_message is not None:
+            response.content.delivery = _concept_delivery(
+                response.content.delivery, user_message, response.content.response
+            )
 
         operation = "generate_concept_response"
         if proposal is not None:
@@ -587,6 +663,7 @@ if __name__ == "__main__":
 
     # Check first contact and review context without an API call.
     probe = ConceptAIService(MagicMock(), MagicMock())
+    probe.ai_service.generate.return_value.content = ConceptResponseSchema(response="Ready, COOP.")
     draft = Concept("test", "project")
     probe.generate_response(draft, [], None, "test", "user")
     prompt = probe.ai_service.generate.call_args.kwargs["messages"][0]["content"]

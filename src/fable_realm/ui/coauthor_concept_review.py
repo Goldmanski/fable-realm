@@ -405,6 +405,37 @@ def command(message, state):
     return None
 
 
+def natural_command(message, state):
+    """Match complete requests. Quoted and conditional language stays conversational."""
+    text = " ".join(message.strip().casefold().replace("’", "'").rstrip(".!").split())
+    available = options(state)
+    if "keep" in available and text in {
+        "keep original", "keep the original", "keep the original version",
+        "keep original version", "leave it as it was", "zachowaj oryginał",
+        "zachowaj oryginalną wersję",
+    }:
+        return "clarify_keep"
+
+    requests = {
+        "confirm": ("accept all suggestions", "accept all changes", "apply the proposal"),
+        "keep": ("keep this element unchanged", "keep original for this element",
+                 "leave this element unchanged", "zachowaj ten element"),
+        "discard": ("discard all changes", "leave it as it was", "keep the original version",
+                    "keep original", "keep the original", "odrzuć wszystkie zmiany",
+                    "zachowaj oryginał", "zachowaj oryginalną wersję"),
+        "remaining": ("accept everything else", "accept all remaining suggestions"),
+        "accept_all": ("accept all suggestions", "accept all changes"),
+        "revise": ("i'd rather write my own version", "i want to write my own version"),
+        "skip": ("let's deal with this one later", "skip this for now"),
+        "inspect": ("show me what would change", "show me the affected elements"),
+        "auto": ("resolve this automatically", "fix it automatically"),
+    }
+    for action, variants in requests.items():
+        if action in available and text in variants:
+            return action
+    return None
+
+
 def advance(state, rows, action):
     """Selections only move through the already reviewed, unsaved batch."""
     step = state["step"]
@@ -513,6 +544,9 @@ def panel(state, rows, *, reaction=""):
     lines = []
     if reaction and step not in ("edit", "ready"):
         lines.extend([narrative(escape(reaction)), ""])
+    reply = state.get("review_reply")
+    if reply:
+        lines.extend([narrative(escape(reply)), ""])
     if state.get("question"):
         heading = "<b>CREATIVE DECISION</b>"
         lines.append(narrative(escape(state["question"])))
@@ -702,9 +736,23 @@ def story_record_status(concept):
     return f"◈ STORY RECORD · {collected:02} / {len(CONCEPT_FIELDS):02} COLLECTED · {awaiting:02} AWAITING REVIEW"
 
 
-def collection_panel(concept, state, message, *, typing_id=None):
+def split_terminal_reply(message):
+    # Fold long explanations only at paragraph boundaries. Keep the full text available.
+    if len(message) <= 460:
+        return message, ""
+    paragraphs = message.split("\n\n")
+    for index in range(1, len(paragraphs)):
+        summary = "\n\n".join(paragraphs[:index]).strip()
+        if 35 <= len(summary) <= 310:
+            return summary, "\n\n".join(paragraphs[index:]).strip()
+    return message, ""
+
+
+def collection_panel(concept, state, message, *, typing_id=None, show_reaction=True):
     mode = state.get("mode", "menu")
-    reaction = state.get("dialogue", {}).get("line")
+    reaction = ""
+    if show_reaction:
+        reaction = state.get("dialogue", {}).get("line")
     lines = []
     if mode == "menu":
         if state.get("paused"):
@@ -713,7 +761,14 @@ def collection_panel(concept, state, message, *, typing_id=None):
                 titles.append(review_title(row["key"]))
             message = "Review paused · " + ", ".join(titles)
             message += "\n\n" + (reaction or "Choose Resume change review to continue. Your proposed changes are still pending.")
-        response = escape(message).replace("\n", "<br>")
+        heading = story_record_status(concept)
+        if state.get("clarification"):
+            heading = "<b>CREATIVE DECISION</b>"
+            if state.get("clarification_structural") and not state.get("paused"):
+                heading = review_heading(heading, (("III", "", ""),))
+                message = message.replace(STRUCTURAL_NOTICE, "", 1).strip()
+        summary, details = split_terminal_reply(message)
+        response = escape(summary).replace("\n", "<br>")
         if typing_id and response:
             target_id = escape(typing_id)
             response = (
@@ -721,12 +776,14 @@ def collection_panel(concept, state, message, *, typing_id=None):
                 f'data-message-id="{target_id}" data-typewriter="true">{response}</div>'
             )
         lines.append(response if typing_id else narrative(response, "saved"))
-        heading = story_record_status(concept)
-        if state.get("clarification"):
-            heading = "<b>CREATIVE DECISION</b>"
+        if details:
+            lines.append('<details><summary>More detail</summary>' +
+                         narrative(escape(details).replace("\n", "<br>"), "saved") + '</details>')
     elif mode in ("list", "confirmed"):
         title = "CONFIRMED ELEMENTS" if mode == "confirmed" else "STORY RECORD"
         heading = f"<b>◈ {title}</b>"
+        if reaction:
+            lines.extend([narrative(escape(reaction)), ""])
         for name in CONCEPT_FIELDS:
             section = getattr(concept, name)
             if section.value and section.value.strip():
@@ -750,7 +807,7 @@ def collection_panel(concept, state, message, *, typing_id=None):
                 lines.append(narrative("Finish the pending review before adding this element."))
             else:
                 question = QUESTIONS[name]["general"][0]
-                if state.get("opening_field") == name:
+                if state.get("opening_field") == name and state.get("opening_question"):
                     question = state["opening_question"]
                 lines.append(narrative(escape(question)))
         elif section.accepted:
@@ -758,6 +815,8 @@ def collection_panel(concept, state, message, *, typing_id=None):
         if (section.value or "").strip():
             heading += f"<br>STATUS · {status}"
             lines.append(narrative(escape(section.value).replace("\n", "<br>"), "saved"))
+        if reaction and mode == "item" and (section.value or "").strip():
+            lines.append(narrative("<br>" + escape(reaction)))
         if mode == "edit":
             lines.append(narrative("<br>" + escape(reaction or "COOP, describe what you want to change.")))
     buttons = []

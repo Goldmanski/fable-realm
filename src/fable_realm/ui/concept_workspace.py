@@ -1,9 +1,13 @@
 """Concept outline, conversation view and message submission."""
+from copy import deepcopy
+from time import time
 
 from . import coauthor_concept_review as review
 from ..ai.coauthor_concept_questions import opening_question
 from ..ai.coauthor_concept_reactions import home_message, refresh_reaction
 from ..ai.coauthor_interjections import add_interjection
+from ..ai.coauthor_dialogue_memory import remember_line
+from ..infrastructure.coauthor_concept_preferences import after_break, load_memory, memory_path, store_memory
 from ._assets import read_ui_asset
 from ..application.concept_service import (
     concept_change_decision,
@@ -367,9 +371,7 @@ def _render_conversation(messages, rows, state, concept, collection, submission_
             ).strip()
             if not latest_assistant_message:
                 latest_assistant_message = (
-                    "CONCEPT UPDATE SAVED.\n\n"
-                    "Your latest detail is now part of the story. "
-                    "What would you like to develop next?"
+                    "What would you like to develop next, COOP?"
                 )
 
         if collection.get("clarification_message") != latest_assistant_message:
@@ -399,6 +401,24 @@ def _render_conversation(messages, rows, state, concept, collection, submission_
             elif review.pending_collection_fields(concept) and "Confirm all pending elements" not in latest_assistant_message:
                 latest_assistant_message = collection_guidance(concept)
         line = collection.get("dialogue", {}).get("line", "")
+        candidate = collection.pop("interjection_candidate", None)
+        if candidate and not line and not rows and not submission_error and not collection.get("paused"):
+            length, source, cue, serious = candidate
+            if length == len(messages) and source == latest_assistant_message:
+                if cue.situation == "missing_information" and not missing_fields(concept):
+                    cue = cue.model_copy(update={"situation": "general", "original_aside": None})
+                preferences = collection["reaction_preferences"]
+                shared_recent = preferences["tone"].setdefault("recent", [])
+                remember_line(source, shared_recent)
+                multiplier = 1
+                if cue.emotional == "serious":
+                    multiplier = 0.25
+                if cue.emotional == "sensitive":
+                    multiplier = 0
+                spoken = add_interjection(source, cue, preferences["interjections"],
+                                          serious=serious, shared_recent=shared_recent,
+                                          chance_multiplier=multiplier)
+                collection["interjection"] = (length, source, spoken)
         delivery = collection.get("interjection")
         if not rows and not submission_error and not collection.get("paused") and delivery:
             length, source, spoken = delivery
@@ -406,11 +426,11 @@ def _render_conversation(messages, rows, state, concept, collection, submission_
                 latest_assistant_message = spoken
                 if spoken != source:
                     line = ""
-        if line and not rows and collection.get("mode") == "menu" and not collection.get("paused"):
+        if line and not submission_error and not rows and collection.get("mode") == "menu" and not collection.get("paused"):
             latest_assistant_message = home_message(latest_assistant_message, collection)
         review_panel = None
         if rows:
-            review_panel = review.panel(state, rows, reaction=line)
+            review_panel = review.panel(state, rows, reaction="" if submission_error else line)
             latest_assistant_message = review_panel
 
         # A collection screen can still show details or take text without any footer actions.
@@ -422,12 +442,14 @@ def _render_conversation(messages, rows, state, concept, collection, submission_
                 reply_hash = hashlib.sha1(reply_key.encode("utf-8")).hexdigest()[:12]
                 typing_id = f"concept-collection-reply-{reply_hash}"
             review_panel = review.collection_panel(
-                concept, collection, latest_assistant_message, typing_id=typing_id
+                concept, collection, latest_assistant_message, typing_id=typing_id, show_reaction=not submission_error
             )
 
         if submission_error:
+            if line:
+                submission_error += "\n\n" + line
             if review_panel:
-                notice = '<div class="coop-notice" role="alert"><b>SYSTEM NOTICE</b><br>' + review.narrative(escape(submission_error)) + '</div>'
+                notice = '<div class="coop-notice" role="alert"><b>SYSTEM NOTICE</b><br>' + review.narrative(escape(submission_error).replace("\n", "<br>")) + '</div>'
                 marker = 'aria-label="Review details">'
                 review_panel = review_panel.replace(marker, marker + notice, 1)
             else:
@@ -543,12 +565,14 @@ def _open_concept_tile(field, concept, rows, state, collection):
         return
     collected = _collected_fields(concept)
     if field not in collected:
-        bags = st.session_state.setdefault("coauthor_reaction_bags", {})
+        preferences = collection["reaction_preferences"]
+        bags = preferences["bags"]
         visited = collection.setdefault("visited_empty_tiles", set())
-        tone = st.session_state.setdefault("concept_tars_tone", {})
+        tone = preferences["tone"]
         collection["opening_question"] = opening_question(field, collected, visited, bags, tone=tone)
         collection["opening_field"] = field
         visited.add(field)
+        store_memory(collection["reaction_path"], preferences)
 
 
 def _open_outline(field, rows, state, collection):
@@ -614,8 +638,11 @@ def _navigate_tars(target, rows, state, collection):
 def _submit_message(services, user_id, project_id, user_message, visible_revision,
                     rows, state, concept, collection, message_count=0):
     if user_message:
+        action = None
         try:
             collection["dialogue_action"] = "submit"
+            collection.pop("quiet_reply", None)
+            state.pop("review_reply", None)
             pending_rows = rows
             if collection.get("paused"):
                 rows = []
@@ -678,6 +705,7 @@ def _submit_message(services, user_id, project_id, user_message, visible_revisio
                             collection["record_mode"] = action
                     st.rerun()
                 if collection.get("paused"):
+                    collection["error_event"] = "decision_block"
                     st.session_state["concept_submission_error"] = (
                         "A change is pending. Resume change review to discuss or resolve it."
                     )
@@ -690,7 +718,20 @@ def _submit_message(services, user_id, project_id, user_message, visible_revisio
                     collection["mode"] = "menu"
             action = None
             if rows:
-                action = review.command(user_message, state)
+                choice = _clarification_choice(user_message, state)
+                action = review.natural_command(user_message, state) or review.command(user_message, state)
+                if state.get("decision_scope") and choice:
+                    action = state["decision_scope"][choice]
+                if action == "clarify_keep":
+                    state["question"] = "Just this element, COOP, or should I discard the entire proposal?"
+                    state["decision_scope"] = {
+                        "Keep this element unchanged": "keep",
+                        "Discard the entire proposal": "discard",
+                    }
+                    state["clarification"] = list(state["decision_scope"])
+                    st.rerun()
+                if action in ("keep", "discard") and state.get("decision_scope"):
+                    state.pop("decision_scope", None)
                 if action == "discard":
                     state.pop("question", None)
                 if review.completes_low_impact_review(state, action):
@@ -702,14 +743,15 @@ def _submit_message(services, user_id, project_id, user_message, visible_revisio
                 elif action and action not in ("auto", "keep", "undo"):
                     review.advance(state, rows, action)
                     st.rerun()
-                if state.get("question"):
-                    choice = _clarification_choice(user_message, state) or user_message
-                    request = state.get("clarification_request", "")
-                    user_message = (
-                        f"My requested revision: {request}\n"
-                        f"Your clarification: {state['question']}\nMy answer: {choice}"
-                    )
                 review_context = review.context(state, rows)
+                if state.get("question"):
+                    if choice:
+                        user_message = choice
+                    if not state.get("decision_scope"):
+                        review_context += " Earlier open question: " + repr(state["question"])
+                        request = state.get("clarification_request", "")
+                        if request:
+                            review_context += " Earlier request: " + repr(request)
                 if action == "confirm":
                     review_context = "ready. Author confirmed the displayed proposal."
 
@@ -747,28 +789,48 @@ def _submit_message(services, user_id, project_id, user_message, visible_revisio
                     st.rerun()
             if rows and result is None and not action:
                 collection["dialogue_action"] = "decision"
+            if rows and isinstance(result, tuple) and action == "auto":
+                collection["dialogue_action"] = "auto_choice"
             if rows and isinstance(result, str):
                 collection["dialogue_action"] = result
                 review.advance(state, rows, result)
             elif rows and isinstance(result, tuple):
-                state["question"] = result[1]
-                state["clarification_request"] = user_message
-                state["clarification"] = result[2] if len(result) > 2 else []
+                if result[0] == "review_reply":
+                    collection["dialogue_action"] = "discuss"
+                    state["review_reply"] = result[1]
+                    state.pop("question", None)
+                    state.pop("clarification", None)
+                    state.pop("decision_scope", None)
+                    state.pop("clarification_request", None)
+                else:
+                    state["question"] = result[1]
+                    state["clarification_request"] = user_message
+                    state["clarification"] = result[2] if len(result) > 2 else []
             else:
                 collection.pop("clarification", None)
                 response = getattr(result, "content", None)
                 collection.pop("interjection", None)
+                collection.pop("interjection_candidate", None)
+                collection.pop("delivery_situation", None)
+                collection.pop("clarification_structural", None)
+                if recover:
+                    collection["recovery_outcome"] = "recover_missing"
+                    collection["recovery_attempt"] = True
                 if response:
                     cue = getattr(response, "delivery", None)
+                    if cue is not None:
+                        collection["delivery_situation"] = cue.situation
+                        collection["quiet_reply"] = cue.serious or cue.emotional != "ordinary"
                     if cue is not None and not rows and not response.needs_clarification:
-                        memory = st.session_state.setdefault("tars_interjections", {}).setdefault(str(project_id), {})
                         serious = any(impact.level == "III" for impact in response.impacts)
                         original = response.response.strip()
-                        spoken = add_interjection(original, cue, memory, serious=serious)
-                        collection["interjection"] = (message_count + 2, original, spoken)
+                        collection["interjection_candidate"] = (message_count + 2, original, cue, serious)
                     collection["focus_message"] = response.response.strip()
                     collection["focused_sections"] = response.focused_sections
                 if response and response.needs_clarification and response.clarification_options:
+                    collection["clarification_structural"] = any(
+                        impact.level == "III" for impact in response.impacts
+                    )
                     collection["clarification"] = response.clarification_options[:3]
                     collection["clarification_message"] = response.response.strip()
                 if rows and action not in ("confirm", "discard"):
@@ -783,6 +845,13 @@ def _submit_message(services, user_id, project_id, user_message, visible_revisio
 
         except Exception as error:
             # Refresh the terminal after a failed submission so it stops thinking.
+            collection["error_event"] = "ai_failed"
+            if isinstance(error, ValueError):
+                collection["error_event"] = "message_failed"
+                if action == "auto" and str(error).startswith("The proposed fix needs further review."):
+                    collection["error_event"] = "auto_partial"
+                if "changed" in str(error).casefold() and "review" in str(error).casefold():
+                    collection["error_event"] = "stale_proposal"
             st.session_state["concept_submission_error"] = str(error) if isinstance(error, ValueError) else "I couldn’t complete that request, COOP. Please try again."
             st.rerun()
 
@@ -800,6 +869,7 @@ def render_workspace(services, user_id, project_id, concept, messages):
     state = st.session_state.get(key, {})
     warnings = review.findings(concept.pending_changes)
     resolution = state.pop("pending_resolution", None)
+    previous = state
     if "count" not in state or state["revision"] != concept.revision or resolution is not None:
         resume_key = state.get("resume_key")
         origin_field = state.get("origin_field")
@@ -832,8 +902,30 @@ def render_workspace(services, user_id, project_id, concept, messages):
         state["step"] = "alert"
         if len(state["done"]) == len(rows):
             state["done"] = []
+    previous_details = previous.get("details", [])
     state["details"] = concept.pending_changes.get("_impact", [])
+    old_conflicts = {item["section"] for item in previous_details if item.get("is_conflict")}
+    new_conflicts = {item["section"] for item in state["details"] if item.get("is_conflict")}
+    state.pop("revision_feedback", None)
+    if new_conflicts - old_conflicts and previous_details:
+        state["revision_feedback"] = "revision_new_conflict"
+    elif old_conflicts and not new_conflicts:
+        state["revision_feedback"] = "revision_cleared"
+    elif rows and previous.get("count") and previous.get("revision") != concept.revision:
+        state["revision_feedback"] = "proposal_updated"
     collection = st.session_state.setdefault(f"concept_collection_{project_id}", {"mode": "menu"})
+    path = memory_path(user_id, project_id)
+    if collection.get("reaction_path") != path:
+        collection["reaction_path"] = path
+        collection["reaction_preferences"] = load_memory(path)
+        behavior = collection["reaction_preferences"]["behavior"]
+        behavior["after_break"] = after_break(behavior)
+        store_memory(path, collection["reaction_preferences"])
+    if collection.pop("recovery_attempt", False):
+        for recovered_field in collection.get("recover", []):
+            if (getattr(concept, recovered_field).value or "").strip():
+                collection["recovery_outcome"] = "recover_partial"
+                break
     collection["paused"] = bool(rows and state.get("paused"))
     if collection.get("mode") in ("list", "confirmed") and not _collected_fields(concept):
         collection["mode"] = "menu"
@@ -875,14 +967,21 @@ def render_workspace(services, user_id, project_id, concept, messages):
 
         with conversation_column:
             submission_error = st.session_state.pop("concept_submission_error", None)
+            preferences = collection["reaction_preferences"]
+            before = deepcopy(preferences)
             refresh_reaction(st.session_state, concept, rows, state, collection, submission_error, messages)
             user_message = _render_conversation(messages, visible_rows, state, concept, collection, submission_error)
+            if user_message and not user_message.startswith("@tars:"):
+                preferences["behavior"]["last_active"] = time()
+            if preferences != before:
+                store_memory(path, preferences)
 
         # Apply the global button standard to the Concept transition action.
         # Its wrapper above continues to control placement; buttons.py owns all
         # visual styling and interaction states.
         _render_workspace_controls(concept)
         if user_message and visible_revision is not None and visible_revision != concept.revision:
+            collection["error_event"] = "stale_proposal"
             st.session_state["concept_submission_error"] = "The proposal changed. Review it again, COOP."
             st.rerun()
         _submit_message(services, user_id, project_id, user_message, visible_revision,

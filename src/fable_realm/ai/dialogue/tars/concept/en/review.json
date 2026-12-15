@@ -1,0 +1,117 @@
+{
+  "scope_single": [
+    "One element is affected here.",
+    "The review is focused on one section.",
+    "There's a single section to inspect.",
+    "This proposal touches one part of Concept.",
+    "Start with the section below.",
+    "One section is in scope for this review.",
+    "The affected section is listed below.",
+    "You can inspect the change in one place.",
+    "*A one-item agenda. An endangered species.",
+    "*Just one section. We may get out of here early."
+  ],
+  "scope_many": [
+    "Several sections need a look together.",
+    "Review the linked changes as a group.",
+    "This proposal reaches across several elements.",
+    "Check how the affected sections fit together.",
+    "The changes span more than one section.",
+    "Start with the affected sections below.",
+    "Compare these changes before deciding.",
+    "These sections are part of the same review.",
+    "*Several moving parts. Please keep all fingers clear.",
+    "*One decision has brought company."
+  ],
+  "scope_major": [
+    "This proposal affects most of Concept.",
+    "Review the broader effect before deciding.",
+    "Much of the outline is in scope.",
+    "Several core sections need to be considered together.",
+    "This review spans most of the outline.",
+    "Consider how the sections fit as a whole.",
+    "The scope is broad enough to warrant a full pass.",
+    "Start with the overall impact of the change.",
+    "*This edit travels well. Possibly too well.",
+    "*The proposal took the scenic route through the outline."
+  ],
+  "proposal_updated": [
+    "There's a newer proposal to inspect.",
+    "Read the updated comparison before deciding.",
+    "The proposal has changed since the earlier pass.",
+    "Consider the current version of the proposal.",
+    "This comparison reflects the latest revision.",
+    "The new version is ready for review.",
+    "Start with the revised proposal below.",
+    "Check what changed in this pass.",
+    "*The proposal has returned in a different outfit.",
+    "*New draft. Familiar inspection routine."
+  ],
+  "proposal_revisit": [
+    "We're back at an earlier proposal.",
+    "Here's the proposal you were reviewing.",
+    "You can pick up the review here.",
+    "This proposal is still open for consideration.",
+    "Take another look at this version.",
+    "We can revisit the choices in this proposal.",
+    "The existing proposal is available to inspect.",
+    "Review can continue from this proposal.",
+    "*The proposal has been waiting with excellent posture.",
+    "*Our unfinished business has kept its seat."
+  ],
+  "individual_start": [
+    "Let's take the changes one at a time.",
+    "Start with the first item in the queue.",
+    "We can check each element on its own.",
+    "Review these elements in sequence.",
+    "The individual review starts here.",
+    "We can make a separate decision on each item.",
+    "Begin with the active element.",
+    "Read the first comparison before choosing.",
+    "*One at a time. Even I have a process.",
+    "*The queue is orderly. A pleasant surprise."
+  ],
+  "individual_first": [
+    "We've made the first choice in this review.",
+    "The first suggestion has your approval for this draft.",
+    "One choice is made. On to the next.",
+    "The first decision is recorded for this review.",
+    "We can continue with the remaining elements.",
+    "Your first selection is in the review.",
+    "A first choice gives us a place to build from.",
+    "The next element is ready to inspect.",
+    "*One choice down. I resist the urge to applaud.",
+    "*The queue is shorter. I checked."
+  ],
+  "individual_last": [
+    "One element still needs a decision.",
+    "There's one choice left in this review.",
+    "This is the remaining item to settle.",
+    "Make the final individual choice here.",
+    "The review has one unresolved element.",
+    "One more section needs your call.",
+    "Finish with this open decision.",
+    "We can move to the summary after this choice.",
+    "*The final item has asked for a moment of your time.",
+    "*One to go. I can count that without assistance."
+  ],
+  "individual_deferred": [
+    "The remaining choices were set aside earlier.",
+    "We are back to the deferred decisions.",
+    "The review is down to items you skipped.",
+    "Only the open decisions from earlier remain.",
+    "You can revisit the sections you set aside.",
+    "Let's pick up the deferred comparisons.",
+    "The queue has reached its deferred items.",
+    "We can finish by reviewing the postponed choices.",
+    "*The decisions you strategically postponed have returned.",
+    "*The deferred items have completed their waiting period."
+  ],
+  "individual_full": [
+    "Here's the full text for this open decision.",
+    "You can compare the complete versions here.",
+    "Read this section in context before choosing.",
+    "Both complete versions are available here.",
+    "*Full view. The margins were becoming impatient."
+  ]
+}

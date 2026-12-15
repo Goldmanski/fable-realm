@@ -1,0 +1,69 @@
+{
+  "stale_proposal": [
+    "Review the latest version before choosing.",
+    "Reopen the current comparison and check what changed.",
+    "Use the current proposal for your next decision.",
+    "Check the updated draft before continuing.",
+    "Return to the latest review and choose again.",
+    "Compare the most recent versions first.",
+    "Read the current proposal before approval.",
+    "Pick up from the updated comparison.",
+    "Check the current review before repeating that action.",
+    "Open the latest revision to continue."
+  ],
+  "ai_failed": [
+    "Try the request again when ready.",
+    "You can repeat the operation from here.",
+    "Give the operation another try.",
+    "Retry from the same review.",
+    "Run the request again once you're ready.",
+    "You can attempt the same action again.",
+    "Return to the operation and retry.",
+    "Try again from the current screen.",
+    "Send the request again if you want to proceed.",
+    "Retry the operation before moving on."
+  ],
+  "message_failed": [
+    "Check the notice before resending.",
+    "Take a look at the reported issue.",
+    "Check the request and send it again when ready.",
+    "Review the details before retrying.",
+    "Use the information above to decide what to try next.",
+    "Address the reported issue before you continue.",
+    "Review the notice and adjust your request if needed.",
+    "You can try again after checking the details.",
+    "Read the reported reason before the next attempt.",
+    "Check the message and retry when ready."
+  ],
+  "recover_partial": [
+    "The recovered entries are ready to inspect.",
+    "Check what was recovered before filling the remaining gaps.",
+    "Review the draft material I could recover.",
+    "You can read the recovered sections now.",
+    "The recovered material needs your review.",
+    "Check the sections we were able to reconstruct.",
+    "Look over the recovered entries, then fill what is missing.",
+    "Start with the material recovered from your message.",
+    "Review what came through and add any missing details.",
+    "The recovered drafts are available for inspection."
+  ],
+  "recover_missing": [
+    "Enter the missing details to continue.",
+    "You can supply the missing sections yourself.",
+    "Send the relevant details again.",
+    "Fill in the gaps from your own notes.",
+    "Share the information you want to add."
+  ],
+  "decision_block": [
+    "Return to the pending review before continuing.",
+    "Resume the open review to make a decision.",
+    "Pick up the proposal that's awaiting your review.",
+    "Settle the open change before going further.",
+    "Open the pending proposal to continue.",
+    "Resume the review from the terminal tabs.",
+    "Go back to the outstanding decision.",
+    "Continue from the proposal review.",
+    "Review the open changes before submitting more.",
+    "Choose how to handle the pending change first."
+  ]
+}

@@ -12,6 +12,7 @@ import logging
 from ..domain.blueprint_section import BLUEPRINT_SECTIONS, format_value, validate_section_value
 from ..ai.coauthor_concept_schema import ConceptBlueprintUpdatesSchema, ConceptImpactSchema, ConceptSectionUpdateSchema, ConceptResponseSchema
 from ..domain.concept import Concept
+from ..ai.provider import AIResponse
 from ..domain.concept_message import ConceptMessage
 
 from ..infrastructure.concept_repository import ConceptRepository
@@ -80,9 +81,85 @@ def concept_change_decision(message):
     )
     if re.fullmatch(confirmation, command):
         return True
-    if command in ("no", "no thanks", "discard", "reject", "nie", "odrzucam", "odrzuć"):
+    if command in ("no", "no thanks", "discard", "reject", "nie", "odrzucam", "odrzuć",
+                   "discard all changes", "leave it as it was", "keep the original version",
+                   "keep original version", "keep the original", "zachowaj oryginalną wersję", "odrzuć wszystkie zmiany"):
         return False
+    if command in ("let's go with your suggestion", "let's go with that version",
+                   "go with your suggestion", "brzmi dobrze idźmy w tę stronę"):
+        return True
     return None
+
+
+# Model prose can discuss a change. Only the application can report a completed decision.
+_COMPLETED_DECISION = re.compile(
+    r"\b(?:i(?:['’]ve|['’]ll| have)?|we(?:['’]ve|['’]ll| have)?|tars)\s+(?:successfully\s+|now\s+|will\s+)?"
+    r"(?:saved|discarded|applied|approved|confirmed|rejected|kept|updated|keep|retain)\b"
+    r"|\b(?:proposal|changes?|revision|version|draft|story|record)\s+"
+    r"(?:(?:is|are|has been|have been|was|were|now|successfully)\s+)*"
+    r"(?:saved|discarded|applied|approved|confirmed|rejected|retained)\b"
+    r"|\b(?:is|are) now (?:part of|in|set to)\b|\bnow (?:allows?|features?)\b"
+    r"|\b(?:zapisałem|odrzuciłem|zatwierdziłem|zachowałem)\b",
+    re.IGNORECASE,
+)
+
+
+# Use complete requests so a mention in a critique or a multi-part recap
+# cannot replace the actual answer with a single field.
+_RECORD_LABELS = {
+    "story_idea": ("story idea", "idea", "premise", "story premise", "pomysł na historię"),
+    "genre": ("genre", "story genre", "gatunek"),
+    "world": ("world", "setting", "story world", "location", "świat", "miejsce akcji"),
+    "main_characters": ("main characters", "characters", "protagonists", "cast", "główni bohaterowie", "postacie"),
+    "atmosphere": ("atmosphere", "mood", "tone", "klimat", "atmosfera"),
+    "main_conflict": ("main conflict", "central conflict", "conflict", "główny konflikt"),
+    "story_direction": ("story direction", "direction", "narrative direction", "kierunek historii"),
+}
+
+
+def requested_record_section(message):
+    text = " ".join(message.casefold().strip().rstrip("?.!").split())
+    if not text.startswith(("what", "which ", "who ", "where ", "remind ", "tell me ", "show me ",
+                            "recall ", "can you ", "could you ", "please ", "coop", "tars",
+                            "without changing anything", "przypomnij mi ", "pokaż mi ")):
+        return None
+    text = re.sub(r"^(?:(?:without changing anything|please|coop|tars)[, ]+)+", "", text)
+    text = re.sub(r"^(?:can you |could you )?(?:remind me(?: of| about)?|tell me|show me|recall|przypomnij mi|pokaż mi) ", "", text)
+    text = re.sub(r"^(?:what|which|who|where)(?: is| are| was| were|'s)? ", "", text)
+    text = re.sub(r"^(?:the |our |my )?(?:current |confirmed |saved |original )?", "", text)
+    text = re.sub(r" (?:for (?:the|our) story|in (?:the )?story record)$", "", text)
+    text = re.sub(
+        r" (?:did |have )?we (?:keep|kept|choose|chose|agree on|agreed on|settle on|"
+        r"settled on|decide on|decided on|confirm|confirmed)$", "", text
+    )
+    for field, labels in _RECORD_LABELS.items():
+        if text in labels:
+            return field
+    return None
+
+
+def recall_section_text(concept, name):
+    """Quote the record itself so a pending replacement cannot become a story fact."""
+    section = getattr(concept, name)
+    label = name.replace("_", " ").title()
+    value = (section.value or "").strip()
+    if not value:
+        answer = f"{label} has no entry yet, COOP."
+    elif section.accepted:
+        answer = f"{label} · CONFIRMED\n{value}"
+    else:
+        answer = f"{label} · AWAITING CONFIRMATION\n{value}"
+    if name in concept.pending_changes:
+        answer += "\n\nA proposed change to this element is still pending."
+    return answer
+
+
+def review_reply_text(answer, pending):
+    if answer.strip() and not _COMPLETED_DECISION.search(answer):
+        return answer
+    if pending:
+        return "The proposal is still open, COOP. Use the review actions to decide what to keep."
+    return "Check Story Record for the current state, COOP."
 
 
 # ============================================================
@@ -348,17 +425,18 @@ class ConceptService:
 
         return self._save_exchange(concept, user_id, None, response.content.response)
 
-    def _save_exchange(self, concept, user_id, question, answer, blueprint_proposal=None):
+    def _save_exchange(self, concept, user_id, question, answer, blueprint_proposal=None, *, conversation_only=False):
         # Keep network calls outside this transaction. A failed answer leaves no partial turn.
         connection = get_connection()
         try:
             with connection:
-                if blueprint_proposal is None:
-                    self.concept_repository.save(concept, user_id, connection)
-                else:
-                    self.concept_repository.save(
-                        concept, user_id, connection, blueprint_proposal=blueprint_proposal
-                    )
+                if not conversation_only:
+                    if blueprint_proposal is None:
+                        self.concept_repository.save(concept, user_id, connection)
+                    else:
+                        self.concept_repository.save(
+                            concept, user_id, connection, blueprint_proposal=blueprint_proposal
+                        )
                 if question is not None:
                     self.add_message(concept.id, "user", question, user_id, connection)
                 return self.add_message(concept.id, "assistant", answer, user_id, connection)
@@ -414,8 +492,11 @@ class ConceptService:
             pending["_dependency"] = check.explanation or "Related elements need revision."
         pending["_undo_keep"] = previous
         concept.update_status()
-        self._save_exchange(concept, user_id, "Keep original for " + key, check.explanation)
-        return check.explanation
+        note = "Original kept for this element. The remaining proposal is still open."
+        if pending.get("_dependency"):
+            note += " Related elements need revision before approval."
+        self._save_exchange(concept, user_id, "Keep original for " + key, note)
+        return note
 
     def resolve_automatically(self, project_id, user_id, revision, model):
         """Prepare and verify a draft. Only an author decision can commit it."""
@@ -508,8 +589,9 @@ class ConceptService:
             proposed["_impact"].append(verified.model_dump())
         concept.pending_changes = proposed
         concept.update_status()
-        self._save_exchange(concept, user_id, "Resolve automatically", check.explanation)
-        return ("resolved", check.explanation)
+        note = "I prepared a revised proposal. Nothing has been saved to Story Record, COOP."
+        self._save_exchange(concept, user_id, "Resolve automatically", note)
+        return ("resolved", note)
 
     def process_message(self, project_id, user_message, model, user_id, visible_revision=None, review_context=None, recover=False):
 
@@ -528,10 +610,27 @@ class ConceptService:
             raise ValueError("Your Concept changed. Check the latest version first.")
 
         # Navigation and selecting a suggestion never imply permission to save.
-        can_commit = not review_context or review_context.startswith("ready.")
+        can_commit = bool(review_context and review_context.startswith("ready."))
+        structural = any(item.get("level") == "III" for item in concept.pending_changes.get("_impact", []))
+        if not review_context and not structural:
+            can_commit = True
         if concept.pending_changes:
             decision = concept_change_decision(user_message)
+            # A named original can be kept when it is the one affected Concept section.
+            if decision is None:
+                changes = [name for name in CONCEPT_FIELDS if name in concept.pending_changes]
+                if len(changes) == 1 and not concept.pending_changes.get("blueprint"):
+                    current = getattr(concept, changes[0]).value or ""
+                    normalized = user_message.strip().casefold().rstrip(".!")
+                    if current and normalized == "zostańmy jednak przy " + current.casefold():
+                        decision = False
+            # A short reply answers the open creative question. The terminal translates
+            # an explicit discard button into "discard" outside clarification mode.
+            if review_context and review_context.startswith(("clarify.", "clarify ")):
+                decision = None
             if decision and not can_commit:
+                if review_context is None:
+                    return "accept_all"
                 if review_context.startswith("item "):
                     return "apply"
                 if review_context.startswith("alert.") and "accept_all" not in review_context:
@@ -542,6 +641,16 @@ class ConceptService:
                     project_id, user_id, visible_revision, decision, user_message=user_message, model=model
                 )
                 return None
+
+        # Handle a read before interpreting generated prose as a decision or a new draft.
+        field = requested_record_section(user_message)
+        if field and not recover:
+            answer = recall_section_text(concept, field)
+            self._save_exchange(concept, user_id, user_message, answer, conversation_only=True)
+            if concept.pending_changes:
+                return ("review_reply", answer)
+            content = ConceptResponseSchema(response=answer, discussion_only=True)
+            return AIResponse(content=content, model=model)
 
         blueprint = None
         if self.blueprint_repository is not None:
@@ -557,6 +666,11 @@ class ConceptService:
         )
 
         content = response.content
+        if concept.pending_changes and content.discussion_only:
+            answer = review_reply_text(content.response, pending=True)
+            self._save_exchange(concept, user_id, user_message, answer, conversation_only=True)
+            return ("review_reply", answer)
+
         # A model can supply a decision menu while omitting its boolean flag.
         if content.clarification_options:
             content.needs_clarification = True
@@ -617,7 +731,7 @@ class ConceptService:
             for name in CONCEPT_FIELDS:
                 if getattr(content, name):
                     has_edits = True
-            if not has_edits:
+            if not has_edits and content.review_action in ("inspect", "review"):
                 return content.review_action
 
         review_needed = bool(content.impacts)
@@ -681,11 +795,11 @@ class ConceptService:
                 self._complete_character_rename(concept, blueprint, content)
 
         if content.needs_clarification:
-            if review_context and concept.pending_changes:
-                # A follow-up question must not silently erase the current draft.
+            content.response = review_reply_text(content.response, bool(concept.pending_changes))
+            if concept.pending_changes:
+                # The author can continue discussing the existing draft while this choice is open.
+                self._save_exchange(concept, user_id, user_message, content.response, conversation_only=True)
                 return ("question", content.response, content.clarification_options[:3])
-            # Supersede an earlier proposal so a reply to the question cannot approve it.
-            concept.pending_changes.clear()
             concept.update_status()
             self._save_exchange(concept, user_id, user_message, content.response)
             return response
@@ -696,28 +810,6 @@ class ConceptService:
                 validate_section_value(name, value)
                 if value != getattr(blueprint, name).value:
                     blueprint_changes[name] = value
-
-        decision = content.pending_change_decision
-        if concept.pending_changes and decision in ("confirm", "discard"):
-            # A turn that supplies new section text may be a revision or a conditional
-            # agreement. Keep that content in the proposal flow for a separate decision.
-            has_section_updates = False
-            for name in CONCEPT_FIELDS:
-                if getattr(content, name) is not None:
-                    has_section_updates = True
-                    break
-            if not has_section_updates and not blueprint_changes:
-                if decision == "confirm" and not can_commit:
-                    if review_context.startswith("item "):
-                        return "apply"
-                    if review_context.startswith("alert.") and "accept_all" not in review_context:
-                        return "inspect"
-                    return "accept_all"
-                self.resolve_pending_changes(
-                    project_id, user_id, visible_revision, decision == "confirm",
-                    user_message=user_message, model=model,
-                )
-                return None
 
         if recover:
             for name in CONCEPT_FIELDS:
@@ -782,8 +874,10 @@ class ConceptService:
                     merged["_dependency"] = check.explanation or "Related elements need revision."
 
         answer = response.content.response
-        if review_context and concept.pending_changes == previous_changes:
-            return ("question", answer)
+        if previous_changes and concept.pending_changes == previous_changes:
+            answer = review_reply_text(answer, pending=True)
+            self._save_exchange(concept, user_id, user_message, answer, conversation_only=True)
+            return ("review_reply", answer)
         if concept.pending_changes and concept.pending_changes != previous_changes:
             self._ensure_world_impact(concept.pending_changes, content)
             concept.pending_changes["_impact"] = []
@@ -798,6 +892,7 @@ class ConceptService:
             elif claims_completion(answer) or any(name in missing_after for name in omitted):
                 answer = collection_guidance(concept)
 
+        answer = review_reply_text(answer, bool(concept.pending_changes))
         response.content.response = answer
         self._save_exchange(concept, user_id, user_message, answer)
         return response
@@ -970,6 +1065,34 @@ if __name__ == "__main__":
         section.value = "Fantasy"
         section.source = "user"
         section.accepted = True
+    for name in CONCEPT_FIELDS:
+        question = "Remind me of our " + name.replace("_", " ") + "."
+        result = requested_record_section(question)
+        print("Recall request:", question, result)
+        assert result == name
+
+    for question in ("World", "How does the setting affect the conflict?", "Recap the premise, setting and cast.",
+                     "Change the genre", "What if the world were different?"):
+        result = requested_record_section(question)
+        print("Conversational request:", question, result)
+        assert result is None
+
+    for name in CONCEPT_FIELDS:
+        record = deepcopy(draft)
+        section = getattr(record, name)
+        record.pending_changes[name] = {"value": "A competing suggestion"}
+        for value, accepted, expected in (
+            ("", False, "no entry yet"),
+            ("Fantasy", False, "AWAITING CONFIRMATION"),
+            ("Fantasy", True, "CONFIRMED"),
+        ):
+            section.value = value
+            section.accepted = accepted
+            reply = recall_section_text(record, name)
+            print("Recall", name, reply)
+            assert expected in reply and value in reply
+            assert "still pending" in reply and "competing suggestion" not in reply
+
     unconfirmed = deepcopy(draft)
     for name in CONCEPT_FIELDS:
         getattr(unconfirmed, name).accepted = False
@@ -1305,13 +1428,12 @@ if __name__ == "__main__":
     assert draft.status == "Ready"
     assert not draft.pending_changes
 
-    # Contextual language is classified by the co-author, then the service
-    # applies only the saved proposal and preserves the actual user message.
+    # Standalone approval applies the saved version and preserves the author message.
     reloaded.pending_changes = {"genre": {"value": "Noir", "source": "ai"}}
     reloaded.update_status()
     repository.get_by_project_id.return_value = reloaded
     contextual_message = "Brzmi dobrze, idźmy w tę stronę."
-    assert concept_change_decision(contextual_message) is None
+    assert concept_change_decision(contextual_message) is True
     coauthor.generate_response.return_value = SimpleNamespace(
         content=ConceptResponseSchema(
             response="I will use the saved proposal.", pending_change_decision="confirm"
@@ -1415,9 +1537,25 @@ if __name__ == "__main__":
     clarification = local_service.process_message(
         "project", "Change when the outbreak starts", "test", "user"
     )
-    assert clarification.content.response == "Has the outbreak started?"
-    assert clarification.content.needs_clarification
-    assert not reloaded.pending_changes
+    print("Clarification preserves the previous proposal:", clarification)
+    assert clarification[0:2] == ("question", "Has the outbreak started?")
+    assert len(clarification[2]) == 2
+    assert "blueprint" in reloaded.pending_changes
+
+    # Short answers to creative questions must preserve the open proposal.
+    for context in ("clarify. Available actions discard", "clarify Focused section concept.genre. Available actions discard"):
+        for reply in ("no", "nie", "yes", "tak"):
+            before = deepcopy(reloaded.pending_changes)
+            coauthor.generate_response.side_effect = None
+            coauthor.generate_response.return_value = SimpleNamespace(
+                content=ConceptResponseSchema(response="Let's discuss that choice.", discussion_only=True)
+            )
+            result = local_service.process_message(
+                "project", reply, "test", "user", reloaded.revision, review_context=context
+            )
+            print("Creative reply:", reply, result)
+            assert result[0] == "review_reply"
+            assert reloaded.pending_changes == before
 
     # Verify a linked repair using only in-memory repositories and model responses.
     from ..ai.coauthor_concept_schema import ResolutionCheckSchema, ResolutionDraftSchema

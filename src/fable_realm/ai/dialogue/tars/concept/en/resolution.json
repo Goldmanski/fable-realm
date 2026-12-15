@@ -126,5 +126,72 @@
     "Approval recorded. The flagged edits are applied.",
     "I've closed the issue with your chosen changes.",
     "The proposed fix has been approved and saved."
+  ],
+  "auto_verified": [
+    "The revised proposal passed the consistency check.",
+    "The repair is ready for your review.",
+    "The checked draft is ready for your decision.",
+    "I prepared a fix and checked its consistency.",
+    "The revised proposal is ready to inspect.",
+    "The check supports this repair.",
+    "Review the verified draft before confirming.",
+    "There's a checked revision for you to consider.",
+    "The proposed repair cleared the review check.",
+    "You can inspect the revised draft now."
+  ],
+  "auto_partial": [
+    "Some issues are still open after the repair.",
+    "Review the remaining findings before deciding.",
+    "The proposed repair still needs work in related sections.",
+    "This pass leaves outstanding questions.",
+    "One or more issues still need attention.",
+    "Check the issues that remain in the draft.",
+    "We need another pass on the remaining findings.",
+    "Check the outstanding issues before asking for another repair.",
+    "The remaining issues still need a decision.",
+    "Review the open issue before trying a different repair."
+  ],
+  "auto_choice": [
+    "The repair depends on a choice from you.",
+    "I need your direction before I can finish the repair.",
+    "There are several ways to reconcile this.",
+    "Choose how you want the story to proceed.",
+    "Your answer determines the shape of the repair.",
+    "Settle the question below first.",
+    "I can refine the fix once you decide.",
+    "The remaining decision belongs to you.",
+    "The repair needs a clear direction.",
+    "Let's settle this choice before proceeding."
+  ],
+  "revision_cleared": [
+    "The revised proposal no longer flags the earlier conflict.",
+    "Your revision cleared the previous finding.",
+    "The earlier warning is gone in this comparison.",
+    "The previous conflict is no longer flagged.",
+    "Your new version addresses the flagged point.",
+    "This pass clears the earlier conflict from the review.",
+    "The prior finding is absent from this draft.",
+    "The current check no longer reports the earlier conflict.",
+    "We can review the new proposal after that fix.",
+    "The old finding has cleared in this pass."
+  ],
+  "revision_new_conflict": [
+    "This pass has a new finding to review.",
+    "A new conflict needs attention.",
+    "The revised proposal brings a different issue into scope.",
+    "Review the new finding before deciding.",
+    "The latest check flagged a different conflict.",
+    "There's a new inconsistency in this version.",
+    "The current draft has a conflict we hadn't flagged before.",
+    "This pass needs another look at the new finding.",
+    "The latest revision has an issue to reconcile.",
+    "Check the new conflict alongside your revision."
+  ],
+  "keep_related": [
+    "Keeping this version affects related choices.",
+    "Check what keeping the original means for the other sections.",
+    "Related edits need a decision after this choice.",
+    "We need to reconcile the other sections with the original.",
+    "The remaining proposal depends on this original version."
   ]
 }
