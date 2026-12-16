@@ -204,122 +204,122 @@ def render_studio(services, user_id):
             _dismiss_studio_launch_cover(launch_token)
         return
 
-    _prepare_project_session(services, project, story, user_id)
-    st.session_state["studio_edit_revision"] = revision
-    _render_pending_preview(services, project_id, story, revision)
-    chapters = story.chapters or []
-    restored = st.session_state.pop("studio_restored_location", None)
-    if restored is not None:
-        st.session_state["studio_chapter_id"], st.session_state["studio_scene_id"] = restored
-    chapter, scene = _get_scene_selection(story)
-    record_project_visit(services, user_id, project_id, "studio", chapter, scene)
-    chapter_count = len(chapters)
-    project_title = _studio_header_title(project, story)
+    try:
+        _prepare_project_session(services, project, story, user_id)
+        st.session_state["studio_edit_revision"] = revision
+        _render_pending_preview(services, project_id, story, revision)
+        chapters = story.chapters or []
+        restored = st.session_state.pop("studio_restored_location", None)
+        if restored is not None:
+            st.session_state["studio_chapter_id"], st.session_state["studio_scene_id"] = restored
+        chapter, scene = _get_scene_selection(story)
+        record_project_visit(services, user_id, project_id, "studio", chapter, scene)
+        chapter_count = len(chapters)
+        project_title = _studio_header_title(project, story)
 
-    _render_studio_header(chapter_count=chapter_count)
+        _render_studio_header(chapter_count=chapter_count)
 
-    with st.container(key="studio_workspace"):
-        with st.container(key="studio_project_header"):
-            title_column, reader_column, status_column = st.columns([6, 1, 1])
-            with title_column:
-                st.html(
-                    '<div class="studio-eyebrow fable-section-label">'
-                    'STORYTELLING STUDIO · STEP THREE</div>'
-                    f'<div class="studio-project-title">{_safe_text(project_title)}</div>'
-                )
-            with reader_column:
-                if chapter is not None and scene is not None:
-                    st.button(
-                        "READ STORY ▷",
-                        key="studio_read_story",
-                        on_click=open_story_reader,
-                        args=(chapter.id, scene.id),
+        with st.container(key="studio_workspace"):
+            with st.container(key="studio_project_header"):
+                title_column, reader_column, status_column = st.columns([6, 1, 1])
+                with title_column:
+                    st.html(
+                        '<div class="studio-eyebrow fable-section-label">'
+                        'STORYTELLING STUDIO · STEP THREE</div>'
+                        f'<div class="studio-project-title">{_safe_text(project_title)}</div>'
                     )
-            with status_column:
-                st.html(
-                    '<div class="studio-project-status fable-section-label">'
-                    '<span class="studio-project-status-dot"></span>'
-                    f'{_safe_text(project.status or "DRAFT").upper()}</div>'
-                )
+                with reader_column:
+                    if chapter is not None and scene is not None:
+                        st.button(
+                            "READ STORY ▷",
+                            key="studio_read_story",
+                            on_click=open_story_reader,
+                            args=(chapter.id, scene.id),
+                        )
+                with status_column:
+                    st.html(
+                        '<div class="studio-project-status fable-section-label">'
+                        '<span class="studio-project-status-dot"></span>'
+                        f'{_safe_text(project.status or "DRAFT").upper()}</div>'
+                    )
 
-        with st.container(key="studio_workbench"):
-            structure_column, scene_column, right_column = st.columns(
-                [0.88, 2.34, 1.16],
-                gap="small",
+            with st.container(key="studio_workbench"):
+                structure_column, scene_column, right_column = st.columns(
+                    [0.88, 2.34, 1.16],
+                    gap="small",
+                )
+                with structure_column:
+                    _render_story_structure(
+                        story,
+                        chapter,
+                        scene,
+                    )
+                with scene_column:
+                    _render_scene_workspace(
+                        story=story,
+                        studio=studio,
+                        chapter=chapter,
+                        scene=scene,
+                    )
+                with right_column:
+                    _render_right_panel(
+                        origin=st.session_state.get("studio_origin"),
+                        story=story,
+                        selected_scene=scene,
+                        story_ai_service=services["story_ai_service"],
+                        project_id=project_id,
+                    )
+
+        # Keep nonvisual layout helpers out of the document's scrollable flow.
+        with st.container(key="studio_layout_helpers"):
+            render_button_system(
+                [{"selector": ".st-key-studio_read_story button",
+                  "variant": BUTTON_GOLD_MOVING, "compact": True}],
+                helper_key="studio_reader_button_system",
             )
-            with structure_column:
-                _render_story_structure(
-                    story,
-                    chapter,
-                    scene,
+            _render_studio_scene_transition()
+            StoryNavigation.styles()
+            _restore_previous_studio_scroll_lock()
+            _sync_studio_side_panel_heights()
+            _sync_studio_coauthor_workspace_layout()
+            _sync_studio_structure_panel_to_scene()
+            # Navigation labels wrap naturally; no marquee observer is needed.
+            _sync_studio_viewport_workbench_height()
+
+        structure_feedback = st.session_state.pop("studio_structure_feedback", None)
+        if structure_feedback:
+            st.error(structure_feedback)
+
+        pending_action = st.session_state.get("studio_structure_pending_action")
+        if pending_action:
+            if pending_action.get("revision") != revision:
+                st.session_state.pop("studio_structure_pending_action", None)
+                st.error("The story changed. Select the item again to reopen the form.")
+            else:
+                def save_edit(edited_story):
+                    studio.save(
+                        edited_story, project.id, user_id, pending_action["revision"]
+                    )
+
+                if pending_action.get("action") == "add":
+                    _show_structure_add_dialog(story, save_edit, pending_action)
+                elif pending_action.get("action") == "delete":
+                    _show_structure_delete_dialog(story, save_edit, pending_action)
+        elif st.session_state.get("studio_illustration_preview_open"):
+            if scene is not None and scene.illustration_id is not None:
+                illustration = story.get_illustration(scene.illustration_id)
+            else:
+                illustration = None
+            if illustration is not None:
+                preview_image = studio.image(
+                    illustration.storage_key
                 )
-            with scene_column:
-                _render_scene_workspace(
-                    story=story,
-                    studio=studio,
-                    chapter=chapter,
-                    scene=scene,
-                )
-            with right_column:
-                _render_right_panel(
-                    origin=st.session_state.get("studio_origin"),
-                    story=story,
-                    selected_scene=scene,
-                    story_ai_service=services["story_ai_service"],
-                    project_id=project_id,
-                )
-
-    # Keep nonvisual layout helpers out of the document's scrollable flow.
-    with st.container(key="studio_layout_helpers"):
-        render_button_system(
-            [{"selector": ".st-key-studio_read_story button",
-              "variant": BUTTON_GOLD_MOVING, "compact": True}],
-            helper_key="studio_reader_button_system",
-        )
-        _render_studio_scene_transition()
-        StoryNavigation.styles()
-        _restore_previous_studio_scroll_lock()
-        _sync_studio_side_panel_heights()
-        _sync_studio_coauthor_workspace_layout()
-        _sync_studio_structure_panel_to_scene()
-        # Navigation labels wrap naturally; no marquee observer is needed.
-        _sync_studio_viewport_workbench_height()
-
-    structure_feedback = st.session_state.pop("studio_structure_feedback", None)
-    if structure_feedback:
-        st.error(structure_feedback)
-
-    pending_action = st.session_state.get("studio_structure_pending_action")
-    if pending_action:
-        if pending_action.get("revision") != revision:
-            st.session_state.pop("studio_structure_pending_action", None)
-            st.error("The story changed. Select the item again to reopen the form.")
-        else:
-            def save_edit(edited_story):
-                studio.save(
-                    edited_story, project.id, user_id, pending_action["revision"]
-                )
-
-            if pending_action.get("action") == "add":
-                _show_structure_add_dialog(story, save_edit, pending_action)
-            elif pending_action.get("action") == "delete":
-                _show_structure_delete_dialog(story, save_edit, pending_action)
-    elif st.session_state.get("studio_illustration_preview_open"):
-        if scene is not None and scene.illustration_id is not None:
-            illustration = story.get_illustration(scene.illustration_id)
-        else:
-            illustration = None
-        if illustration is not None:
-            preview_image = studio.image(
-                illustration.storage_key
-            )
-            _render_studio_illustration_preview(preview_image)
-        else:
-            st.session_state.pop("studio_illustration_preview_open", None)
-
-    if launch_token:
-        _dismiss_studio_launch_cover(launch_token)
-
+                _render_studio_illustration_preview(preview_image)
+            else:
+                st.session_state.pop("studio_illustration_preview_open", None)
+    finally:
+        if launch_token:
+            _dismiss_studio_launch_cover(launch_token)
 
 # ============================================================
 # MANUAL TESTS
