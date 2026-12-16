@@ -105,10 +105,7 @@ def _render_studio_header(chapter_count=None):
 def _sync_studio_side_panel_heights():
     """Match the Co-Author panel to the scene height in window mode."""
     script = read_ui_asset("studio_layout/sync_studio_side_panel_heights.html")
-    try:
-        st.html(script, unsafe_allow_javascript=True)
-    except TypeError:
-        components.html(script, height=0)
+    _run_layout_script(script)
 
 
 # ============================================================
@@ -118,16 +115,6 @@ def _sync_studio_side_panel_heights():
 def _sync_studio_coauthor_workspace_layout():
     """Size Studio's existing Co-Author frame, then use Blueprint's grid."""
     script = read_ui_asset("studio_layout/sync_studio_coauthor_workspace_layout.html")
-    _run_layout_script(script)
-
-
-# ============================================================
-# SYNC STUDIO SCENE PANEL TO IMAGE
-# ============================================================
-
-def _sync_studio_scene_panel_to_image():
-    """Size the scene card from its image and auto-scroll when dialogue grows."""
-    script = read_ui_asset("studio_layout/sync_studio_scene_panel_to_image.html")
     _run_layout_script(script)
 
 
@@ -156,12 +143,8 @@ def _sync_studio_viewport_workbench_height():
 # ============================================================
 
 def _run_layout_script(script):
-    try:
-        st.html(script, unsafe_allow_javascript=True)
-    except TypeError as error:
-        if "unsafe_allow_javascript" not in str(error):
-            raise
-        components.html(script, width=1, height=0, scrolling=False)
+    # Layout controllers measure elements in the parent Streamlit document.
+    components.html(script, width=1, height=0, scrolling=False)
 
 
 # ============================================================

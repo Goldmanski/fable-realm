@@ -1,8 +1,13 @@
 """Concept outline, conversation view and message submission."""
 from copy import deepcopy
 from time import time
+from uuid import uuid4
 
 from . import coauthor_concept_review as review
+from .coauthor_setup import (
+    apply_home_personality_command, home_personality_command, resolve_home_personality_command,
+)
+from ..ai.coauthor_concept_focus import message_topics
 from ..ai.coauthor_concept_questions import opening_question
 from ..ai.coauthor_concept_reactions import home_message, refresh_reaction
 from ..ai.coauthor_interjections import add_interjection
@@ -18,6 +23,11 @@ from ..application.concept_service import (
 
 from html import escape
 import hashlib
+import logging
+from traceback import extract_tb
+
+from psycopg2 import Error as DatabaseError
+from ..ai.provider import AIProviderError
 import re
 from .coauthor_theme import focus_styles
 import streamlit as st
@@ -135,18 +145,17 @@ def _question_focus(messages, collection):
         return set()
     if not text or claims_completion(text):
         return set()
-    if text == collection.get("focus_message"):
-        return set(collection["focused_sections"])
+    fields = message_topics(message)
+    if fields:
+        return fields
 
-    # Older conversations only store text. Inspect questions, never the recap.
-    fields = set()
-    for question in re.findall(r"[^.!?]+\?", text.casefold()):
-        for name, label in CONCEPT_SECTIONS.items():
-            if re.search(r"\b" + label.casefold() + r"\b", question):
-                fields.add(name)
-        if re.search(r"\bidea for (?:your|the) story\b", question):
-            fields.add("story_idea")
-    return fields
+    suggestions = set()
+    if text == collection.get("focus_message"):
+        suggestions = set(collection.get("focused_sections", ()))
+    # A single hint can disambiguate an indirect question such as "Who takes the lead?"
+    if len(suggestions) == 1 and "?" in text:
+        return suggestions
+    return set()
 
 
 def _outline_focus(concept, rows, state, collection, messages):
@@ -155,21 +164,18 @@ def _outline_focus(concept, rows, state, collection, messages):
         if step == "ready":
             return set()
         if step in ("item", "full") or (step == "edit" and state.get("edit_return") != "alert"):
-            active = rows[state["index"]]["key"]
-            if active.startswith("concept."):
-                return {active.removeprefix("concept.")}
+            active = rows[state["index"]]
+            key = active["key"]
+            if key.startswith("concept.") and active["role"] == review.REQUESTED_CHANGE:
+                return {key.removeprefix("concept.")}
             return set()
 
         pending = set()
-        row_keys = set()
         for index, row in enumerate(rows):
-            row_keys.add(row["key"])
-            if index not in state["done"]:
-                pending.add(row["key"])
-        for _, key, _ in state["warnings"]:
-            if key not in state["kept"] and key not in row_keys:
-                pending.add(key)
-        return {key.removeprefix("concept.") for key in pending if key.startswith("concept.")}
+            key = row["key"]
+            if row["role"] == review.REQUESTED_CHANGE and key.startswith("concept.") and index not in state["done"]:
+                pending.add(key.removeprefix("concept."))
+        return pending
 
     mode = collection.get("mode", "menu")
     if mode in ("item", "edit"):
@@ -199,8 +205,12 @@ def _focus_groups(fields):
     return groups
 
 
-def _build_timeline(concept, levels=None):
+def _build_timeline(concept, levels=None, *, rows=(), review_state=None):
     levels = levels or {}
+    indices = {}
+    for index, row in enumerate(rows):
+        indices[row["key"]] = index
+    kept = review_state.get("kept", []) if review_state else []
     completed_sections = 0
     timeline_items = []
 
@@ -213,11 +223,20 @@ def _build_timeline(concept, levels=None):
 
         if section.accepted and section.value and section.value.strip():
             completed_sections += 1
-        if section_name in levels:
-            level = levels[section_name]
-            status_class = "review threat-" + level
-            status_label = "THREAT LVL " + level
-            status_icon = review.icon(level)
+        key = "concept." + section_name
+        level = levels.get(section_name)
+        threat = ""
+        if level:
+            threat = (f'<span class="concept-section-threat" title="Threat level {level}" '
+                      f'aria-label="Threat level {level}">{review.icon(level)} {level}</span>')
+        if review_state is not None and (key in indices or key in kept):
+            status_icon, status = review.review_status(review_state, key, indices.get(key))
+            status_label = "CHANGE PENDING" if status == "Pending" else status.upper()
+            status_class = "review"
+        elif level:
+            status_class = "review"
+            status_label = "IMPACT ONLY"
+            status_icon = "◇"
         elif section_name in concept.pending_changes:
             status_class = "review"
             status_label = "CHANGE PENDING"
@@ -237,6 +256,8 @@ def _build_timeline(concept, levels=None):
             status_label = "NOT STARTED"
             status_icon = "＋"
 
+        if level:
+            status_class += " threat-" + level
         timeline_items.append(
             f"""
             <div class="concept-section-row {status_class}">
@@ -247,7 +268,7 @@ def _build_timeline(concept, levels=None):
                 <span class="concept-section-name">{escape(label)}</span>
                 <span class="concept-section-state">
                     <span class="concept-section-icon">{status_icon}</span>
-                    {status_label}
+                    {status_label} {threat}
                 </span>
             </div>
             """
@@ -345,12 +366,20 @@ def _tars_record_tabs(path, collection):
     return []
 
 
+def _is_personality_home(visible_rows, collection):
+    return not visible_rows and collection.get("mode", "menu") == "menu" and not collection.get("clarification")
+
+
 def _render_conversation(messages, rows, state, concept, collection, submission_error=None):
     with st.container(key="concept_conversation"):
 
         animate_latest_coauthor = st.session_state.pop(
             "concept_coauthor_animate_latest", False
         )
+        replay_home = collection.pop("replay_home_reply", False) and not collection.get("paused")
+        if replay_home and not submission_error:
+            animate_latest_coauthor = True
+        replay_id = uuid4().hex if replay_home else ""
 
         # The service keeps the full conversation context. The interface
         # renders its latest assistant reply, but section-update/tool
@@ -382,6 +411,7 @@ def _render_conversation(messages, rows, state, concept, collection, submission_
         path = _tars_path(concept, rows, state, collection)
         render_coauthor_header(
             wrapper_class="concept-conversation-heading",
+            draw_bios_corner=False,
             show_description=False,
             show_bios_tabs=True,
             breadcrumbs=path,
@@ -402,6 +432,12 @@ def _render_conversation(messages, rows, state, concept, collection, submission_
                 latest_assistant_message = collection_guidance(concept)
         line = collection.get("dialogue", {}).get("line", "")
         candidate = collection.pop("interjection_candidate", None)
+        if (not rows and collection.get("mode") == "menu" and not collection.get("paused")
+                and not collection.get("clarification") and review.story_record_entries(latest_assistant_message)):
+            # The recap introduces its own list. Suppress both optional lead-ins.
+            candidate = None
+            line = ""
+            collection.pop("interjection", None)
         if candidate and not line and not rows and not submission_error and not collection.get("paused"):
             length, source, cue, serious = candidate
             if length == len(messages) and source == latest_assistant_message:
@@ -435,14 +471,20 @@ def _render_conversation(messages, rows, state, concept, collection, submission_
 
         # A collection screen can still show details or take text without any footer actions.
         has_collection_view = collection.get("mode", "menu") != "menu"
-        if not rows and (has_collection_view or review.collection_choices(concept, collection)):
+        personality_reply = ""
+        if _is_personality_home(rows, collection):
+            personality_reply = collection.get("personality_reply", "")
+        if not rows and (has_collection_view or personality_reply or review.collection_choices(concept, collection)):
             typing_id = None
             if animate_latest_coauthor and not submission_error:
                 reply_key = f"{len(messages)}:{latest_assistant_message}"
                 reply_hash = hashlib.sha1(reply_key.encode("utf-8")).hexdigest()[:12]
                 typing_id = f"concept-collection-reply-{reply_hash}"
+                if replay_id:
+                    typing_id += f"-{replay_id}"
             review_panel = review.collection_panel(
-                concept, collection, latest_assistant_message, typing_id=typing_id, show_reaction=not submission_error
+                concept, collection, latest_assistant_message, typing_id=typing_id,
+                show_reaction=not submission_error, personality_reply=personality_reply,
             )
 
         if submission_error:
@@ -457,6 +499,12 @@ def _render_conversation(messages, rows, state, concept, collection, submission_
             animate_latest_coauthor = False
 
         def immediate(message):
+            if message.startswith("@tars:story:"):
+                return None
+            if _is_personality_home(rows, collection) and home_personality_command(
+                message, collection.get("personality_pending")
+            ):
+                return True
             if message.startswith("@tars:") or collection.get("paused"):
                 return True
             if rows:
@@ -482,13 +530,14 @@ def _render_conversation(messages, rows, state, concept, collection, submission_
 
         user_message = render_coauthor_workspace(
             message=latest_assistant_message,
-            message_id=f"concept-current-{latest_assistant_hash}",
+            message_id=f"concept-current-{latest_assistant_hash}{replay_id}",
             intro_message=startup_intro,
             command_key="concept",
             immediate_command=immediate,
             review_panel=review_panel,
             status_text=review.story_record_status(concept),
-            command_placeholder="Write your message...",
+            command_placeholder=("revision input >_" if (rows and state["step"] == "edit")
+                                 or collection.get("mode") == "edit" else "message input >_"),
             command_label="USER INPUT TERMINAL · REV 1.0",
             submit_label="SEND  ↵",
             animate=animate_latest_coauthor,
@@ -541,7 +590,7 @@ def _render_workspace_controls(concept):
 def _collection_action(message, concept, collection):
     text = message.strip().casefold()
     for number, (action, label) in enumerate(review.collection_choices(concept, collection), 1):
-        if text in (str(number), f"{number:02}", label.casefold()):
+        if text in (str(number), f"{number:02}", f"[{number:02}]", label.casefold()):
             return action
     return None
 
@@ -614,6 +663,8 @@ def _navigate_tars(target, rows, state, collection):
             state["paused"] = True
         previous_mode = collection.get("mode", "menu")
         collection["mode"] = {"home": "menu", "record": "list", "element": "item"}[target]
+        if target == "home" and not rows and previous_mode != "menu":
+            collection["replay_home_reply"] = True
         if target == "record":
             if previous_mode != "menu" and not active_review:
                 collection["mode"] = collection.get("record_mode", "list")
@@ -635,9 +686,74 @@ def _navigate_tars(target, rows, state, collection):
     st.rerun()
 
 
+def _submit_tars_navigation(user_message, concept, rows, pending_rows, state, collection):
+    """Dispatch a terminal tab, outline or impact-map click without calling TARS."""
+    target = user_message.removeprefix("@tars:")
+    collection["dialogue_action"] = "navigate"
+    if target.startswith("outline-"):
+        field = target.removeprefix("outline-")
+        if field in CONCEPT_SECTIONS:
+            _open_concept_tile(field, concept, pending_rows, state, collection)
+            st.rerun()
+        return
+    if target.startswith("impact-") and rows and not state.get("question"):
+        key = target.removeprefix("impact-")
+        for index, row in enumerate(rows):
+            if row["key"] == key:
+                state.update(step="item", paused=False, index=index)
+                st.rerun()
+        if any(warning[1] == key for warning in state["warnings"]):
+            state.update(step="inspect", paused=False, impact_focus=key)
+            st.rerun()
+        return
+    path = _tars_path(concept, rows, state, collection)
+    allowed = {action for _, action in path[:-1]}
+    if len(path) == 1:
+        allowed.update(action for _, action in _tars_home_tabs(concept, collection))
+    allowed.update(action for _, action in _tars_record_tabs(path, collection))
+    if target in allowed:
+        collection["dialogue_action"] = target
+        _navigate_tars(target, pending_rows, state, collection)
+    return
+
+
+def _record_submission_failure(error, action, submitted_text, collection):
+    """Keep the original draft and set the next terminal notice."""
+    # Refresh the terminal after a failed submission so it stops thinking.
+    collection["error_event"] = "ai_failed"
+    if isinstance(error, ValueError):
+        collection["error_event"] = "message_failed"
+        if action == "auto" and str(error).startswith("The proposed fix needs further review."):
+            collection["error_event"] = "auto_partial"
+        if "changed" in str(error).casefold() and "review" in str(error).casefold():
+            collection["error_event"] = "stale_proposal"
+    if isinstance(error, DatabaseError):
+        failure = "The project database operation failed, COOP. Check whether your change was saved before resending."
+    elif isinstance(error, AIProviderError):
+        failure = "I couldn’t get a usable response from the model, COOP. Please try again."
+    elif isinstance(error, ValueError):
+        failure = str(error)
+    else:
+        failure = "I couldn’t complete that request, COOP. Please try again."
+    if not isinstance(error, ValueError):
+        frames = extract_tb(error.__traceback__)
+        location = frames[-1] if frames else None
+        cause = error.__cause__ or error.__context__
+        logging.getLogger(__name__).error(
+            "Concept submission failed (%s, cause %s, SQLSTATE %s) in %s:%s.",
+            type(error).__name__, type(cause).__name__,
+            getattr(error, "pgcode", None) or "unavailable",
+            location.name if location else "unknown", location.lineno if location else 0,
+        )
+        if not action and not submitted_text.startswith("@tars:"):
+            st.session_state["concept_submission_draft"] = submitted_text
+    st.session_state["concept_submission_error"] = failure
+
+
 def _submit_message(services, user_id, project_id, user_message, visible_revision,
-                    rows, state, concept, collection, message_count=0):
+                    rows, state, concept, collection, message_count=0, *, story_message=False):
     if user_message:
+        submitted_text = user_message
         action = None
         try:
             collection["dialogue_action"] = "submit"
@@ -646,28 +762,14 @@ def _submit_message(services, user_id, project_id, user_message, visible_revisio
             pending_rows = rows
             if collection.get("paused"):
                 rows = []
-            if user_message.startswith("@tars:"):
-                target = user_message.removeprefix("@tars:")
-                collection["dialogue_action"] = "navigate"
-                if target.startswith("outline-"):
-                    field = target.removeprefix("outline-")
-                    if field in CONCEPT_SECTIONS:
-                        _open_concept_tile(field, concept, pending_rows, state, collection)
-                        st.rerun()
-                    return
-                path = _tars_path(concept, rows, state, collection)
-                allowed = {action for _, action in path[:-1]}
-                if len(path) == 1:
-                    allowed.update(action for _, action in _tars_home_tabs(concept, collection))
-                allowed.update(action for _, action in _tars_record_tabs(path, collection))
-                if target in allowed:
-                    collection["dialogue_action"] = target
-                    _navigate_tars(target, pending_rows, state, collection)
+            if not story_message and user_message.startswith("@tars:"):
+                _submit_tars_navigation(user_message, concept, rows, pending_rows, state, collection)
                 return
             review_context = None
             recover = False
             if not rows:
-                action = _collection_action(user_message, concept, collection)
+                if not story_message:
+                    action = _collection_action(user_message, concept, collection)
                 if action == "recover":
                     recover = True
                     collection["dialogue_action"] = "recover"
@@ -718,8 +820,10 @@ def _submit_message(services, user_id, project_id, user_message, visible_revisio
                     collection["mode"] = "menu"
             action = None
             if rows:
-                choice = _clarification_choice(user_message, state)
-                action = review.natural_command(user_message, state) or review.command(user_message, state)
+                choice = None
+                if not story_message:
+                    choice = _clarification_choice(user_message, state)
+                    action = review.natural_command(user_message, state) or review.command(user_message, state)
                 if state.get("decision_scope") and choice:
                     action = state["decision_scope"][choice]
                 if action == "clarify_keep":
@@ -813,6 +917,7 @@ def _submit_message(services, user_id, project_id, user_message, visible_revisio
                 collection.pop("interjection_candidate", None)
                 collection.pop("delivery_situation", None)
                 collection.pop("clarification_structural", None)
+                collection.pop("clarification_threat_level", None)
                 if recover:
                     collection["recovery_outcome"] = "recover_missing"
                     collection["recovery_attempt"] = True
@@ -828,9 +933,11 @@ def _submit_message(services, user_id, project_id, user_message, visible_revisio
                     collection["focus_message"] = response.response.strip()
                     collection["focused_sections"] = response.focused_sections
                 if response and response.needs_clarification and response.clarification_options:
-                    collection["clarification_structural"] = any(
-                        impact.level == "III" for impact in response.impacts
+                    collection["clarification_threat_level"] = max(
+                        (impact.level for impact in response.impacts if impact.level in review.LEVELS),
+                        default=None,
                     )
+                    collection["clarification_structural"] = collection["clarification_threat_level"] == "III"
                     collection["clarification"] = response.clarification_options[:3]
                     collection["clarification_message"] = response.response.strip()
                 if rows and action not in ("confirm", "discard"):
@@ -844,15 +951,7 @@ def _submit_message(services, user_id, project_id, user_message, visible_revisio
             st.rerun()
 
         except Exception as error:
-            # Refresh the terminal after a failed submission so it stops thinking.
-            collection["error_event"] = "ai_failed"
-            if isinstance(error, ValueError):
-                collection["error_event"] = "message_failed"
-                if action == "auto" and str(error).startswith("The proposed fix needs further review."):
-                    collection["error_event"] = "auto_partial"
-                if "changed" in str(error).casefold() and "review" in str(error).casefold():
-                    collection["error_event"] = "stale_proposal"
-            st.session_state["concept_submission_error"] = str(error) if isinstance(error, ValueError) else "I couldn’t complete that request, COOP. Please try again."
+            _record_submission_failure(error, action, submitted_text, collection)
             st.rerun()
 
 
@@ -875,6 +974,7 @@ def render_workspace(services, user_id, project_id, concept, messages):
         origin_field = state.get("origin_field")
         previous = state
         state = review.begin(rows, warnings)
+        state["details"] = concept.pending_changes.get("_impact", [])
         if rows and "carry" in previous:
             review.restore_choices(state, rows, previous)
         if rows and origin_field:
@@ -931,13 +1031,12 @@ def render_workspace(services, user_id, project_id, concept, messages):
         collection["mode"] = "menu"
     visible_rows = rows if not collection["paused"] else []
     levels = {}
-    if state["step"] != "ready":
-        for impact in concept.pending_changes.get("_impact", []):
-            area, _, field = impact["section"].partition(".")
-            if area == "concept" and impact.get("reason", "").strip():
-                levels[field] = max(levels.get(field, ""), impact["level"])
+    for level, key, _ in warnings:
+        area, _, field = key.partition(".")
+        if area == "concept":
+            levels.setdefault(field, level)
     fields = _outline_focus(concept, visible_rows, state, collection, messages)
-    completed_sections, timeline_items = _build_timeline(concept, levels)
+    completed_sections, timeline_items = _build_timeline(concept, levels, rows=rows, review_state=state)
     render_workspace_styles()
     st.html(focus_styles(_focus_groups(fields)))
 
@@ -971,6 +1070,31 @@ def render_workspace(services, user_id, project_id, concept, messages):
             before = deepcopy(preferences)
             refresh_reaction(st.session_state, concept, rows, state, collection, submission_error, messages)
             user_message = _render_conversation(messages, visible_rows, state, concept, collection, submission_error)
+            story_message = bool(user_message and user_message.startswith("@tars:story:"))
+            if story_message:
+                mode = collection.get("mode", "menu")
+                field = collection.get("field")
+                reading_item = mode == "item" and field not in missing_fields(concept)
+                if not visible_rows and (mode in ("list", "confirmed") or reading_item):
+                    collection["mode"] = "menu"
+                user_message = user_message.removeprefix("@tars:story:")
+            if user_message and not story_message and _is_personality_home(visible_rows, collection):
+                choice = _collection_action(user_message, concept, collection)
+                command = None
+                if choice is None or choice.startswith("personality_"):
+                    previous_reply = ""
+                    for message in reversed(messages):
+                        if message.role == "assistant":
+                            previous_reply = str(message.content or "")[:600]
+                            break
+                    command = resolve_home_personality_command(user_message, collection, previous_reply)
+                if command:
+                    collection["personality_reply"] = apply_home_personality_command(command, collection)
+                    st.rerun()
+            if user_message:
+                collection.pop("personality_reply", None)
+                collection.pop("personality_pending", None)
+                collection.pop("personality_clarification", None)
             if user_message and not user_message.startswith("@tars:"):
                 preferences["behavior"]["last_active"] = time()
             if preferences != before:
@@ -985,7 +1109,7 @@ def render_workspace(services, user_id, project_id, concept, messages):
             st.session_state["concept_submission_error"] = "The proposal changed. Review it again, COOP."
             st.rerun()
         _submit_message(services, user_id, project_id, user_message, visible_revision,
-                        rows, state, concept, collection, len(messages))
+                        rows, state, concept, collection, len(messages), story_message=story_message)
 
 
 # ============================================================
@@ -999,5 +1123,68 @@ def render_workspace(services, user_id, project_id, concept, messages):
 #    Rerun, then leave and reopen. Only re-entry should draw a new question.
 # 4. Collect sections and confirm one, then all seven. Check empty sections cannot be confirmed.
 # 5. Reopen the workspace and verify the opening message is not duplicated.
+#    A welcome that asks for an idea pulses Story Idea while its status stays NOT STARTED.
+#    A welcome offering an idea, genre or world pulses all three tiles.
 # 6. Collect seven drafts, then confirm World. One frame splits into rows 1-2 and 4-7.
-# 7. Skip a review item, then resolve one. Only the current item pulses and resolved rows fade.
+# 7. Inspect an edit with a related warning. Verify the warning has a status and only the requested change pulses.
+
+if __name__ == "__main__":
+    from types import SimpleNamespace
+
+    proposal_rows = review.affected({
+        "story_idea": {"previous": "Orra at dawn.", "value": "Night City at dawn."},
+        "world": {"previous": "Orra", "value": "Night City"},
+        "_adjustments": ["concept.world"],
+    })
+    proposal = review.begin(proposal_rows, [("II", "concept.atmosphere", "The city's tone will change.")])
+    proposal_focus = _outline_focus(None, proposal_rows, proposal, {}, [])
+    print("Requested change outline focus", proposal_focus)
+    assert proposal_focus == {"story_idea"}
+    proposal.update(step="item", index=1)
+    assert _outline_focus(None, proposal_rows, proposal, {}, []) == set()
+
+    welcome = ("Glad to be along for the ride, Coop. What's on your mind for this new story? "
+               "Feel free to share any ideas or inspirations you have.")
+    for text, suggested, expected in (
+        (welcome, [], {"story_idea"}),
+        ("Perhaps you can start by sharing a brief idea or theme you have in mind.", [], {"story_idea"}),
+        ("Share your inspirations.", [], {"story_idea"}),
+        ("Which genre interests you?", [], {"genre"}),
+        ("Where does your story take place?", [], {"world"}),
+        ("Who is your story about?", [], {"main_characters"}),
+        ("What mood should we establish?", [], {"atmosphere"}),
+        ("What stands in their way?", [], {"main_conflict"}),
+        ("Where do you want the story to go?", [], {"story_direction"}),
+        ("Who takes the lead?", ["main_characters"], {"main_characters"}),
+        ("Share any ideas, genres or settings you like.", ["story_idea"], {"story_idea", "genre", "world"}),
+        ("Do you have a story idea or concept in mind, or should we start with the genre first?",
+         ["genre"], {"story_idea", "genre"}),
+        ("What story idea and genre would you like to explore?", [], {"story_idea", "genre"}),
+        ("Welcome aboard, Coop.", [], set()),
+    ):
+        messages = [SimpleNamespace(role="assistant", content=text)]
+        focus = _question_focus(messages, {"focus_message": text, "focused_sections": suggested})
+        print("Opening focus", text, focus)
+        assert focus == expected
+
+    remaining = ["main_characters", "atmosphere", "main_conflict", "story_direction"]
+    for text, expected in (
+        ("We've established the genre, world, and story idea. Now, let's delve into the main "
+         "characters and atmosphere. Who are the key players in this narrative, and what kind "
+         "of atmosphere are you aiming for?", {"main_characters", "atmosphere"}),
+        ("You've outlined a compelling cast of characters, Coop. Let's focus on the atmosphere "
+         "next. How do you envision the mood and tone of the story?", {"atmosphere"}),
+        ("Who are the key players?", {"main_characters"}),
+        ("Could you share the direction you envision for the story?", {"story_direction"}),
+        ("We can keep it distinct from the mood. Let me know which element to explore next.", set()),
+        ("The world is established. How do you envision the mood and tone?", {"atmosphere"}),
+        ("Let's explore the main conflict and story direction. Which comes first?",
+         {"main_conflict", "story_direction"}),
+        ("We've established the genre, world, and story idea. What's next?", set()),
+    ):
+        messages = [SimpleNamespace(role="user", content="My draft"),
+                    SimpleNamespace(role="assistant", content=text)]
+        for collection in ({"focus_message": text, "focused_sections": remaining}, {}):
+            focus = _question_focus(messages, collection)
+            print("Follow-up focus", text, focus)
+            assert focus == expected

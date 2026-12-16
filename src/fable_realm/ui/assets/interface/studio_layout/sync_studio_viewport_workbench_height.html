@@ -105,7 +105,8 @@
             const workspaceStyle = appWindow.getComputedStyle(workspace);
             const bottomGap = Number.parseFloat(workspaceStyle.getPropertyValue('--fable-stage-bottom-gap'));
             const viewportHeight = appWindow.innerHeight - rowTop - bottomGap;
-            const panelHeight = viewportHeight;
+            // Keep the workbench compact on tall displays as well.
+            const panelHeight = Math.min(viewportHeight, 521);
             if (panelHeight < 240) return;
             const height = `${panelHeight}px`;
             const fillHeight = {

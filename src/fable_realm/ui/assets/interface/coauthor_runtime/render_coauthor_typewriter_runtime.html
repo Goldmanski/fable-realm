@@ -5,6 +5,7 @@
       // programmatic focus there unless the host iframe delegates the feature.
       // Set permission on this runtime iframe, then reload its srcdoc once so
       // the new document inherits it before autofocus runs.
+      const embeddedTerminal = window.fableStudioTerminal;
       const focusPolicy = "focus-without-user-activation";
       try {
         const runtimeFrame = window.frameElement;
@@ -19,7 +20,7 @@
         const frameSource = runtimeFrame?.getAttribute("srcdoc");
 
         if (
-          runtimeFrame &&
+          !embeddedTerminal && runtimeFrame &&
           !alreadyDelegated &&
           parentAllowsFocus &&
           frameSource !== null
@@ -40,10 +41,69 @@
       }
 
       const appDocument = (() => {
-        try { return window.parent.document; }
+        try { return embeddedTerminal ? document : window.parent.document; }
         catch (error) { return document; }
       })();
       const appWindow = appDocument.defaultView || window;
+      const coauthorFormSubmit = input => {
+        const form = input?.closest("form, [data-testid='stForm']");
+        return form?.querySelector("button[kind^='secondaryFormSubmit'], [data-testid='stFormSubmitButton'] button")
+          || Array.from(form?.querySelectorAll("button") || []).find(button => button.type === "submit");
+      };
+      const submitCoauthorText = (input, submit, text) => {
+        input.focus({preventScroll:true});
+        const setter = Object.getOwnPropertyDescriptor(appWindow.HTMLTextAreaElement.prototype, "value").set;
+        setter.call(input, text);
+        input.dispatchEvent(new appWindow.Event("input", {bubbles:true}));
+        input.dispatchEvent(new appWindow.Event("change", {bubbles:true}));
+        appWindow.requestAnimationFrame(() => submit.click());
+      };
+
+      if (!appDocument.getElementById("tars-navigation-styles")) {
+        const styles = appDocument.createElement("style");
+        styles.id = "tars-navigation-styles";
+        styles.textContent = `html[data-tars-navigation-pending] .fable-coauthor-bubble > * {opacity:0!important; pointer-events:none!important}
+html[data-tars-navigation-wait] .fable-coauthor-bubble::after {
+    content:""; position:absolute; top:14px; left:16px; width:8px; height:16px;
+    background:#59b96d; animation:tars-navigation-cursor-blink 1.05s steps(1,end) infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+    html[data-tars-navigation-wait] .fable-coauthor-bubble::after {animation:none}
+}
+@keyframes tars-navigation-cursor-blink {50% {opacity:0}}`;
+        appDocument.head.appendChild(styles);
+      }
+
+      function finishNavigationRefresh() {
+        const pending = appWindow.__tarsNavigationRefresh;
+        if (!pending) return;
+        appWindow.__tarsNavigationRefresh = null;
+        appWindow.clearTimeout(pending.cursorTimer);
+        appWindow.clearTimeout(pending.timeout);
+        appDocument.documentElement.removeAttribute("data-tars-navigation-pending");
+        appDocument.documentElement.removeAttribute("data-tars-navigation-wait");
+      }
+
+      function beginNavigationRefresh(input) {
+        const workspace = input.closest('[class*="st-key-fable-coauthor-workspace-"]');
+        const output = workspace?.querySelector(".fable-coauthor-bubble");
+        if (!output) return "";
+        finishNavigationRefresh();
+        const ticket = Array.from(appWindow.crypto.getRandomValues(new Uint8Array(16)),
+          byte => byte.toString(16).padStart(2, "0")).join("");
+        const pending = {ticket};
+        appWindow.__tarsNavigationRefresh = pending;
+        appWindow.__tarsEndCopy?.();
+        appWindow.__tarsEndTransition?.();
+        const root = appDocument.documentElement;
+        root.setAttribute("data-tars-navigation-pending", "");
+        pending.cursorTimer = appWindow.setTimeout(() => {
+          root.setAttribute("data-tars-navigation-wait", "");
+        }, 300);
+        pending.timeout = appWindow.setTimeout(finishNavigationRefresh, 120000);
+        return ticket;
+      }
+
       // Use the same Streamlit form for mouse, keyboard and conversational actions.
       if (appDocument.coopClick) appDocument.removeEventListener("click", appDocument.coopClick);
       appDocument.coopClick = (event) => {
@@ -51,9 +111,7 @@
         if (!option) return;
         const key = option.dataset.tarsKey || "concept";
         const input = appDocument.querySelector(".st-key-fable-coauthor-input-panel-" + CSS.escape(key) + " textarea");
-        const form = input?.closest("form, [data-testid='stForm']");
-        const submit = form?.querySelector("button[kind^='secondaryFormSubmit'], [data-testid='stFormSubmitButton'] button")
-          || Array.from(form?.querySelectorAll("button") || []).find(b => b.type === "submit");
+        const submit = coauthorFormSubmit(input);
         if (!input || !submit || submit.disabled) return;
         if (input.value.trim()) {
           input.focus();
@@ -78,12 +136,9 @@
           }
           return;
         }
-        input.focus({preventScroll:true});
-        const setter = Object.getOwnPropertyDescriptor(appWindow.HTMLTextAreaElement.prototype, "value").set;
-        setter.call(input, option.dataset.coop || "@tars:" + option.dataset.tarsTarget);
-        input.dispatchEvent(new appWindow.Event("input", {bubbles:true}));
-        input.dispatchEvent(new appWindow.Event("change", {bubbles:true}));
-        appWindow.requestAnimationFrame(() => submit.click());
+        const ticket = beginNavigationRefresh(input);
+        const command = option.dataset.coop || "@tars:" + option.dataset.tarsTarget;
+        submitCoauthorText(input, submit, ticket ? "@tars-nav:" + ticket + ":" + command : command);
       };
       appDocument.addEventListener("click", appDocument.coopClick);
       appWindow.requestAnimationFrame(() => {
@@ -303,8 +358,10 @@
       };
 
       const finishCursor = (target, nodes, state) => {
-        if (target.classList.contains('coop-collection-response')) {
-          target.setAttribute('data-typewriter-complete', 'true');
+        target.setAttribute('data-typewriter-complete', 'true');
+        const decision = target.closest('.coop-decision');
+        const restingCursor = target.querySelector('.coop-cursor') || decision?.querySelector('.coop-prompt');
+        if (restingCursor) {
           target.querySelector('.fable-coauthor-cursor')?.remove();
         } else {
           positionCursor(target, nodes, state.segments, state.fullText.length);
@@ -406,6 +463,7 @@
           finishCursor(currentTarget, currentNodes, state);
           state.timerId = null;
           state.lastProgressAt = appWindow.Date.now();
+          state.onFinish?.();
           const nextTargetId = currentTarget.getAttribute('data-typewriter-next');
           if (nextTargetId && !state.followupScheduled) {
             state.followupScheduled = true;
@@ -430,6 +488,7 @@
           return true;
         };
 
+        state.finish = finish;
         if (appWindow.matchMedia('(prefers-reduced-motion: reduce)').matches) {
           return finish();
         }
@@ -631,18 +690,24 @@
       const readCopies = appWindow.__tarsReadCopies ||= new Set();
       const stageCopy = (bubble, previous, snapshot, wait) => {
         appWindow.__tarsEndCopy?.();
-        const prompt = bubble.querySelector(".coop-prompt");
+        const restingCursors = Array.from(bubble.querySelectorAll(".coop-cursor"));
         const read = [], write = [], live = [], shadowed = [];
+        const parallel = bubble.hasAttribute("data-tars-parallel-copy");
         const highlights = appWindow.CSS.highlights;
         const hidden = highlights && new appWindow.Highlight();
         const pulse = highlights && new appWindow.Highlight();
         const parts = Array.from(bubble.querySelectorAll(copySelector));
+        if (bubble.matches(".bios-screen")) {
+          const hint = bubble.parentElement.querySelector(".bios-command small[data-tars-copy]");
+          if (hint) parts.push(hint);
+        }
         const active = bubble.querySelector('[data-typewriter-next]');
         if (active) live.push(active);
         for (const el of parts) {
           if (el.closest("[data-thinking=true]") || active?.dataset.typewriterNext === el.id) continue;
           const id = el.dataset.messageId || el.id;
-          const original = states.get(id)?.fullText || el.innerText;
+          const reviewPrompt = el.hasAttribute("data-tars-review-prompt");
+          const original = states.get(id)?.fullText || (reviewPrompt ? el.textContent : el.innerText);
           const key = original.trim().replace(/\s+/g," ");
           if (!key) continue;
           snapshot.copies.add(key);
@@ -651,7 +716,10 @@
             live.push(el);
             continue;
           }
-          const unread = fresh && !readCopies.has(key);
+          const reviewSpeech = el.closest(".coop-review-speech");
+          const enteredReview = reviewSpeech && snapshot.reviewView !== previous?.reviewView;
+          // The waiting line follows the reply on every review entry and after new speech.
+          const unread = fresh && (enteredReview || (reviewPrompt && write.length > 0) || !readCopies.has(key));
           if (!hidden || (!unread && previous?.copies?.has(key))) continue;
           const range = appDocument.createRange();
           range.selectNodeContents(el);
@@ -665,7 +733,8 @@
           if (unread) write.push(item);
           else read.push(item);
         }
-        if (!live.length && !write.length && !read.length && (!prompt || previous?.area===snapshot.area)) return;
+        bubble.querySelector("[data-tars-prompt-pending]")?.removeAttribute("data-tars-prompt-pending");
+        if (!live.length && !write.length && !read.length && (!restingCursors.length || previous?.area===snapshot.area)) return;
         if (hidden) {
           if (!appDocument.getElementById("tars-copy-style")) {
             const style = appDocument.createElement("style");
@@ -676,13 +745,14 @@
           highlights.set("tars-hidden",hidden);
           highlights.set("tars-scan",pulse);
         }
-        if (prompt) prompt.style.visibility="hidden";
+        restingCursors.forEach(caret => { caret.style.visibility = "hidden"; });
         for (const el of live) {
           el.__tarsPending=true;
           el.style.visibility="hidden";
         }
         const events = ["pointerdown","wheel","keydown","touchstart"];
-        let timer, cursor, ended=false;
+        let timer, cursor, ended=false, resolveCopy;
+        const copyFinished = new Promise(resolve => { resolveCopy = resolve; });
         const finish = (event) => {
           if (ended) return;
           ended=true;
@@ -692,7 +762,7 @@
             part.style.setProperty("text-shadow",value,priority);
           highlights?.delete("tars-hidden");
           highlights?.delete("tars-scan");
-          if (prompt) prompt.style.removeProperty("visibility");
+          restingCursors.forEach(caret => caret.style.removeProperty("visibility"));
           for (const name of events) appDocument.removeEventListener(name,finish,true);
           if (event && !event.target?.closest?.("button")) {
             for (const item of write) readCopies.add(item.key);
@@ -703,6 +773,7 @@
             if (el.isConnected) startTarget(el);
           }
           appWindow.__tarsEndCopy=null;
+          resolveCopy();
         };
         appWindow.__tarsEndCopy=finish;
         for (const name of events) appDocument.addEventListener(name,finish,true);
@@ -751,7 +822,10 @@
         const scan = () => {
           if (!read.length) return type();
           const lines=[];
+          const lineCounts = new Map();
           for (const item of read) {
+            const column = parallel ? item.el.closest("[data-tars-copy-column]") : bubble;
+            let order = lineCounts.get(column) || 0;
             let last=-Infinity;
             for (const node of getNodes(item.el)) {
               const probe=appDocument.createRange();
@@ -764,18 +838,21 @@
                 if (!r.width) continue;
                 if (r.top>last+3) {
                   last=r.top;
-                  lines.push({item,range:probe.cloneRange()});
+                  lines.push({item,range:probe.cloneRange(),order:order++});
                 } else lines.at(-1).range.setEnd(node,offset);
               }
             }
+            lineCounts.set(column, order);
           }
+          lines.sort((first, second) => first.order - second.order);
+          const lastOrder = lines.at(-1)?.order || 0;
           const start=appWindow.performance.now();
-          const step=Math.min(75,560/Math.max(1,lines.length-1));
+          const step=Math.min(75,560/Math.max(1,lastOrder));
           let index=0;
           const reveal = () => {
             pulse.clear();
             const elapsed=appWindow.performance.now()-start;
-            while (index<lines.length && index*step<=elapsed) {
+            while (index<lines.length && lines[index].order*step<=elapsed) {
               const {item,range}=lines[index++];
               item.range.setStart(range.endContainer,range.endOffset);
               pulse.add(range);
@@ -790,6 +867,7 @@
           reveal();
         };
         later(scan,wait);
+        return copyFinished;
       };
 
       // Measure only visible glyphs. A drop owns its destination for the whole flight.
@@ -803,24 +881,23 @@
         let node;
         while ((node = walker.nextNode())) {
           const el = node.parentElement;
-          if (!node.data.trim() || el.closest("style,script,[hidden],.fable-coauthor-cursor")) continue;
+          if (!node.data.trim() || el.closest("style,script,[hidden],.fable-coauthor-cursor,[data-tars-binary-ignore]")) continue;
           if (el.closest(copySelector) || el.closest(".coop-prompt,.fable-coauthor-system-intro")) continue;
           const writer = el.closest('[data-typewriter="true"]');
           if (writer && states.get(writer.dataset.messageId || writer.id)?.running) continue;
           const style = appWindow.getComputedStyle(el);
           if (style.visibility !== "visible") continue;
-          const limit = clip?.contains(el) ? bounds : box;
+          const limit = clip?.contains(el) ? bounds : (el.closest(".coop-impact-map")?.getBoundingClientRect() || box);
           range.selectNodeContents(node);
           const lines = range.getClientRects();
           if (!lines.length || lines[0].top >= limit.bottom || lines[lines.length-1].bottom <= limit.top) continue;
           const button = el.closest("button");
           const meter = el.closest(".coop-meter");
           const heading = el.closest(".fable-tars-status");
-          const zone = button ? "button" : meter ? "meter" : heading ? "heading" : "body";
+          const biosRow = el.closest(".bios-row");
+          const zone = button ? "button" : (meter || biosRow) ? "meter" : heading ? "heading" : "body";
           const label = button ? node.data.replace(/^\[\d+\] /,"") : node.data;
           const prefix = node.data.length - label.length;
-          const origin = button ? button.getBoundingClientRect().top-box.top :
-            clip?.contains(el) ? bounds.top-box.top : 0;
           const font = style.fontWeight + " " + style.fontSize + " " + style.fontFamily;
           const chars = segmenter ? segmenter.segment(node.data) : node.data;
           // A title can grow while its status or section name stays the same.
@@ -853,34 +930,110 @@
             }
             const id = slot + ":" + position + ":" + ch;
             targets.push({x:r.left-box.left,y:r.top-box.top,w:r.width,h:r.height,ch,font,
-                          id,zone,origin});
+                          id,zone});
           }
         }
-        for (const el of bubble.querySelectorAll(".fable-tars-status, .coop-decision-footer nav, .coop-entry, .coop-warning, img")) {
+        for (const meter of bubble.querySelectorAll("[data-tars-binary-meter]")) {
+          const r = meter.getBoundingClientRect();
+          const segment = r.width / 20;
+          if (segment <= 2 || !r.height) continue;
+          const height = 14; // Match the visible rail inside the range control.
+          for (let index = 0; index < 20; index++) {
+            targets.push({
+              x:r.left-box.left+segment*index, y:r.top-box.top+(r.height-height)/2,
+              w:segment-2, h:height, id:"bios-meter:"+meter.name+":"+index, zone:"meter",
+            });
+          }
+        }
+        for (const segment of bubble.querySelectorAll("[data-tars-binary-segments] > *")) {
+          const r = segment.getBoundingClientRect();
+          if (!r.width || !r.height) continue;
+          targets.push({x:r.left-box.left,y:r.top-box.top,w:r.width,h:r.height,
+                        id:"load-segment:"+targets.length,zone:"meter",segment});
+        }
+        const lineSelector = ".fable-tars-status, .coop-decision-footer nav, .coop-review nav, .coop-entry, " +
+          ".coop-warning, .bios-note, .bios-actions, .coop-affected-entry, .coop-compare > section, " +
+          ".coop-related-impacts, .coop-impact-map, .coop-map-content ul ul, .coop-map-legend, img, [data-tars-binary-outline]";
+        const outlines = Array.from(bubble.querySelectorAll(lineSelector));
+        if (bubble.matches("[data-tars-binary-outline]")) outlines.unshift(bubble);
+        for (const el of outlines) {
           if (el.closest(copySelector)) continue;
           const r = el.getBoundingClientRect();
-          const limit = clip?.contains(el) ? bounds : box;
-          if (r.bottom<=limit.top || r.top>=limit.bottom || !r.width) continue;
-          const x = r.left-box.left, y = r.top-box.top;
-          if (el.matches("img,.coop-cursor")) {
-            targets.push({x,y,w:r.width,h:r.height,icon:el,id:el.src || "cursor",
-                          origin:limit.top-box.top});
-          } else if (el.matches(".coop-warning")) {
-            for (let dy=0;dy<Math.min(r.bottom,limit.bottom)-r.top;dy+=6)
-              targets.push({x,y:y+dy,w:2,h:6,line:true});
-          } else {
-            const bottom = el.matches(".fable-tars-status");
-            const line = bottom ? r.bottom-1 : r.top;
-            if (line<limit.top || !parseFloat(appWindow.getComputedStyle(el)[bottom?"borderBottomWidth":"borderTopWidth"])) continue;
-            // Dashes form locally, without creating columns of rain across empty space.
-            for (let dx=0;dx<r.width;dx+=6)
-              targets.push({x:x+dx,y:line-box.top,w:6,h:1,line:true});
+          const limit = clip?.contains(el) ? bounds : (el.closest(".coop-impact-map")?.getBoundingClientRect() || box);
+          if (r.bottom <= limit.top || r.top >= limit.bottom || !r.width) continue;
+          if (el.matches("img")) {
+            targets.push({x:r.left-box.left,y:r.top-box.top,w:r.width,h:r.height,icon:el,id:el.src});
+            continue;
+          }
+          const style = appWindow.getComputedStyle(el);
+          for (const side of ["Top", "Bottom", "Left", "Right"]) {
+            const width = parseFloat(style["border"+side+"Width"]);
+            if (!width || style["border"+side+"Style"] === "none") continue;
+            const vertical = side === "Left" || side === "Right";
+            const start = vertical ? Math.max(r.top,limit.top) : r.left;
+            const end = vertical ? Math.min(r.bottom,limit.bottom) : r.right;
+            const cross = side === "Top" ? r.top : side === "Bottom" ? r.bottom-width :
+              side === "Left" ? r.left : r.right-width;
+            if (!vertical && (cross < limit.top || cross >= limit.bottom)) continue;
+            // Draw the rule on its own layer, separate from the falling digits.
+            if (!vertical && ["dashed", "dotted"].includes(style["border"+side+"Style"])) {
+              targets.push({x:start-box.left,y:cross-box.top,w:end-start,h:width,
+                line:true,separator:{element:el,side:side.toLowerCase(),
+                  paint: width + "px " + style["border"+side+"Style"] + " " + style["border"+side+"Color"]},
+                id:"separator:"+side+":"+el.className});
+              continue;
+            }
+            for (let position=start; position<end; position+=6) {
+              const length = Math.min(6,end-position);
+              targets.push({x:(vertical?cross:position)-box.left,y:(vertical?position:cross)-box.top,
+                w:vertical?width:length,h:vertical?length:width,line:true,
+                id:"line:"+side+":"+el.className+":"+Math.round(position-start)});
+            }
           }
         }
         return targets;
       };
 
-      const transition = (bubble) => {
+      const replayHomeReply = (bubble) => {
+        // The boot sequence already owns the cursor and will start the reply.
+        if (bubble.querySelector(".fable-coauthor-system-intro")) return;
+        const reply = bubble.querySelector("[data-tars-home-reply]")
+          || bubble.querySelector(".coop-collection-response")
+          || bubble.querySelector(".fable-coauthor-response:not(:has(.coop-decision))");
+        if (!reply) return;
+        const oldId = reply.dataset.messageId || reply.id;
+        const oldState = states.get(oldId);
+        if (!(oldState?.fullText || reply.textContent).trim()) return;
+        if (oldState?.running) {
+          // Finish the old run before assigning the reply a new playback id.
+          appWindow.clearTimeout(oldState.timerId);
+          writePrefix(getNodes(reply), oldState.segments, oldState.fullText.length);
+          oldState.running = false;
+          oldState.complete = true;
+        }
+        appWindow.__tarsHomeReplaySequence = (appWindow.__tarsHomeReplaySequence || 0) + 1;
+        const id = "tars-home-replay-" + appWindow.__tarsHomeReplaySequence;
+        // Keep the DOM id: it anchors the terminal's typography and color.
+        if (!reply.id) reply.id = id;
+        reply.dataset.messageId = id;
+        reply.dataset.typewriter = "true";
+        reply.removeAttribute("data-typewriter-complete");
+        reply.classList.add("fable-coauthor-animated", "coop-collection-response");
+      };
+
+      const conceptEntryIsCovered = (bubble) => {
+        if (!bubble?.closest(".st-key-concept_workspace")) return false;
+        if (appDocument.getElementById("fable-concept-intro-transition-overlay")) return true;
+        const spinner = appDocument.querySelector('[data-testid="stMain"] [data-testid="stSpinner"]');
+        return Boolean(spinner?.getClientRects().length);
+      };
+
+      const transition = (bubble, {reveal = false} = {}) => {
+        if (appWindow.__tarsNavigationRefresh && !bubble.matches(".bios-screen")) return;
+        if (conceptEntryIsCovered(bubble)) {
+          bubble.__tarsEntryCovered = true;
+          return;
+        }
         const workspace = bubble.closest('[class*="st-key-fable-coauthor-workspace-"]');
         if (!workspace || bubble.querySelector('[data-thinking="true"]')) return;
         const title = bubble.querySelector(".fable-tars-status");
@@ -889,53 +1042,84 @@
         compilerStates.delete(key);
         // Streamlit updates the navigation before the response. Compare the
         // rendered panel itself so a new tab cannot replay the outgoing view.
-        const area = key.slice(prefix.length).split("-")[0];
+        const view = key.slice(prefix.length).split("-")[0];
+        const setup = bubble.matches(".bios-screen");
+        const area = setup ? view + ":bios" : view;
         const box = bubble.getBoundingClientRect();
         if (box.width<40 || box.height<30) return;
         const content = bubble.querySelector(".coop-decision");
         const response = bubble.querySelector(".fable-coauthor-response");
         const body = content?.querySelector(".coop-decision-content") || response;
-        const writer = content ? body?.querySelector(".coop-collection-response") : response;
+        const writer = setup
+          ? bubble.querySelector(".bios-note .coop-collection-response")
+          : content ? content.querySelector(".coop-collection-response,[data-tars-home-reply]") : response;
         const messageId = writer?.dataset.messageId || writer?.id;
         // A live reply can be mounted again as saved text on the next rerun.
         // Its full message is stable while the typewriter advances.
-        const message = states.get(messageId)?.fullText || writer?.textContent || body?.textContent || "";
+        const message = states.get(messageId)?.fullText || writer?.textContent || content?.textContent || body?.textContent || "";
         const route = JSON.stringify([
           area, title?.textContent, content?.querySelector("nav")?.textContent,
+          Boolean(content?.querySelector(".coop-impact-map[open]")),
           message.trim().replace(/\s+/g, " ")
         ]);
-        const previous = appWindow.__tarsSnapshot;
+        const tab = workspace.querySelector("[data-bios-current-tab]")?.dataset.biosCurrentTab;
+        const previous = reveal ? null : appWindow.__tarsSnapshot;
         bubble.__readyForType = true;
-        if (previous?.route === route && bubble.__tarsPresented) return;
-        if (previous?.route === route && !appWindow.__tarsEndCopy) {
-          if (!bubble.__tarsPresented) {
-            bubble.__tarsPresented=true;
-            bubble.querySelectorAll(selector).forEach(startTarget);
-          }
-          return;
-        }
+        if (previous?.route === route && previous.tab === tab && bubble.__tarsPresented) return;
         bubble.__tarsPresented=true;
         appWindow.__tarsEndCopy?.();
-        appDocument.getElementById("tars-binary-transition")?.remove();
+        appWindow.__tarsEndTransition?.();
         if (appWindow.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-          appWindow.__tarsSnapshot = {route,area,ids:new Set()};
+          appWindow.__tarsSnapshot = {route,area,tab,positions:new Map()};
           bubble.querySelectorAll(selector).forEach(startTarget);
           return;
         }
         const partial = previous?.area === area;
-        const cells = terminalTargets(bubble,box);
-        const ids = new Set(cells.map(cell => cell.id));
-        const snapshot = appWindow.__tarsSnapshot = {route,area,ids,copies:new Set()};
+        // An embedded workspace includes channel labels outside its animated panels.
+        // Exclude those cells before masking, landing and decoding.
+        const panelBounds = Array.from(bubble.querySelectorAll("[data-tars-binary-region]"),
+          panel => panel.getBoundingClientRect());
+        const cells = terminalTargets(bubble,box).filter(cell => !panelBounds.length ||
+          panelBounds.some(panel => cell.x + box.left >= panel.left + 1 &&
+            cell.x + cell.w + box.left <= panel.right - 1 &&
+            cell.y + box.top >= panel.top + 1 && cell.y + cell.h + box.top <= panel.bottom - 1));
+        const positions = new Map();
+        const headerBounds = title?.getBoundingClientRect();
+        let headerSignature;
+        const isHeaderCell = cell => headerBounds && cell.y < headerBounds.bottom - box.top;
+        if (content?.hasAttribute("data-coop-review-layout") && headerBounds) {
+          const headerCells = cells.filter(isHeaderCell);
+          headerSignature = JSON.stringify(headerCells.map(cell =>
+            [cell.id, Math.round(cell.x), Math.round(cell.y), Math.round(cell.w), Math.round(cell.h)]));
+        }
+        const redrawHeader = headerSignature !== undefined && headerSignature !== previous?.headerSignature;
         const targets = [], fixed = [];
         for (const cell of cells) {
-          const retained = partial && (cell.line || previous.ids.has(cell.id));
-          (retained ? fixed : targets).push(cell);
+          // Coordinates are relative to the terminal, so moving the entire window
+          // preserves the snapshot. Allow small subpixel layout differences.
+          const id = cell.id || "divider:" + Math.round(cell.x);
+          const oldPositions = previous?.positions?.get(id);
+          const retained = partial && !(redrawHeader && isHeaderCell(cell)) && oldPositions?.some(old =>
+            Math.abs(old.x-cell.x) <= 1 && Math.abs(old.y-cell.y) <= 1 &&
+            Math.abs(old.w-cell.w) <= 1 && Math.abs(old.h-cell.h) <= 1);
+          if (!positions.has(id)) positions.set(id, []);
+          positions.get(id).push({x:cell.x,y:cell.y,w:cell.w,h:cell.h});
+          const keep = cell.separator ? partial && previous.tab === tab : retained;
+          (keep ? fixed : targets).push(cell);
         }
+        let reviewView;
+        if (content?.hasAttribute("data-coop-review-layout")) {
+          const label = title?.cloneNode(true);
+          label?.querySelector(".coop-meter")?.remove();
+          reviewView = JSON.stringify([label?.textContent, content.querySelector("nav")?.textContent]);
+        }
+        const snapshot = appWindow.__tarsSnapshot = {route,area,tab,positions,headerSignature,reviewView,copies:new Set()};
+        const separators = targets.filter(cell => cell.separator);
+        const sweepDuration = 600;
         const micro = partial && (targets.length<=8 || targets.every(cell=>cell.zone==="meter"));
-        const duration = !targets.length ? 0 : micro ? 380 : partial ? 1080 : 1350;
+        const duration = micro ? 680 : partial ? 1080 : 1350;
         if (!targets.length) {
-          stageCopy(bubble,previous,snapshot,0);
-          return;
+          return stageCopy(bubble,previous,snapshot,0);
         }
         const canvas = appDocument.createElement("canvas");
         canvas.id = "tars-binary-transition";
@@ -943,11 +1127,20 @@
         canvas.style.cssText = "position:fixed;pointer-events:none;z-index:90;";
         const w = canvas.width = Math.ceil(box.width);
         const h = canvas.height = Math.ceil(box.height);
-        const ctx = canvas.getContext("2d");
-        if (!ctx || w*h > 3000000) {
-          stageCopy(bubble,previous,snapshot,0);
-          return;
-        }
+        // The size limit applies to the canvas only. DOM rules can still draw.
+        const ctx = w*h <= 3000000 ? canvas.getContext("2d") : null;
+        if (!ctx && !separators.length) return stageCopy(bubble,previous,snapshot,0);
+        if (!ctx) canvas.width = canvas.height = 0;
+        // Studio Initialization has static channel labels and borders inside
+        // the animated area. Mask individual cells and start each fall in its panel.
+        const panels = Array.from(bubble.querySelectorAll("[data-tars-binary-region]"));
+        if (setup) panels.push(bubble);
+        const regions = panels.map(el => {
+          const rect = el.getBoundingClientRect();
+          return {left:rect.left-box.left, right:rect.right-box.left,
+                  top:rect.top-box.top, bottom:rect.bottom-box.top};
+        });
+        const cellMask = partial || regions.length > 0;
         const prose = [];
         for (const el of bubble.querySelectorAll(copySelector)) {
           const clip=el.closest(".coop-decision-content")?.getBoundingClientRect() || box;
@@ -959,11 +1152,18 @@
         }
         // A common speed and a later release for lower rows keep columns separated.
         const scale = duration/1750;
-        const speed = h / ((duration-500*scale)*.58);
-        let lastFrame = 0;
-        for (const cell of targets) {
+        const flightHeight = regions.length ? Math.min(h, 400) : h;
+        const speed = flightHeight / ((duration-500*scale)*.58);
+        let lastFrame = separators.length ? sweepDuration : 0;
+        for (const cell of ctx ? targets : []) {
+          if (cell.separator) continue;
           cell.cx = cell.x+cell.w/2;
           cell.cy = cell.y+cell.h/2;
+          const region = regions.find(r =>
+            cell.cx > r.left && cell.cx < r.right && cell.cy > r.top && cell.cy < r.bottom);
+          cell.originY = region?.top ?? 0;
+          cell.inRegion = Boolean(region);
+          const travelY = cell.cy - cell.originY;
           const lane = Math.round(cell.cx);
           const phase = ((lane*lane*17 + lane*31) % 997)/997;
           cell.bit = (Math.floor(phase*113) + Math.floor(cell.cy/7)) & 1;
@@ -980,27 +1180,69 @@
             }
           }
           cell.hold = 160+Math.floor(phase*55);
-          const heading = partial && cell.zone === "heading";
-          cell.local = partial && !heading && (micro || cell.zone==="meter");
-          cell.top = partial ? Math.max((cell.origin || 0)+2,cell.cy-140) : 0;
           cell.flips = 2+lane%3;
-          cell.release = phase*210*scale + cell.cy/h*(duration-560*scale)*.34;
+          cell.release = phase*210*scale + travelY/flightHeight*(duration-560*scale)*.34;
           // Even the first row gets a visible fall and a readable landing.
-          const visibleDistance=Math.max(0,cell.cy-cell.top);
-          cell.flight=Math.max(190,(cell.cy+8)/speed);
-          cell.distance=cell.cy+8;
-          if (partial) cell.distance=visibleDistance;
+          if (cell.line) {
+            const travel = cell.w <= 2 && cell.h > 2 ? travelY
+              : region ? Math.min(500, cell.x-region.left) : cell.x;
+            cell.release = 0;
+            cell.flight = 150 + Math.max(0, travel) * 0.42;
+            cell.hold = 85;
+            cell.flips = 0;
+          } else {
+            cell.flight=Math.max(190,(travelY+8)/speed);
+          }
           cell.land = cell.release + cell.flight;
-          cell.decode = cell.local ? 140+phase*95 : cell.land + cell.hold + cell.flips*50;
-          if (cell.local) cell.land = cell.decode;
+          cell.decode = cell.land + cell.hold + cell.flips*50;
           lastFrame = Math.max(lastFrame,cell.decode+130);
         }
-        stageCopy(bubble,previous,snapshot,lastFrame);
+        // Keep the shared playback clock. Longer flights can use more time.
+        const copyFinished = stageCopy(bubble,previous,snapshot,lastFrame);
+        const ruleLayer = appDocument.createElement("div");
+        ruleLayer.setAttribute("aria-hidden", "true");
+        ruleLayer.style.cssText = "position:fixed;pointer-events:none;z-index:90;";
+        const restoreBorders = separators.map(rule => {
+          const {element, side, paint} = rule.separator;
+          const property = "border-" + side + "-color";
+          const original = element.style.getPropertyValue(property);
+          const priority = element.style.getPropertyPriority(property);
+          element.style.setProperty(property, "transparent", "important");
+          const ink = appDocument.createElement("div");
+          Object.assign(ink.style, {
+            position: "absolute",
+            left: rule.x + "px",
+            top: rule.y + "px",
+            width: rule.w + "px",
+            borderTop: paint,
+          });
+          ruleLayer.appendChild(ink);
+          const drawing = ink.animate(
+            [{clipPath: "inset(0 100% 0 0)"}, {clipPath: "inset(0)"}],
+            {duration: sweepDuration, fill: "both"},
+          );
+          return () => {
+            drawing.cancel();
+            if (original) element.style.setProperty(property, original, priority);
+            else element.style.removeProperty(property);
+          };
+        });
         const start = appWindow.performance.now();
+        let complete;
+        const finished = new Promise(resolve => { complete = resolve; });
+        const fallingSegments = ctx ? targets.filter(cell => cell.segment) : [];
+        for (const cell of fallingSegments) cell.segment.style.visibility = "hidden";
         const stop = () => {
+          if (appWindow.__tarsEndTransition !== stop) return;
+          delete appWindow.__tarsEndTransition;
+          restoreBorders.forEach(restore => restore());
+          ruleLayer.remove();
+          for (const cell of fallingSegments) cell.segment.style.removeProperty("visibility");
           canvas.remove();
+          complete();
           for (const event of events) appDocument.removeEventListener(event,stop,true);
         };
+        appWindow.__tarsEndTransition = stop;
         const events = ["pointerdown","wheel","keydown","touchstart"];
         for (const event of events) appDocument.addEventListener(event,stop,true);
         const draw = now => {
@@ -1014,13 +1256,22 @@
           }
           canvas.style.left = rect.left + "px";
           canvas.style.top = rect.top + "px";
+          ruleLayer.style.left = canvas.style.left;
+          ruleLayer.style.top = canvas.style.top;
+          if (!ctx) {
+            appWindow.requestAnimationFrame(draw);
+            return;
+          }
           const elapsed = now-start;
+          for (const cell of fallingSegments) {
+            if (elapsed >= cell.decode) cell.segment.style.removeProperty("visibility");
+          }
           ctx.globalAlpha = 1;
           ctx.fillStyle = "#252630";
-          if (partial) {
+          if (cellMask) {
             ctx.clearRect(0,0,w,h);
             for (const cell of targets) {
-              if (!cell.local && elapsed < cell.decode)
+              if (elapsed < cell.decode)
                 ctx.fillRect(Math.round(cell.x),cell.y,Math.round(cell.x+cell.w)-Math.round(cell.x),cell.h);
             }
           } else {
@@ -1029,15 +1280,9 @@
           ctx.textAlign = "center";
           ctx.textBaseline = "middle";
           ctx.font = "bold 14px monospace";
-          ctx.fillStyle = "#58bd72";
+          // Reveal the DOM glyphs as their landing animation resolves.
           for (const cell of targets) {
-            if (cell.local || cell.line || elapsed<cell.release || elapsed>=cell.land) continue;
-            const y = cell.cy - (cell.land-elapsed)/cell.flight*cell.distance;
-            if (y>=cell.top) ctx.fillText(String(cell.bit),cell.cx,y,cell.w);
-          }
-          // Punch out the actual live glyphs as they resolve. Later drops pass behind them.
-          for (const cell of targets) {
-            if (elapsed<cell.land) continue;
+            if (cell.separator || elapsed<cell.land) continue;
             const age = elapsed-cell.decode;
             if (cell.points && age>=0 && age<100) {
               ctx.fillStyle = "#252630";
@@ -1075,25 +1320,87 @@
               ctx.fillText(cell.ch,cell.cx,cell.cy,cell.w);
             }
           }
-          // Leave unchanged glyphs and dividers transparent even under a passing drop.
+          // Keep the underlying text and unchanged controls visible.
           for (const cell of fixed) {
             const left = Math.round(cell.x);
             ctx.clearRect(left,Math.floor(cell.y)-1,Math.round(cell.x+cell.w)-left,Math.ceil(cell.h)+2);
           }
-          for (const rect of prose) ctx.clearRect(...rect);
+          if (!cellMask) for (const rect of prose) ctx.clearRect(...rect);
+          // Draw falling digits after revealing the DOM so the flight stays visible over prose
+          // and unchanged controls. Only landing cells change those controls.
+          ctx.globalAlpha = 1;
+          ctx.font = "bold 14px monospace";
+          ctx.fillStyle = "#58bd72";
+          for (const cell of targets) {
+            if (cell.line || elapsed < cell.release || elapsed >= cell.land) continue;
+            const progress = (elapsed - cell.release) / cell.flight;
+            const y = cell.originY - 8 + progress * (cell.cy - cell.originY + 8);
+            if (regions.length && !cell.inRegion) continue;
+            const firstVisibleY = cell.originY + (regions.length ? 10 : 0);
+            if (y >= firstVisibleY) ctx.fillText(String(cell.bit), cell.cx, y, cell.w);
+          }
           appWindow.requestAnimationFrame(draw);
         };
-        appDocument.body.appendChild(canvas);
+        appDocument.body.append(canvas, ruleLayer);
         draw(start);
         appWindow.setTimeout(stop,lastFrame+100);
+        return Promise.all([finished, copyFinished]);
       };
+
+      if (embeddedTerminal) {
+        embeddedTerminal.transition = transition;
+        let sequence = 0;
+        embeddedTerminal.write = (target) => {
+          const id = "studio-speech-" + (++sequence);
+          target.removeAttribute("data-typewriter-complete");
+          target.dataset.messageId = id;
+          startTarget(target);
+          const state = states.get(id);
+          const done = !state || state.complete ? Promise.resolve() : new Promise(resolve => {
+            state.onFinish = resolve;
+          });
+          return {done, finish: () => {
+            if (!state || state.complete) return;
+            appWindow.clearTimeout(state.timerId);
+            state.finish();
+          }};
+        };
+      }
 
       /* BIOS_SETUP */
 
       const scanTargets = () => {
         if (appDocument.querySelector(".bios-screen")) return;
-        syncCoauthorInputAutofocus();
         const output = appDocument.querySelector(".fable-coauthor-bubble");
+        if (conceptEntryIsCovered(output)) {
+          output.__tarsEntryCovered = true;
+          output.setAttribute("data-tars-entry-ready", "");
+          return;
+        }
+        // The cover removal wakes this observer before the next browser paint.
+        // Prepare the first frame here so the terminal does not flash fully drawn.
+        if (output?.__tarsEntryCovered) {
+          output.__tarsEntryCovered = false;
+          output.__tarsMounted = true;
+          output.__tarsWait?.cancel();
+          transition(output, {reveal: true});
+        }
+        syncCoauthorInputAutofocus();
+        const pending = appWindow.__tarsNavigationRefresh;
+        if (pending) {
+          // Only the render following command handling can reveal the result.
+          // Streamlit can replace the outgoing panel with identical content first.
+          if (output?.dataset.tarsNavigationReceipt === pending.ticket) {
+            finishNavigationRefresh();
+            output.__tarsMounted = true;
+            const record = output.querySelector("[data-tars-story-record]");
+            if (record) record.__tarsPrepared = true;
+            transition(output);
+          } else {
+            // The outgoing panel can survive several Streamlit DOM updates.
+            return;
+          }
+        }
         // Hide only the first boot. Later mounts must leave unchanged controls visible.
         if (output && !output.__tarsMounted) {
           output.__tarsMounted = true;
@@ -1102,19 +1409,42 @@
             output.__tarsWait = output.animate([{opacity:0},{opacity:0}], 155);
           }
         }
+        // Stage a freshly mounted record before its first visible frame.
+        // Measuring here also gives the canvas the new button positions.
+        const record = output?.querySelector("[data-tars-story-record]");
+        if (record && !record.__tarsPrepared) {
+          record.__tarsPrepared = true;
+          output.__tarsWait?.cancel();
+          transition(output);
+        }
         if (output && !appWindow.__tarsFramePending) {
           appWindow.__tarsFramePending = true;
           appWindow.setTimeout(() => {
             appWindow.__tarsFramePending = false;
             const current = appDocument.querySelector(".fable-coauthor-bubble");
-            if (current && !appDocument.querySelector(".bios-screen")) {
+            if (current && !appWindow.__tarsNavigationRefresh && !appDocument.querySelector(".bios-screen")) {
               current.__tarsWait?.cancel();
               transition(current);
             }
           }, appWindow.__tarsSnapshot ? 75 : 115);
         }
+        appDocument.querySelectorAll(".coop-impact-map").forEach(map => {
+          if (map.__tarsMapReady) return;
+          const panel = map.closest(".fable-coauthor-bubble");
+          const key = panel?.closest("[data-tars-project]")?.dataset.tarsProject || "concept";
+          const states = appWindow.__tarsMapStates ||= new Map();
+          map.open = states.get(key) || false;
+          map.addEventListener("toggle", () => {
+            states.set(key, map.open);
+            if (map.open && panel) {
+              panel.__tarsWait?.cancel();
+              transition(panel);
+            }
+          });
+          map.__tarsMapReady = true;
+        });
         appDocument.querySelectorAll(".coop-decision-content").forEach(panel => {
-          const title = panel.previousElementSibling?.textContent;
+          const title = panel.closest(".coop-decision")?.querySelector(".fable-tars-status")?.textContent;
           if (panel.__reviewTitle !== title) {
             panel.__reviewTitle = title;
             panel.scrollTop = 0;

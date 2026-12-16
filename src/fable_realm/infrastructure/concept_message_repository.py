@@ -2,14 +2,38 @@
 # IMPORTS
 # ============================================================
 
+import json
+
 from .database_ids import restore_id
 from ..domain.concept_message import ConceptMessage
+from ..domain.story_origin import CONCEPT_FIELDS
 
 from .database_connection import get_connection
 
 # ============================================================
 # CONCEPT MESSAGE REPOSITORY
 # ============================================================
+
+FOCUS_PREFIX = "@concept-focus-v1 "
+
+
+def pack_content(message):
+    if message.role == "assistant" and message.focused_sections:
+        return FOCUS_PREFIX + json.dumps([message.content, message.focused_sections], ensure_ascii=False)
+    return message.content
+
+
+def unpack_content(role, stored):
+    if role == "assistant" and stored.startswith(FOCUS_PREFIX):
+        try:
+            body, topics = json.loads(stored.removeprefix(FOCUS_PREFIX))
+            if isinstance(body, str) and isinstance(topics, list):
+                if all(isinstance(topic, str) and topic in CONCEPT_FIELDS for topic in topics):
+                    return body, topics
+        except (ValueError, TypeError):
+            pass
+    return stored, ()
+
 
 class ConceptMessageRepository:
 
@@ -71,7 +95,7 @@ class ConceptMessageRepository:
                     str(message.id),
                     str(message.concept_id),
                     message.role,
-                    message.content,
+                    pack_content(message),
                     message.created_at,
                 ),
             )
@@ -82,64 +106,69 @@ class ConceptMessageRepository:
     # GET BY CONCEPT ID
     # --------------------------------------------------------
 
-    def get_by_concept_id(self, concept_id, user_id):
+    def get_by_concept_id(self, concept_id, user_id, *, connection=None):
+        if connection is not None:
+            return self._get_by_concept_id(concept_id, user_id, connection)
 
         connection = get_connection()
-
         try:
             with connection:
-                with connection.cursor() as cursor:
-
-                    cursor.execute(
-                        """
-                        SELECT
-                            concept_messages.id,
-                            concept_messages.concept_id,
-                            concept_messages.role,
-                            concept_messages.content,
-                            concept_messages.created_at
-
-                        FROM concept_messages
-
-                        JOIN concepts
-                            ON concept_messages.concept_id = concepts.id
-
-                        JOIN story_projects
-                            ON concepts.project_id = story_projects.id
-
-                        WHERE concepts.id = %s
-                        AND story_projects.user_id = %s
-
-                        ORDER BY
-                            concept_messages.created_at,
-                            concept_messages.id
-                        """,
-                        (
-                            str(concept_id),
-                            user_id,
-                        ),
-                    )
-
-                    rows = cursor.fetchall()
-
-                    messages = []
-
-                    for row in rows:
-
-                        message = ConceptMessage(
-                            id=restore_id(row[0]),
-                            concept_id=restore_id(row[1]),
-                            role=row[2],
-                            content=row[3],
-                            created_at=row[4],
-                        )
-
-                        messages.append(message)
-
-                    return messages
-
+                return self._get_by_concept_id(concept_id, user_id, connection)
         finally:
             connection.close()
+
+    def _get_by_concept_id(self, concept_id, user_id, connection):
+        with connection.cursor() as cursor:
+
+            cursor.execute(
+                """
+                SELECT
+                    concept_messages.id,
+                    concept_messages.concept_id,
+                    concept_messages.role,
+                    concept_messages.content,
+                    concept_messages.created_at
+
+                FROM concept_messages
+
+                JOIN concepts
+                    ON concept_messages.concept_id = concepts.id
+
+                JOIN story_projects
+                    ON concepts.project_id = story_projects.id
+
+                WHERE concepts.id = %s
+                AND story_projects.user_id = %s
+
+                ORDER BY
+                    concept_messages.created_at,
+                    concept_messages.id
+                """,
+                (
+                    str(concept_id),
+                    user_id,
+                ),
+            )
+
+            rows = cursor.fetchall()
+
+            messages = []
+
+            for row in rows:
+
+                content, topics = unpack_content(row[2], row[3])
+                message = ConceptMessage(
+                    id=restore_id(row[0]),
+                    concept_id=restore_id(row[1]),
+                    role=row[2],
+                    content=content,
+                    focused_sections=topics,
+                    created_at=row[4],
+                )
+
+                messages.append(message)
+
+            return messages
 
 
 # ============================================================
@@ -148,6 +177,15 @@ class ConceptMessageRepository:
 
 if __name__ == "__main__":
     import sys
+
+    focus = ("world", "main_characters", "atmosphere")
+    sample = ConceptMessage(1, 2, "assistant", "Who feels at home here?", focused_sections=focus)
+    restored = unpack_content(sample.role, pack_content(sample))
+    print("Stored focus round trip", restored)
+    assert restored == (sample.content, list(focus))
+    old_message = unpack_content("assistant", "Plain text from an earlier version.")
+    print("Legacy assistant message", old_message)
+    assert old_message == ("Plain text from an earlier version.", ())
 
     # These exercises use external services or write data to the test database.
     if "--integration-tests" not in sys.argv or "--local-tests" in sys.argv:

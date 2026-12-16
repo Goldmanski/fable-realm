@@ -33,6 +33,7 @@ class AIService:
         temperature=1.0,
         max_tokens=None,
         response_model=None,
+        timeout=None,
     ):
         request = AIRequest(
             model=model,
@@ -40,6 +41,7 @@ class AIService:
             temperature=temperature,
             max_tokens=max_tokens,
             response_model=response_model,
+            timeout=timeout,
         )
 
         response = self.provider.generate(request)

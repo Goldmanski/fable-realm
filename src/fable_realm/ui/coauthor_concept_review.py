@@ -8,6 +8,11 @@ from html import escape
 from ..domain.blueprint_section import BLUEPRINT_SECTIONS, format_value
 from ..domain.story_origin import CONCEPT_FIELDS
 from ..ai.coauthor_concept_questions import QUESTIONS
+from ..application.coauthor_concept_review_state import (
+    advance, begin, completes_low_impact_review, options, remember_choices,
+    restore_choices, review_progress, review_status, single_review,
+)
+from .coauthor_terminal import TERMINAL_CURSOR
 
 # ============================================================
 # IMPACT AND PREVIEW
@@ -92,10 +97,26 @@ def narrative(html, kind="new"):
 
 def comparison_lines(changes):
     lines = preview_lines(changes)
-    lines[1] = narrative(lines[1], "new" if lines[0] == "PROPOSED ADDITION" else "saved")
+    lines[1] = narrative(lines[1], "saved")
     if len(lines) == 5:
-        lines[4] = narrative(lines[4])
+        lines[4] = narrative(lines[4], "saved")
     return lines
+
+
+def review_section(label, content):
+    return (
+        '<section class="coop-affected-group" aria-label="' + label + '">'
+        '<span class="coop-entry coop-role"><b>' + label + '</b></span>'
+        '<div class="coop-affected-entry">' + content + '</div></section>'
+    )
+
+
+def version_sections(changes):
+    comparison = comparison_lines(changes)
+    if len(comparison) == 5:
+        return [review_section("CURRENT VERSION", comparison[1]),
+                review_section("PROPOSED VERSION", comparison[4])]
+    return [review_section(comparison[0], comparison[1])]
 
 
 def review_title(key):
@@ -106,7 +127,7 @@ def review_title(key):
     return section_title(field)
 
 
-def warning_text(state, warning, detailed=True):
+def warning_text(state, warning, detailed=True, *, compact=False):
     level, key, reason = warning
     label = ""
     for item in state.get("details", []):
@@ -117,9 +138,14 @@ def warning_text(state, warning, detailed=True):
                 reason = reason[:-len(question)].rstrip() + "\n> " + question
             break
     if level == "III":
-        # The fixed heading already supplies the model's standard opening.
+        # The system notice already supplies the model's standard opening.
         reason = reason.removeprefix(STRUCTURAL_NOTICE).strip()
     text = escape(reason).replace("\n", "<br>")
+    if compact:
+        category = ""
+        if label:
+            category = f'<b>{icon(level, terminal=True)} {escape(label)}</b><br>'
+        return '<span class="coop-warning">' + category + narrative(text, "saved") + "</span>"
     text = narrative(text)
     if not detailed:
         return text
@@ -128,31 +154,63 @@ def warning_text(state, warning, detailed=True):
 
 
 def meter(state):
-    kept = len(state.get("kept", []))
-    total = state["count"] + kept
-    done = len(state["done"]) + kept
-    blocks = "█" * (20 * done // total)
+    done, total = review_progress(state)
+    blocks = "█" * (20 * done // max(total, 1))
     return (f'<span class="coop-meter" role="progressbar" aria-label="Resolved elements" '
             f'aria-valuenow="{done}" aria-valuemax="{total}">'
             f'{done:02} / {total:02} RESOLVED <span aria-hidden="true">[{blocks}{"░" * (20 - len(blocks))}]</span></span>')
 
 
-def affected_lines(rows, state):
+REQUESTED_CHANGE = "REQUESTED CHANGE"
+PROPOSED_ADJUSTMENT = "PROPOSED ADJUSTMENT"
+POTENTIAL_IMPACT = "POTENTIAL IMPACT"
+
+
+def change_groups(rows, warnings, *, combine_impacts=False):
+    groups = {REQUESTED_CHANGE: [], PROPOSED_ADJUSTMENT: [], POTENTIAL_IMPACT: []}
+    changed = set()
+    for row in rows:
+        role = row.get("role", REQUESTED_CHANGE)
+        if combine_impacts and role == PROPOSED_ADJUSTMENT:
+            role = POTENTIAL_IMPACT
+        groups[role].append(row["key"])
+        changed.add(row["key"])
+    for _, key, _ in warnings:
+        if key not in changed:
+            groups[POTENTIAL_IMPACT].append(key)
+            changed.add(key)
+    return groups
+
+
+def group_heading(role, count, unit="ELEMENT"):
+    if count != 1:
+        unit += "S"
+    label = role
+    if count != 1 and role in (REQUESTED_CHANGE, PROPOSED_ADJUSTMENT, POTENTIAL_IMPACT):
+        label += "S"
+    return f'<span class="coop-entry coop-role"><b>{label}</b><span>{count:02} {unit}</span></span>'
+
+
+def affected_lines(rows, state, *, show_comparison=True, show_decisions=True, overview=False, warning_details=True):
     entries = {row["key"]: [] for row in rows}
     statuses = {}
     for warning in state["warnings"]:
         level, key, _ = warning
-        entries.setdefault(key, []).append(warning_text(state, warning))
+        entries.setdefault(key, [])
+        if warning_details:
+            entries[key].append(warning_text(state, warning, compact=overview))
         statuses.setdefault(key, "THREAT LEVEL " + level)
 
     for i, row in enumerate(rows):
         key = row["key"]
-        if i in state["done"]:
+        if show_decisions and i in state["done"]:
             statuses[key] = "RESOLVED"
-        elif i in state.get("skipped", []):
+        elif show_decisions and i in state.get("skipped", []):
             statuses[key] = "SKIPPED"
+        if not show_comparison:
+            continue
         changes = row["changes"]
-        if len(rows) == 1:
+        if not overview and len(rows) == 1 and warning_details:
             comparison = comparison_lines(changes)
             for index in (0, 3):
                 if index < len(comparison) and comparison[index]:
@@ -160,27 +218,66 @@ def affected_lines(rows, state):
             entries[key].extend(comparison)
             continue
         before, after = changes[0]
-        label = "PROPOSED TEXT"
-        if len(changes) > 1:
-            label += f" · {len(changes)} PASSAGES"
-        elif not before:
-            label = "PROPOSED ADDITION"
-        elif not after:
-            label = "PROPOSED REMOVAL"
         excerpt = " ".join((after or before).split())
         if len(excerpt) > 160:
             excerpt = excerpt[:157].rsplit(" ", 1)[0] + "…"
-        entries[key].extend([f'<b class="coop-preview">{label}</b>', narrative(escape(excerpt), "new" if after else "saved")])
+        if before and after and not warning_details:
+            previous = " ".join(before.split())
+            if len(previous) > 80:
+                previous = previous[:77].rsplit(" ", 1)[0] + "…"
+            entries[key].append(narrative(f'<span class="coop-before">{escape(previous)}</span>', "saved"))
+        if not after:
+            entries[key].append(narrative("REMOVE · " + escape(excerpt), "saved"))
+        else:
+            proposal = escape(excerpt)
+            if len(changes) > 1:
+                proposal += f" · {len(changes)} PASSAGES"
+            entries[key].append(
+                '<span class="coop-proposal"><b>&gt;&gt;&gt;</b>'
+                + narrative(proposal, "saved") + '</span>'
+            )
 
-    for key in state.get("kept", []):
-        statuses[key] = "ORIGINAL KEPT"
-        entries.setdefault(key, [])
     lines = []
-    for key, details in entries.items():
-        status = statuses.get(key, "CHANGE PENDING")
-        title = escape(review_title(key))
-        lines.append(f'<span class="coop-entry"><b>{title}</b><span>{status}</span></span>')
-        lines.extend(details)
+    groups = change_groups(rows, state["warnings"], combine_impacts=overview and show_comparison)
+    kept = state.get("kept", [])
+    if overview and kept:
+        groups[POTENTIAL_IMPACT] = [key for key in groups[POTENTIAL_IMPACT] if key not in kept]
+        groups["ORIGINAL KEPT"] = kept
+        for key in kept:
+            entries.setdefault(key, [])
+    for role, keys in groups.items():
+        if not keys:
+            continue
+        heading = group_heading(role, len(keys))
+        if overview:
+            group_lines = []
+        else:
+            lines.append(heading)
+        for key in keys:
+            status = statuses.get(key, "")
+            number, _, name = review_title(key).partition(" ")
+            title = f'<span class="coop-entry-number">{escape(number)}</span> {escape(name)}'
+            if overview and warning_details:
+                title = impact_link(key, current=state.get("impact_focus") == key)
+            status_style = ""
+            if status.startswith("THREAT LEVEL "):
+                level = status.rsplit(" ", 1)[-1]
+                status_style = f' class="coop-threat-{level}"'
+                status = icon(level, terminal=True) + " " + status
+            entry_heading = (f'<span class="coop-entry"><b>{title}</b>'
+                             f'<span{status_style}>{status}</span></span>')
+            if overview:
+                details = "<br>".join(entries[key])
+                group_lines.append(f'<div class="coop-affected-entry">{entry_heading}{details}</div>')
+            else:
+                lines.append(entry_heading)
+                lines.extend(entries[key])
+        if overview:
+            lines.append('<section class="coop-affected-group" aria-label="' + role + '">' +
+                         heading + "".join(group_lines) + '</section>')
+    if not overview:
+        for key in kept:
+            lines.append("ORIGINAL KEPT · " + escape(review_title(key)))
     return lines
 
 
@@ -197,14 +294,18 @@ def affected(pending):
         rows["blueprint." + name] = (BLUEPRINT_SECTIONS[name], previous, format_value(value))
 
     sections = []
+    adjustments = pending.get("_adjustments", [])
     for key, (label, old, new) in rows.items():
         area, field = key.split(".")
         fields = CONCEPT_FIELDS
         if area == "blueprint":
             fields = BLUEPRINT_SECTIONS
+        role = REQUESTED_CHANGE
+        if area == "blueprint" or key in adjustments:
+            role = PROPOSED_ADJUSTMENT
         number = list(fields).index(field) + 1
         sections.append({
-            "key": key, "label": label, "number": number,
+            "key": key, "label": label, "number": number, "role": role,
             "changes": preview_changes(old, new, genre=key.endswith(".genre")),
             "previous_full": old, "proposed_full": new,
         })
@@ -244,14 +345,6 @@ def findings(pending):
     return sorted(result, key=lambda finding: finding[0], reverse=True)
 
 
-def begin(rows, warnings=()):
-    step = "local"
-    if len(rows) > 1 or warnings:
-        step = "alert"
-    return {"step": step, "done": [], "skipped": [], "kept": [], "index": 0, "return": step,
-            "count": len(rows), "warnings": warnings}
-
-
 def breadcrumbs(rows, state, collection, *, has_record=True):
     path = [("TARS HOME", "home")]
     mode = collection.get("mode", "menu")
@@ -262,7 +355,7 @@ def breadcrumbs(rows, state, collection, *, has_record=True):
             if has_record:
                 path.append(("STORY RECORD", "record"))
             path.append((section_title(field), "element"))
-        path.append(("CHANGE REVIEW", "review"))
+        path.append(("CHANGES", "review"))
         step = state["step"]
         if state.get("question"):
             path.append(("CREATIVE DECISION", None))
@@ -274,17 +367,17 @@ def breadcrumbs(rows, state, collection, *, has_record=True):
             if parent == "full":
                 parent = state["full_return"]
             if parent != "local":
-                path.append(("AFFECTED ELEMENTS", "affected"))
-                if len(rows) > 1:
-                    path.append(("REVIEW · " + review_title(row["key"]), "review-item"))
+                path.append(("IMPACTS", "affected"))
+                if rows:
+                    path.append((review_title(row["key"]), "review-item"))
             if step == "full":
-                path.append(("FULL SECTION", None))
+                path.append(("COMPARE", None))
             elif step == "edit" and state.get("edit_return") == "full":
-                path.append(("FULL SECTION", "full"))
+                path.append(("COMPARE", "full"))
             if step == "edit":
-                path.append(("REVISE ELEMENT", None))
+                path.append(("REVISE", None))
         else:
-            label = {"inspect": "AFFECTED ELEMENTS", "ready": "CONFIRM CHANGES",
+            label = {"inspect": "IMPACTS", "ready": "CONFIRM",
                      "edit": "REVISE PROPOSAL"}.get(step)
             if label:
                 path.append((label, None))
@@ -298,7 +391,7 @@ def breadcrumbs(rows, state, collection, *, has_record=True):
         if mode in ("item", "edit") and field in CONCEPT_FIELDS:
             path.append((section_title(field), "element"))
         if mode == "edit":
-            path.append(("REVISE ELEMENT", None))
+            path.append(("REVISE", None))
     elif collection.get("clarification"):
         path.append(("CREATIVE DECISION", None))
     return path
@@ -309,73 +402,13 @@ def section_title(field):
     return f"{number:02} {field.replace('_', ' ').upper()}"
 
 
-def single_review(state):
-    return state["count"] == 1 and state["step"] == "inspect"
-
-
-def completes_low_impact_review(state, action):
-    if state.get("dependency") or not state["warnings"] or state["warnings"][0][0] != "I":
-        return False
-    if action in ("accept_all", "remaining"):
-        return True
-    return action == "apply" and len(state["done"]) + 1 == state["count"]
-
-
-def options(state):
-    step = state["step"]
-    if state.get("question"):
-        return ["back", "discard"]
-    if state.get("dependency"):
-        choices = ["auto"]
-        if step == "alert":
-            choices.append("inspect")
-        elif step == "inspect" and state["count"] > 1:
-            choices.append("review")
-        elif step == "edit":
-            choices = ["back"]
-        else:
-            choices.append("revise")
-            if state["count"] - len(state["done"]) > 1:
-                choices.append("skip")
-            if step != "full":
-                choices.append("full")
-        if state.get("undo"):
-            choices.append("undo")
-        return choices + ["discard"]
-    if step == "alert":
-        if state.get("warnings"):
-            return ["auto", "inspect", "discard"]
-        return ["accept_all", "inspect", "revise", "discard"]
-    if step == "inspect" and not single_review(state):
-        return ["accept_all", "review", "discard"]
-    if step == "edit":
-        return ["back", "discard"]
-    if step == "ready":
-        return ["confirm", "inspect", "discard"]
-
-    actions = ["apply", "revise"]
-    if state["count"] == 1 and not state["warnings"]:
-        actions[0] = "confirm"
-    remaining = state["count"] - len(state["done"])
-    if remaining > 1:
-        actions.append("skip")
-    if step == "full":
-        actions.append("short")
-    else:
-        actions.append("full")
-    if remaining > 1:
-        actions.append("remaining")
-    if step == "item":
-        actions.append("back")
-    if state["count"] > 1:
-        actions.append("keep")
-    actions.append("discard")
-    return actions
-
-
 def footer_options(state):
     # Navigation belongs to the BIOS tabs. Number only the visible decisions.
-    actions = [action for action in options(state) if action not in ("back", "short")]
+    actions = options(state).copy()
+    hidden = {"item": {"back", "remaining", "discard"}, "full": {"skip", "remaining", "discard"},
+              "edit": {"discard"}}.get(state["step"], {"back", "short"})
+    if not state.get("dependency") and not state.get("question"):
+        actions = [action for action in actions if action not in hidden]
     if state.get("question"):
         return actions
     step = state["step"]
@@ -390,9 +423,9 @@ def footer_options(state):
 def action_label(action, state):
     if action == "discard" and (state["count"] > 1 or state.get("kept")):
         return "Discard all changes"
-    if action == "accept_all" and state["done"]:
-        return LABELS["remaining"]
-    short = {"apply": "Accept", "revise": "Revise", "full": "Full section",
+    if action == "accept_all" and (state["done"] or state.get("kept")):
+        return "Accept remaining"
+    short = {"apply": "Accept", "revise": "Revise", "full": "Compare", "short": "Back to review", "back": "Back to review", "skip": "Skip & next",
              "remaining": "Accept rest", "keep": "Keep original"}
     return short.get(action, LABELS[action])
 
@@ -436,73 +469,6 @@ def natural_command(message, state):
     return None
 
 
-def advance(state, rows, action):
-    """Selections only move through the already reviewed, unsaved batch."""
-    step = state["step"]
-    if action not in options(state):
-        return
-    if state.pop("question", None):
-        state.pop("clarification", None)
-        state.pop("clarification_request", None)
-        return
-    if action == "full":
-        state["full_return"] = step
-        state["step"] = "full"
-    elif action == "short":
-        state["step"] = state.get("full_return", "item")
-    elif action in ("accept_all", "remaining"):
-        state["skipped"] = []
-        state["done"] = list(range(len(rows)))
-        state["step"] = "ready"
-    elif action == "inspect":
-        state["return"] = step
-        state["step"] = "inspect"
-    elif action == "back":
-        state["step"] = {"inspect": state["return"], "item": "inspect", "edit": state.get("edit_return", "item")}[step]
-    elif action == "revise":
-        state["edit_return"] = step
-        state["step"] = "edit"
-    elif action in ("apply", "skip", "review"):
-        skipped = state.setdefault("skipped", [])
-        current = state["index"]
-        if action == "review":
-            if len(state["done"]) == len(rows):
-                state["done"] = []
-            current = -1
-        elif action == "apply":
-            if current not in state["done"]:
-                state["done"].append(current)
-            if current in skipped:
-                skipped.remove(current)
-        elif current not in skipped:
-            skipped.append(current)
-        if len(state["done"]) == len(rows):
-            state["step"] = "ready"
-            return
-        queue = [(current + offset) % len(rows) for offset in range(1, len(rows) + 1)]
-        pending = [i for i in queue if i not in state["done"]]
-        index = next((i for i in pending if i not in skipped), pending[0])
-        state.update(step="full" if step == "full" else "item", index=index)
-
-
-def remember_choices(state, rows):
-    choices = {}
-    for status in ("done", "skipped"):
-        for i in state.get(status, []):
-            row = rows[i]
-            choices[row["key"]] = (row["previous_full"], row["proposed_full"], status)
-    state["carry"] = choices
-
-
-def restore_choices(state, rows, previous):
-    for i, row in enumerate(rows):
-        choice = previous["carry"].get(row["key"])
-        if choice and choice[:2] == (row["previous_full"], row["proposed_full"]):
-            state[choice[2]].append(i)
-    keys = {row["key"] for row in rows}
-    state["kept"] = [key for key in previous.get("kept", []) if key not in keys]
-
-
 def context(state, rows):
     step = state["step"]
     # Full text offers the same approval scope as its summary.
@@ -530,137 +496,313 @@ def context(state, rows):
 STRUCTURAL_NOTICE = "This structural change has not been saved."
 
 
+def structural_notice(level=None):
+    badge = '<span class="coop-notice-icon" aria-hidden="true">ⓘ</span>'
+    if level in LEVELS:
+        badge = f'{icon(level, terminal=True)} <span class="coop-threat-{level}">[{level}]</span>'
+    return '<div class="coop-save-state" data-tars-copy="saved">' + badge + " " + STRUCTURAL_NOTICE + "</div>"
+
+
 def review_heading(heading, warnings):
-    # Keep save state visible while the details scroll or TARS changes its reply.
+    # The paused home view keeps its existing layout.
     for level, _, _ in warnings:
         if level == "III":
             return heading + '<div class="coop-save-state">' + STRUCTURAL_NOTICE + "</div>"
     return heading
 
 
+REVIEW_ICON_PATHS = {
+    "changes": "M2 5h11l-3-3m3 3-3 3M14 11H3l3-3m-3 3 3 3",
+    "impacts": "M3 2v12m0-7h6m-6 7h6m0-9h4v4H9zm0 7h4v3H9z",
+    "item": "M8 1v3m0 8v3M1 8h3m8 0h3M3 8a5 5 0 1 0 10 0A5 5 0 1 0 3 8z",
+    "full": "M2 2h5v12H2zm7 0h5v12H9zM3.5 6h2m5 0h2m-9 3h2m5 0h2",
+    "edit": "m2 14 1-4L11 2l3 3-8 8zm7-10 3 3",
+    "ready": "M2 2h12v12H2zm3 6 2 2 4-5",
+}
+
+
+def review_icon(mode):
+    path = REVIEW_ICON_PATHS[mode]
+    svg = ('<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 16 16" '
+           f'fill="none" stroke="#59b96d" stroke-width="1.3"><path d="{path}"/></svg>')
+    encoded = b64encode(svg.encode()).decode("ascii")
+    return f'<img class="coop-terminal-icon" width="14" height="14" alt="" src="data:image/svg+xml;base64,{encoded}"> '
+
+
+def impact_link(key, label=None, *, current=False, tooltip=""):
+    active = ' aria-current="true"' if current else ""
+    return (f'<button type="button" class="coop-impact-link" data-tars-key="concept" '
+            f'data-tars-target="impact-{escape(key)}" title="{escape(tooltip)}"{active}>'
+            f'{escape(label or review_title(key))}</button>')
+
+
+def focused_versions(row, step):
+    before = row["previous_full"]
+    after = row["proposed_full"]
+
+    def saved(text):
+        return narrative(escape(text).replace("\n", "<br>"), "saved")
+
+    if step == "full":
+        original = before.splitlines()
+        proposed = after.splitlines()
+        columns = [[], []]
+        for tag, start, end, left, right in SequenceMatcher(None, original, proposed, autojunk=False).get_opcodes():
+            old = original[start:end]
+            new = proposed[left:right]
+            for index in range(max(len(old), len(new))):
+                for lane, paragraphs in enumerate((old, new)):
+                    if index < len(paragraphs):
+                        text = escape(paragraphs[index]) or "&nbsp;"
+                        if lane == 1 and tag != "equal":
+                            text = f"<strong>{text}</strong>"
+                        columns[lane].append('<div>' + narrative(text, "saved") + '</div>')
+                    else:
+                        columns[lane].append('<div class="coop-compare-gap" aria-hidden="true"></div>')
+        sections = []
+        for label, paragraphs in zip(("CURRENT VERSION", "PROPOSED VERSION"), columns):
+            sections.append(f'<section class="coop-compare-column" aria-label="{label}">'
+                            f'<b class="coop-entry coop-role">{label}</b>' + "".join(paragraphs) + '</section>')
+        return [f'<div class="coop-compare" style="--coop-compare-rows:{len(columns[0]) + 1}">' + "".join(sections) + "</div>"]
+    if step == "edit":
+        return [review_section("PROPOSED VERSION", saved(after)),
+                review_section("ORIGINAL VERSION", saved(before))]
+    lines = [group_heading("CHANGES", len(row["changes"]), "PASSAGE")]
+    for index, (old, new) in enumerate(row["changes"], 1):
+        content = f'<b>{index:02}</b> '
+        if old:
+            marker = "− " if not new else ""
+            content += f'<span class="coop-before">{marker}{saved(old)}</span>'
+        if new:
+            marker = "+" if not old else "&gt;&gt;&gt;"
+            revised = saved(new)
+            if old:
+                old_words = re.findall(r"\S+|\s+", old)
+                new_words = re.findall(r"\S+|\s+", new)
+                parts = []
+                for tag, _, _, start, end in SequenceMatcher(None, old_words, new_words, autojunk=False).get_opcodes():
+                    text = escape("".join(new_words[start:end])).replace("\n", "<br>")
+                    parts.append(f"<strong>{text}</strong>" if text and tag != "equal" else text)
+                revised = narrative("".join(parts), "saved")
+            content += f'<div class="coop-proposal"><b>{marker}</b>{revised}</div>' 
+        lines.append(f'<div class="coop-affected-entry">{content}</div>')
+    return lines
+
+
+def render_impact_map(rows, state):
+    if not rows or state.get("question"):
+        return ""
+    keys = list(dict.fromkeys([row["key"] for row in rows] +
+                             [item[1] for item in state["warnings"]] + state.get("kept", [])))
+    levels = {}
+    for level, key, _ in state["warnings"]:
+        levels.setdefault(key, level)
+    sources = {row["key"] for row in rows if row["role"] == REQUESTED_CHANGE}
+    indices = {row["key"]: i for i, row in enumerate(rows)}
+    children = {key: [] for key in keys}
+    incoming = set()
+    for item in state.get("details", []):
+        child = item["section"]
+        if child not in children or child in sources:
+            continue
+        for parent in item.get("depends_on") or []:
+            if parent in children and parent != child and child not in children[parent]:
+                children[parent].append(child)
+                incoming.add(child)
+
+    active = state.get("impact_focus") if state["step"] == "inspect" else None
+    if state["step"] in ("item", "full", "edit"):
+        active = rows[state["index"]]["key"]
+    statuses = {}
+    visited = set()
+
+    def branch(key, trail):
+        if key in trail:
+            return ""
+        visited.add(key)
+        index = indices.get(key)
+        marker, status = review_status(state, key, index)
+        statuses[key] = status
+        source = "◆ " if key in sources else ""
+        level = levels.get(key)
+        threat = f'<span title="Threat level {level}">{icon(level, terminal=True)} {level}</span>' if level else ""
+        name = source + marker + " " + review_title(key)
+        label = impact_link(key, name, current=key == active, tooltip=status)
+        if key in state.get("kept", []):
+            label = f'<span title="{status}">{escape(name)}</span>'
+        descendants = "".join(branch(child, (*trail, key)) for child in children[key])
+        nested = "<ul>" + descendants + "</ul>" if descendants else ""
+        return f'<li><div class="coop-map-row">{label}{threat}</div>{nested}</li>'
+
+    tree = "".join(branch(key, ()) for key in keys if key not in incoming)
+    for key in keys:
+        if key not in visited:
+            tree += branch(key, ())
+    legend = []
+    for status in dict.fromkeys(statuses.values()):
+        matching = [key for key in keys if statuses[key] == status]
+        label = f"{len(matching):02} {status}"
+        if status in ("Original kept", "Blocked", "Impact only"):
+            legend.append(escape(label))
+        else:
+            next_index = (matching.index(active) + 1) % len(matching) if active in matching else 0
+            legend.append(impact_link(matching[next_index], label))
+    return ('<details class="coop-impact-map"><summary>' + review_icon('impacts') + 'IMPACT MAP</summary>'
+            '<div class="coop-map-content"><ul>' + tree + '</ul>' + meter(state) +
+            '<div class="coop-map-legend">' + "".join(f'<span>{entry}</span>' for entry in legend) +
+            '</div></div></details>')
+
+
 def panel(state, rows, *, reaction=""):
     step = state["step"]
     warnings = state.get("warnings", [])
     lines = []
+    speech = []
     if reaction and step not in ("edit", "ready"):
-        lines.extend([narrative(escape(reaction)), ""])
+        speech.append(escape(reaction))
     reply = state.get("review_reply")
     if reply:
-        lines.extend([narrative(escape(reply)), ""])
-    if state.get("question"):
-        heading = "<b>CREATIVE DECISION</b>"
-        lines.append(narrative(escape(state["question"])))
+        speech.append(escape(reply))
+    question = state.get("question")
+    if question:
+        heading = '<b>CREATIVE DECISION</b><div class="coop-heading-meta">STATUS · AWAITING AUTHOR INPUT</div>'
+        speech.append(escape(question))
     elif state.get("dependency") and step == "alert":
         heading = f'<b>{icon("II", terminal=True)} DEPENDENCY DETECTED</b>'
         lines.append("<b>" + escape(review_title(state["kept"][-1])) + " · ORIGINAL KEPT</b>")
         if not reaction:
-            lines.append(narrative("Related elements need revision before approval."))
-        lines.extend(["", narrative(escape(state["dependency"]))])
+            speech.append("Related elements need revision before approval.")
+        speech.append(escape(state["dependency"]))
     elif step in ("alert", "local"):
-        heading = "<b>PROPOSED CHANGES</b>"
+        heading = f"<b>{review_icon('changes')}CHANGES</b>"
         if warnings:
-            level, key, reason = warnings[0]
-            heading = f"<b>{icon(level, terminal=True)} THREAT LEVEL {level} · {LEVELS[level]}</b>"
+            level, _, _ = warnings[0]
+            heading = f"<b>{review_icon('changes')}CHANGES</b><div>{icon(level, terminal=True)} THREAT LEVEL {level} · {LEVELS[level]}</div>"
             warning_label = "WARNING" if len(warnings) == 1 else "WARNINGS"
-            element_label = "ELEMENT" if len(rows) == 1 else "ELEMENTS"
-            heading += (f"<br>{len(warnings):02} {warning_label} DETECTED · "
-                        f"{len(rows):02} AFFECTED {element_label}")
-            lines.extend(["<b>" + escape(review_title(key)) + "</b>", warning_text(state, warnings[0], False)])
+            heading += f'<div class="coop-heading-meta">{len(warnings):02} {warning_label} DETECTED</div>'
         if step == "alert":
-            if not warnings:
-                for row in rows:
-                    lines.append(escape(review_title(row["key"])))
-            elif len(rows) == 1 and rows[0]["key"] != key:
-                lines.extend(["", "Proposed change · " + escape(review_title(rows[0]["key"]))])
+            lines.extend(affected_lines(rows, state, overview=True, warning_details=False))
         else:
             row = rows[0]
             title = escape(review_title(row["key"])).replace(" ", "&nbsp;", 1)
             if not warnings:
-                heading = f"<b>PROPOSED CHANGE · {title}</b>"
+                heading = f"<b>{row.get('role', REQUESTED_CHANGE)} · {title}</b>"
+            if warnings:
+                lines.extend(affected_lines(rows, state, overview=True, warning_details=False))
             else:
-                lines.append("")
-                if row["key"] != warnings[0][1]:
-                    lines.append(f"<b>{title}</b>")
-            lines.extend(comparison_lines(row["changes"]))
+                lines.extend(comparison_lines(row["changes"]))
     elif step == "inspect":
-        heading = "<b>AFFECTED ELEMENTS</b>"
+        heading = f"<b>{review_icon('impacts')}IMPACTS</b>"
         if state.get("resolution"):
             lines.extend(["<b>REVISED PROPOSAL · AWAITING APPROVAL</b>", ""])
             if not warnings and not (reaction and state["resolution"].startswith("Previous proposal restored.")):
-                lines.extend([narrative(escape(state["resolution"])), ""])
-        lines.extend(affected_lines(rows, state))
+                speech.append(escape(state["resolution"]))
+        lines.extend(affected_lines(rows, state, overview=True))
     elif step == "edit" and state.get("edit_return") == "alert":
         heading = "<b>REVISE PROPOSAL</b>"
-        lines.append(narrative(escape(reaction) or "COOP, describe what you want to change in this proposal. I’ll recheck the related sections."))
+        speech.append(escape(reaction) or "COOP, describe what you want to change in this proposal. I’ll recheck the related sections.")
+        lines.extend(affected_lines(rows, state, overview=True, warning_details=False))
     elif step in ("item", "edit", "full"):
         row = rows[state["index"]]
-        mode = {"item": "NOW REVIEWING", "edit": "NOW REVISING", "full": "FULL SECTION"}[step]
-        heading = f'<b>{mode} · {escape(review_title(row["key"]))}</b>'
-        for warning in warnings:
-            if warning[1] == row["key"] or len(rows) == 1:
-                if warning[1] != row["key"]:
-                    lines.append(escape(review_title(warning[1])))
-                lines.append(warning_text(state, warning))
-        changes = row["changes"]
-        if step == "full" or (step == "edit" and state.get("edit_return") == "full"):
-            changes = [(row["previous_full"], row["proposed_full"])]
-        comparison = comparison_lines(changes)
+        prefix = {"item": "", "edit": "REVISE · ", "full": "COMPARE · "}[step]
+        heading = f'<b>{review_icon(step)}{prefix}{escape(review_title(row["key"]))}</b>'
+        role = row.get("role", REQUESTED_CHANGE)
         if step == "edit":
-            comparison[0] = f'<b class="coop-revision-label">{comparison[0]}</b>'
-            if len(comparison) == 5:
-                # The label margin replaces the empty line between versions.
-                comparison[2:4] = ['<b class="coop-revision-label">TARS PROPOSAL</b>']
-        lines.extend(comparison)
+            heading += f'<div class="coop-heading-meta">CHANGE PENDING · {role}</div>'
+        else:
+            heading += f'<div class="coop-heading-meta">{role}</div>'
+        lines.extend(focused_versions(row, step))
+        if warnings:
+            impacts = []
+            seen = set()
+            for level, key, _ in warnings:
+                if key not in seen:
+                    seen.add(key)
+                    impacts.append(f'<div class="coop-related-impact">{impact_link(key)}'
+                                   f'{icon(level, terminal=True)} THREAT LEVEL {escape(level)}</div>')
+            lines.append('<section class="coop-related-impacts"><b>RELATED IMPACTS</b>' +
+                         "".join(impacts) + "</section>")
         if step == "edit":
-            lines.append("")
-            lines.append(narrative(escape(reaction) or "COOP, describe your revision below. I’ll recheck the related sections."))
+            speech.append(escape(reaction) or "COOP, describe your revision below. I’ll recheck the related sections.")
+        elif not speech:
+            speech.append("Review this proposal, COOP. How should we proceed?")
     else:
-        heading = "<b>CONFIRM CHANGES</b>"
+        heading = f"<b>{review_icon('ready')}CONFIRM</b>"
         if warnings and warnings[0][0] == "III":
-            heading = f"<b>{icon('III', terminal=True)} LEVEL III · CONFIRM STRUCTURAL CHANGES</b>"
-        for warning in warnings:
-            lines.extend([escape(review_title(warning[1])), warning_text(state, warning), ""])
-        for key in state.get("kept", []):
-            lines.append("ORIGINAL KEPT · " + escape(review_title(key)))
-        lines.append("<b>SECTIONS TO SAVE</b>")
-        for row in rows:
-            lines.append(escape(review_title(row["key"])))
+            heading += f'<div class="coop-heading-meta">{icon("III", terminal=True)} THREAT LEVEL III · STRUCTURAL CHANGES</div>'
+        accepted = [row for i, row in enumerate(rows) if i in state["done"]]
+        for label, entries in (
+            ("READY TO SAVE", [("✓", row["key"], row["role"]) for row in accepted]),
+            ("ORIGINAL KEPT", [("↶", key, "UNCHANGED") for key in state.get("kept", [])]),
+        ):
+            if entries:
+                items = [group_heading(label, len(entries))]
+                for marker, key, role in entries:
+                    items.append(f'<div class="coop-check-row">{marker} {escape(review_title(key))}'
+                                 f'<span>{escape(role)}</span></div>')
+                lines.append('<section class="coop-affected-group">' + "".join(items) + '</section>')
         prompt = "Nothing saved yet, COOP. Apply this version?"
         if warnings and warnings[0][0] == "III":
             prompt = "COOP, confirm these structural changes to save them."
-        lines.append(narrative(escape(reaction) or prompt))
+        speech.append(escape(reaction) or prompt)
 
     if state.get("dependency") and step != "alert" and not state.get("question"):
-        lines[:0] = ["<b>DEPENDENCY DETECTED · ORIGINAL KEPT</b>", narrative(escape(state["dependency"])), ""]
+        lines[:0] = ["<b>DEPENDENCY DETECTED · ORIGINAL KEPT</b>"]
+        speech.append(escape(state["dependency"]))
     if step in ("inspect", "item", "full", "edit", "ready") and (len(rows) > 1 or state.get("kept")):
-        heading = f'<div class="coop-summary">{heading}{meter(state)}</div>'
+        heading = f'<div class="coop-summary"><div>{heading}</div>{meter(state)}</div>'
     buttons = []
     for number, action in enumerate(footer_options(state), 1):
-        group = ' class="coop-batch"' if action in ("remaining", "discard") and state["count"] > 1 and step in ("item", "full") else ""
-        buttons.append(f'<button type="button"{group} data-coop="{number}">[{number:02}] {escape(action_label(action, state))}</button>')
+        buttons.append(f'<button type="button" data-coop="{number}">[{number:02}] {escape(action_label(action, state))}</button>')
     if state.get("question"):
         for number, label in enumerate(state.get("clarification", []), len(buttons) + 1):
             buttons.append(f'<button type="button" data-coop="{number}">[{number:02}] {escape(label)}</button>')
-    heading = review_heading(heading, warnings)
-    return _decision_panel(heading, "<br>".join(lines), buttons, "Review actions", step == "edit")
+    notice = ""
+    if any(level == "III" for level, _, _ in warnings) or (question and STRUCTURAL_NOTICE in question):
+        level = max((level for level, _, _ in warnings), default=None)
+        notice = structural_notice(level)
+        if question:
+            speech[-1] = speech[-1].replace(STRUCTURAL_NOTICE, "", 1).strip()
+    if question:
+        speech[-1] += TERMINAL_CURSOR
+    speech_html = "<br>".join(narrative(line) for line in speech)
+    return _decision_panel(heading, "<br>".join(lines), buttons, "Review actions", step == "edit",
+                           awaiting=not question, review_layout=True, speech=speech_html, notice=notice, impact_map=render_impact_map(rows, state))
 
 
-def _decision_panel(header, content, buttons, actions_label, editing=False):
-    prompt = "Awaiting decision"
-    if editing:
-        prompt = "Awaiting revision"
+def _decision_panel(header, content, buttons, actions_label, editing=False, *, story_record=False, awaiting=True, review_layout=False, speech="", notice="", impact_map=""):
+    prompt_html = ""
+    if awaiting:
+        prompt = "Awaiting decision"
+        if editing:
+            prompt = "Awaiting revision"
+        prompt_text = f"&gt; {prompt}"
+        if review_layout:
+            prompt_text = '<span data-tars-copy="new" data-tars-review-prompt data-tars-prompt-pending>' + prompt_text + '</span>'
+        prompt_html = f'<div class="coop-prompt">{prompt_text} {TERMINAL_CURSOR}</div>'
     footer = ""
     if buttons:
         footer = (
             '<div class="coop-decision-footer"><nav aria-label="' + actions_label +
             '">' + "".join(buttons) + '</nav></div>'
         )
+    view_attr = ""
+    if story_record:
+        view_attr = " data-tars-story-record"
+    speech_html = ""
+    if review_layout:
+        view_attr += " data-coop-review-layout"
+        if speech or prompt_html:
+            speech_html = '<div class="coop-review-speech">' + speech + prompt_html + '</div>'
+        prompt_html = ""
+        content = notice + speech_html + content
+    content_html = ('<div class="coop-decision-content" tabindex="0" role="region" aria-label="Review details">' +
+                    content + prompt_html + '</div>')
+    if impact_map:
+        content_html = '<div class="coop-review-body">' + content_html + impact_map + '</div>'
     return (
-        '<div class="coop-review coop-decision"><div class="fable-tars-status">' +
-        header + '</div><div class="coop-decision-content" tabindex="0" '
-        'role="region" aria-label="Review details">' + content +
-        '<div class="coop-prompt">&gt; ' + prompt + ' '
-        '<span class="coop-cursor" aria-hidden="true"></span></div></div>' +
+        '<div class="coop-review coop-decision"' + view_attr + '><div class="fable-tars-status">' +
+        header + '</div>' + content_html +
         footer + '</div>'
     )
 
@@ -686,6 +828,8 @@ def collection_choices(concept, state):
     choices = []
     paused = state.get("paused")
     if mode == "menu":
+        if state.get("personality_pending"):
+            choices.extend([("personality_apply", "Apply settings"), ("personality_cancel", "Cancel settings")])
         if paused:
             choices.append(("resume", "Resume change review"))
         if state.get("recover"):
@@ -736,6 +880,41 @@ def story_record_status(concept):
     return f"◈ STORY RECORD · {collected:02} / {len(CONCEPT_FIELDS):02} COLLECTED · {awaiting:02} AWAITING REVIEW"
 
 
+STORY_RECORD_LABELS = "|".join(name.replace("_", " ") for name in CONCEPT_FIELDS)
+STORY_RECORD_ENTRY = re.compile(
+    rf"^[ \t]*(\d+)\.[ \t]+(?:\*\*)?({STORY_RECORD_LABELS})(?:\*\*)?[ \t]*:(?:\*\*)?[ \t]*",
+    re.IGNORECASE | re.MULTILINE,
+)
+
+
+def story_record_entries(message):
+    """Recognize a numbered recap of Concept fields."""
+    entries = list(STORY_RECORD_ENTRY.finditer(message))
+    if len(entries) < 2:
+        return []
+    for number, entry in enumerate(entries, start=1):
+        if int(entry.group(1)) != number:
+            return []
+    return entries
+
+
+def story_record_recap(message, entries, cursor=""):
+    intro = message[:entries[0].start()].strip()
+    if not intro:
+        intro = "Here’s what we’ve gathered so far."
+    items = []
+    for index, entry in enumerate(entries):
+        end = len(message)
+        if index + 1 < len(entries):
+            end = entries[index + 1].start()
+        name = escape(entry.group(2).title())
+        text = escape(message[entry.end():end].strip()).replace("\n", "<br>")
+        items.append(f"<li><strong>{name}</strong> · {text}</li>")
+    intro_html = '<span data-tars-copy="saved" data-tars-home-reply>'
+    intro_html += escape(intro).replace("\n", "<br>") + cursor + "</span>"
+    return intro_html + '<ol data-tars-copy="saved">' + "".join(items) + "</ol>"
+
+
 def split_terminal_reply(message):
     # Fold long explanations only at paragraph boundaries. Keep the full text available.
     if len(message) <= 460:
@@ -748,42 +927,82 @@ def split_terminal_reply(message):
     return message, ""
 
 
-def collection_panel(concept, state, message, *, typing_id=None, show_reaction=True):
+def collection_panel(concept, state, message, *, typing_id=None, show_reaction=True, personality_reply=""):
     mode = state.get("mode", "menu")
     reaction = ""
     if show_reaction:
         reaction = state.get("dialogue", {}).get("line")
     lines = []
+    review_layout = mode in ("item", "edit") or bool(state.get("clarification"))
+    speech = ""
+    notice = ""
+    choices = collection_choices(concept, state)
+    awaiting = mode == "edit"
     if mode == "menu":
+        awaiting = bool(state.get("clarification")) or any(
+            action in ("confirm_all", "resume", "recover", "personality_apply") for action, _ in choices
+        )
+        cursor = ""
+        if state.get("clarification"):
+            awaiting = False
+        if not awaiting:
+            cursor = TERMINAL_CURSOR
         if state.get("paused"):
             titles = []
             for row in affected(concept.pending_changes):
                 titles.append(review_title(row["key"]))
-            message = "Review paused · " + ", ".join(titles)
-            message += "\n\n" + (reaction or "Choose Resume change review to continue. Your proposed changes are still pending.")
+            pause_svg = ('<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" '
+                         'viewBox="0 0 16 16" fill="#59b96d"><rect x="4" y="3" width="2.5" '
+                         'height="10"/><rect x="9.5" y="3" width="2.5" height="10"/></svg>')
+            pause_icon = b64encode(pause_svg.encode("utf-8")).decode("ascii")
+            lines.append('<div><b><img class="coop-terminal-icon" alt="" width="14" height="14" '
+                         f'src="data:image/svg+xml;base64,{pause_icon}"> REVIEW PAUSED</b><br>'
+                         '<span style="display:inline-block;padding-left:18px;opacity:.72">' +
+                         escape(" · ".join(titles)) + '</span></div>')
+            message = reaction or "Choose Resume change review to continue. Your proposed changes are still pending."
         heading = story_record_status(concept)
+        if personality_reply:
+            reply = escape(personality_reply).replace("\n", "<br>")
+            lines.append('<div class="coop-notice">' + narrative(reply) + '</div>')
         if state.get("clarification"):
-            heading = "<b>CREATIVE DECISION</b>"
-            if state.get("clarification_structural") and not state.get("paused"):
-                heading = review_heading(heading, (("III", "", ""),))
+            heading = '<b>CREATIVE DECISION</b><div class="coop-heading-meta">STATUS · AWAITING AUTHOR INPUT</div>'
+            level = state.get("clarification_threat_level")
+            if state.get("clarification_structural") and level is None:
+                level = "III"
+            if level == "III" or STRUCTURAL_NOTICE in message:
+                notice = structural_notice(level)
                 message = message.replace(STRUCTURAL_NOTICE, "", 1).strip()
-        summary, details = split_terminal_reply(message)
-        response = escape(summary).replace("\n", "<br>")
-        if typing_id and response:
-            target_id = escape(typing_id)
-            response = (
-                f'<div id="{target_id}" class="coop-collection-response fable-coauthor-animated" '
-                f'data-message-id="{target_id}" data-typewriter="true">{response}</div>'
-            )
-        lines.append(response if typing_id else narrative(response, "saved"))
-        if details:
-            lines.append('<details><summary>More detail</summary>' +
-                         narrative(escape(details).replace("\n", "<br>"), "saved") + '</details>')
+        entries = story_record_entries(message)
+        if entries and not state.get("paused") and not state.get("clarification"):
+            lines.append(story_record_recap(message, entries, cursor))
+        else:
+            summary, details = split_terminal_reply(message)
+            response = escape(summary).replace("\n", "<br>")
+            if response:
+                response += cursor
+            if typing_id and response:
+                target_id = escape(typing_id)
+                response = (
+                    f'<div id="{target_id}" class="coop-collection-response fable-coauthor-animated" '
+                    f'data-message-id="{target_id}" data-typewriter="true">{response}</div>'
+                )
+            if state.get("clarification"):
+                speech = response if typing_id else narrative(response)
+            elif typing_id:
+                lines.append(response)
+            elif state.get("paused"):
+                lines.append(narrative(response))
+            else:
+                lines.append(f'<span data-tars-copy="saved" data-tars-home-reply>{response}</span>')
+            if details:
+                lines.append('<details><summary>More detail</summary>' +
+                             narrative(escape(details).replace("\n", "<br>"), "saved") + '</details>')
     elif mode in ("list", "confirmed"):
         title = "CONFIRMED ELEMENTS" if mode == "confirmed" else "STORY RECORD"
         heading = f"<b>◈ {title}</b>"
         if reaction:
-            lines.extend([narrative(escape(reaction)), ""])
+            lines.append(narrative(escape(reaction) + TERMINAL_CURSOR))
+        entries = []
         for name in CONCEPT_FIELDS:
             section = getattr(concept, name)
             if section.value and section.value.strip():
@@ -791,9 +1010,13 @@ def collection_panel(concept, state, message, *, typing_id=None, show_reaction=T
                     status = "AWAITING CONFIRMATION"
                     if section.accepted:
                         status = "CONFIRMED"
-                    lines.append(escape(name.replace("_", " ").title() + " · " + status))
+                    text = escape(name.replace("_", " ").title() + " · " + status)
+                    entries.append("<li>" + narrative(text, "saved") + "</li>")
+        if entries:
+            lines.append('<ul class="coop-record-list" role="list">' + "".join(entries) + "</ul>")
     else:
         name = state["field"]
+        awaiting = awaiting or any(action in ("confirm_one", "resume") for action, _ in choices)
         section = getattr(concept, name)
         number = list(CONCEPT_FIELDS).index(name) + 1
         label = escape(name.replace("_", " ").upper())
@@ -802,29 +1025,43 @@ def collection_panel(concept, state, message, *, typing_id=None, show_reaction=T
             heading = f"<b>REVISE · {number:02}&nbsp;{label}</b>"
         status = "AWAITING CONFIRMATION"
         if not (section.value or "").strip():
-            heading += "<br>STATUS · NOT STARTED"
+            heading += '<div class="coop-heading-meta">STATUS · NOT STARTED</div>'
             if state.get("paused"):
                 lines.append(narrative("Finish the pending review before adding this element."))
             else:
                 question = QUESTIONS[name]["general"][0]
                 if state.get("opening_field") == name and state.get("opening_question"):
                     question = state["opening_question"]
-                lines.append(narrative(escape(question)))
+                speech = narrative(escape(question) + TERMINAL_CURSOR)
         elif section.accepted:
             status = "CONFIRMED"
         if (section.value or "").strip():
-            heading += f"<br>STATUS · {status}"
-            lines.append(narrative(escape(section.value).replace("\n", "<br>"), "saved"))
+            heading += f'<div class="coop-heading-meta">STATUS · {status}</div>'
+            saved_text = narrative(escape(section.value).replace("\n", "<br>"), "saved")
+            if mode == "edit":
+                saved_text = review_section("CURRENT VERSION", saved_text)
+            lines.append(saved_text)
         if reaction and mode == "item" and (section.value or "").strip():
-            lines.append(narrative("<br>" + escape(reaction)))
+            cursor = ""
+            if not awaiting:
+                cursor = TERMINAL_CURSOR
+            speech = narrative(escape(reaction) + cursor)
         if mode == "edit":
-            lines.append(narrative("<br>" + escape(reaction or "COOP, describe what you want to change.")))
+            speech = narrative(escape(reaction or "COOP, describe what you want to change."))
     buttons = []
-    for number, (_, label) in enumerate(collection_choices(concept, state), 1):
+    for number, (_, label) in enumerate(choices, 1):
         buttons.append(f'<button type="button" data-coop="{number}">[{number:02}] {escape(label)}</button>')
     if state.get("paused"):
-        heading = review_heading(heading, findings(concept.pending_changes))
-    return _decision_panel(heading, "<br>".join(lines), buttons, "Story record actions", mode == "edit")
+        warnings = findings(concept.pending_changes)
+        if review_layout:
+            if not notice and any(level == "III" for level, _, _ in warnings):
+                notice = structural_notice("III")
+        else:
+            heading = review_heading(heading, warnings)
+    return _decision_panel(
+        heading, "<br>".join(lines), buttons, "Story record actions", mode == "edit",
+        story_record=mode in ("list", "confirmed"), awaiting=awaiting, review_layout=review_layout, speech=speech, notice=notice,
+    )
 
 
 # ============================================================
@@ -833,9 +1070,9 @@ def collection_panel(concept, state, message, *, typing_id=None, show_reaction=T
 
 # Check the conversation remains at the top and the choices at the bottom at two window sizes.
 # While a new reply is typing, check that only its cursor blinks. After the
-# last character, check that the only cursor sits next to Awaiting decision.
-# Open a long full comparison and scroll its text. Verify the header and
-# numbered actions stay in place and the review tab returns to the summary.
+# last character, check that the cursor follows the reply or the decision prompt.
+# Open a long full comparison. Scroll down and check that speech and cursor
+# scroll together while the header and numbered actions stay in place.
 
 if __name__ == "__main__":
     from ..domain.concept import Concept
@@ -846,11 +1083,35 @@ if __name__ == "__main__":
     assert ("list", "Review collected elements") in choices
     bulk_choice = ("confirm_all", "Confirm all pending elements")
     assert bulk_choice not in choices
+    recap = "Here's what we've gathered so far:\n\n1. **Story Idea**: <city>\n\n2. **World**: " + ("Shifting streets. " * 35)
+    screen = collection_panel(collected, {"mode": "menu"}, recap, typing_id="recap")
+    print("Story Record recap renders inline", screen.count("<li>"))
+    assert screen.count("<li>") == 2 and "More detail" not in screen
+    assert "<strong>Story Idea</strong>" in screen and "&lt;city&gt;" in screen
+    assert "Review collected elements" in screen and "data-typewriter" not in screen
+    explanation = "This is the short verdict on the author's question.\n\n" + ("Long explanation. " * 35)
+    screen = collection_panel(collected, {"mode": "menu"}, explanation)
+    print("Long discussion still expandable", "More detail" in screen)
+    assert "More detail" in screen
     collected.genre.value = "Mystery"
     collected.genre.accepted = True
     collected.story_idea.value = "   "
     choices = collection_choices(collected, {"mode": "list"})
     pending = pending_collection_fields(collected)
+    record = collection_panel(collected, {"mode": "list"}, "")
+    print("Story Record rows use the text reveal", record.count('data-tars-copy="saved"'))
+    assert '<span data-tars-copy="saved">Genre · CONFIRMED</span>' in record
+    assert '<span data-tars-copy="saved">World · AWAITING CONFIRMATION</span>' in record
+    assert "coop-record-list" in record
+    assert '<div class="fable-tars-status"><b>◈ STORY RECORD</b></div>' in record
+    assert "coop-cursor" not in record
+    record_with_reply = collection_panel(
+        collected, {"mode": "list", "dialogue": {"line": "Two useful drafts."}}, ""
+    )
+    print("Story Record cursor follows its reply before the list.")
+    assert record_with_reply.count("coop-cursor") == 1
+    assert record_with_reply.index("coop-cursor") < record_with_reply.index("coop-record-list")
+    assert "Awaiting decision" not in record_with_reply
     print("Story Record with pending elements:", choices, pending)
     assert choices[-1] == bulk_choice
     assert pending == ["world"]
@@ -884,12 +1145,36 @@ if __name__ == "__main__":
     preview = panel(state, rows)
     print("Escaped preview", preview)
     assert "&lt;city&gt;" in preview and "<city>" not in preview
-    assert "AFFECTED ELEMENTS" in preview and "# =====" not in preview
+    assert "IMPACTS" in preview and "# =====" not in preview
     genre_change = {"genre": {"previous": "Mystery", "value": "Horror"}}
     preview = panel(state, affected(genre_change))
     print("Single Concept change:", preview)
-    assert "AFFECTED ELEMENTS" in preview and "02 GENRE" in preview and "Horror" in preview
+    assert "IMPACTS" in preview and "02 GENRE" in preview and "Horror" in preview
     assert "Revise →" not in preview
+    scoped = {
+        **genre_change,
+        "atmosphere": {"previous": "Dreamlike", "value": "Ominous"},
+        "_adjustments": ["concept.atmosphere"],
+    }
+    scoped_rows = affected(scoped)
+    scoped_state = begin(scoped_rows, [
+        ("II", "concept.story_idea", "Review the premise."),
+        ("II", "concept.world", "Review the setting."),
+        ("I", "concept.world", "Check the setting's boundaries."),
+    ])
+    advance(scoped_state, scoped_rows, "inspect")
+    preview = panel(scoped_state, scoped_rows)
+    print("Review roles", preview.count("coop-affected-group"))
+    assert preview.count("coop-affected-group") == 2
+    assert preview.count("coop-affected-entry") == 4
+    assert preview.index(REQUESTED_CHANGE) < preview.index(POTENTIAL_IMPACT) < preview.index("05 ATMOSPHERE")
+    assert preview.count("coop-proposal") == 2
+    assert preview.index("02 GENRE") < preview.index("01 STORY IDEA")
+    for step in ("item", "full", "edit"):
+        focused = dict(scoped_state, step=step, index=1)
+        assert PROPOSED_ADJUSTMENT in panel(focused, scoped_rows)
+    ready = panel(dict(scoped_state, step="ready"), scoped_rows)
+    assert "READY TO SAVE" not in ready and "Review the setting." not in ready
     genre_change["blueprint"] = {"changes": {"genre": "Horror"}}
     preview = panel(state, affected(genre_change))
     print("Linked Concept and Blueprint changes:", preview)
@@ -945,22 +1230,24 @@ if __name__ == "__main__":
         advance(state, rows, action)
         if action == "revise":
             print("Local revision choices:", footer_options(state))
-            assert footer_options(state) == ["discard"]
-            assert command("01", state) == "discard"
-            assert breadcrumbs(rows, state, {})[-2] == ("CHANGE REVIEW", "review")
+            assert footer_options(state) == ["back"]
+            assert command("01", state) == "back"
+            assert breadcrumbs(rows, state, {})[-2] == ("CHANGES", "review")
     assert state["step"] == "local"
     pending["_impact"] = [{"section": "concept.world", "level": "I", "dimension": "origin",
                             "reason": "The island is isolated.", "open_question": "How did the visitor arrive?"}]
     state = begin(rows, findings(pending))
     preview = panel(state, rows)
     print("Advisory:", state["warnings"])
-    assert "THREAT LEVEL I" in preview and "How did the visitor arrive?" in preview
+    assert "THREAT LEVEL I" in preview and "How did the visitor arrive?" not in preview
     assert footer_options(state) == ["auto", "inspect", "discard"]
     advance(state, rows, "inspect")
-    assert "03 WORLD" in panel(state, rows) and len(rows) == 1
+    preview = panel(state, rows)
+    assert "03 WORLD" in preview and len(rows) == 1
+    assert "How did the visitor arrive?" in preview
     assert footer_options(state) == ["apply", "revise", "full", "discard"]
     assert completes_low_impact_review(state, "apply")
-    assert "progress" not in panel(state, rows) and "skip" not in options(state) and "auto" not in options(state)
+    assert "skip" not in options(state) and "auto" not in options(state)
     advance(state, rows, "revise")
     assert "Awaiting revision" in panel(state, rows)
     advance(state, rows, "back")
@@ -975,7 +1262,7 @@ if __name__ == "__main__":
         html = panel(preview, rows, reaction="Please review this proposal.")
         print("Structural notice", step, html.count(STRUCTURAL_NOTICE))
         assert html.count(STRUCTURAL_NOTICE) == 1
-        assert html.index(STRUCTURAL_NOTICE) < html.index("coop-decision-content")
+        assert html.index("coop-decision-content") < html.index(STRUCTURAL_NOTICE) < html.index("coop-review-speech")
     assert STRUCTURAL_NOTICE not in panel(begin(rows), rows)
     advance(state, rows, "auto")
     assert state["step"] == "alert" and not state["done"]
@@ -986,9 +1273,10 @@ if __name__ == "__main__":
     print("Distinct warning icons:", len(set(icons)))
     assert len(set(icons)) == 3
     assert 'class="coop-impact-icon"' not in panel(state, rows)
-    assert "[I]" in panel(state, rows) and "[III]" in panel(state, rows)
+    assert "THREAT LEVEL I" in panel(state, rows) and "THREAT LEVEL III" in panel(state, rows)
     advance(state, rows, "apply")
-    assert state["step"] == "ready" and "The return invalidates the ending." in panel(state, rows)
+    assert state["step"] == "ready" and "THREAT LEVEL III" in panel(state, rows)
+    assert "The return invalidates the ending." not in panel(state, rows)
 
     rows = affected(sample)
     state = begin(rows)
@@ -1009,7 +1297,7 @@ if __name__ == "__main__":
     assert state["done"] == [1] and state["skipped"] == [0]
     assert "01 / 03 RESOLVED" in panel(state, rows)
     assert command("Keep original for this element", state) == "keep"
-    assert command("Discard all changes", state) == "discard"
+    assert natural_command("discard all changes", state) == "discard"
     remember_choices(state, rows)
     rows[1]["proposed_full"] = "Comedy"
     restored = begin(rows)
@@ -1023,6 +1311,6 @@ if __name__ == "__main__":
     preview = comparison_lines([("Saved scene", "Suggested scene")])
     print("Presentation modes", preview)
     assert 'data-tars-copy="saved"' in preview[1]
-    assert 'data-tars-copy="new"' in preview[4]
+    assert 'data-tars-copy="saved"' in preview[4]
     assert 'data-tars-copy="saved"' in comparison_lines([("Old scene", "")])[1]
-    assert 'data-tars-copy="new"' in comparison_lines([("", "Added scene")])[1]
+    assert 'data-tars-copy="saved"' in comparison_lines([("", "Added scene")])[1]

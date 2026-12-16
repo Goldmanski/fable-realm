@@ -17,6 +17,19 @@ class AIUsageService:
         self.repository = repository
 
     # --------------------------------------------------------
+    # MONTHLY ACCOUNT USAGE
+    # --------------------------------------------------------
+
+    def current_month(self, user_id):
+        now = datetime.now(timezone.utc)
+        month = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+        if month.month == 12:
+            following_month = month.replace(year=month.year + 1, month=1)
+        else:
+            following_month = month.replace(month=month.month + 1)
+        return month, self.repository.summarize_for_user(user_id, month, following_month)
+
+    # --------------------------------------------------------
     # RECORD USAGE
     # --------------------------------------------------------
 

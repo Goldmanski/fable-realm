@@ -77,6 +77,16 @@ def render_coauthor_workspace(
     form_key = f"fable-coauthor-form-{safe_command_key}"
     input_key = f"fable-coauthor-user-input-{safe_command_key}"
     submitted_key = f"fable-coauthor-submitted-{safe_command_key}"
+    if safe_command_key == "concept":
+        generation_key = "concept_input_generation"
+        failed_draft = st.session_state.pop("concept_submission_draft", "")
+        if failed_draft:
+            st.session_state[generation_key] = st.session_state.get(generation_key, 0) + 1
+        input_key += "-" + str(st.session_state.get(generation_key, 0))
+        if failed_draft:
+            st.session_state[input_key] = failed_draft
+    receipt_key = f"fable-coauthor-navigation-receipt-{safe_command_key}"
+    ticket_key = f"fable-coauthor-navigation-ticket-{safe_command_key}"
     output_id = f"fable-coauthor-bubble-{safe_id}-output"
 
     # Older screen callers still pass the generic chat placeholder explicitly.
@@ -136,7 +146,7 @@ def render_coauthor_workspace(
         .{mic_content_class} {{ gap: 5px !important; }}
         """
 
-    st.markdown(
+    st.html(
         read_ui_asset("coauthor/workspace.html").format(
             workspace_key=workspace_key,
             workspace_sizing_css=workspace_sizing_css,
@@ -165,7 +175,6 @@ def render_coauthor_workspace(
             BIOS_MUTED=BIOS_MUTED,
             workspace_compact_css=workspace_compact_css,
         ),
-        unsafe_allow_html=True,
     )
 
     pending_command = str(
@@ -215,6 +224,7 @@ def render_coauthor_workspace(
             padding="14px 16px",
             fill_parent=True,
             scrollable=True,
+            navigation_receipt=st.session_state.get(receipt_key, ""),
         )
 
         st.html(
@@ -240,6 +250,22 @@ def render_coauthor_workspace(
             command_value = str(
                 st.session_state.get(input_key, "")
             ).strip()
+            if command_value.startswith("@tars-nav:"):
+                ticket, _, command = command_value.removeprefix("@tars-nav:").partition(":")
+                if command and len(ticket) == 32 and all(char in "0123456789abcdef" for char in ticket):
+                    st.session_state[ticket_key] = ticket
+                    command_value = command
+            if safe_command_key == "concept":
+                target = command_value.removeprefix("@tars:")
+                browse = command_value.startswith("@tars:") and (
+                    target in {"home", "record", "element", "resume", "review", "affected", "review-item", "full"}
+                    or target.startswith("outline-")
+                )
+                if browse:
+                    # Navigation handles the command on one run and renders its result on the next.
+                    st.session_state["concept_navigation_reads"] = 2
+                else:
+                    st.session_state.pop("concept_navigation_reads", None)
             if command_value:
                 st.session_state[submitted_key] = command_value
             st.session_state[input_key] = ""
@@ -265,6 +291,11 @@ def render_coauthor_workspace(
                 )
 
     submitted_command = st.session_state.pop(submitted_key, None)
+    ticket = st.session_state.pop(ticket_key, "")
+    if ticket:
+        # Only the next render may acknowledge this command. This render
+        # still contains the outgoing view, which the caller now replaces.
+        st.session_state[receipt_key] = ticket
 
     render_setup_bridge()
     render_coauthor_typewriter_runtime()

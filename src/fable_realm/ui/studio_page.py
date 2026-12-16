@@ -1,22 +1,25 @@
 """Studio entry point and project loading."""
 
+import json
 import logging
+from .my_stories_navigation import record_project_visit
+from .final_story_page import open_story_reader
 from .blueprint_confirmation import confirm_studio
 from .navigation import navigate_to
 import streamlit as st
+import streamlit.components.v1 as components
 from src.fable_realm.ui.coauthor_impact_dialog import show_dialogue_preview, clear_preview
 from src.fable_realm.domain.story_impact import find_dialogue_context
+from src.fable_realm.ui.buttons import BUTTON_GOLD_MOVING, render_button_system
 from src.fable_realm.ui.typography import render_typography_system
 from src.fable_realm.ui.scrollbars import render_scrollbar_system
 from src.fable_realm.ui.story_navigation import StoryNavigation
-from src.fable_realm.ui.loading_screen import fullscreen_loading_screen
 from .studio_layout import (
     _render_studio_header,
     _render_studio_scene_transition,
     _render_studio_styles,
     _restore_previous_studio_scroll_lock,
     _sync_studio_coauthor_workspace_layout,
-    _sync_studio_scene_panel_to_image,
     _sync_studio_side_panel_heights,
     _sync_studio_structure_panel_to_scene,
     _sync_studio_viewport_workbench_height,
@@ -124,6 +127,18 @@ def _render_pending_preview(services, project_id, story, revision):
 # RENDER STUDIO
 # ============================================================
 
+def _dismiss_studio_launch_cover(token):
+    # The initialization iframe may already be detached when Studio finishes.
+    components.html(
+        f"""<script>
+        const cover = window.parent.document.getElementById("fable-studio-launch-cover");
+        if (cover?.dataset.launchToken === {json.dumps(token)}) cover.remove();
+        </script>""",
+        width=0,
+        height=0,
+    )
+
+
 def render_studio(services, user_id):
     """Render the three-panel Studio and initialize its story on first entry."""
     render_typography_system()
@@ -145,23 +160,32 @@ def render_studio(services, user_id):
 
     studio = services["studio_service"]
     project = None
+    ready_key = f"studio_launch_pending_{project_id}"
+    launch_token = st.session_state.pop(ready_key, None)
     try:
         project = studio.project(project_id, user_id)
-        requirements_key = f"studio_opening_requirements_{project_id}"
-        requirements = st.session_state.get(requirements_key)
-        confirmed_project = st.session_state.pop("studio_confirmed_project", None)
         if project.story_id is None:
-            if confirmed_project != str(project_id):
-                _render_studio_header()
-                st.button("Review Studio entry", on_click=None)
-                confirm_studio(project_id)
+            if st.session_state.get("saved_project_entry") == "studio":
+                raise ValueError("No saved story is available.")
+            launch = confirm_studio(project_id, user_id)
+            if launch is None:
                 return
-            with fullscreen_loading_screen("Creating chapters, scenes and illustrations..."):
-                project = studio.initialize(project, user_id, DEFAULT_MODEL, requirements)
-                st.session_state.pop(requirements_key, None)
+            requirements, launch_token = launch
+            project = studio.initialize(project, user_id, DEFAULT_MODEL, requirements)
+            st.session_state.pop(f"studio_opening_draft_{project_id}", None)
+            # Initialization has already rendered its navigation in this run.
+            # Render Studio on a fresh run and keep the cover until it is ready.
+            st.session_state[ready_key] = launch_token
+            st.rerun()
         story, revision = studio.load(project)
     except Exception as error:
         logging.exception("Studio initialization failed")
+        if launch_token and project is not None and project.story_id is None:
+            message = "I couldn't create the opening, COOP. Your plan is still editable."
+            if type(error).__name__ == "GeneratedStoryValidationError":
+                message = "The opening fell short of your minimums, COOP. Adjust them or try again."
+            st.session_state[f"studio_opening_failure_{project_id}"] = message
+            st.rerun()
         _render_studio_header()
         with st.container(key="studio_error_state"):
             st.error(f"Studio could not be opened: {type(error).__name__}: {error}")
@@ -176,13 +200,19 @@ def render_studio(services, user_id):
                     st.rerun()
             else:
                 st.info("Could not load the saved project. Please retry.")
+        if launch_token:
+            _dismiss_studio_launch_cover(launch_token)
         return
 
     _prepare_project_session(services, project, story, user_id)
     st.session_state["studio_edit_revision"] = revision
     _render_pending_preview(services, project_id, story, revision)
     chapters = story.chapters or []
+    restored = st.session_state.pop("studio_restored_location", None)
+    if restored is not None:
+        st.session_state["studio_chapter_id"], st.session_state["studio_scene_id"] = restored
     chapter, scene = _get_scene_selection(story)
+    record_project_visit(services, user_id, project_id, "studio", chapter, scene)
     chapter_count = len(chapters)
     project_title = _studio_header_title(project, story)
 
@@ -190,21 +220,27 @@ def render_studio(services, user_id):
 
     with st.container(key="studio_workspace"):
         with st.container(key="studio_project_header"):
-            st.markdown(
-                f"""
-                <div class="studio-project-header-content">
-                    <div>
-                        <div class="studio-eyebrow fable-section-label">STORYTELLING STUDIO · STEP THREE</div>
-                        <div class="studio-project-title" style="position: relative;">{_safe_text(project_title)}<span class="fable-stage-subtitle" style="position: absolute; top: calc(100% + 6px); left: 0; display: block; font: 400 11px/1.4 Georgia, serif; color: rgba(224,214,196,.55); letter-spacing: normal; margin: 0; white-space: nowrap; pointer-events: none;">Bring your story to life.</span></div>
-                    </div>
-                    <div class="studio-project-status fable-section-label">
-                        <span class="studio-project-status-dot"></span>
-                        {_safe_text(project.status or "DRAFT").upper()}
-                    </div>
-                </div>
-                """,
-                unsafe_allow_html=True,
-            )
+            title_column, reader_column, status_column = st.columns([6, 1, 1])
+            with title_column:
+                st.html(
+                    '<div class="studio-eyebrow fable-section-label">'
+                    'STORYTELLING STUDIO · STEP THREE</div>'
+                    f'<div class="studio-project-title">{_safe_text(project_title)}</div>'
+                )
+            with reader_column:
+                if chapter is not None and scene is not None:
+                    st.button(
+                        "READ STORY ▷",
+                        key="studio_read_story",
+                        on_click=open_story_reader,
+                        args=(chapter.id, scene.id),
+                    )
+            with status_column:
+                st.html(
+                    '<div class="studio-project-status fable-section-label">'
+                    '<span class="studio-project-status-dot"></span>'
+                    f'{_safe_text(project.status or "DRAFT").upper()}</div>'
+                )
 
         with st.container(key="studio_workbench"):
             structure_column, scene_column, right_column = st.columns(
@@ -235,12 +271,16 @@ def render_studio(services, user_id):
 
     # Keep nonvisual layout helpers out of the document's scrollable flow.
     with st.container(key="studio_layout_helpers"):
+        render_button_system(
+            [{"selector": ".st-key-studio_read_story button",
+              "variant": BUTTON_GOLD_MOVING, "compact": True}],
+            helper_key="studio_reader_button_system",
+        )
         _render_studio_scene_transition()
         StoryNavigation.styles()
         _restore_previous_studio_scroll_lock()
         _sync_studio_side_panel_heights()
         _sync_studio_coauthor_workspace_layout()
-        _sync_studio_scene_panel_to_image()
         _sync_studio_structure_panel_to_scene()
         # Navigation labels wrap naturally; no marquee observer is needed.
         _sync_studio_viewport_workbench_height()
@@ -276,6 +316,9 @@ def render_studio(services, user_id):
             _render_studio_illustration_preview(preview_image)
         else:
             st.session_state.pop("studio_illustration_preview_open", None)
+
+    if launch_token:
+        _dismiss_studio_launch_cover(launch_token)
 
 
 # ============================================================

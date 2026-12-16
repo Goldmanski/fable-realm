@@ -36,6 +36,7 @@ class StudioService:
         project = self.project(project_id, user_id)
         if project.story_id is not None:
             states.update(concept="completed", blueprint="completed", studio="available", read_only=True)
+            states["final-story"] = "available"
             return states
 
         concept, _ = self.concepts.get_concept(project_id, user_id)

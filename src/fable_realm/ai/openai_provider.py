@@ -2,7 +2,10 @@
 # IMPORTS
 # ============================================================
 
+import logging
+
 import instructor
+from instructor.core.exceptions import InstructorError
 from openai import OpenAI, OpenAIError
 
 from .provider import (
@@ -30,19 +33,30 @@ class OpenAIProvider(AIProvider):
     # --------------------------------------------------------
 
     def generate(self, request):
+        client = self.client
+        structured = self.instructor_client
+        retry_options = {}
+        if request.timeout is not None:
+            # Interactive callers use their own timeout without SDK transport retries.
+            client = client.with_options(timeout=request.timeout, max_retries=0)
+            if request.response_model is not None:
+                structured = instructor.from_openai(client)
+                retry_options["max_retries"] = 0
+
         try:
             if request.response_model is not None:
                 content, response = (
-                    self.instructor_client.chat.completions.create_with_completion(
+                    structured.chat.completions.create_with_completion(
                         model=request.model,
                         messages=request.messages,
                         temperature=request.temperature,
                         max_tokens=request.max_tokens,
                         response_model=request.response_model,
+                        **retry_options,
                     )
                 )
             else:
-                response = self.client.chat.completions.create(
+                response = client.chat.completions.create(
                     model=request.model,
                     messages=request.messages,
                     temperature=request.temperature,
@@ -51,10 +65,16 @@ class OpenAIProvider(AIProvider):
 
                 content = response.choices[0].message.content
 
-        except OpenAIError as error:
-            raise AIProviderError(
-                f"OpenAI request failed: {error}"
-            ) from error
+        except (OpenAIError, InstructorError) as error:
+            cause = error.__cause__ or error.__context__
+            completion = getattr(error, "last_completion", None)
+            choices = getattr(completion, "choices", None) or []
+            finish_reason = getattr(choices[0], "finish_reason", None) if choices else None
+            logging.getLogger(__name__).warning(
+                "Model request failed (%s, cause %s, finish reason %s).",
+                type(error).__name__, type(cause).__name__, finish_reason or "unavailable",
+            )
+            raise AIProviderError(f"OpenAI request failed ({type(error).__name__}).") from error
 
         usage = {}
 

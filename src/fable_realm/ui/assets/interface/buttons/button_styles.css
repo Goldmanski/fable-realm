@@ -203,6 +203,18 @@
     text-transform: uppercase !important;
 }
 
+/* Streamlit can place the ligature glyph inside the styled label wrapper. */
+button.fable-button [data-testid="stIconMaterial"] {
+    font-family: "Material Symbols Rounded" !important;
+    font-size: 1.25rem !important;
+    font-weight: normal !important;
+    font-feature-settings: "liga" !important;
+    letter-spacing: 0 !important;
+    text-transform: none !important;
+    white-space: nowrap !important;
+    flex-shrink: 0 !important;
+}
+
 /* Label wrapper for compact native-HTML controls inside isolated iframes. */
 .fable-button__label {
     position: relative !important;

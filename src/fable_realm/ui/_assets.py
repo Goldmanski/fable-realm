@@ -11,10 +11,15 @@ ASSET_FOLDER = Path(__file__).with_name("assets") / "interface"
 # READ UI ASSET
 # ============================================================
 
-@lru_cache(maxsize=None)
 def read_ui_asset(filename):
-    """Keep the original whitespace used when composing inline styles and scripts."""
-    return (ASSET_FOLDER / filename).read_bytes().decode("utf-8")
+    """Keep whitespace intact and reload assets edited during a running session."""
+    path = ASSET_FOLDER / filename
+    return _read_ui_asset_version(path, path.stat().st_mtime_ns)
+
+
+@lru_cache(maxsize=256)
+def _read_ui_asset_version(path, modified_ns):
+    return path.read_bytes().decode("utf-8")
 
 
 # ============================================================

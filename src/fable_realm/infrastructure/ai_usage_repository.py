@@ -37,7 +37,10 @@ class AIUsageRepository:
                             user_id,
                             project_id
                         )
-                        VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                        VALUES (
+                            %s, %s, %s, %s, %s, %s, %s, %s, %s, %s,
+                            COALESCE(%s, (SELECT user_id FROM story_projects WHERE id = CAST(%s AS TEXT))), %s
+                        )
                         RETURNING id
                         """,
                         (
@@ -53,6 +56,7 @@ class AIUsageRepository:
                             record.created_at,
                             record.user_id,
                             record.project_id,
+                            record.project_id,
                         ),
                     )
 
@@ -60,6 +64,31 @@ class AIUsageRepository:
 
             return record
 
+        finally:
+            connection.close()
+
+    # --------------------------------------------------------
+    # MONTHLY TOTALS
+    # --------------------------------------------------------
+
+    def summarize_for_user(self, user_id, start, end):
+        connection = get_connection()
+        try:
+            with connection:
+                with connection.cursor() as cursor:
+                    cursor.execute(
+                        """
+                        SELECT operation, model, COALESCE(SUM(input_tokens), 0),
+                               COALESCE(SUM(output_tokens), 0),
+                               COUNT(*) FILTER (WHERE operation = 'generate_scene_illustration')
+                        FROM ai_usage_records
+                        WHERE user_id = %s AND created_at >= %s AND created_at < %s
+                        GROUP BY operation, model
+                        ORDER BY operation, model
+                        """,
+                        (user_id, start, end),
+                    )
+                    return cursor.fetchall()
         finally:
             connection.close()
 

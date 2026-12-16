@@ -8,6 +8,8 @@ from .ai.provider_factory import AIProviderFactory
 from .ai.openai_image_provider import OpenAIImageProvider
 
 from .application.ai_service import AIService
+from .application.my_stories_service import MyStoriesService
+from .infrastructure.project_activity_repository import ProjectActivityRepository
 from .application.ai_usage_service import AIUsageService
 from .application.blueprint_service import BlueprintService
 from .application.coauthor_concept_service import ConceptAIService
@@ -45,6 +47,7 @@ def create_services():
     concept_repository = ConceptRepository()
     creative_library_repository = CreativeLibraryRepository()
     story_project_repository = StoryProjectRepository()
+    project_activity_repository = ProjectActivityRepository()
     story_repository = StoryRepository()
 
     # --------------------------------------------------------
@@ -145,6 +148,10 @@ def create_services():
     # --------------------------------------------------------
 
     return {
+        "project_activity_repository": project_activity_repository,
+        "my_stories_service": MyStoriesService(
+            story_project_repository, project_activity_repository, blueprint_repository,
+        ),
         "studio_service": StudioService(
             creation=project_creation_service,
             blueprints=blueprint_service,
@@ -155,6 +162,7 @@ def create_services():
         ),
         "story_origin_service": project_creation_service.origins,
         "story_ai_service": story_ai_service,
+        "tars_settings_ai": ai_service,
         "concept_service": concept_service,
         "blueprint_service": blueprint_service,
         "project_creation_service": project_creation_service,

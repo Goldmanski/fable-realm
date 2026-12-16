@@ -83,6 +83,36 @@ class StoryProjectRepository:
                 raise ValueError("Project does not belong to this user")
 
     # --------------------------------------------------------
+    # UPDATE PROJECT METADATA
+    # --------------------------------------------------------
+
+    def rename(self, project_id, user_id, title):
+        self._update_metadata(
+            "UPDATE story_projects SET title = %s WHERE id = %s AND user_id = %s",
+            (title, str(project_id), user_id),
+        )
+
+    def mark_completed(self, project_id, user_id):
+        self._update_metadata(
+            """
+            UPDATE story_projects SET status = 'Completed'
+            WHERE id = %s AND user_id = %s AND story_id IS NOT NULL
+            """,
+            (str(project_id), user_id),
+        )
+
+    def _update_metadata(self, statement, parameters):
+        connection = get_connection()
+        try:
+            with connection:
+                with connection.cursor() as cursor:
+                    cursor.execute(statement, parameters)
+                    if cursor.rowcount != 1:
+                        raise ValueError("This project is unavailable.")
+        finally:
+            connection.close()
+
+    # --------------------------------------------------------
     # GET BY ID
     # --------------------------------------------------------
 
@@ -124,39 +154,42 @@ class StoryProjectRepository:
     # GET BY ID FOR USER
     # --------------------------------------------------------
 
-    def get_by_id_for_user(self, project_id, user_id):
+    def get_by_id_for_user(self, project_id, user_id, *, connection=None):
+        if connection is not None:
+            return self._get_by_id_for_user(project_id, user_id, connection)
 
         connection = get_connection()
-
         try:
             with connection:
-                with connection.cursor() as cursor:
-
-                    cursor.execute(
-                        """
-                        SELECT id, title, status, story_id
-                        FROM story_projects
-                        WHERE id = %s AND user_id = %s
-                        """,
-                        (str(project_id), user_id),
-                    )
-
-                    row = cursor.fetchone()
-
-                    if row is None:
-                        return None
-
-                    project = StoryProject(
-                        id=restore_id(row[0]),
-                        title=row[1],
-                        status=row[2],
-                        story_id=restore_id(row[3]),
-                    )
-
-                    return project
-
+                return self._get_by_id_for_user(project_id, user_id, connection)
         finally:
             connection.close()
+
+    def _get_by_id_for_user(self, project_id, user_id, connection):
+        with connection.cursor() as cursor:
+
+            cursor.execute(
+                """
+                SELECT id, title, status, story_id
+                FROM story_projects
+                WHERE id = %s AND user_id = %s
+                """,
+                (str(project_id), user_id),
+            )
+
+            row = cursor.fetchone()
+
+            if row is None:
+                return None
+
+            project = StoryProject(
+                id=restore_id(row[0]),
+                title=row[1],
+                status=row[2],
+                story_id=restore_id(row[3]),
+            )
+
+            return project
 
     # --------------------------------------------------------
     # GET BY USER

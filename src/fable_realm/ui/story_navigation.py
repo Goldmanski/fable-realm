@@ -133,15 +133,12 @@ class StoryNavigation:
 
     @staticmethod
     def styles():
-        st.markdown(read_ui_asset("navigation/tree_styles.html"), unsafe_allow_html=True)
+        st.html(read_ui_asset("navigation/tree_styles.html"))
 
         # Measure the actual panel rather than relying on percentage heights
         # through Streamlit's intermediate component wrappers.
         script = read_ui_asset("navigation/tree_layout.html")
-        try:
-            st.html(script, unsafe_allow_javascript=True)
-        except TypeError:
-            components.html(script, width=1, height=0, scrolling=False)
+        components.html(script, width=1, height=0, scrolling=False)
 
 
 # ============================================================

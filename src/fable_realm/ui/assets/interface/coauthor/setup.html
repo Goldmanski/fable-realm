@@ -9,39 +9,74 @@
     clip-path:polygon(38% 0,62% 0,62% 15%,77% 23%,88% 12%,100% 30%,87% 40%,87% 60%,100% 70%,88% 88%,77% 77%,62% 85%,62% 100%,38% 100%,38% 85%,23% 77%,12% 88%,0 70%,13% 60%,13% 40%,0 30%,12% 12%,23% 23%,38% 15%);
     mask:radial-gradient(circle,transparent 23%,black 25%);
 }
-.tars-breadcrumbs .bios-toggle[aria-expanded=true] {background:#252630;color:#a6adb7}
-[data-testid="stVerticalBlock"]:has(> .bios-screen) > [inert] {grid-column:1!important;visibility:hidden}
+.tars-breadcrumbs .bios-toggle[aria-expanded=true] {background:#252630;opacity:1;color:#a6adb7;cursor:pointer}
+/* Shared hover, keyboard focus and press feedback, including embedded terminals. */
+.tars-breadcrumbs button {
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+    transition: transform 100ms ease, box-shadow 100ms ease;
+}
+.tars-breadcrumbs > button:is(:hover, :focus-visible),
+.tars-breadcrumbs > button.bios-toggle:is(:hover, :focus-visible) {
+    background: #d8d2c4;
+    color: #454b54;
+}
+.tars-breadcrumbs button:focus-visible {
+    outline: 1px solid currentColor;
+    outline-offset: -2px;
+}
+.tars-breadcrumbs button:active {
+    transform: translate(1px, 1px);
+    box-shadow: inset 1px 1px 0 rgba(0, 0, 0, .24);
+}
+@media (prefers-reduced-motion: reduce) {
+    .tars-breadcrumbs button { transition: none; }
+}
+[data-testid="stVerticalBlock"]:has(> .bios-screen) > [inert] {grid-column:1!important;visibility:hidden;opacity:0}
 [data-testid="stVerticalBlock"]:has(> .bios-screen) [class$="-mic-button"] {visibility:hidden!important}
-[data-testid="stVerticalBlockBorderWrapper"]:has(> div > .st-key-coauthor_bios_bridge) {display:none!important}
-.tars-breadcrumbs:has(.bios-toggle[aria-expanded=true]) .is-active {background:transparent}
+:is([data-testid="stVerticalBlockBorderWrapper"], [data-testid="stLayoutWrapper"]):has(> div > .st-key-coauthor_bios_bridge, > .st-key-coauthor_bios_bridge) {display:none!important}
+.tars-breadcrumbs:has(.bios-toggle[aria-expanded=true]) > :not(.bios-toggle):not([data-tars-target="home"]):not([data-tars-target="record"]):not([data-bios-current-tab]) {display:none!important}
+.tars-breadcrumbs:has(.bios-toggle[aria-expanded=true]) button[data-bios-current-tab]:not(:hover,:focus-visible) {background:transparent}
+/* Fill the same grid rows as the conversation panels, even when Streamlit
+   aligns grid children to the start. */
 .bios-screen, .bios-command {
     position:relative; z-index:5; grid-column:1; min-height:0; min-width:0;
+    align-self:stretch;
     background:#252630; border:1px solid #585e68; color:#59b96d;
     font:13px/1.5 "Fixedsys","Terminal","Lucida Console",monospace;
     padding:13px 15px; box-sizing:border-box; overflow:auto;
     scrollbar-color:#407e50 transparent; scrollbar-width:thin;
 }
 .bios-screen {grid-row:2; display:flex; flex-direction:column; container-type:inline-size}
-.bios-command {grid-row:5; display:flex; flex-direction:column; gap:6px; color:#a6adb7}
-.bios-command input {background:none; color:inherit; border:none; font:inherit; width:100%; outline:none; caret-color:#59b96d}
+.bios-command {grid-row:5; display:flex; flex-direction:column; gap:6px; color:#a6adb7; cursor:text}
+.tars-breadcrumbs button[data-bios-current-tab]:disabled {cursor:default;pointer-events:none}
+.bios-command input {background:none; color:inherit; border:none; font:inherit; width:100%; outline:none; caret-color:__BIOS_TEXT__; caret-shape:block}
+.bios-command input::placeholder {color:__BIOS_MUTED__;opacity:1}
 .bios-command:focus-within {border-color:#a6adb7}
 .bios-command small {font:inherit; font-size:11px; opacity:.87; margin-top:auto}
 .bios-screen * {font:inherit; color:inherit; letter-spacing:0; box-sizing:border-box}
 .bios-screen .fable-tars-status {font-weight:bold; padding-bottom:9px; border-bottom:1px dashed; display:flex; justify-content:space-between; flex-wrap:wrap; gap:5px}
 .bios-screen .bios-controls {padding:14px 0; display:grid; gap:8px}
 .bios-screen .bios-row {margin:0; display:grid; gap:14px; align-items:center; grid-template-columns:10ch minmax(100px,55ch) 5ch; min-height:30px}
-.bios-screen .bios-row:is(:hover,:focus-within) {color:#88eb9d; text-shadow:0 0 7px #48b96777}
+.bios-screen .bios-row:has(.bios-track input:is(:hover,:focus-visible)) {color:#88eb9d; text-shadow:0 0 7px #48b96777}
 .bios-row output {text-align:right}
 .bios-track {display:flex; align-items:center; gap:4px}
 .bios-track input {
-    --fill:0%; flex:1; width:0; min-width:0; touch-action:none; height:26px; cursor:pointer; appearance:none; padding:0; margin:0;
+    --fill:0%; flex:1; width:0; min-width:0; touch-action:none; height:14px; cursor:pointer; appearance:none; padding:0; margin:0;
     border:none; border-radius:0; background:linear-gradient(to right,currentColor var(--fill),#35543e var(--fill)) center/100% 14px no-repeat;
     mask:repeating-linear-gradient(to right,#000 0 calc(5% - 2px),transparent calc(5% - 2px) 5%);
 }
 .bios-track input::-webkit-slider-thumb {appearance:none; width:1px;height:20px;background:currentColor}
 .bios-track input::-moz-range-thumb {width:1px;height:20px;background:currentColor;border:0}
-.bios-track:focus-within {outline:1px dashed currentColor; outline-offset:3px}
-.bios-screen .bios-note {border-top:1px dashed #59b96d80;padding:10px 0;min-height:3lh}
+.bios-track:has(input:focus-visible) {outline:1px dashed currentColor; outline-offset:3px}
+.bios-screen .bios-note {white-space:pre-wrap;border-top:1px dashed #59b96d80;padding:10px 0;min-height:3lh}
+.bios-screen .bios-note .coop-collection-response {position:relative;min-height:1lh}
+.bios-screen .bios-note .fable-coauthor-cursor {
+    position:absolute;display:inline-block;width:8px;height:16px;background:#59b96d;
+    font-size:0;pointer-events:none;animation:fable-coauthor-cursor-blink 1.05s steps(1,end) infinite;
+}
+.bios-screen .bios-actions[hidden] {display:none}
 .bios-screen .bios-actions {margin-top:auto;display:flex;flex-wrap:wrap;gap:4px 12px;border-top:1px dashed;padding-top:7px}
 .bios-screen button {background:transparent;border:1px solid transparent;padding:4px 6px;cursor:pointer;transition:background .12s,transform .12s}
 .bios-screen button:is(:hover,:focus-visible) {background:#59b96d22;border-color:currentColor}
@@ -51,13 +86,17 @@
     .bios-screen .bios-row {grid-template-columns:8ch minmax(80px,1fr) 4ch;gap:5px}
     .bios-screen .bios-actions {gap:2px}
 }
-@media (prefers-reduced-motion:reduce){.bios-screen button {transition:none}}
+@media (prefers-reduced-motion:reduce) {
+    .bios-screen button {transition:none}
+    .bios-screen .bios-note .coop-collection-response {position:relative;min-height:1lh}
+.bios-screen .bios-note .fable-coauthor-cursor {animation:none}
+}
 </style>
 <section class="bios-screen" aria-label="Personality configuration">
     <div class="fable-tars-status"><b>◈ PERSONALITY CONFIGURATION</b><span>ACTIVE PROFILE · TARS</span></div>
     <div class="bios-controls">
-        <label class="bios-row">HUMOR <span class="bios-track">[<input type="range" min="0" max="100" step="1" name="humor" aria-label="Humor">]</span><output></output></label>
-        <label class="bios-row">HONESTY <span class="bios-track">[<input type="range" min="0" max="100" step="1" name="honesty" aria-label="Honesty">]</span><output></output></label>
+        <div class="bios-row"><span>HUMOR</span><span class="bios-track">[<input type="range" min="0" max="100" step="1" name="humor" aria-label="Humor" data-tars-binary-meter>]</span><output></output></div>
+        <div class="bios-row"><span>HONESTY</span><span class="bios-track">[<input type="range" min="0" max="100" step="1" name="honesty" aria-label="Honesty" data-tars-binary-meter>]</span><output></output></div>
     </div>
     <div class="bios-note" role="status"></div>
     <nav class="bios-actions" aria-label="Setup actions">
@@ -67,6 +106,6 @@
     </nav>
 </section>
 <div class="bios-command">
-    <input type="text" aria-label="BIOS command" placeholder="configuration input >_" autocomplete="off" maxlength="120">
-    <small>SET HUMOR TO 60% · ENTER // SEND · ESC // CLOSE</small>
+    <input type="text" aria-label="BIOS command" placeholder="configuration input >_" autocomplete="off" maxlength="2000">
+    <small data-tars-copy="saved">SET HUMOR TO 60% · ENTER // SEND</small>
 </div>

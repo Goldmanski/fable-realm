@@ -19,15 +19,14 @@ def render_workspace_styles():
     concept_layout_styles = read_ui_asset("concept_layout/workspace_sidebar.html")
     concept_layout_styles = concept_layout_styles.replace(
         "</style>",
-        gold_frame_corner_css((".st-key-concept_sidebar",), inner_radius=12)
+        gold_frame_corner_css(
+            (".st-key-concept_sidebar", ".st-key-concept_conversation"), inner_radius=12,
+        )
         + read_ui_asset("concept_layout/editor_styles.css")
         + "\n</style>",
         1,
     )
-    st.markdown(
-        concept_layout_styles,
-        unsafe_allow_html=True,
-    )
+    st.html(concept_layout_styles)
 
 
 # ============================================================

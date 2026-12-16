@@ -29,8 +29,14 @@ WORKFLOW_PHASES = {
 STUDIO_CHAPTER_TARGET = 6
 
 
-WORKFLOW_PROGRESS_STYLES = """
-<style>
+WORKFLOW_PROGRESS_POSITION = """
+:root { --fable-progress-top: 113px; }
+@media (min-width: 1281px) {
+    :root { --fable-progress-top: 117px; }
+}
+"""
+
+WORKFLOW_PROGRESS_STYLES = "<style>" + WORKFLOW_PROGRESS_POSITION + """
 .fable-workflow-progress {
     width: 100%;
     margin: 12px 0 0;
@@ -39,27 +45,17 @@ WORKFLOW_PROGRESS_STYLES = """
 }
 
 /*
- * Keep the progress component at the same viewport position on all stages.
- * At wide desktop sizes, its midpoint is aligned to the midpoint between the
- * navigation buttons' bottom edge (72px) and the Studio header card's top
- * edge (222px). Medium-width layouts use a larger correction because the
- * Studio card shifts upward at that responsive breakpoint.
+ * The desktop workflow headers are fixed. Pin the route to their shared
+ * viewport coordinates so Streamlit's intermediate wrappers cannot move it.
  */
-@media (min-width: 1281px) {
-    .fable-workflow-progress[data-active-step="1"],
-    .fable-workflow-progress[data-active-step="2"],
-    .fable-workflow-progress[data-active-step="3"] {
-        position: relative !important;
-        top: -11.25px !important;
-    }
-}
-
-@media (min-width: 601px) and (max-width: 1280px) {
-    .fable-workflow-progress[data-active-step="1"],
-    .fable-workflow-progress[data-active-step="2"],
-    .fable-workflow-progress[data-active-step="3"] {
-        position: relative !important;
-        top: -15px !important;
+@media (min-width: 601px) {
+    :is(.st-key-concept_workspace_top, .st-key-blueprint_workspace_top,
+        .st-key-studio_workspace_top) .fable-workflow-progress {
+        position: fixed !important;
+        top: var(--fable-progress-top) !important;
+        inset-inline: clamp(24px, 4vw, 64px);
+        width: auto;
+        margin: 0;
     }
 }
 
@@ -236,7 +232,7 @@ WORKFLOW_PROGRESS_STYLES = """
     flex: 0 0 10px;
     width: 10px;
     height: 10px;
-    color: #83AFCB;
+    color: #2638CC;
     font: 700 11px/1 Arial, sans-serif;
 }
 

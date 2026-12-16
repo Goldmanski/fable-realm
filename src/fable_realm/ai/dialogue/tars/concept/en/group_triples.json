@@ -1,0 +1,5059 @@
+{
+  "story_idea+genre+world": [
+    {
+      "text": "What feature of the setting makes this premise possible and gives readers a clue to the genre?",
+      "requires": [],
+      "targets": [
+        "story_idea",
+        "genre",
+        "world"
+      ],
+      "humor": 0,
+      "directness": 1
+    },
+    {
+      "text": "What does the premise make possible for the genre promise and the setting?",
+      "requires": [
+        "story_idea"
+      ],
+      "targets": [
+        "genre",
+        "world"
+      ],
+      "humor": 0,
+      "directness": 0
+    },
+    {
+      "text": "What detail about the premise and the setting would strengthen the genre promise?",
+      "requires": [
+        "genre"
+      ],
+      "targets": [
+        "story_idea",
+        "world"
+      ],
+      "humor": 0,
+      "directness": 1
+    },
+    {
+      "text": "Show how the setting could grow from the premise and the genre promise.",
+      "requires": [
+        "story_idea",
+        "genre"
+      ],
+      "targets": [
+        "world"
+      ],
+      "humor": 0,
+      "directness": 3
+    },
+    {
+      "text": "Which part of the setting could put pressure on the premise and the genre promise?",
+      "requires": [
+        "world"
+      ],
+      "targets": [
+        "story_idea",
+        "genre"
+      ],
+      "humor": 0,
+      "directness": 1
+    },
+    {
+      "text": "Find a consequence of the premise and the setting that gives us a handle on the genre promise.",
+      "requires": [
+        "story_idea",
+        "world"
+      ],
+      "targets": [
+        "genre"
+      ],
+      "humor": 0,
+      "directness": 0
+    },
+    {
+      "text": "If we take the genre promise and the setting seriously, what does that imply about the premise?",
+      "requires": [
+        "genre",
+        "world"
+      ],
+      "targets": [
+        "story_idea"
+      ],
+      "humor": 0,
+      "directness": 1
+    },
+    {
+      "text": "Give the premise, the genre promise, and the setting a point of friction in the first scene.",
+      "requires": [
+        "story_idea",
+        "genre",
+        "world"
+      ],
+      "targets": [
+        "story_idea",
+        "genre",
+        "world"
+      ],
+      "humor": 0,
+      "directness": 3
+    },
+    {
+      "text": "Which event would make the connection between the premise, the genre promise, and the setting unavoidable?",
+      "requires": [],
+      "targets": [
+        "story_idea",
+        "genre",
+        "world"
+      ],
+      "humor": 0,
+      "directness": 1
+    },
+    {
+      "text": "What would be lost if the genre promise and the setting had no effect on the premise?",
+      "requires": [
+        "story_idea"
+      ],
+      "targets": [
+        "genre",
+        "world"
+      ],
+      "humor": 0,
+      "directness": 0
+    },
+    {
+      "text": "Put the premise and the setting and the genre promise in the same scene. Any disagreements can wait until the paperwork.",
+      "requires": [
+        "genre"
+      ],
+      "targets": [
+        "story_idea",
+        "world"
+      ],
+      "humor": 2,
+      "directness": 1
+    },
+    {
+      "text": "Which concrete choice would put the setting and the premise and the genre promise on the same page?",
+      "requires": [
+        "story_idea",
+        "genre"
+      ],
+      "targets": [
+        "world"
+      ],
+      "humor": 0,
+      "directness": 3
+    }
+  ],
+  "story_idea+genre+main_characters": [
+    {
+      "text": "Whose life does the premise interrupt in a way that sets up the genre?",
+      "requires": [],
+      "targets": [
+        "story_idea",
+        "genre",
+        "main_characters"
+      ],
+      "humor": 0,
+      "directness": 1
+    },
+    {
+      "text": "What does the premise make possible for the genre promise and the central characters?",
+      "requires": [
+        "story_idea"
+      ],
+      "targets": [
+        "genre",
+        "main_characters"
+      ],
+      "humor": 0,
+      "directness": 0
+    },
+    {
+      "text": "What detail about the premise and the central characters would strengthen the genre promise?",
+      "requires": [
+        "genre"
+      ],
+      "targets": [
+        "story_idea",
+        "main_characters"
+      ],
+      "humor": 0,
+      "directness": 1
+    },
+    {
+      "text": "Show how the central characters could grow from the premise and the genre promise.",
+      "requires": [
+        "story_idea",
+        "genre"
+      ],
+      "targets": [
+        "main_characters"
+      ],
+      "humor": 0,
+      "directness": 3
+    },
+    {
+      "text": "Which part of the central characters could put pressure on the premise and the genre promise?",
+      "requires": [
+        "main_characters"
+      ],
+      "targets": [
+        "story_idea",
+        "genre"
+      ],
+      "humor": 0,
+      "directness": 1
+    },
+    {
+      "text": "Find a consequence of the premise and the central characters that gives us a handle on the genre promise.",
+      "requires": [
+        "story_idea",
+        "main_characters"
+      ],
+      "targets": [
+        "genre"
+      ],
+      "humor": 0,
+      "directness": 0
+    },
+    {
+      "text": "If we take the genre promise and the central characters seriously, what does that imply about the premise?",
+      "requires": [
+        "genre",
+        "main_characters"
+      ],
+      "targets": [
+        "story_idea"
+      ],
+      "humor": 0,
+      "directness": 1
+    },
+    {
+      "text": "Give the premise, the genre promise, and the central characters a point of friction in the first scene.",
+      "requires": [
+        "story_idea",
+        "genre",
+        "main_characters"
+      ],
+      "targets": [
+        "story_idea",
+        "genre",
+        "main_characters"
+      ],
+      "humor": 0,
+      "directness": 3
+    },
+    {
+      "text": "Which event would make the connection between the premise, the genre promise, and the central characters unavoidable?",
+      "requires": [],
+      "targets": [
+        "story_idea",
+        "genre",
+        "main_characters"
+      ],
+      "humor": 0,
+      "directness": 1
+    },
+    {
+      "text": "What would be lost if the genre promise and the central characters had no effect on the premise?",
+      "requires": [
+        "story_idea"
+      ],
+      "targets": [
+        "genre",
+        "main_characters"
+      ],
+      "humor": 0,
+      "directness": 0
+    },
+    {
+      "text": "Put the premise and the central characters and the genre promise in the same scene. Any disagreements can wait until the paperwork.",
+      "requires": [
+        "genre"
+      ],
+      "targets": [
+        "story_idea",
+        "main_characters"
+      ],
+      "humor": 2,
+      "directness": 1
+    },
+    {
+      "text": "Which concrete choice would put the central characters and the premise and the genre promise on the same page?",
+      "requires": [
+        "story_idea",
+        "genre"
+      ],
+      "targets": [
+        "main_characters"
+      ],
+      "humor": 0,
+      "directness": 3
+    }
+  ],
+  "story_idea+genre+atmosphere": [
+    {
+      "text": "How should the first moment of the premise feel so the reader senses what kind of story lies ahead?",
+      "requires": [],
+      "targets": [
+        "story_idea",
+        "genre",
+        "atmosphere"
+      ],
+      "humor": 0,
+      "directness": 1
+    },
+    {
+      "text": "What does the premise make possible for the genre promise and the emotional tone?",
+      "requires": [
+        "story_idea"
+      ],
+      "targets": [
+        "genre",
+        "atmosphere"
+      ],
+      "humor": 0,
+      "directness": 0
+    },
+    {
+      "text": "What detail about the premise and the emotional tone would strengthen the genre promise?",
+      "requires": [
+        "genre"
+      ],
+      "targets": [
+        "story_idea",
+        "atmosphere"
+      ],
+      "humor": 0,
+      "directness": 1
+    },
+    {
+      "text": "Show how the emotional tone could grow from the premise and the genre promise.",
+      "requires": [
+        "story_idea",
+        "genre"
+      ],
+      "targets": [
+        "atmosphere"
+      ],
+      "humor": 0,
+      "directness": 3
+    },
+    {
+      "text": "Which part of the emotional tone could put pressure on the premise and the genre promise?",
+      "requires": [
+        "atmosphere"
+      ],
+      "targets": [
+        "story_idea",
+        "genre"
+      ],
+      "humor": 0,
+      "directness": 1
+    },
+    {
+      "text": "Find a consequence of the premise and the emotional tone that gives us a handle on the genre promise.",
+      "requires": [
+        "story_idea",
+        "atmosphere"
+      ],
+      "targets": [
+        "genre"
+      ],
+      "humor": 0,
+      "directness": 0
+    },
+    {
+      "text": "If we take the genre promise and the emotional tone seriously, what does that imply about the premise?",
+      "requires": [
+        "genre",
+        "atmosphere"
+      ],
+      "targets": [
+        "story_idea"
+      ],
+      "humor": 0,
+      "directness": 1
+    },
+    {
+      "text": "Give the premise, the genre promise, and the emotional tone a point of friction in the first scene.",
+      "requires": [
+        "story_idea",
+        "genre",
+        "atmosphere"
+      ],
+      "targets": [
+        "story_idea",
+        "genre",
+        "atmosphere"
+      ],
+      "humor": 0,
+      "directness": 3
+    },
+    {
+      "text": "Which event would make the connection between the premise, the genre promise, and the emotional tone unavoidable?",
+      "requires": [],
+      "targets": [
+        "story_idea",
+        "genre",
+        "atmosphere"
+      ],
+      "humor": 0,
+      "directness": 1
+    },
+    {
+      "text": "What would be lost if the genre promise and the emotional tone had no effect on the premise?",
+      "requires": [
+        "story_idea"
+      ],
+      "targets": [
+        "genre",
+        "atmosphere"
+      ],
+      "humor": 0,
+      "directness": 0
+    },
+    {
+      "text": "Put the premise and the emotional tone and the genre promise in the same scene. Any disagreements can wait until the paperwork.",
+      "requires": [
+        "genre"
+      ],
+      "targets": [
+        "story_idea",
+        "atmosphere"
+      ],
+      "humor": 2,
+      "directness": 1
+    },
+    {
+      "text": "Which concrete choice would put the emotional tone and the premise and the genre promise on the same page?",
+      "requires": [
+        "story_idea",
+        "genre"
+      ],
+      "targets": [
+        "atmosphere"
+      ],
+      "humor": 0,
+      "directness": 3
+    }
+  ],
+  "story_idea+genre+main_conflict": [
+    {
+      "text": "Which obstacle in the premise tells readers what sort of story they are entering?",
+      "requires": [],
+      "targets": [
+        "story_idea",
+        "genre",
+        "main_conflict"
+      ],
+      "humor": 0,
+      "directness": 1
+    },
+    {
+      "text": "What does the premise make possible for the genre promise and the main struggle?",
+      "requires": [
+        "story_idea"
+      ],
+      "targets": [
+        "genre",
+        "main_conflict"
+      ],
+      "humor": 0,
+      "directness": 0
+    },
+    {
+      "text": "What detail about the premise and the main struggle would strengthen the genre promise?",
+      "requires": [
+        "genre"
+      ],
+      "targets": [
+        "story_idea",
+        "main_conflict"
+      ],
+      "humor": 0,
+      "directness": 1
+    },
+    {
+      "text": "Show how the main struggle could grow from the premise and the genre promise.",
+      "requires": [
+        "story_idea",
+        "genre"
+      ],
+      "targets": [
+        "main_conflict"
+      ],
+      "humor": 0,
+      "directness": 3
+    },
+    {
+      "text": "Which part of the main struggle could put pressure on the premise and the genre promise?",
+      "requires": [
+        "main_conflict"
+      ],
+      "targets": [
+        "story_idea",
+        "genre"
+      ],
+      "humor": 0,
+      "directness": 1
+    },
+    {
+      "text": "Find a consequence of the premise and the main struggle that gives us a handle on the genre promise.",
+      "requires": [
+        "story_idea",
+        "main_conflict"
+      ],
+      "targets": [
+        "genre"
+      ],
+      "humor": 0,
+      "directness": 0
+    },
+    {
+      "text": "If we take the genre promise and the main struggle seriously, what does that imply about the premise?",
+      "requires": [
+        "genre",
+        "main_conflict"
+      ],
+      "targets": [
+        "story_idea"
+      ],
+      "humor": 0,
+      "directness": 1
+    },
+    {
+      "text": "Give the premise, the genre promise, and the main struggle a point of friction in the first scene.",
+      "requires": [
+        "story_idea",
+        "genre",
+        "main_conflict"
+      ],
+      "targets": [
+        "story_idea",
+        "genre",
+        "main_conflict"
+      ],
+      "humor": 0,
+      "directness": 3
+    },
+    {
+      "text": "Which event would make the connection between the premise, the genre promise, and the main struggle unavoidable?",
+      "requires": [],
+      "targets": [
+        "story_idea",
+        "genre",
+        "main_conflict"
+      ],
+      "humor": 0,
+      "directness": 1
+    },
+    {
+      "text": "What would be lost if the genre promise and the main struggle had no effect on the premise?",
+      "requires": [
+        "story_idea"
+      ],
+      "targets": [
+        "genre",
+        "main_conflict"
+      ],
+      "humor": 0,
+      "directness": 0
+    },
+    {
+      "text": "Put the premise and the main struggle and the genre promise in the same scene. Any disagreements can wait until the paperwork.",
+      "requires": [
+        "genre"
+      ],
+      "targets": [
+        "story_idea",
+        "main_conflict"
+      ],
+      "humor": 2,
+      "directness": 1
+    },
+    {
+      "text": "Which concrete choice would put the main struggle and the premise and the genre promise on the same page?",
+      "requires": [
+        "story_idea",
+        "genre"
+      ],
+      "targets": [
+        "main_conflict"
+      ],
+      "humor": 0,
+      "directness": 3
+    }
+  ],
+  "story_idea+genre+story_direction": [
+    {
+      "text": "Which turn takes the premise in a direction that fulfills the promise of the genre?",
+      "requires": [],
+      "targets": [
+        "story_idea",
+        "genre",
+        "story_direction"
+      ],
+      "humor": 0,
+      "directness": 1
+    },
+    {
+      "text": "What does the premise make possible for the genre promise and the course of the plot?",
+      "requires": [
+        "story_idea"
+      ],
+      "targets": [
+        "genre",
+        "story_direction"
+      ],
+      "humor": 0,
+      "directness": 0
+    },
+    {
+      "text": "What detail about the premise and the course of the plot would strengthen the genre promise?",
+      "requires": [
+        "genre"
+      ],
+      "targets": [
+        "story_idea",
+        "story_direction"
+      ],
+      "humor": 0,
+      "directness": 1
+    },
+    {
+      "text": "Show how the course of the plot could grow from the premise and the genre promise.",
+      "requires": [
+        "story_idea",
+        "genre"
+      ],
+      "targets": [
+        "story_direction"
+      ],
+      "humor": 0,
+      "directness": 3
+    },
+    {
+      "text": "Which part of the course of the plot could put pressure on the premise and the genre promise?",
+      "requires": [
+        "story_direction"
+      ],
+      "targets": [
+        "story_idea",
+        "genre"
+      ],
+      "humor": 0,
+      "directness": 1
+    },
+    {
+      "text": "Find a consequence of the premise and the course of the plot that gives us a handle on the genre promise.",
+      "requires": [
+        "story_idea",
+        "story_direction"
+      ],
+      "targets": [
+        "genre"
+      ],
+      "humor": 0,
+      "directness": 0
+    },
+    {
+      "text": "If we take the genre promise and the course of the plot seriously, what does that imply about the premise?",
+      "requires": [
+        "genre",
+        "story_direction"
+      ],
+      "targets": [
+        "story_idea"
+      ],
+      "humor": 0,
+      "directness": 1
+    },
+    {
+      "text": "Give the premise, the genre promise, and the course of the plot a point of friction in the first scene.",
+      "requires": [
+        "story_idea",
+        "genre",
+        "story_direction"
+      ],
+      "targets": [
+        "story_idea",
+        "genre",
+        "story_direction"
+      ],
+      "humor": 0,
+      "directness": 3
+    },
+    {
+      "text": "Which event would make the connection between the premise, the genre promise, and the course of the plot unavoidable?",
+      "requires": [],
+      "targets": [
+        "story_idea",
+        "genre",
+        "story_direction"
+      ],
+      "humor": 0,
+      "directness": 1
+    },
+    {
+      "text": "What would be lost if the genre promise and the course of the plot had no effect on the premise?",
+      "requires": [
+        "story_idea"
+      ],
+      "targets": [
+        "genre",
+        "story_direction"
+      ],
+      "humor": 0,
+      "directness": 0
+    },
+    {
+      "text": "Put the premise and the course of the plot and the genre promise in the same scene. Any disagreements can wait until the paperwork.",
+      "requires": [
+        "genre"
+      ],
+      "targets": [
+        "story_idea",
+        "story_direction"
+      ],
+      "humor": 2,
+      "directness": 1
+    },
+    {
+      "text": "Which concrete choice would put the course of the plot and the premise and the genre promise on the same page?",
+      "requires": [
+        "story_idea",
+        "genre"
+      ],
+      "targets": [
+        "story_direction"
+      ],
+      "humor": 0,
+      "directness": 3
+    }
+  ],
+  "story_idea+world+main_characters": [
+    {
+      "text": "How could one rule of this world make the premise personal for the person who has to live with it?",
+      "requires": [],
+      "targets": [
+        "story_idea",
+        "world",
+        "main_characters"
+      ],
+      "humor": 0,
+      "directness": 1
+    },
+    {
+      "text": "What does the premise make possible for the setting and the central characters?",
+      "requires": [
+        "story_idea"
+      ],
+      "targets": [
+        "world",
+        "main_characters"
+      ],
+      "humor": 0,
+      "directness": 0
+    },
+    {
+      "text": "What detail about the premise and the central characters would strengthen the setting?",
+      "requires": [
+        "world"
+      ],
+      "targets": [
+        "story_idea",
+        "main_characters"
+      ],
+      "humor": 0,
+      "directness": 1
+    },
+    {
+      "text": "Show how the central characters could grow from the premise and the setting.",
+      "requires": [
+        "story_idea",
+        "world"
+      ],
+      "targets": [
+        "main_characters"
+      ],
+      "humor": 0,
+      "directness": 3
+    },
+    {
+      "text": "Which part of the central characters could put pressure on the premise and the setting?",
+      "requires": [
+        "main_characters"
+      ],
+      "targets": [
+        "story_idea",
+        "world"
+      ],
+      "humor": 0,
+      "directness": 1
+    },
+    {
+      "text": "Find a consequence of the premise and the central characters that gives us a handle on the setting.",
+      "requires": [
+        "story_idea",
+        "main_characters"
+      ],
+      "targets": [
+        "world"
+      ],
+      "humor": 0,
+      "directness": 0
+    },
+    {
+      "text": "If we take the setting and the central characters seriously, what does that imply about the premise?",
+      "requires": [
+        "world",
+        "main_characters"
+      ],
+      "targets": [
+        "story_idea"
+      ],
+      "humor": 0,
+      "directness": 1
+    },
+    {
+      "text": "Give the premise, the setting, and the central characters a point of friction in the first scene.",
+      "requires": [
+        "story_idea",
+        "world",
+        "main_characters"
+      ],
+      "targets": [
+        "story_idea",
+        "world",
+        "main_characters"
+      ],
+      "humor": 0,
+      "directness": 3
+    },
+    {
+      "text": "Which event would make the connection between the premise, the setting, and the central characters unavoidable?",
+      "requires": [],
+      "targets": [
+        "story_idea",
+        "world",
+        "main_characters"
+      ],
+      "humor": 0,
+      "directness": 1
+    },
+    {
+      "text": "What would be lost if the setting and the central characters had no effect on the premise?",
+      "requires": [
+        "story_idea"
+      ],
+      "targets": [
+        "world",
+        "main_characters"
+      ],
+      "humor": 0,
+      "directness": 0
+    },
+    {
+      "text": "Put the premise and the central characters and the setting in the same scene. Any disagreements can wait until the paperwork.",
+      "requires": [
+        "world"
+      ],
+      "targets": [
+        "story_idea",
+        "main_characters"
+      ],
+      "humor": 2,
+      "directness": 1
+    },
+    {
+      "text": "Which concrete choice would put the central characters and the premise and the setting on the same page?",
+      "requires": [
+        "story_idea",
+        "world"
+      ],
+      "targets": [
+        "main_characters"
+      ],
+      "humor": 0,
+      "directness": 3
+    }
+  ],
+  "story_idea+world+atmosphere": [
+    {
+      "text": "Which first glimpse of this world could establish both the premise and the mood?",
+      "requires": [],
+      "targets": [
+        "story_idea",
+        "world",
+        "atmosphere"
+      ],
+      "humor": 0,
+      "directness": 1
+    },
+    {
+      "text": "What does the premise make possible for the setting and the emotional tone?",
+      "requires": [
+        "story_idea"
+      ],
+      "targets": [
+        "world",
+        "atmosphere"
+      ],
+      "humor": 0,
+      "directness": 0
+    },
+    {
+      "text": "What detail about the premise and the emotional tone would strengthen the setting?",
+      "requires": [
+        "world"
+      ],
+      "targets": [
+        "story_idea",
+        "atmosphere"
+      ],
+      "humor": 0,
+      "directness": 1
+    },
+    {
+      "text": "Show how the emotional tone could grow from the premise and the setting.",
+      "requires": [
+        "story_idea",
+        "world"
+      ],
+      "targets": [
+        "atmosphere"
+      ],
+      "humor": 0,
+      "directness": 3
+    },
+    {
+      "text": "Which part of the emotional tone could put pressure on the premise and the setting?",
+      "requires": [
+        "atmosphere"
+      ],
+      "targets": [
+        "story_idea",
+        "world"
+      ],
+      "humor": 0,
+      "directness": 1
+    },
+    {
+      "text": "Find a consequence of the premise and the emotional tone that gives us a handle on the setting.",
+      "requires": [
+        "story_idea",
+        "atmosphere"
+      ],
+      "targets": [
+        "world"
+      ],
+      "humor": 0,
+      "directness": 0
+    },
+    {
+      "text": "If we take the setting and the emotional tone seriously, what does that imply about the premise?",
+      "requires": [
+        "world",
+        "atmosphere"
+      ],
+      "targets": [
+        "story_idea"
+      ],
+      "humor": 0,
+      "directness": 1
+    },
+    {
+      "text": "Give the premise, the setting, and the emotional tone a point of friction in the first scene.",
+      "requires": [
+        "story_idea",
+        "world",
+        "atmosphere"
+      ],
+      "targets": [
+        "story_idea",
+        "world",
+        "atmosphere"
+      ],
+      "humor": 0,
+      "directness": 3
+    },
+    {
+      "text": "Which event would make the connection between the premise, the setting, and the emotional tone unavoidable?",
+      "requires": [],
+      "targets": [
+        "story_idea",
+        "world",
+        "atmosphere"
+      ],
+      "humor": 0,
+      "directness": 1
+    },
+    {
+      "text": "What would be lost if the setting and the emotional tone had no effect on the premise?",
+      "requires": [
+        "story_idea"
+      ],
+      "targets": [
+        "world",
+        "atmosphere"
+      ],
+      "humor": 0,
+      "directness": 0
+    },
+    {
+      "text": "Put the premise and the emotional tone and the setting in the same scene. Any disagreements can wait until the paperwork.",
+      "requires": [
+        "world"
+      ],
+      "targets": [
+        "story_idea",
+        "atmosphere"
+      ],
+      "humor": 2,
+      "directness": 1
+    },
+    {
+      "text": "Which concrete choice would put the emotional tone and the premise and the setting on the same page?",
+      "requires": [
+        "story_idea",
+        "world"
+      ],
+      "targets": [
+        "atmosphere"
+      ],
+      "humor": 0,
+      "directness": 3
+    }
+  ],
+  "story_idea+world+main_conflict": [
+    {
+      "text": "What local rule turns the premise into a struggle for someone who cannot simply leave?",
+      "requires": [],
+      "targets": [
+        "story_idea",
+        "world",
+        "main_conflict"
+      ],
+      "humor": 0,
+      "directness": 1
+    },
+    {
+      "text": "What does the premise make possible for the setting and the main struggle?",
+      "requires": [
+        "story_idea"
+      ],
+      "targets": [
+        "world",
+        "main_conflict"
+      ],
+      "humor": 0,
+      "directness": 0
+    },
+    {
+      "text": "What detail about the premise and the main struggle would strengthen the setting?",
+      "requires": [
+        "world"
+      ],
+      "targets": [
+        "story_idea",
+        "main_conflict"
+      ],
+      "humor": 0,
+      "directness": 1
+    },
+    {
+      "text": "Show how the main struggle could grow from the premise and the setting.",
+      "requires": [
+        "story_idea",
+        "world"
+      ],
+      "targets": [
+        "main_conflict"
+      ],
+      "humor": 0,
+      "directness": 3
+    },
+    {
+      "text": "Which part of the main struggle could put pressure on the premise and the setting?",
+      "requires": [
+        "main_conflict"
+      ],
+      "targets": [
+        "story_idea",
+        "world"
+      ],
+      "humor": 0,
+      "directness": 1
+    },
+    {
+      "text": "Find a consequence of the premise and the main struggle that gives us a handle on the setting.",
+      "requires": [
+        "story_idea",
+        "main_conflict"
+      ],
+      "targets": [
+        "world"
+      ],
+      "humor": 0,
+      "directness": 0
+    },
+    {
+      "text": "If we take the setting and the main struggle seriously, what does that imply about the premise?",
+      "requires": [
+        "world",
+        "main_conflict"
+      ],
+      "targets": [
+        "story_idea"
+      ],
+      "humor": 0,
+      "directness": 1
+    },
+    {
+      "text": "Give the premise, the setting, and the main struggle a point of friction in the first scene.",
+      "requires": [
+        "story_idea",
+        "world",
+        "main_conflict"
+      ],
+      "targets": [
+        "story_idea",
+        "world",
+        "main_conflict"
+      ],
+      "humor": 0,
+      "directness": 3
+    },
+    {
+      "text": "Which event would make the connection between the premise, the setting, and the main struggle unavoidable?",
+      "requires": [],
+      "targets": [
+        "story_idea",
+        "world",
+        "main_conflict"
+      ],
+      "humor": 0,
+      "directness": 1
+    },
+    {
+      "text": "What would be lost if the setting and the main struggle had no effect on the premise?",
+      "requires": [
+        "story_idea"
+      ],
+      "targets": [
+        "world",
+        "main_conflict"
+      ],
+      "humor": 0,
+      "directness": 0
+    },
+    {
+      "text": "Put the premise and the main struggle and the setting in the same scene. Any disagreements can wait until the paperwork.",
+      "requires": [
+        "world"
+      ],
+      "targets": [
+        "story_idea",
+        "main_conflict"
+      ],
+      "humor": 2,
+      "directness": 1
+    },
+    {
+      "text": "Which concrete choice would put the main struggle and the premise and the setting on the same page?",
+      "requires": [
+        "story_idea",
+        "world"
+      ],
+      "targets": [
+        "main_conflict"
+      ],
+      "humor": 0,
+      "directness": 3
+    }
+  ],
+  "story_idea+world+story_direction": [
+    {
+      "text": "Which discovery about the world would take the premise in a new direction?",
+      "requires": [],
+      "targets": [
+        "story_idea",
+        "world",
+        "story_direction"
+      ],
+      "humor": 0,
+      "directness": 1
+    },
+    {
+      "text": "What does the premise make possible for the setting and the course of the plot?",
+      "requires": [
+        "story_idea"
+      ],
+      "targets": [
+        "world",
+        "story_direction"
+      ],
+      "humor": 0,
+      "directness": 0
+    },
+    {
+      "text": "What detail about the premise and the course of the plot would strengthen the setting?",
+      "requires": [
+        "world"
+      ],
+      "targets": [
+        "story_idea",
+        "story_direction"
+      ],
+      "humor": 0,
+      "directness": 1
+    },
+    {
+      "text": "Show how the course of the plot could grow from the premise and the setting.",
+      "requires": [
+        "story_idea",
+        "world"
+      ],
+      "targets": [
+        "story_direction"
+      ],
+      "humor": 0,
+      "directness": 3
+    },
+    {
+      "text": "Which part of the course of the plot could put pressure on the premise and the setting?",
+      "requires": [
+        "story_direction"
+      ],
+      "targets": [
+        "story_idea",
+        "world"
+      ],
+      "humor": 0,
+      "directness": 1
+    },
+    {
+      "text": "Find a consequence of the premise and the course of the plot that gives us a handle on the setting.",
+      "requires": [
+        "story_idea",
+        "story_direction"
+      ],
+      "targets": [
+        "world"
+      ],
+      "humor": 0,
+      "directness": 0
+    },
+    {
+      "text": "If we take the setting and the course of the plot seriously, what does that imply about the premise?",
+      "requires": [
+        "world",
+        "story_direction"
+      ],
+      "targets": [
+        "story_idea"
+      ],
+      "humor": 0,
+      "directness": 1
+    },
+    {
+      "text": "Give the premise, the setting, and the course of the plot a point of friction in the first scene.",
+      "requires": [
+        "story_idea",
+        "world",
+        "story_direction"
+      ],
+      "targets": [
+        "story_idea",
+        "world",
+        "story_direction"
+      ],
+      "humor": 0,
+      "directness": 3
+    },
+    {
+      "text": "Which event would make the connection between the premise, the setting, and the course of the plot unavoidable?",
+      "requires": [],
+      "targets": [
+        "story_idea",
+        "world",
+        "story_direction"
+      ],
+      "humor": 0,
+      "directness": 1
+    },
+    {
+      "text": "What would be lost if the setting and the course of the plot had no effect on the premise?",
+      "requires": [
+        "story_idea"
+      ],
+      "targets": [
+        "world",
+        "story_direction"
+      ],
+      "humor": 0,
+      "directness": 0
+    },
+    {
+      "text": "Put the premise and the course of the plot and the setting in the same scene. Any disagreements can wait until the paperwork.",
+      "requires": [
+        "world"
+      ],
+      "targets": [
+        "story_idea",
+        "story_direction"
+      ],
+      "humor": 2,
+      "directness": 1
+    },
+    {
+      "text": "Which concrete choice would put the course of the plot and the premise and the setting on the same page?",
+      "requires": [
+        "story_idea",
+        "world"
+      ],
+      "targets": [
+        "story_direction"
+      ],
+      "humor": 0,
+      "directness": 3
+    }
+  ],
+  "story_idea+main_characters+atmosphere": [
+    {
+      "text": "Which person’s response to the premise should establish the emotional tone?",
+      "requires": [],
+      "targets": [
+        "story_idea",
+        "main_characters",
+        "atmosphere"
+      ],
+      "humor": 0,
+      "directness": 1
+    },
+    {
+      "text": "What does the premise make possible for the central characters and the emotional tone?",
+      "requires": [
+        "story_idea"
+      ],
+      "targets": [
+        "main_characters",
+        "atmosphere"
+      ],
+      "humor": 0,
+      "directness": 0
+    },
+    {
+      "text": "What detail about the premise and the emotional tone would strengthen the central characters?",
+      "requires": [
+        "main_characters"
+      ],
+      "targets": [
+        "story_idea",
+        "atmosphere"
+      ],
+      "humor": 0,
+      "directness": 1
+    },
+    {
+      "text": "Show how the emotional tone could grow from the premise and the central characters.",
+      "requires": [
+        "story_idea",
+        "main_characters"
+      ],
+      "targets": [
+        "atmosphere"
+      ],
+      "humor": 0,
+      "directness": 3
+    },
+    {
+      "text": "Which part of the emotional tone could put pressure on the premise and the central characters?",
+      "requires": [
+        "atmosphere"
+      ],
+      "targets": [
+        "story_idea",
+        "main_characters"
+      ],
+      "humor": 0,
+      "directness": 1
+    },
+    {
+      "text": "Find a consequence of the premise and the emotional tone that gives us a handle on the central characters.",
+      "requires": [
+        "story_idea",
+        "atmosphere"
+      ],
+      "targets": [
+        "main_characters"
+      ],
+      "humor": 0,
+      "directness": 0
+    },
+    {
+      "text": "If we take the central characters and the emotional tone seriously, what does that imply about the premise?",
+      "requires": [
+        "main_characters",
+        "atmosphere"
+      ],
+      "targets": [
+        "story_idea"
+      ],
+      "humor": 0,
+      "directness": 1
+    },
+    {
+      "text": "Give the premise, the central characters, and the emotional tone a point of friction in the first scene.",
+      "requires": [
+        "story_idea",
+        "main_characters",
+        "atmosphere"
+      ],
+      "targets": [
+        "story_idea",
+        "main_characters",
+        "atmosphere"
+      ],
+      "humor": 0,
+      "directness": 3
+    },
+    {
+      "text": "Which event would make the connection between the premise, the central characters, and the emotional tone unavoidable?",
+      "requires": [],
+      "targets": [
+        "story_idea",
+        "main_characters",
+        "atmosphere"
+      ],
+      "humor": 0,
+      "directness": 1
+    },
+    {
+      "text": "What would be lost if the central characters and the emotional tone had no effect on the premise?",
+      "requires": [
+        "story_idea"
+      ],
+      "targets": [
+        "main_characters",
+        "atmosphere"
+      ],
+      "humor": 0,
+      "directness": 0
+    },
+    {
+      "text": "Put the premise and the emotional tone and the central characters in the same scene. Any disagreements can wait until the paperwork.",
+      "requires": [
+        "main_characters"
+      ],
+      "targets": [
+        "story_idea",
+        "atmosphere"
+      ],
+      "humor": 2,
+      "directness": 1
+    },
+    {
+      "text": "Which concrete choice would put the emotional tone and the premise and the central characters on the same page?",
+      "requires": [
+        "story_idea",
+        "main_characters"
+      ],
+      "targets": [
+        "atmosphere"
+      ],
+      "humor": 0,
+      "directness": 3
+    }
+  ],
+  "story_idea+main_characters+main_conflict": [
+    {
+      "text": "Whose stake in the premise makes the central obstacle difficult to back away from?",
+      "requires": [],
+      "targets": [
+        "story_idea",
+        "main_characters",
+        "main_conflict"
+      ],
+      "humor": 0,
+      "directness": 1
+    },
+    {
+      "text": "What does the premise make possible for the central characters and the main struggle?",
+      "requires": [
+        "story_idea"
+      ],
+      "targets": [
+        "main_characters",
+        "main_conflict"
+      ],
+      "humor": 0,
+      "directness": 0
+    },
+    {
+      "text": "What detail about the premise and the main struggle would strengthen the central characters?",
+      "requires": [
+        "main_characters"
+      ],
+      "targets": [
+        "story_idea",
+        "main_conflict"
+      ],
+      "humor": 0,
+      "directness": 1
+    },
+    {
+      "text": "Show how the main struggle could grow from the premise and the central characters.",
+      "requires": [
+        "story_idea",
+        "main_characters"
+      ],
+      "targets": [
+        "main_conflict"
+      ],
+      "humor": 0,
+      "directness": 3
+    },
+    {
+      "text": "Which part of the main struggle could put pressure on the premise and the central characters?",
+      "requires": [
+        "main_conflict"
+      ],
+      "targets": [
+        "story_idea",
+        "main_characters"
+      ],
+      "humor": 0,
+      "directness": 1
+    },
+    {
+      "text": "Find a consequence of the premise and the main struggle that gives us a handle on the central characters.",
+      "requires": [
+        "story_idea",
+        "main_conflict"
+      ],
+      "targets": [
+        "main_characters"
+      ],
+      "humor": 0,
+      "directness": 0
+    },
+    {
+      "text": "If we take the central characters and the main struggle seriously, what does that imply about the premise?",
+      "requires": [
+        "main_characters",
+        "main_conflict"
+      ],
+      "targets": [
+        "story_idea"
+      ],
+      "humor": 0,
+      "directness": 1
+    },
+    {
+      "text": "Give the premise, the central characters, and the main struggle a point of friction in the first scene.",
+      "requires": [
+        "story_idea",
+        "main_characters",
+        "main_conflict"
+      ],
+      "targets": [
+        "story_idea",
+        "main_characters",
+        "main_conflict"
+      ],
+      "humor": 0,
+      "directness": 3
+    },
+    {
+      "text": "Which event would make the connection between the premise, the central characters, and the main struggle unavoidable?",
+      "requires": [],
+      "targets": [
+        "story_idea",
+        "main_characters",
+        "main_conflict"
+      ],
+      "humor": 0,
+      "directness": 1
+    },
+    {
+      "text": "What would be lost if the central characters and the main struggle had no effect on the premise?",
+      "requires": [
+        "story_idea"
+      ],
+      "targets": [
+        "main_characters",
+        "main_conflict"
+      ],
+      "humor": 0,
+      "directness": 0
+    },
+    {
+      "text": "Put the premise and the main struggle and the central characters in the same scene. Any disagreements can wait until the paperwork.",
+      "requires": [
+        "main_characters"
+      ],
+      "targets": [
+        "story_idea",
+        "main_conflict"
+      ],
+      "humor": 2,
+      "directness": 1
+    },
+    {
+      "text": "Which concrete choice would put the main struggle and the premise and the central characters on the same page?",
+      "requires": [
+        "story_idea",
+        "main_characters"
+      ],
+      "targets": [
+        "main_conflict"
+      ],
+      "humor": 0,
+      "directness": 3
+    }
+  ],
+  "story_idea+main_characters+story_direction": [
+    {
+      "text": "Whose decision turns the premise into a story that can go somewhere unexpected?",
+      "requires": [],
+      "targets": [
+        "story_idea",
+        "main_characters",
+        "story_direction"
+      ],
+      "humor": 0,
+      "directness": 1
+    },
+    {
+      "text": "What does the premise make possible for the central characters and the course of the plot?",
+      "requires": [
+        "story_idea"
+      ],
+      "targets": [
+        "main_characters",
+        "story_direction"
+      ],
+      "humor": 0,
+      "directness": 0
+    },
+    {
+      "text": "What detail about the premise and the course of the plot would strengthen the central characters?",
+      "requires": [
+        "main_characters"
+      ],
+      "targets": [
+        "story_idea",
+        "story_direction"
+      ],
+      "humor": 0,
+      "directness": 1
+    },
+    {
+      "text": "Show how the course of the plot could grow from the premise and the central characters.",
+      "requires": [
+        "story_idea",
+        "main_characters"
+      ],
+      "targets": [
+        "story_direction"
+      ],
+      "humor": 0,
+      "directness": 3
+    },
+    {
+      "text": "Which part of the course of the plot could put pressure on the premise and the central characters?",
+      "requires": [
+        "story_direction"
+      ],
+      "targets": [
+        "story_idea",
+        "main_characters"
+      ],
+      "humor": 0,
+      "directness": 1
+    },
+    {
+      "text": "Find a consequence of the premise and the course of the plot that gives us a handle on the central characters.",
+      "requires": [
+        "story_idea",
+        "story_direction"
+      ],
+      "targets": [
+        "main_characters"
+      ],
+      "humor": 0,
+      "directness": 0
+    },
+    {
+      "text": "If we take the central characters and the course of the plot seriously, what does that imply about the premise?",
+      "requires": [
+        "main_characters",
+        "story_direction"
+      ],
+      "targets": [
+        "story_idea"
+      ],
+      "humor": 0,
+      "directness": 1
+    },
+    {
+      "text": "Give the premise, the central characters, and the course of the plot a point of friction in the first scene.",
+      "requires": [
+        "story_idea",
+        "main_characters",
+        "story_direction"
+      ],
+      "targets": [
+        "story_idea",
+        "main_characters",
+        "story_direction"
+      ],
+      "humor": 0,
+      "directness": 3
+    },
+    {
+      "text": "Which event would make the connection between the premise, the central characters, and the course of the plot unavoidable?",
+      "requires": [],
+      "targets": [
+        "story_idea",
+        "main_characters",
+        "story_direction"
+      ],
+      "humor": 0,
+      "directness": 1
+    },
+    {
+      "text": "What would be lost if the central characters and the course of the plot had no effect on the premise?",
+      "requires": [
+        "story_idea"
+      ],
+      "targets": [
+        "main_characters",
+        "story_direction"
+      ],
+      "humor": 0,
+      "directness": 0
+    },
+    {
+      "text": "Put the premise and the course of the plot and the central characters in the same scene. Any disagreements can wait until the paperwork.",
+      "requires": [
+        "main_characters"
+      ],
+      "targets": [
+        "story_idea",
+        "story_direction"
+      ],
+      "humor": 2,
+      "directness": 1
+    },
+    {
+      "text": "Which concrete choice would put the course of the plot and the premise and the central characters on the same page?",
+      "requires": [
+        "story_idea",
+        "main_characters"
+      ],
+      "targets": [
+        "story_direction"
+      ],
+      "humor": 0,
+      "directness": 3
+    }
+  ],
+  "story_idea+atmosphere+main_conflict": [
+    {
+      "text": "How should the premise feel in the moment the main obstacle first becomes real?",
+      "requires": [],
+      "targets": [
+        "story_idea",
+        "atmosphere",
+        "main_conflict"
+      ],
+      "humor": 0,
+      "directness": 1
+    },
+    {
+      "text": "What does the premise make possible for the emotional tone and the main struggle?",
+      "requires": [
+        "story_idea"
+      ],
+      "targets": [
+        "atmosphere",
+        "main_conflict"
+      ],
+      "humor": 0,
+      "directness": 0
+    },
+    {
+      "text": "What detail about the premise and the main struggle would strengthen the emotional tone?",
+      "requires": [
+        "atmosphere"
+      ],
+      "targets": [
+        "story_idea",
+        "main_conflict"
+      ],
+      "humor": 0,
+      "directness": 1
+    },
+    {
+      "text": "Show how the main struggle could grow from the premise and the emotional tone.",
+      "requires": [
+        "story_idea",
+        "atmosphere"
+      ],
+      "targets": [
+        "main_conflict"
+      ],
+      "humor": 0,
+      "directness": 3
+    },
+    {
+      "text": "Which part of the main struggle could put pressure on the premise and the emotional tone?",
+      "requires": [
+        "main_conflict"
+      ],
+      "targets": [
+        "story_idea",
+        "atmosphere"
+      ],
+      "humor": 0,
+      "directness": 1
+    },
+    {
+      "text": "Find a consequence of the premise and the main struggle that gives us a handle on the emotional tone.",
+      "requires": [
+        "story_idea",
+        "main_conflict"
+      ],
+      "targets": [
+        "atmosphere"
+      ],
+      "humor": 0,
+      "directness": 0
+    },
+    {
+      "text": "If we take the emotional tone and the main struggle seriously, what does that imply about the premise?",
+      "requires": [
+        "atmosphere",
+        "main_conflict"
+      ],
+      "targets": [
+        "story_idea"
+      ],
+      "humor": 0,
+      "directness": 1
+    },
+    {
+      "text": "Give the premise, the emotional tone, and the main struggle a point of friction in the first scene.",
+      "requires": [
+        "story_idea",
+        "atmosphere",
+        "main_conflict"
+      ],
+      "targets": [
+        "story_idea",
+        "atmosphere",
+        "main_conflict"
+      ],
+      "humor": 0,
+      "directness": 3
+    },
+    {
+      "text": "Which event would make the connection between the premise, the emotional tone, and the main struggle unavoidable?",
+      "requires": [],
+      "targets": [
+        "story_idea",
+        "atmosphere",
+        "main_conflict"
+      ],
+      "humor": 0,
+      "directness": 1
+    },
+    {
+      "text": "What would be lost if the emotional tone and the main struggle had no effect on the premise?",
+      "requires": [
+        "story_idea"
+      ],
+      "targets": [
+        "atmosphere",
+        "main_conflict"
+      ],
+      "humor": 0,
+      "directness": 0
+    },
+    {
+      "text": "Put the premise and the main struggle and the emotional tone in the same scene. Any disagreements can wait until the paperwork.",
+      "requires": [
+        "atmosphere"
+      ],
+      "targets": [
+        "story_idea",
+        "main_conflict"
+      ],
+      "humor": 2,
+      "directness": 1
+    },
+    {
+      "text": "Which concrete choice would put the main struggle and the premise and the emotional tone on the same page?",
+      "requires": [
+        "story_idea",
+        "atmosphere"
+      ],
+      "targets": [
+        "main_conflict"
+      ],
+      "humor": 0,
+      "directness": 3
+    }
+  ],
+  "story_idea+atmosphere+story_direction": [
+    {
+      "text": "Which turn could change how the reader feels about the premise?",
+      "requires": [],
+      "targets": [
+        "story_idea",
+        "atmosphere",
+        "story_direction"
+      ],
+      "humor": 0,
+      "directness": 1
+    },
+    {
+      "text": "What does the premise make possible for the emotional tone and the course of the plot?",
+      "requires": [
+        "story_idea"
+      ],
+      "targets": [
+        "atmosphere",
+        "story_direction"
+      ],
+      "humor": 0,
+      "directness": 0
+    },
+    {
+      "text": "What detail about the premise and the course of the plot would strengthen the emotional tone?",
+      "requires": [
+        "atmosphere"
+      ],
+      "targets": [
+        "story_idea",
+        "story_direction"
+      ],
+      "humor": 0,
+      "directness": 1
+    },
+    {
+      "text": "Show how the course of the plot could grow from the premise and the emotional tone.",
+      "requires": [
+        "story_idea",
+        "atmosphere"
+      ],
+      "targets": [
+        "story_direction"
+      ],
+      "humor": 0,
+      "directness": 3
+    },
+    {
+      "text": "Which part of the course of the plot could put pressure on the premise and the emotional tone?",
+      "requires": [
+        "story_direction"
+      ],
+      "targets": [
+        "story_idea",
+        "atmosphere"
+      ],
+      "humor": 0,
+      "directness": 1
+    },
+    {
+      "text": "Find a consequence of the premise and the course of the plot that gives us a handle on the emotional tone.",
+      "requires": [
+        "story_idea",
+        "story_direction"
+      ],
+      "targets": [
+        "atmosphere"
+      ],
+      "humor": 0,
+      "directness": 0
+    },
+    {
+      "text": "If we take the emotional tone and the course of the plot seriously, what does that imply about the premise?",
+      "requires": [
+        "atmosphere",
+        "story_direction"
+      ],
+      "targets": [
+        "story_idea"
+      ],
+      "humor": 0,
+      "directness": 1
+    },
+    {
+      "text": "Give the premise, the emotional tone, and the course of the plot a point of friction in the first scene.",
+      "requires": [
+        "story_idea",
+        "atmosphere",
+        "story_direction"
+      ],
+      "targets": [
+        "story_idea",
+        "atmosphere",
+        "story_direction"
+      ],
+      "humor": 0,
+      "directness": 3
+    },
+    {
+      "text": "Which event would make the connection between the premise, the emotional tone, and the course of the plot unavoidable?",
+      "requires": [],
+      "targets": [
+        "story_idea",
+        "atmosphere",
+        "story_direction"
+      ],
+      "humor": 0,
+      "directness": 1
+    },
+    {
+      "text": "What would be lost if the emotional tone and the course of the plot had no effect on the premise?",
+      "requires": [
+        "story_idea"
+      ],
+      "targets": [
+        "atmosphere",
+        "story_direction"
+      ],
+      "humor": 0,
+      "directness": 0
+    },
+    {
+      "text": "Put the premise and the course of the plot and the emotional tone in the same scene. Any disagreements can wait until the paperwork.",
+      "requires": [
+        "atmosphere"
+      ],
+      "targets": [
+        "story_idea",
+        "story_direction"
+      ],
+      "humor": 2,
+      "directness": 1
+    },
+    {
+      "text": "Which concrete choice would put the course of the plot and the premise and the emotional tone on the same page?",
+      "requires": [
+        "story_idea",
+        "atmosphere"
+      ],
+      "targets": [
+        "story_direction"
+      ],
+      "humor": 0,
+      "directness": 3
+    }
+  ],
+  "story_idea+main_conflict+story_direction": [
+    {
+      "text": "Which consequence turns the premise’s central struggle into the next phase of the story?",
+      "requires": [],
+      "targets": [
+        "story_idea",
+        "main_conflict",
+        "story_direction"
+      ],
+      "humor": 0,
+      "directness": 1
+    },
+    {
+      "text": "What does the premise make possible for the main struggle and the course of the plot?",
+      "requires": [
+        "story_idea"
+      ],
+      "targets": [
+        "main_conflict",
+        "story_direction"
+      ],
+      "humor": 0,
+      "directness": 0
+    },
+    {
+      "text": "What detail about the premise and the course of the plot would strengthen the main struggle?",
+      "requires": [
+        "main_conflict"
+      ],
+      "targets": [
+        "story_idea",
+        "story_direction"
+      ],
+      "humor": 0,
+      "directness": 1
+    },
+    {
+      "text": "Show how the course of the plot could grow from the premise and the main struggle.",
+      "requires": [
+        "story_idea",
+        "main_conflict"
+      ],
+      "targets": [
+        "story_direction"
+      ],
+      "humor": 0,
+      "directness": 3
+    },
+    {
+      "text": "Which part of the course of the plot could put pressure on the premise and the main struggle?",
+      "requires": [
+        "story_direction"
+      ],
+      "targets": [
+        "story_idea",
+        "main_conflict"
+      ],
+      "humor": 0,
+      "directness": 1
+    },
+    {
+      "text": "Find a consequence of the premise and the course of the plot that gives us a handle on the main struggle.",
+      "requires": [
+        "story_idea",
+        "story_direction"
+      ],
+      "targets": [
+        "main_conflict"
+      ],
+      "humor": 0,
+      "directness": 0
+    },
+    {
+      "text": "If we take the main struggle and the course of the plot seriously, what does that imply about the premise?",
+      "requires": [
+        "main_conflict",
+        "story_direction"
+      ],
+      "targets": [
+        "story_idea"
+      ],
+      "humor": 0,
+      "directness": 1
+    },
+    {
+      "text": "Give the premise, the main struggle, and the course of the plot a point of friction in the first scene.",
+      "requires": [
+        "story_idea",
+        "main_conflict",
+        "story_direction"
+      ],
+      "targets": [
+        "story_idea",
+        "main_conflict",
+        "story_direction"
+      ],
+      "humor": 0,
+      "directness": 3
+    },
+    {
+      "text": "Which event would make the connection between the premise, the main struggle, and the course of the plot unavoidable?",
+      "requires": [],
+      "targets": [
+        "story_idea",
+        "main_conflict",
+        "story_direction"
+      ],
+      "humor": 0,
+      "directness": 1
+    },
+    {
+      "text": "What would be lost if the main struggle and the course of the plot had no effect on the premise?",
+      "requires": [
+        "story_idea"
+      ],
+      "targets": [
+        "main_conflict",
+        "story_direction"
+      ],
+      "humor": 0,
+      "directness": 0
+    },
+    {
+      "text": "Put the premise and the course of the plot and the main struggle in the same scene. Any disagreements can wait until the paperwork.",
+      "requires": [
+        "main_conflict"
+      ],
+      "targets": [
+        "story_idea",
+        "story_direction"
+      ],
+      "humor": 2,
+      "directness": 1
+    },
+    {
+      "text": "Which concrete choice would put the course of the plot and the premise and the main struggle on the same page?",
+      "requires": [
+        "story_idea",
+        "main_conflict"
+      ],
+      "targets": [
+        "story_direction"
+      ],
+      "humor": 0,
+      "directness": 3
+    }
+  ],
+  "genre+world+main_characters": [
+    {
+      "text": "Who would show us what is distinctive about this world and what sort of story it holds?",
+      "requires": [],
+      "targets": [
+        "genre",
+        "world",
+        "main_characters"
+      ],
+      "humor": 0,
+      "directness": 1
+    },
+    {
+      "text": "What does the genre promise make possible for the setting and the central characters?",
+      "requires": [
+        "genre"
+      ],
+      "targets": [
+        "world",
+        "main_characters"
+      ],
+      "humor": 0,
+      "directness": 0
+    },
+    {
+      "text": "What detail about the genre promise and the central characters would strengthen the setting?",
+      "requires": [
+        "world"
+      ],
+      "targets": [
+        "genre",
+        "main_characters"
+      ],
+      "humor": 0,
+      "directness": 1
+    },
+    {
+      "text": "Show how the central characters could grow from the genre promise and the setting.",
+      "requires": [
+        "genre",
+        "world"
+      ],
+      "targets": [
+        "main_characters"
+      ],
+      "humor": 0,
+      "directness": 3
+    },
+    {
+      "text": "Which part of the central characters could put pressure on the genre promise and the setting?",
+      "requires": [
+        "main_characters"
+      ],
+      "targets": [
+        "genre",
+        "world"
+      ],
+      "humor": 0,
+      "directness": 1
+    },
+    {
+      "text": "Find a consequence of the genre promise and the central characters that gives us a handle on the setting.",
+      "requires": [
+        "genre",
+        "main_characters"
+      ],
+      "targets": [
+        "world"
+      ],
+      "humor": 0,
+      "directness": 0
+    },
+    {
+      "text": "If we take the setting and the central characters seriously, what does that imply about the genre promise?",
+      "requires": [
+        "world",
+        "main_characters"
+      ],
+      "targets": [
+        "genre"
+      ],
+      "humor": 0,
+      "directness": 1
+    },
+    {
+      "text": "Give the genre promise, the setting, and the central characters a point of friction in the first scene.",
+      "requires": [
+        "genre",
+        "world",
+        "main_characters"
+      ],
+      "targets": [
+        "genre",
+        "world",
+        "main_characters"
+      ],
+      "humor": 0,
+      "directness": 3
+    },
+    {
+      "text": "Which event would make the connection between the genre promise, the setting, and the central characters unavoidable?",
+      "requires": [],
+      "targets": [
+        "genre",
+        "world",
+        "main_characters"
+      ],
+      "humor": 0,
+      "directness": 1
+    },
+    {
+      "text": "What would be lost if the setting and the central characters had no effect on the genre promise?",
+      "requires": [
+        "genre"
+      ],
+      "targets": [
+        "world",
+        "main_characters"
+      ],
+      "humor": 0,
+      "directness": 0
+    },
+    {
+      "text": "Put the genre promise and the central characters and the setting in the same scene. Any disagreements can wait until the paperwork.",
+      "requires": [
+        "world"
+      ],
+      "targets": [
+        "genre",
+        "main_characters"
+      ],
+      "humor": 2,
+      "directness": 1
+    },
+    {
+      "text": "Which concrete choice would put the central characters and the genre promise and the setting on the same page?",
+      "requires": [
+        "genre",
+        "world"
+      ],
+      "targets": [
+        "main_characters"
+      ],
+      "humor": 0,
+      "directness": 3
+    }
+  ],
+  "genre+world+atmosphere": [
+    {
+      "text": "Which ordinary scene here establishes the setting, the genre, and the emotional tone all at once?",
+      "requires": [],
+      "targets": [
+        "genre",
+        "world",
+        "atmosphere"
+      ]
+    },
+    {
+      "text": "What place could make the genre and mood clear before any plot event happens?",
+      "requires": [],
+      "targets": [
+        "genre",
+        "world",
+        "atmosphere"
+      ]
+    },
+    {
+      "text": "How should a person entering this world recognize the kind of story they're in by how it feels?",
+      "requires": [
+        "world"
+      ],
+      "targets": [
+        "genre",
+        "atmosphere"
+      ]
+    },
+    {
+      "text": "Which local detail could make the genre promise and the mood feel specific to this world?",
+      "requires": [
+        "world"
+      ],
+      "targets": [
+        "genre",
+        "atmosphere"
+      ]
+    },
+    {
+      "text": "What would the setting need to feel like for the chosen genre to take hold?",
+      "requires": [
+        "genre"
+      ],
+      "targets": [
+        "world",
+        "atmosphere"
+      ]
+    },
+    {
+      "text": "Use one everyday feature of this place to set the mood and suggest the genre.",
+      "requires": [
+        "world"
+      ],
+      "targets": [
+        "genre",
+        "atmosphere"
+      ]
+    },
+    {
+      "text": "Choose a setting detail that carries both the emotional tone and the genre.",
+      "requires": [],
+      "targets": [
+        "genre",
+        "world",
+        "atmosphere"
+      ]
+    },
+    {
+      "text": "What quiet detail could introduce the world and suggest the tone of this kind of story?",
+      "requires": [],
+      "targets": [
+        "genre",
+        "world",
+        "atmosphere"
+      ]
+    },
+    {
+      "text": "Picture an arrival that lets the reader feel this setting and sense the genre in their own time.",
+      "requires": [
+        "world"
+      ],
+      "targets": [
+        "genre",
+        "atmosphere"
+      ]
+    },
+    {
+      "text": "Choose one detail here that sets the genre and mood together.",
+      "requires": [],
+      "targets": [
+        "genre",
+        "world",
+        "atmosphere"
+      ]
+    },
+    {
+      "text": "Which place gives away the genre and mood before anyone gets a chance to explain them?",
+      "requires": [],
+      "targets": [
+        "genre",
+        "world",
+        "atmosphere"
+      ],
+      "humor": 2
+    },
+    {
+      "text": "What part of this world would make the first-time visitor guess the right genre for the wrong reason?",
+      "requires": [
+        "world"
+      ],
+      "targets": [
+        "genre",
+        "atmosphere"
+      ],
+      "humor": 2
+    }
+  ],
+  "genre+world+main_conflict": [
+    {
+      "text": "Which rule of the setting makes the struggle feel particular to this genre?",
+      "requires": [],
+      "targets": [
+        "genre",
+        "world",
+        "main_conflict"
+      ],
+      "humor": 0,
+      "directness": 1
+    },
+    {
+      "text": "What does the genre promise make possible for the setting and the main struggle?",
+      "requires": [
+        "genre"
+      ],
+      "targets": [
+        "world",
+        "main_conflict"
+      ],
+      "humor": 0,
+      "directness": 0
+    },
+    {
+      "text": "What detail about the genre promise and the main struggle would strengthen the setting?",
+      "requires": [
+        "world"
+      ],
+      "targets": [
+        "genre",
+        "main_conflict"
+      ],
+      "humor": 0,
+      "directness": 1
+    },
+    {
+      "text": "Show how the main struggle could grow from the genre promise and the setting.",
+      "requires": [
+        "genre",
+        "world"
+      ],
+      "targets": [
+        "main_conflict"
+      ],
+      "humor": 0,
+      "directness": 3
+    },
+    {
+      "text": "Which part of the main struggle could put pressure on the genre promise and the setting?",
+      "requires": [
+        "main_conflict"
+      ],
+      "targets": [
+        "genre",
+        "world"
+      ],
+      "humor": 0,
+      "directness": 1
+    },
+    {
+      "text": "Find a consequence of the genre promise and the main struggle that gives us a handle on the setting.",
+      "requires": [
+        "genre",
+        "main_conflict"
+      ],
+      "targets": [
+        "world"
+      ],
+      "humor": 0,
+      "directness": 0
+    },
+    {
+      "text": "If we take the setting and the main struggle seriously, what does that imply about the genre promise?",
+      "requires": [
+        "world",
+        "main_conflict"
+      ],
+      "targets": [
+        "genre"
+      ],
+      "humor": 0,
+      "directness": 1
+    },
+    {
+      "text": "Give the genre promise, the setting, and the main struggle a point of friction in the first scene.",
+      "requires": [
+        "genre",
+        "world",
+        "main_conflict"
+      ],
+      "targets": [
+        "genre",
+        "world",
+        "main_conflict"
+      ],
+      "humor": 0,
+      "directness": 3
+    },
+    {
+      "text": "Which event would make the connection between the genre promise, the setting, and the main struggle unavoidable?",
+      "requires": [],
+      "targets": [
+        "genre",
+        "world",
+        "main_conflict"
+      ],
+      "humor": 0,
+      "directness": 1
+    },
+    {
+      "text": "What would be lost if the setting and the main struggle had no effect on the genre promise?",
+      "requires": [
+        "genre"
+      ],
+      "targets": [
+        "world",
+        "main_conflict"
+      ],
+      "humor": 0,
+      "directness": 0
+    },
+    {
+      "text": "Put the genre promise and the main struggle and the setting in the same scene. Any disagreements can wait until the paperwork.",
+      "requires": [
+        "world"
+      ],
+      "targets": [
+        "genre",
+        "main_conflict"
+      ],
+      "humor": 2,
+      "directness": 1
+    },
+    {
+      "text": "Which concrete choice would put the main struggle and the genre promise and the setting on the same page?",
+      "requires": [
+        "genre",
+        "world"
+      ],
+      "targets": [
+        "main_conflict"
+      ],
+      "humor": 0,
+      "directness": 3
+    }
+  ],
+  "genre+world+story_direction": [
+    {
+      "text": "What change in the setting could send the plot toward a payoff that suits its genre?",
+      "requires": [],
+      "targets": [
+        "genre",
+        "world",
+        "story_direction"
+      ],
+      "humor": 0,
+      "directness": 1
+    },
+    {
+      "text": "What does the genre promise make possible for the setting and the course of the plot?",
+      "requires": [
+        "genre"
+      ],
+      "targets": [
+        "world",
+        "story_direction"
+      ],
+      "humor": 0,
+      "directness": 0
+    },
+    {
+      "text": "What detail about the genre promise and the course of the plot would strengthen the setting?",
+      "requires": [
+        "world"
+      ],
+      "targets": [
+        "genre",
+        "story_direction"
+      ],
+      "humor": 0,
+      "directness": 1
+    },
+    {
+      "text": "Show how the course of the plot could grow from the genre promise and the setting.",
+      "requires": [
+        "genre",
+        "world"
+      ],
+      "targets": [
+        "story_direction"
+      ],
+      "humor": 0,
+      "directness": 3
+    },
+    {
+      "text": "Which part of the course of the plot could put pressure on the genre promise and the setting?",
+      "requires": [
+        "story_direction"
+      ],
+      "targets": [
+        "genre",
+        "world"
+      ],
+      "humor": 0,
+      "directness": 1
+    },
+    {
+      "text": "Find a consequence of the genre promise and the course of the plot that gives us a handle on the setting.",
+      "requires": [
+        "genre",
+        "story_direction"
+      ],
+      "targets": [
+        "world"
+      ],
+      "humor": 0,
+      "directness": 0
+    },
+    {
+      "text": "If we take the setting and the course of the plot seriously, what does that imply about the genre promise?",
+      "requires": [
+        "world",
+        "story_direction"
+      ],
+      "targets": [
+        "genre"
+      ],
+      "humor": 0,
+      "directness": 1
+    },
+    {
+      "text": "Give the genre promise, the setting, and the course of the plot a point of friction in the first scene.",
+      "requires": [
+        "genre",
+        "world",
+        "story_direction"
+      ],
+      "targets": [
+        "genre",
+        "world",
+        "story_direction"
+      ],
+      "humor": 0,
+      "directness": 3
+    },
+    {
+      "text": "Which event would make the connection between the genre promise, the setting, and the course of the plot unavoidable?",
+      "requires": [],
+      "targets": [
+        "genre",
+        "world",
+        "story_direction"
+      ],
+      "humor": 0,
+      "directness": 1
+    },
+    {
+      "text": "What would be lost if the setting and the course of the plot had no effect on the genre promise?",
+      "requires": [
+        "genre"
+      ],
+      "targets": [
+        "world",
+        "story_direction"
+      ],
+      "humor": 0,
+      "directness": 0
+    },
+    {
+      "text": "Put the genre promise and the course of the plot and the setting in the same scene. Any disagreements can wait until the paperwork.",
+      "requires": [
+        "world"
+      ],
+      "targets": [
+        "genre",
+        "story_direction"
+      ],
+      "humor": 2,
+      "directness": 1
+    },
+    {
+      "text": "Which concrete choice would put the course of the plot and the genre promise and the setting on the same page?",
+      "requires": [
+        "genre",
+        "world"
+      ],
+      "targets": [
+        "story_direction"
+      ],
+      "humor": 0,
+      "directness": 3
+    }
+  ],
+  "genre+main_characters+atmosphere": [
+    {
+      "text": "Which character’s behavior would make both the genre and the mood clear in the opening?",
+      "requires": [],
+      "targets": [
+        "genre",
+        "main_characters",
+        "atmosphere"
+      ],
+      "humor": 0,
+      "directness": 1
+    },
+    {
+      "text": "What does the genre promise make possible for the central characters and the emotional tone?",
+      "requires": [
+        "genre"
+      ],
+      "targets": [
+        "main_characters",
+        "atmosphere"
+      ],
+      "humor": 0,
+      "directness": 0
+    },
+    {
+      "text": "What detail about the genre promise and the emotional tone would strengthen the central characters?",
+      "requires": [
+        "main_characters"
+      ],
+      "targets": [
+        "genre",
+        "atmosphere"
+      ],
+      "humor": 0,
+      "directness": 1
+    },
+    {
+      "text": "Show how the emotional tone could grow from the genre promise and the central characters.",
+      "requires": [
+        "genre",
+        "main_characters"
+      ],
+      "targets": [
+        "atmosphere"
+      ],
+      "humor": 0,
+      "directness": 3
+    },
+    {
+      "text": "Which part of the emotional tone could put pressure on the genre promise and the central characters?",
+      "requires": [
+        "atmosphere"
+      ],
+      "targets": [
+        "genre",
+        "main_characters"
+      ],
+      "humor": 0,
+      "directness": 1
+    },
+    {
+      "text": "Find a consequence of the genre promise and the emotional tone that gives us a handle on the central characters.",
+      "requires": [
+        "genre",
+        "atmosphere"
+      ],
+      "targets": [
+        "main_characters"
+      ],
+      "humor": 0,
+      "directness": 0
+    },
+    {
+      "text": "If we take the central characters and the emotional tone seriously, what does that imply about the genre promise?",
+      "requires": [
+        "main_characters",
+        "atmosphere"
+      ],
+      "targets": [
+        "genre"
+      ],
+      "humor": 0,
+      "directness": 1
+    },
+    {
+      "text": "Give the genre promise, the central characters, and the emotional tone a point of friction in the first scene.",
+      "requires": [
+        "genre",
+        "main_characters",
+        "atmosphere"
+      ],
+      "targets": [
+        "genre",
+        "main_characters",
+        "atmosphere"
+      ],
+      "humor": 0,
+      "directness": 3
+    },
+    {
+      "text": "Which event would make the connection between the genre promise, the central characters, and the emotional tone unavoidable?",
+      "requires": [],
+      "targets": [
+        "genre",
+        "main_characters",
+        "atmosphere"
+      ],
+      "humor": 0,
+      "directness": 1
+    },
+    {
+      "text": "What would be lost if the central characters and the emotional tone had no effect on the genre promise?",
+      "requires": [
+        "genre"
+      ],
+      "targets": [
+        "main_characters",
+        "atmosphere"
+      ],
+      "humor": 0,
+      "directness": 0
+    },
+    {
+      "text": "Put the genre promise and the emotional tone and the central characters in the same scene. Any disagreements can wait until the paperwork.",
+      "requires": [
+        "main_characters"
+      ],
+      "targets": [
+        "genre",
+        "atmosphere"
+      ],
+      "humor": 2,
+      "directness": 1
+    },
+    {
+      "text": "Which concrete choice would put the emotional tone and the genre promise and the central characters on the same page?",
+      "requires": [
+        "genre",
+        "main_characters"
+      ],
+      "targets": [
+        "atmosphere"
+      ],
+      "humor": 0,
+      "directness": 3
+    }
+  ],
+  "genre+main_characters+main_conflict": [
+    {
+      "text": "Whose impossible choice gives the central struggle the shape this genre needs?",
+      "requires": [],
+      "targets": [
+        "genre",
+        "main_characters",
+        "main_conflict"
+      ],
+      "humor": 0,
+      "directness": 1
+    },
+    {
+      "text": "What does the genre promise make possible for the central characters and the main struggle?",
+      "requires": [
+        "genre"
+      ],
+      "targets": [
+        "main_characters",
+        "main_conflict"
+      ],
+      "humor": 0,
+      "directness": 0
+    },
+    {
+      "text": "What detail about the genre promise and the main struggle would strengthen the central characters?",
+      "requires": [
+        "main_characters"
+      ],
+      "targets": [
+        "genre",
+        "main_conflict"
+      ],
+      "humor": 0,
+      "directness": 1
+    },
+    {
+      "text": "Show how the main struggle could grow from the genre promise and the central characters.",
+      "requires": [
+        "genre",
+        "main_characters"
+      ],
+      "targets": [
+        "main_conflict"
+      ],
+      "humor": 0,
+      "directness": 3
+    },
+    {
+      "text": "Which part of the main struggle could put pressure on the genre promise and the central characters?",
+      "requires": [
+        "main_conflict"
+      ],
+      "targets": [
+        "genre",
+        "main_characters"
+      ],
+      "humor": 0,
+      "directness": 1
+    },
+    {
+      "text": "Find a consequence of the genre promise and the main struggle that gives us a handle on the central characters.",
+      "requires": [
+        "genre",
+        "main_conflict"
+      ],
+      "targets": [
+        "main_characters"
+      ],
+      "humor": 0,
+      "directness": 0
+    },
+    {
+      "text": "If we take the central characters and the main struggle seriously, what does that imply about the genre promise?",
+      "requires": [
+        "main_characters",
+        "main_conflict"
+      ],
+      "targets": [
+        "genre"
+      ],
+      "humor": 0,
+      "directness": 1
+    },
+    {
+      "text": "Give the genre promise, the central characters, and the main struggle a point of friction in the first scene.",
+      "requires": [
+        "genre",
+        "main_characters",
+        "main_conflict"
+      ],
+      "targets": [
+        "genre",
+        "main_characters",
+        "main_conflict"
+      ],
+      "humor": 0,
+      "directness": 3
+    },
+    {
+      "text": "Which event would make the connection between the genre promise, the central characters, and the main struggle unavoidable?",
+      "requires": [],
+      "targets": [
+        "genre",
+        "main_characters",
+        "main_conflict"
+      ],
+      "humor": 0,
+      "directness": 1
+    },
+    {
+      "text": "What would be lost if the central characters and the main struggle had no effect on the genre promise?",
+      "requires": [
+        "genre"
+      ],
+      "targets": [
+        "main_characters",
+        "main_conflict"
+      ],
+      "humor": 0,
+      "directness": 0
+    },
+    {
+      "text": "Put the genre promise and the main struggle and the central characters in the same scene. Any disagreements can wait until the paperwork.",
+      "requires": [
+        "main_characters"
+      ],
+      "targets": [
+        "genre",
+        "main_conflict"
+      ],
+      "humor": 2,
+      "directness": 1
+    },
+    {
+      "text": "Which concrete choice would put the main struggle and the genre promise and the central characters on the same page?",
+      "requires": [
+        "genre",
+        "main_characters"
+      ],
+      "targets": [
+        "main_conflict"
+      ],
+      "humor": 0,
+      "directness": 3
+    }
+  ],
+  "genre+main_characters+story_direction": [
+    {
+      "text": "Which choice by the lead sends the plot toward a payoff that fits this genre?",
+      "requires": [],
+      "targets": [
+        "genre",
+        "main_characters",
+        "story_direction"
+      ],
+      "humor": 0,
+      "directness": 1
+    },
+    {
+      "text": "What does the genre promise make possible for the central characters and the course of the plot?",
+      "requires": [
+        "genre"
+      ],
+      "targets": [
+        "main_characters",
+        "story_direction"
+      ],
+      "humor": 0,
+      "directness": 0
+    },
+    {
+      "text": "What detail about the genre promise and the course of the plot would strengthen the central characters?",
+      "requires": [
+        "main_characters"
+      ],
+      "targets": [
+        "genre",
+        "story_direction"
+      ],
+      "humor": 0,
+      "directness": 1
+    },
+    {
+      "text": "Show how the course of the plot could grow from the genre promise and the central characters.",
+      "requires": [
+        "genre",
+        "main_characters"
+      ],
+      "targets": [
+        "story_direction"
+      ],
+      "humor": 0,
+      "directness": 3
+    },
+    {
+      "text": "Which part of the course of the plot could put pressure on the genre promise and the central characters?",
+      "requires": [
+        "story_direction"
+      ],
+      "targets": [
+        "genre",
+        "main_characters"
+      ],
+      "humor": 0,
+      "directness": 1
+    },
+    {
+      "text": "Find a consequence of the genre promise and the course of the plot that gives us a handle on the central characters.",
+      "requires": [
+        "genre",
+        "story_direction"
+      ],
+      "targets": [
+        "main_characters"
+      ],
+      "humor": 0,
+      "directness": 0
+    },
+    {
+      "text": "If we take the central characters and the course of the plot seriously, what does that imply about the genre promise?",
+      "requires": [
+        "main_characters",
+        "story_direction"
+      ],
+      "targets": [
+        "genre"
+      ],
+      "humor": 0,
+      "directness": 1
+    },
+    {
+      "text": "Give the genre promise, the central characters, and the course of the plot a point of friction in the first scene.",
+      "requires": [
+        "genre",
+        "main_characters",
+        "story_direction"
+      ],
+      "targets": [
+        "genre",
+        "main_characters",
+        "story_direction"
+      ],
+      "humor": 0,
+      "directness": 3
+    },
+    {
+      "text": "Which event would make the connection between the genre promise, the central characters, and the course of the plot unavoidable?",
+      "requires": [],
+      "targets": [
+        "genre",
+        "main_characters",
+        "story_direction"
+      ],
+      "humor": 0,
+      "directness": 1
+    },
+    {
+      "text": "What would be lost if the central characters and the course of the plot had no effect on the genre promise?",
+      "requires": [
+        "genre"
+      ],
+      "targets": [
+        "main_characters",
+        "story_direction"
+      ],
+      "humor": 0,
+      "directness": 0
+    },
+    {
+      "text": "Put the genre promise and the course of the plot and the central characters in the same scene. Any disagreements can wait until the paperwork.",
+      "requires": [
+        "main_characters"
+      ],
+      "targets": [
+        "genre",
+        "story_direction"
+      ],
+      "humor": 2,
+      "directness": 1
+    },
+    {
+      "text": "Which concrete choice would put the course of the plot and the genre promise and the central characters on the same page?",
+      "requires": [
+        "genre",
+        "main_characters"
+      ],
+      "targets": [
+        "story_direction"
+      ],
+      "humor": 0,
+      "directness": 3
+    }
+  ],
+  "genre+atmosphere+main_conflict": [
+    {
+      "text": "What mood should the first serious clash create, given the story’s genre?",
+      "requires": [],
+      "targets": [
+        "genre",
+        "atmosphere",
+        "main_conflict"
+      ],
+      "humor": 0,
+      "directness": 1
+    },
+    {
+      "text": "What does the genre promise make possible for the emotional tone and the main struggle?",
+      "requires": [
+        "genre"
+      ],
+      "targets": [
+        "atmosphere",
+        "main_conflict"
+      ],
+      "humor": 0,
+      "directness": 0
+    },
+    {
+      "text": "What detail about the genre promise and the main struggle would strengthen the emotional tone?",
+      "requires": [
+        "atmosphere"
+      ],
+      "targets": [
+        "genre",
+        "main_conflict"
+      ],
+      "humor": 0,
+      "directness": 1
+    },
+    {
+      "text": "Show how the main struggle could grow from the genre promise and the emotional tone.",
+      "requires": [
+        "genre",
+        "atmosphere"
+      ],
+      "targets": [
+        "main_conflict"
+      ],
+      "humor": 0,
+      "directness": 3
+    },
+    {
+      "text": "Which part of the main struggle could put pressure on the genre promise and the emotional tone?",
+      "requires": [
+        "main_conflict"
+      ],
+      "targets": [
+        "genre",
+        "atmosphere"
+      ],
+      "humor": 0,
+      "directness": 1
+    },
+    {
+      "text": "Find a consequence of the genre promise and the main struggle that gives us a handle on the emotional tone.",
+      "requires": [
+        "genre",
+        "main_conflict"
+      ],
+      "targets": [
+        "atmosphere"
+      ],
+      "humor": 0,
+      "directness": 0
+    },
+    {
+      "text": "If we take the emotional tone and the main struggle seriously, what does that imply about the genre promise?",
+      "requires": [
+        "atmosphere",
+        "main_conflict"
+      ],
+      "targets": [
+        "genre"
+      ],
+      "humor": 0,
+      "directness": 1
+    },
+    {
+      "text": "Give the genre promise, the emotional tone, and the main struggle a point of friction in the first scene.",
+      "requires": [
+        "genre",
+        "atmosphere",
+        "main_conflict"
+      ],
+      "targets": [
+        "genre",
+        "atmosphere",
+        "main_conflict"
+      ],
+      "humor": 0,
+      "directness": 3
+    },
+    {
+      "text": "Which event would make the connection between the genre promise, the emotional tone, and the main struggle unavoidable?",
+      "requires": [],
+      "targets": [
+        "genre",
+        "atmosphere",
+        "main_conflict"
+      ],
+      "humor": 0,
+      "directness": 1
+    },
+    {
+      "text": "What would be lost if the emotional tone and the main struggle had no effect on the genre promise?",
+      "requires": [
+        "genre"
+      ],
+      "targets": [
+        "atmosphere",
+        "main_conflict"
+      ],
+      "humor": 0,
+      "directness": 0
+    },
+    {
+      "text": "Put the genre promise and the main struggle and the emotional tone in the same scene. Any disagreements can wait until the paperwork.",
+      "requires": [
+        "atmosphere"
+      ],
+      "targets": [
+        "genre",
+        "main_conflict"
+      ],
+      "humor": 2,
+      "directness": 1
+    },
+    {
+      "text": "Which concrete choice would put the main struggle and the genre promise and the emotional tone on the same page?",
+      "requires": [
+        "genre",
+        "atmosphere"
+      ],
+      "targets": [
+        "main_conflict"
+      ],
+      "humor": 0,
+      "directness": 3
+    }
+  ],
+  "genre+atmosphere+story_direction": [
+    {
+      "text": "Which turning point should shift the mood while keeping the promise of the genre?",
+      "requires": [],
+      "targets": [
+        "genre",
+        "atmosphere",
+        "story_direction"
+      ],
+      "humor": 0,
+      "directness": 1
+    },
+    {
+      "text": "What does the genre promise make possible for the emotional tone and the course of the plot?",
+      "requires": [
+        "genre"
+      ],
+      "targets": [
+        "atmosphere",
+        "story_direction"
+      ],
+      "humor": 0,
+      "directness": 0
+    },
+    {
+      "text": "What detail about the genre promise and the course of the plot would strengthen the emotional tone?",
+      "requires": [
+        "atmosphere"
+      ],
+      "targets": [
+        "genre",
+        "story_direction"
+      ],
+      "humor": 0,
+      "directness": 1
+    },
+    {
+      "text": "Show how the course of the plot could grow from the genre promise and the emotional tone.",
+      "requires": [
+        "genre",
+        "atmosphere"
+      ],
+      "targets": [
+        "story_direction"
+      ],
+      "humor": 0,
+      "directness": 3
+    },
+    {
+      "text": "Which part of the course of the plot could put pressure on the genre promise and the emotional tone?",
+      "requires": [
+        "story_direction"
+      ],
+      "targets": [
+        "genre",
+        "atmosphere"
+      ],
+      "humor": 0,
+      "directness": 1
+    },
+    {
+      "text": "Find a consequence of the genre promise and the course of the plot that gives us a handle on the emotional tone.",
+      "requires": [
+        "genre",
+        "story_direction"
+      ],
+      "targets": [
+        "atmosphere"
+      ],
+      "humor": 0,
+      "directness": 0
+    },
+    {
+      "text": "If we take the emotional tone and the course of the plot seriously, what does that imply about the genre promise?",
+      "requires": [
+        "atmosphere",
+        "story_direction"
+      ],
+      "targets": [
+        "genre"
+      ],
+      "humor": 0,
+      "directness": 1
+    },
+    {
+      "text": "Give the genre promise, the emotional tone, and the course of the plot a point of friction in the first scene.",
+      "requires": [
+        "genre",
+        "atmosphere",
+        "story_direction"
+      ],
+      "targets": [
+        "genre",
+        "atmosphere",
+        "story_direction"
+      ],
+      "humor": 0,
+      "directness": 3
+    },
+    {
+      "text": "Which event would make the connection between the genre promise, the emotional tone, and the course of the plot unavoidable?",
+      "requires": [],
+      "targets": [
+        "genre",
+        "atmosphere",
+        "story_direction"
+      ],
+      "humor": 0,
+      "directness": 1
+    },
+    {
+      "text": "What would be lost if the emotional tone and the course of the plot had no effect on the genre promise?",
+      "requires": [
+        "genre"
+      ],
+      "targets": [
+        "atmosphere",
+        "story_direction"
+      ],
+      "humor": 0,
+      "directness": 0
+    },
+    {
+      "text": "Put the genre promise and the course of the plot and the emotional tone in the same scene. Any disagreements can wait until the paperwork.",
+      "requires": [
+        "atmosphere"
+      ],
+      "targets": [
+        "genre",
+        "story_direction"
+      ],
+      "humor": 2,
+      "directness": 1
+    },
+    {
+      "text": "Which concrete choice would put the course of the plot and the genre promise and the emotional tone on the same page?",
+      "requires": [
+        "genre",
+        "atmosphere"
+      ],
+      "targets": [
+        "story_direction"
+      ],
+      "humor": 0,
+      "directness": 3
+    }
+  ],
+  "genre+main_conflict+story_direction": [
+    {
+      "text": "How should the main struggle turn before the story can deliver the ending its genre promises?",
+      "requires": [],
+      "targets": [
+        "genre",
+        "main_conflict",
+        "story_direction"
+      ],
+      "humor": 0,
+      "directness": 1
+    },
+    {
+      "text": "What does the genre promise make possible for the main struggle and the course of the plot?",
+      "requires": [
+        "genre"
+      ],
+      "targets": [
+        "main_conflict",
+        "story_direction"
+      ],
+      "humor": 0,
+      "directness": 0
+    },
+    {
+      "text": "What detail about the genre promise and the course of the plot would strengthen the main struggle?",
+      "requires": [
+        "main_conflict"
+      ],
+      "targets": [
+        "genre",
+        "story_direction"
+      ],
+      "humor": 0,
+      "directness": 1
+    },
+    {
+      "text": "Show how the course of the plot could grow from the genre promise and the main struggle.",
+      "requires": [
+        "genre",
+        "main_conflict"
+      ],
+      "targets": [
+        "story_direction"
+      ],
+      "humor": 0,
+      "directness": 3
+    },
+    {
+      "text": "Which part of the course of the plot could put pressure on the genre promise and the main struggle?",
+      "requires": [
+        "story_direction"
+      ],
+      "targets": [
+        "genre",
+        "main_conflict"
+      ],
+      "humor": 0,
+      "directness": 1
+    },
+    {
+      "text": "Find a consequence of the genre promise and the course of the plot that gives us a handle on the main struggle.",
+      "requires": [
+        "genre",
+        "story_direction"
+      ],
+      "targets": [
+        "main_conflict"
+      ],
+      "humor": 0,
+      "directness": 0
+    },
+    {
+      "text": "If we take the main struggle and the course of the plot seriously, what does that imply about the genre promise?",
+      "requires": [
+        "main_conflict",
+        "story_direction"
+      ],
+      "targets": [
+        "genre"
+      ],
+      "humor": 0,
+      "directness": 1
+    },
+    {
+      "text": "Give the genre promise, the main struggle, and the course of the plot a point of friction in the first scene.",
+      "requires": [
+        "genre",
+        "main_conflict",
+        "story_direction"
+      ],
+      "targets": [
+        "genre",
+        "main_conflict",
+        "story_direction"
+      ],
+      "humor": 0,
+      "directness": 3
+    },
+    {
+      "text": "Which event would make the connection between the genre promise, the main struggle, and the course of the plot unavoidable?",
+      "requires": [],
+      "targets": [
+        "genre",
+        "main_conflict",
+        "story_direction"
+      ],
+      "humor": 0,
+      "directness": 1
+    },
+    {
+      "text": "What would be lost if the main struggle and the course of the plot had no effect on the genre promise?",
+      "requires": [
+        "genre"
+      ],
+      "targets": [
+        "main_conflict",
+        "story_direction"
+      ],
+      "humor": 0,
+      "directness": 0
+    },
+    {
+      "text": "Put the genre promise and the course of the plot and the main struggle in the same scene. Any disagreements can wait until the paperwork.",
+      "requires": [
+        "main_conflict"
+      ],
+      "targets": [
+        "genre",
+        "story_direction"
+      ],
+      "humor": 2,
+      "directness": 1
+    },
+    {
+      "text": "Which concrete choice would put the course of the plot and the genre promise and the main struggle on the same page?",
+      "requires": [
+        "genre",
+        "main_conflict"
+      ],
+      "targets": [
+        "story_direction"
+      ],
+      "humor": 0,
+      "directness": 3
+    }
+  ],
+  "world+main_characters+atmosphere": [
+    {
+      "text": "How should the place our lead calls home shape both their habits and the mood of their first scene?",
+      "requires": [
+        "main_characters"
+      ],
+      "targets": [
+        "world",
+        "atmosphere"
+      ]
+    },
+    {
+      "text": "What would our lead do on an uneasy night here that a visitor would never think to do?",
+      "requires": [
+        "main_characters"
+      ],
+      "targets": [
+        "world",
+        "atmosphere"
+      ]
+    },
+    {
+      "text": "Which local ritual could reveal how our lead handles a quiet, unsettling moment?",
+      "requires": [
+        "main_characters"
+      ],
+      "targets": [
+        "world",
+        "atmosphere"
+      ]
+    },
+    {
+      "text": "How does a place our lead knows well feel when they return in a different state of mind?",
+      "requires": [
+        "main_characters"
+      ],
+      "targets": [
+        "world",
+        "atmosphere"
+      ]
+    },
+    {
+      "text": "What does the person most at home here notice when the mood of the streets changes?",
+      "requires": [],
+      "targets": [
+        "world",
+        "main_characters",
+        "atmosphere"
+      ]
+    },
+    {
+      "text": "Let the lead's first encounter with a familiar place establish the mood.",
+      "requires": [],
+      "targets": [
+        "world",
+        "main_characters",
+        "atmosphere"
+      ]
+    },
+    {
+      "text": "Use a local habit to show how the lead belongs here and how it feels to belong.",
+      "requires": [],
+      "targets": [
+        "world",
+        "main_characters",
+        "atmosphere"
+      ]
+    },
+    {
+      "text": "Where could we see who our lead is through a quiet moment in this world?",
+      "requires": [
+        "world",
+        "main_characters"
+      ],
+      "targets": [
+        "atmosphere"
+      ]
+    },
+    {
+      "text": "Give the lead a comforting routine that tells us what it feels like to live here.",
+      "requires": [],
+      "targets": [
+        "world",
+        "main_characters",
+        "atmosphere"
+      ]
+    },
+    {
+      "text": "Pick a place and show how the lead's behavior there establishes the atmosphere.",
+      "requires": [],
+      "targets": [
+        "world",
+        "main_characters",
+        "atmosphere"
+      ]
+    },
+    {
+      "text": "Which local custom tells us where we are, who our lead is, and why the room just went quiet?",
+      "requires": [
+        "main_characters"
+      ],
+      "targets": [
+        "world",
+        "atmosphere"
+      ],
+      "humor": 2
+    },
+    {
+      "text": "Give our lead a familiar corner of this world and one good reason it feels different tonight.",
+      "requires": [
+        "world",
+        "main_characters"
+      ],
+      "targets": [
+        "atmosphere"
+      ],
+      "humor": 2
+    }
+  ],
+  "world+main_characters+main_conflict": [
+    {
+      "text": "Who has adapted to the local rules in a way that makes the central conflict harder?",
+      "requires": [],
+      "targets": [
+        "world",
+        "main_characters",
+        "main_conflict"
+      ],
+      "humor": 0,
+      "directness": 1
+    },
+    {
+      "text": "What does the setting make possible for the central characters and the main struggle?",
+      "requires": [
+        "world"
+      ],
+      "targets": [
+        "main_characters",
+        "main_conflict"
+      ],
+      "humor": 0,
+      "directness": 0
+    },
+    {
+      "text": "What detail about the setting and the main struggle would strengthen the central characters?",
+      "requires": [
+        "main_characters"
+      ],
+      "targets": [
+        "world",
+        "main_conflict"
+      ],
+      "humor": 0,
+      "directness": 1
+    },
+    {
+      "text": "Show how the main struggle could grow from the setting and the central characters.",
+      "requires": [
+        "world",
+        "main_characters"
+      ],
+      "targets": [
+        "main_conflict"
+      ],
+      "humor": 0,
+      "directness": 3
+    },
+    {
+      "text": "Which part of the main struggle could put pressure on the setting and the central characters?",
+      "requires": [
+        "main_conflict"
+      ],
+      "targets": [
+        "world",
+        "main_characters"
+      ],
+      "humor": 0,
+      "directness": 1
+    },
+    {
+      "text": "Find a consequence of the setting and the main struggle that gives us a handle on the central characters.",
+      "requires": [
+        "world",
+        "main_conflict"
+      ],
+      "targets": [
+        "main_characters"
+      ],
+      "humor": 0,
+      "directness": 0
+    },
+    {
+      "text": "If we take the central characters and the main struggle seriously, what does that imply about the setting?",
+      "requires": [
+        "main_characters",
+        "main_conflict"
+      ],
+      "targets": [
+        "world"
+      ],
+      "humor": 0,
+      "directness": 1
+    },
+    {
+      "text": "Give the setting, the central characters, and the main struggle a point of friction in the first scene.",
+      "requires": [
+        "world",
+        "main_characters",
+        "main_conflict"
+      ],
+      "targets": [
+        "world",
+        "main_characters",
+        "main_conflict"
+      ],
+      "humor": 0,
+      "directness": 3
+    },
+    {
+      "text": "Which event would make the connection between the setting, the central characters, and the main struggle unavoidable?",
+      "requires": [],
+      "targets": [
+        "world",
+        "main_characters",
+        "main_conflict"
+      ],
+      "humor": 0,
+      "directness": 1
+    },
+    {
+      "text": "What would be lost if the central characters and the main struggle had no effect on the setting?",
+      "requires": [
+        "world"
+      ],
+      "targets": [
+        "main_characters",
+        "main_conflict"
+      ],
+      "humor": 0,
+      "directness": 0
+    },
+    {
+      "text": "Put the setting and the main struggle and the central characters in the same scene. Any disagreements can wait until the paperwork.",
+      "requires": [
+        "main_characters"
+      ],
+      "targets": [
+        "world",
+        "main_conflict"
+      ],
+      "humor": 2,
+      "directness": 1
+    },
+    {
+      "text": "Which concrete choice would put the main struggle and the setting and the central characters on the same page?",
+      "requires": [
+        "world",
+        "main_characters"
+      ],
+      "targets": [
+        "main_conflict"
+      ],
+      "humor": 0,
+      "directness": 3
+    }
+  ],
+  "world+main_characters+story_direction": [
+    {
+      "text": "Whose knowledge of this place should become the reason the story changes course?",
+      "requires": [],
+      "targets": [
+        "world",
+        "main_characters",
+        "story_direction"
+      ],
+      "humor": 0,
+      "directness": 1
+    },
+    {
+      "text": "What does the setting make possible for the central characters and the course of the plot?",
+      "requires": [
+        "world"
+      ],
+      "targets": [
+        "main_characters",
+        "story_direction"
+      ],
+      "humor": 0,
+      "directness": 0
+    },
+    {
+      "text": "What detail about the setting and the course of the plot would strengthen the central characters?",
+      "requires": [
+        "main_characters"
+      ],
+      "targets": [
+        "world",
+        "story_direction"
+      ],
+      "humor": 0,
+      "directness": 1
+    },
+    {
+      "text": "Show how the course of the plot could grow from the setting and the central characters.",
+      "requires": [
+        "world",
+        "main_characters"
+      ],
+      "targets": [
+        "story_direction"
+      ],
+      "humor": 0,
+      "directness": 3
+    },
+    {
+      "text": "Which part of the course of the plot could put pressure on the setting and the central characters?",
+      "requires": [
+        "story_direction"
+      ],
+      "targets": [
+        "world",
+        "main_characters"
+      ],
+      "humor": 0,
+      "directness": 1
+    },
+    {
+      "text": "Find a consequence of the setting and the course of the plot that gives us a handle on the central characters.",
+      "requires": [
+        "world",
+        "story_direction"
+      ],
+      "targets": [
+        "main_characters"
+      ],
+      "humor": 0,
+      "directness": 0
+    },
+    {
+      "text": "If we take the central characters and the course of the plot seriously, what does that imply about the setting?",
+      "requires": [
+        "main_characters",
+        "story_direction"
+      ],
+      "targets": [
+        "world"
+      ],
+      "humor": 0,
+      "directness": 1
+    },
+    {
+      "text": "Give the setting, the central characters, and the course of the plot a point of friction in the first scene.",
+      "requires": [
+        "world",
+        "main_characters",
+        "story_direction"
+      ],
+      "targets": [
+        "world",
+        "main_characters",
+        "story_direction"
+      ],
+      "humor": 0,
+      "directness": 3
+    },
+    {
+      "text": "Which event would make the connection between the setting, the central characters, and the course of the plot unavoidable?",
+      "requires": [],
+      "targets": [
+        "world",
+        "main_characters",
+        "story_direction"
+      ],
+      "humor": 0,
+      "directness": 1
+    },
+    {
+      "text": "What would be lost if the central characters and the course of the plot had no effect on the setting?",
+      "requires": [
+        "world"
+      ],
+      "targets": [
+        "main_characters",
+        "story_direction"
+      ],
+      "humor": 0,
+      "directness": 0
+    },
+    {
+      "text": "Put the setting and the course of the plot and the central characters in the same scene. Any disagreements can wait until the paperwork.",
+      "requires": [
+        "main_characters"
+      ],
+      "targets": [
+        "world",
+        "story_direction"
+      ],
+      "humor": 2,
+      "directness": 1
+    },
+    {
+      "text": "Which concrete choice would put the course of the plot and the setting and the central characters on the same page?",
+      "requires": [
+        "world",
+        "main_characters"
+      ],
+      "targets": [
+        "story_direction"
+      ],
+      "humor": 0,
+      "directness": 3
+    }
+  ],
+  "world+atmosphere+main_conflict": [
+    {
+      "text": "How should this place start to feel when its rules make the central struggle harder?",
+      "requires": [],
+      "targets": [
+        "world",
+        "atmosphere",
+        "main_conflict"
+      ],
+      "humor": 0,
+      "directness": 1
+    },
+    {
+      "text": "What does the setting make possible for the emotional tone and the main struggle?",
+      "requires": [
+        "world"
+      ],
+      "targets": [
+        "atmosphere",
+        "main_conflict"
+      ],
+      "humor": 0,
+      "directness": 0
+    },
+    {
+      "text": "What detail about the setting and the main struggle would strengthen the emotional tone?",
+      "requires": [
+        "atmosphere"
+      ],
+      "targets": [
+        "world",
+        "main_conflict"
+      ],
+      "humor": 0,
+      "directness": 1
+    },
+    {
+      "text": "Show how the main struggle could grow from the setting and the emotional tone.",
+      "requires": [
+        "world",
+        "atmosphere"
+      ],
+      "targets": [
+        "main_conflict"
+      ],
+      "humor": 0,
+      "directness": 3
+    },
+    {
+      "text": "Which part of the main struggle could put pressure on the setting and the emotional tone?",
+      "requires": [
+        "main_conflict"
+      ],
+      "targets": [
+        "world",
+        "atmosphere"
+      ],
+      "humor": 0,
+      "directness": 1
+    },
+    {
+      "text": "Find a consequence of the setting and the main struggle that gives us a handle on the emotional tone.",
+      "requires": [
+        "world",
+        "main_conflict"
+      ],
+      "targets": [
+        "atmosphere"
+      ],
+      "humor": 0,
+      "directness": 0
+    },
+    {
+      "text": "If we take the emotional tone and the main struggle seriously, what does that imply about the setting?",
+      "requires": [
+        "atmosphere",
+        "main_conflict"
+      ],
+      "targets": [
+        "world"
+      ],
+      "humor": 0,
+      "directness": 1
+    },
+    {
+      "text": "Give the setting, the emotional tone, and the main struggle a point of friction in the first scene.",
+      "requires": [
+        "world",
+        "atmosphere",
+        "main_conflict"
+      ],
+      "targets": [
+        "world",
+        "atmosphere",
+        "main_conflict"
+      ],
+      "humor": 0,
+      "directness": 3
+    },
+    {
+      "text": "Which event would make the connection between the setting, the emotional tone, and the main struggle unavoidable?",
+      "requires": [],
+      "targets": [
+        "world",
+        "atmosphere",
+        "main_conflict"
+      ],
+      "humor": 0,
+      "directness": 1
+    },
+    {
+      "text": "What would be lost if the emotional tone and the main struggle had no effect on the setting?",
+      "requires": [
+        "world"
+      ],
+      "targets": [
+        "atmosphere",
+        "main_conflict"
+      ],
+      "humor": 0,
+      "directness": 0
+    },
+    {
+      "text": "Put the setting and the main struggle and the emotional tone in the same scene. Any disagreements can wait until the paperwork.",
+      "requires": [
+        "atmosphere"
+      ],
+      "targets": [
+        "world",
+        "main_conflict"
+      ],
+      "humor": 2,
+      "directness": 1
+    },
+    {
+      "text": "Which concrete choice would put the main struggle and the setting and the emotional tone on the same page?",
+      "requires": [
+        "world",
+        "atmosphere"
+      ],
+      "targets": [
+        "main_conflict"
+      ],
+      "humor": 0,
+      "directness": 3
+    }
+  ],
+  "world+atmosphere+story_direction": [
+    {
+      "text": "Which change in the setting should send the story somewhere new and shift its mood?",
+      "requires": [],
+      "targets": [
+        "world",
+        "atmosphere",
+        "story_direction"
+      ],
+      "humor": 0,
+      "directness": 1
+    },
+    {
+      "text": "What does the setting make possible for the emotional tone and the course of the plot?",
+      "requires": [
+        "world"
+      ],
+      "targets": [
+        "atmosphere",
+        "story_direction"
+      ],
+      "humor": 0,
+      "directness": 0
+    },
+    {
+      "text": "What detail about the setting and the course of the plot would strengthen the emotional tone?",
+      "requires": [
+        "atmosphere"
+      ],
+      "targets": [
+        "world",
+        "story_direction"
+      ],
+      "humor": 0,
+      "directness": 1
+    },
+    {
+      "text": "Show how the course of the plot could grow from the setting and the emotional tone.",
+      "requires": [
+        "world",
+        "atmosphere"
+      ],
+      "targets": [
+        "story_direction"
+      ],
+      "humor": 0,
+      "directness": 3
+    },
+    {
+      "text": "Which part of the course of the plot could put pressure on the setting and the emotional tone?",
+      "requires": [
+        "story_direction"
+      ],
+      "targets": [
+        "world",
+        "atmosphere"
+      ],
+      "humor": 0,
+      "directness": 1
+    },
+    {
+      "text": "Find a consequence of the setting and the course of the plot that gives us a handle on the emotional tone.",
+      "requires": [
+        "world",
+        "story_direction"
+      ],
+      "targets": [
+        "atmosphere"
+      ],
+      "humor": 0,
+      "directness": 0
+    },
+    {
+      "text": "If we take the emotional tone and the course of the plot seriously, what does that imply about the setting?",
+      "requires": [
+        "atmosphere",
+        "story_direction"
+      ],
+      "targets": [
+        "world"
+      ],
+      "humor": 0,
+      "directness": 1
+    },
+    {
+      "text": "Give the setting, the emotional tone, and the course of the plot a point of friction in the first scene.",
+      "requires": [
+        "world",
+        "atmosphere",
+        "story_direction"
+      ],
+      "targets": [
+        "world",
+        "atmosphere",
+        "story_direction"
+      ],
+      "humor": 0,
+      "directness": 3
+    },
+    {
+      "text": "Which event would make the connection between the setting, the emotional tone, and the course of the plot unavoidable?",
+      "requires": [],
+      "targets": [
+        "world",
+        "atmosphere",
+        "story_direction"
+      ],
+      "humor": 0,
+      "directness": 1
+    },
+    {
+      "text": "What would be lost if the emotional tone and the course of the plot had no effect on the setting?",
+      "requires": [
+        "world"
+      ],
+      "targets": [
+        "atmosphere",
+        "story_direction"
+      ],
+      "humor": 0,
+      "directness": 0
+    },
+    {
+      "text": "Put the setting and the course of the plot and the emotional tone in the same scene. Any disagreements can wait until the paperwork.",
+      "requires": [
+        "atmosphere"
+      ],
+      "targets": [
+        "world",
+        "story_direction"
+      ],
+      "humor": 2,
+      "directness": 1
+    },
+    {
+      "text": "Which concrete choice would put the course of the plot and the setting and the emotional tone on the same page?",
+      "requires": [
+        "world",
+        "atmosphere"
+      ],
+      "targets": [
+        "story_direction"
+      ],
+      "humor": 0,
+      "directness": 3
+    }
+  ],
+  "world+main_conflict+story_direction": [
+    {
+      "text": "What turning point becomes possible when someone challenges the world rule behind the conflict?",
+      "requires": [],
+      "targets": [
+        "world",
+        "main_conflict",
+        "story_direction"
+      ],
+      "humor": 0,
+      "directness": 1
+    },
+    {
+      "text": "What does the setting make possible for the main struggle and the course of the plot?",
+      "requires": [
+        "world"
+      ],
+      "targets": [
+        "main_conflict",
+        "story_direction"
+      ],
+      "humor": 0,
+      "directness": 0
+    },
+    {
+      "text": "What detail about the setting and the course of the plot would strengthen the main struggle?",
+      "requires": [
+        "main_conflict"
+      ],
+      "targets": [
+        "world",
+        "story_direction"
+      ],
+      "humor": 0,
+      "directness": 1
+    },
+    {
+      "text": "Show how the course of the plot could grow from the setting and the main struggle.",
+      "requires": [
+        "world",
+        "main_conflict"
+      ],
+      "targets": [
+        "story_direction"
+      ],
+      "humor": 0,
+      "directness": 3
+    },
+    {
+      "text": "Which part of the course of the plot could put pressure on the setting and the main struggle?",
+      "requires": [
+        "story_direction"
+      ],
+      "targets": [
+        "world",
+        "main_conflict"
+      ],
+      "humor": 0,
+      "directness": 1
+    },
+    {
+      "text": "Find a consequence of the setting and the course of the plot that gives us a handle on the main struggle.",
+      "requires": [
+        "world",
+        "story_direction"
+      ],
+      "targets": [
+        "main_conflict"
+      ],
+      "humor": 0,
+      "directness": 0
+    },
+    {
+      "text": "If we take the main struggle and the course of the plot seriously, what does that imply about the setting?",
+      "requires": [
+        "main_conflict",
+        "story_direction"
+      ],
+      "targets": [
+        "world"
+      ],
+      "humor": 0,
+      "directness": 1
+    },
+    {
+      "text": "Give the setting, the main struggle, and the course of the plot a point of friction in the first scene.",
+      "requires": [
+        "world",
+        "main_conflict",
+        "story_direction"
+      ],
+      "targets": [
+        "world",
+        "main_conflict",
+        "story_direction"
+      ],
+      "humor": 0,
+      "directness": 3
+    },
+    {
+      "text": "Which event would make the connection between the setting, the main struggle, and the course of the plot unavoidable?",
+      "requires": [],
+      "targets": [
+        "world",
+        "main_conflict",
+        "story_direction"
+      ],
+      "humor": 0,
+      "directness": 1
+    },
+    {
+      "text": "What would be lost if the main struggle and the course of the plot had no effect on the setting?",
+      "requires": [
+        "world"
+      ],
+      "targets": [
+        "main_conflict",
+        "story_direction"
+      ],
+      "humor": 0,
+      "directness": 0
+    },
+    {
+      "text": "Put the setting and the course of the plot and the main struggle in the same scene. Any disagreements can wait until the paperwork.",
+      "requires": [
+        "main_conflict"
+      ],
+      "targets": [
+        "world",
+        "story_direction"
+      ],
+      "humor": 2,
+      "directness": 1
+    },
+    {
+      "text": "Which concrete choice would put the course of the plot and the setting and the main struggle on the same page?",
+      "requires": [
+        "world",
+        "main_conflict"
+      ],
+      "targets": [
+        "story_direction"
+      ],
+      "humor": 0,
+      "directness": 3
+    }
+  ],
+  "main_characters+atmosphere+main_conflict": [
+    {
+      "text": "How would the cast’s disagreement change the atmosphere as the main struggle intensifies?",
+      "requires": [],
+      "targets": [
+        "main_characters",
+        "atmosphere",
+        "main_conflict"
+      ],
+      "humor": 0,
+      "directness": 1
+    },
+    {
+      "text": "What does the central characters make possible for the emotional tone and the main struggle?",
+      "requires": [
+        "main_characters"
+      ],
+      "targets": [
+        "atmosphere",
+        "main_conflict"
+      ],
+      "humor": 0,
+      "directness": 0
+    },
+    {
+      "text": "What detail about the central characters and the main struggle would strengthen the emotional tone?",
+      "requires": [
+        "atmosphere"
+      ],
+      "targets": [
+        "main_characters",
+        "main_conflict"
+      ],
+      "humor": 0,
+      "directness": 1
+    },
+    {
+      "text": "Show how the main struggle could grow from the central characters and the emotional tone.",
+      "requires": [
+        "main_characters",
+        "atmosphere"
+      ],
+      "targets": [
+        "main_conflict"
+      ],
+      "humor": 0,
+      "directness": 3
+    },
+    {
+      "text": "Which part of the main struggle could put pressure on the central characters and the emotional tone?",
+      "requires": [
+        "main_conflict"
+      ],
+      "targets": [
+        "main_characters",
+        "atmosphere"
+      ],
+      "humor": 0,
+      "directness": 1
+    },
+    {
+      "text": "Find a consequence of the central characters and the main struggle that gives us a handle on the emotional tone.",
+      "requires": [
+        "main_characters",
+        "main_conflict"
+      ],
+      "targets": [
+        "atmosphere"
+      ],
+      "humor": 0,
+      "directness": 0
+    },
+    {
+      "text": "If we take the emotional tone and the main struggle seriously, what does that imply about the central characters?",
+      "requires": [
+        "atmosphere",
+        "main_conflict"
+      ],
+      "targets": [
+        "main_characters"
+      ],
+      "humor": 0,
+      "directness": 1
+    },
+    {
+      "text": "Give the central characters, the emotional tone, and the main struggle a point of friction in the first scene.",
+      "requires": [
+        "main_characters",
+        "atmosphere",
+        "main_conflict"
+      ],
+      "targets": [
+        "main_characters",
+        "atmosphere",
+        "main_conflict"
+      ],
+      "humor": 0,
+      "directness": 3
+    },
+    {
+      "text": "Which event would make the connection between the central characters, the emotional tone, and the main struggle unavoidable?",
+      "requires": [],
+      "targets": [
+        "main_characters",
+        "atmosphere",
+        "main_conflict"
+      ],
+      "humor": 0,
+      "directness": 1
+    },
+    {
+      "text": "What would be lost if the emotional tone and the main struggle had no effect on the central characters?",
+      "requires": [
+        "main_characters"
+      ],
+      "targets": [
+        "atmosphere",
+        "main_conflict"
+      ],
+      "humor": 0,
+      "directness": 0
+    },
+    {
+      "text": "Put the central characters and the main struggle and the emotional tone in the same scene. Any disagreements can wait until the paperwork.",
+      "requires": [
+        "atmosphere"
+      ],
+      "targets": [
+        "main_characters",
+        "main_conflict"
+      ],
+      "humor": 2,
+      "directness": 1
+    },
+    {
+      "text": "Which concrete choice would put the main struggle and the central characters and the emotional tone on the same page?",
+      "requires": [
+        "main_characters",
+        "atmosphere"
+      ],
+      "targets": [
+        "main_conflict"
+      ],
+      "humor": 0,
+      "directness": 3
+    }
+  ],
+  "main_characters+atmosphere+story_direction": [
+    {
+      "text": "Whose decision should take the story somewhere new and change how the next scene feels?",
+      "requires": [],
+      "targets": [
+        "main_characters",
+        "atmosphere",
+        "story_direction"
+      ],
+      "humor": 0,
+      "directness": 1
+    },
+    {
+      "text": "What does the central characters make possible for the emotional tone and the course of the plot?",
+      "requires": [
+        "main_characters"
+      ],
+      "targets": [
+        "atmosphere",
+        "story_direction"
+      ],
+      "humor": 0,
+      "directness": 0
+    },
+    {
+      "text": "What detail about the central characters and the course of the plot would strengthen the emotional tone?",
+      "requires": [
+        "atmosphere"
+      ],
+      "targets": [
+        "main_characters",
+        "story_direction"
+      ],
+      "humor": 0,
+      "directness": 1
+    },
+    {
+      "text": "Show how the course of the plot could grow from the central characters and the emotional tone.",
+      "requires": [
+        "main_characters",
+        "atmosphere"
+      ],
+      "targets": [
+        "story_direction"
+      ],
+      "humor": 0,
+      "directness": 3
+    },
+    {
+      "text": "Which part of the course of the plot could put pressure on the central characters and the emotional tone?",
+      "requires": [
+        "story_direction"
+      ],
+      "targets": [
+        "main_characters",
+        "atmosphere"
+      ],
+      "humor": 0,
+      "directness": 1
+    },
+    {
+      "text": "Find a consequence of the central characters and the course of the plot that gives us a handle on the emotional tone.",
+      "requires": [
+        "main_characters",
+        "story_direction"
+      ],
+      "targets": [
+        "atmosphere"
+      ],
+      "humor": 0,
+      "directness": 0
+    },
+    {
+      "text": "If we take the emotional tone and the course of the plot seriously, what does that imply about the central characters?",
+      "requires": [
+        "atmosphere",
+        "story_direction"
+      ],
+      "targets": [
+        "main_characters"
+      ],
+      "humor": 0,
+      "directness": 1
+    },
+    {
+      "text": "Give the central characters, the emotional tone, and the course of the plot a point of friction in the first scene.",
+      "requires": [
+        "main_characters",
+        "atmosphere",
+        "story_direction"
+      ],
+      "targets": [
+        "main_characters",
+        "atmosphere",
+        "story_direction"
+      ],
+      "humor": 0,
+      "directness": 3
+    },
+    {
+      "text": "Which event would make the connection between the central characters, the emotional tone, and the course of the plot unavoidable?",
+      "requires": [],
+      "targets": [
+        "main_characters",
+        "atmosphere",
+        "story_direction"
+      ],
+      "humor": 0,
+      "directness": 1
+    },
+    {
+      "text": "What would be lost if the emotional tone and the course of the plot had no effect on the central characters?",
+      "requires": [
+        "main_characters"
+      ],
+      "targets": [
+        "atmosphere",
+        "story_direction"
+      ],
+      "humor": 0,
+      "directness": 0
+    },
+    {
+      "text": "Put the central characters and the course of the plot and the emotional tone in the same scene. Any disagreements can wait until the paperwork.",
+      "requires": [
+        "atmosphere"
+      ],
+      "targets": [
+        "main_characters",
+        "story_direction"
+      ],
+      "humor": 2,
+      "directness": 1
+    },
+    {
+      "text": "Which concrete choice would put the course of the plot and the central characters and the emotional tone on the same page?",
+      "requires": [
+        "main_characters",
+        "atmosphere"
+      ],
+      "targets": [
+        "story_direction"
+      ],
+      "humor": 0,
+      "directness": 3
+    }
+  ],
+  "main_characters+main_conflict+story_direction": [
+    {
+      "text": "Which person's impossible choice should turn the central struggle toward the ending?",
+      "requires": [
+        "main_conflict"
+      ],
+      "targets": [
+        "main_characters",
+        "story_direction"
+      ]
+    },
+    {
+      "text": "What would our lead do about the opposition that changes the rest of the story?",
+      "requires": [
+        "main_characters"
+      ],
+      "targets": [
+        "main_conflict",
+        "story_direction"
+      ]
+    },
+    {
+      "text": "How should the plot turn when a character's loyalty makes the central problem worse?",
+      "requires": [],
+      "targets": [
+        "main_characters",
+        "main_conflict",
+        "story_direction"
+      ]
+    },
+    {
+      "text": "Who could break a deadlock between the two sides, and what would their choice set in motion?",
+      "requires": [],
+      "targets": [
+        "main_characters",
+        "main_conflict",
+        "story_direction"
+      ]
+    },
+    {
+      "text": "What does our lead give up during the struggle that changes where they end up?",
+      "requires": [
+        "main_characters"
+      ],
+      "targets": [
+        "main_conflict",
+        "story_direction"
+      ]
+    },
+    {
+      "text": "Give a character a choice that raises the stakes and commits the story to its next turn.",
+      "requires": [],
+      "targets": [
+        "main_characters",
+        "main_conflict",
+        "story_direction"
+      ]
+    },
+    {
+      "text": "Use a strained loyalty to decide who escalates the struggle and where it goes.",
+      "requires": [],
+      "targets": [
+        "main_characters",
+        "main_conflict",
+        "story_direction"
+      ]
+    },
+    {
+      "text": "Which difficult choice could help our lead see a different way through the conflict?",
+      "requires": [
+        "main_characters"
+      ],
+      "targets": [
+        "main_conflict",
+        "story_direction"
+      ]
+    },
+    {
+      "text": "Give someone a moment of doubt that could change the struggle and where the story leads.",
+      "requires": [],
+      "targets": [
+        "main_characters",
+        "main_conflict",
+        "story_direction"
+      ]
+    },
+    {
+      "text": "Choose whose decision escalates the conflict and changes the direction of the plot.",
+      "requires": [],
+      "targets": [
+        "main_characters",
+        "main_conflict",
+        "story_direction"
+      ]
+    },
+    {
+      "text": "Who breaks the stalemate and inherits the rest of the story as a consequence?",
+      "requires": [],
+      "targets": [
+        "main_characters",
+        "main_conflict",
+        "story_direction"
+      ],
+      "humor": 2
+    },
+    {
+      "text": "Give one character a solution to the conflict with an inconvenient second act attached.",
+      "requires": [],
+      "targets": [
+        "main_characters",
+        "main_conflict",
+        "story_direction"
+      ],
+      "humor": 2
+    }
+  ],
+  "atmosphere+main_conflict+story_direction": [
+    {
+      "text": "When the main struggle escalates, what emotional shift should signal that the plot has turned?",
+      "requires": [],
+      "targets": [
+        "atmosphere",
+        "main_conflict",
+        "story_direction"
+      ],
+      "humor": 0,
+      "directness": 1
+    },
+    {
+      "text": "What does the emotional tone make possible for the main struggle and the course of the plot?",
+      "requires": [
+        "atmosphere"
+      ],
+      "targets": [
+        "main_conflict",
+        "story_direction"
+      ],
+      "humor": 0,
+      "directness": 0
+    },
+    {
+      "text": "What detail about the emotional tone and the course of the plot would strengthen the main struggle?",
+      "requires": [
+        "main_conflict"
+      ],
+      "targets": [
+        "atmosphere",
+        "story_direction"
+      ],
+      "humor": 0,
+      "directness": 1
+    },
+    {
+      "text": "Show how the course of the plot could grow from the emotional tone and the main struggle.",
+      "requires": [
+        "atmosphere",
+        "main_conflict"
+      ],
+      "targets": [
+        "story_direction"
+      ],
+      "humor": 0,
+      "directness": 3
+    },
+    {
+      "text": "Which part of the course of the plot could put pressure on the emotional tone and the main struggle?",
+      "requires": [
+        "story_direction"
+      ],
+      "targets": [
+        "atmosphere",
+        "main_conflict"
+      ],
+      "humor": 0,
+      "directness": 1
+    },
+    {
+      "text": "Find a consequence of the emotional tone and the course of the plot that gives us a handle on the main struggle.",
+      "requires": [
+        "atmosphere",
+        "story_direction"
+      ],
+      "targets": [
+        "main_conflict"
+      ],
+      "humor": 0,
+      "directness": 0
+    },
+    {
+      "text": "If we take the main struggle and the course of the plot seriously, what does that imply about the emotional tone?",
+      "requires": [
+        "main_conflict",
+        "story_direction"
+      ],
+      "targets": [
+        "atmosphere"
+      ],
+      "humor": 0,
+      "directness": 1
+    },
+    {
+      "text": "Give the emotional tone, the main struggle, and the course of the plot a point of friction in the first scene.",
+      "requires": [
+        "atmosphere",
+        "main_conflict",
+        "story_direction"
+      ],
+      "targets": [
+        "atmosphere",
+        "main_conflict",
+        "story_direction"
+      ],
+      "humor": 0,
+      "directness": 3
+    },
+    {
+      "text": "Which event would make the connection between the emotional tone, the main struggle, and the course of the plot unavoidable?",
+      "requires": [],
+      "targets": [
+        "atmosphere",
+        "main_conflict",
+        "story_direction"
+      ],
+      "humor": 0,
+      "directness": 1
+    },
+    {
+      "text": "What would be lost if the main struggle and the course of the plot had no effect on the emotional tone?",
+      "requires": [
+        "atmosphere"
+      ],
+      "targets": [
+        "main_conflict",
+        "story_direction"
+      ],
+      "humor": 0,
+      "directness": 0
+    },
+    {
+      "text": "Put the emotional tone and the course of the plot and the main struggle in the same scene. Any disagreements can wait until the paperwork.",
+      "requires": [
+        "main_conflict"
+      ],
+      "targets": [
+        "atmosphere",
+        "story_direction"
+      ],
+      "humor": 2,
+      "directness": 1
+    },
+    {
+      "text": "Which concrete choice would put the course of the plot and the emotional tone and the main struggle on the same page?",
+      "requires": [
+        "atmosphere",
+        "main_conflict"
+      ],
+      "targets": [
+        "story_direction"
+      ],
+      "humor": 0,
+      "directness": 3
+    }
+  ]
+}

@@ -4,6 +4,8 @@
 
 import streamlit as st
 
+from .account_session import render_account_button
+
 from src.fable_realm.ui.buttons import BUTTON_GOLD, render_button_system
 
 
@@ -17,6 +19,8 @@ def navigate_to(page):
         st.session_state["current_page"] = "concept"
         return
 
+    st.session_state.pop("saved_project_entry", None)
+
     if page == "home":
         st.session_state["concept_workspace_active"] = False
 
@@ -26,6 +30,13 @@ def navigate_to(page):
         )
 
     st.session_state["current_page"] = page
+
+
+def start_new_story():
+    for key in list(st.session_state.keys()):
+        if not key.startswith("account_"):
+            del st.session_state[key]
+    navigate_to("journey")
 
 
 def _button(label, key, page=None):
@@ -75,7 +86,7 @@ def render_navigation(
         gap: 10px;
     }
 
-    .st-key-app_navigation [data-testid="stHorizontalBlock"] > [data-testid="column"]:not(:has(.st-key-app_nav_home)):not(:has(.st-key-app_nav_world_map)):not(:has(.st-key-app_nav_back)):not(:has(.st-key-app_nav_language)):not(:has(.st-key-app_nav_sign_in)):not(:has(.st-key-app_nav_tokens)):not(:has(.st-key-app_nav_get_tokens)):not(:has(.st-key-app_nav_subscribe)) {
+    .st-key-app_navigation [data-testid="stHorizontalBlock"] > [data-testid="column"]:not(:has(.st-key-app_nav_home)):not(:has(.st-key-app_nav_world_map)):not(:has(.st-key-app_nav_back)):not(:has(.st-key-app_nav_language)):not(:has(.st-key-app_nav_sign_in)):not(:has(.st-key-app_nav_my_stories)):not(:has(.st-key-app_nav_tokens)):not(:has(.st-key-app_nav_get_tokens)):not(:has(.st-key-app_nav_subscribe)) {
         flex: 1 1 auto !important;
         width: auto !important;
     }
@@ -93,6 +104,7 @@ def render_navigation(
        src.fable_realm.ui.buttons via render_button_system(). */
     .st-key-app_navigation .st-key-app_nav_home button,
     .st-key-app_navigation .st-key-app_nav_world_map button,
+    .st-key-app_navigation .st-key-app_nav_my_stories button,
     .st-key-app_navigation .st-key-app_nav_back button,
     .st-key-app_navigation .st-key-app_nav_language button,
     .st-key-app_navigation .st-key-app_nav_sign_in button,
@@ -124,6 +136,7 @@ def render_navigation(
 
         .st-key-app_navigation .st-key-app_nav_home button,
         .st-key-app_navigation .st-key-app_nav_world_map button,
+        .st-key-app_navigation .st-key-app_nav_my_stories button,
         .st-key-app_navigation .st-key-app_nav_back button,
         .st-key-app_navigation .st-key-app_nav_language button,
         .st-key-app_navigation .st-key-app_nav_sign_in button,
@@ -147,6 +160,7 @@ def render_navigation(
 
         .st-key-app_navigation .st-key-app_nav_home button,
         .st-key-app_navigation .st-key-app_nav_world_map button,
+        .st-key-app_navigation .st-key-app_nav_my_stories button,
         .st-key-app_navigation .st-key-app_nav_back button,
         .st-key-app_navigation .st-key-app_nav_language button,
         .st-key-app_navigation .st-key-app_nav_sign_in button,
@@ -176,7 +190,7 @@ def render_navigation(
             with language:
                 _button("ENGLISH ⌄", "app_nav_language")
             with sign_in:
-                _button("SIGN IN", "app_nav_sign_in")
+                render_account_button("app_nav_sign_in")
 
         elif home_only:
             home, _ = st.columns([1.2, 11.2])
@@ -184,17 +198,19 @@ def render_navigation(
                 _button("⌂ HOME", "app_nav_home", "home")
 
         elif active_page == "studio" and not studio:
-            home, world_map, _ = st.columns([1.2, 1.2, 10.0])
+            home, world_map, library, _ = st.columns([1.2, 1.2, 1.2, 8.8])
             with home:
                 _button("⌂ HOME", "app_nav_home", "home")
             with world_map:
                 _button("🗺 MAP", "app_nav_world_map", "intro")
+            with library:
+                _button("📖︎ STORIES", "app_nav_my_stories", "creative_studio")
 
         elif back_page is not None:
             show_world_map = (
                 active_page in ("concept", "blueprint")
                 and back_page in ("intro", "concept")
-            )
+            ) or active_page == "studio_initialization"
             if show_world_map:
                 home, world_map, back, _ = st.columns([1.2, 1.2, 1.2, 8.8])
                 with home:
@@ -217,9 +233,7 @@ def render_navigation(
             with language:
                 _button("ENGLISH ⌄", "app_nav_language")
             with sign_in:
-                # Use the first label for a signed-in user and the second label otherwise.
-                account_label = "SIGN OUT" if st.session_state.get("authenticated") else "SIGN IN"
-                _button(account_label, "app_nav_sign_in")
+                render_account_button("app_nav_sign_in")
             with tokens:
                 _button("TOKEN USAGE", "app_nav_tokens")
             with get_tokens:
@@ -238,6 +252,7 @@ def render_navigation(
             {"selector": ".st-key-app_nav_world_map button", "variant": BUTTON_GOLD, "compact": True},
             {"selector": ".st-key-app_nav_back button", "variant": BUTTON_GOLD, "compact": True},
             {"selector": ".st-key-app_nav_language button", "variant": BUTTON_GOLD, "compact": True},
+            {"selector": ".st-key-app_nav_my_stories button", "variant": BUTTON_GOLD, "compact": True},
             {"selector": ".st-key-app_nav_sign_in button", "variant": BUTTON_GOLD, "compact": True},
             {"selector": ".st-key-app_nav_tokens button", "variant": BUTTON_GOLD, "compact": True},
             {"selector": ".st-key-app_nav_get_tokens button", "variant": BUTTON_GOLD, "compact": True},
@@ -278,7 +293,7 @@ if __name__ == "__main__":
         for call in button.call_args_list:
             keys.append(call.kwargs["key"])
         print("Studio controls:", keys)
-        assert keys == ["app_nav_home", "app_nav_world_map"]
+        assert keys == ["app_nav_home", "app_nav_world_map", "app_nav_my_stories"]
 
         button.reset_mock()
         render_navigation("summary", back_page="intro")

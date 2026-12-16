@@ -17,6 +17,12 @@ class ConceptSectionUpdateSchema(BaseModel):
         description="Whether the information came from the user or is an AI proposal."
     )
 
+    change_origin: Literal["requested", "adjustment"] | None = Field(
+        default=None,
+        description="For edits, requested means the author targeted this section, even if AI wrote "
+                    "the wording. Use adjustment for downstream consistency edits. Null for collection."
+    )
+
     accepted: bool = Field(
         default=False,
         description=(
@@ -54,6 +60,11 @@ class ConceptCharacterRenameSchema(BaseModel):
 class ConceptImpactSchema(BaseModel):
     section: str = Field(description="Exact key such as concept.world or blueprint.plot_outline")
     level: Literal["I", "II", "III"]
+    depends_on: list[str] = Field(
+        default_factory=list,
+        description="Exact Concept or Blueprint section keys whose proposed changes directly cause this impact. "
+                    "List all supported direct causes; leave empty when the link cannot be established.",
+    )
     reason: str = Field(description="Name the new fact, the established context and the specific consequence or missing link.")
     dimension: Literal["origin", "universe", "technology", "magic", "era", "tone", "causality", "continuity"] | None = None
     open_question: str | None = Field(
@@ -108,7 +119,12 @@ class ConceptResponseSchema(BaseModel):
 
 
     response: str = Field(
-        description="Natural conversational response to the user."
+        description=(
+            "TARS speaking directly to the author. On routine collection with gaps, "
+            "ask ONE story-specific question containing a concrete detail from this turn. "
+            "Test: if the question fits an unrelated story unchanged, rewrite it. "
+            "No filing report, praise, outline inventory or menu. Answer direct requests first."
+        )
     )
 
     pending_change_decision: Literal["confirm", "discard"] | None = Field(

@@ -30,9 +30,11 @@ def line_tone(line, humor_pool=False):
     return humor, directness
 
 
-def tone_weight(line, *, humor_pool=False, seriousness_required=False):
+def tone_weight(line, *, humor_pool=False, seriousness_required=False, ratings=None):
     profile = get_personality()
     humor, directness = line_tone(line, humor_pool)
+    if ratings is not None:
+        humor, directness = ratings
     humor_target = profile.humor * 3 / 100
     directness_target = profile.honesty * 3 / 100
     humor_fit = 1 / (1 + (humor - humor_target) ** 2)

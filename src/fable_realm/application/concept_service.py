@@ -6,13 +6,19 @@ from src.fable_realm.domain.story_origin import CONCEPT_FIELDS
 from ..infrastructure.database_connection import get_connection
 from uuid import uuid4
 import re
+import random
 from copy import deepcopy
 import logging
+from contextlib import closing
+
+from psycopg2 import OperationalError
 
 from ..domain.blueprint_section import BLUEPRINT_SECTIONS, format_value, validate_section_value
 from ..ai.coauthor_concept_schema import ConceptBlueprintUpdatesSchema, ConceptImpactSchema, ConceptSectionUpdateSchema, ConceptResponseSchema
 from ..domain.concept import Concept
 from ..ai.provider import AIResponse
+from ..ai.coauthor_concept_focus import invited_topics
+from ..ai.coauthor_concept_questions import collection_reply
 from ..domain.concept_message import ConceptMessage
 
 from ..infrastructure.concept_repository import ConceptRepository
@@ -215,10 +221,12 @@ class ConceptService:
         story_project_repository,
         concept_ai_service,
         blueprint_repository=None,
+        *, read_connection_factory=get_connection,
     ):
         self.concept_repository = concept_repository
         self.concept_message_repository = concept_message_repository
         self.story_project_repository = story_project_repository
+        self.read_connection_factory = read_connection_factory
         self.concept_ai_service = concept_ai_service
         self.blueprint_repository = blueprint_repository
 
@@ -269,28 +277,49 @@ class ConceptService:
     def reconcile_blueprint(self, project_id, user_id):
         self.concept_repository.reconcile_blueprint(project_id, user_id)
 
+    def _read_concept(self, project_id, user_id, *, include_project=False):
+        for attempt in range(2):
+            try:
+                with closing(self.read_connection_factory()) as connection:
+                    connection.set_session(readonly=True, isolation_level="REPEATABLE READ")
+                    with connection:
+                        project = None
+                        if include_project:
+                            project = self.story_project_repository.get_by_id_for_user(
+                                project_id, user_id, connection=connection
+                            )
+                            if project is None:
+                                raise ValueError("This project is unavailable.")
+                            if project.story_id is not None:
+                                return project, None, []
+                        concept = self.concept_repository.get_by_project_id(
+                            project_id, user_id, connection=connection
+                        )
+                        messages = []
+                        if concept is not None:
+                            messages = self.concept_message_repository.get_by_concept_id(
+                                concept.id, user_id, connection=connection
+                            )
+                        return project, concept, messages
+            except OperationalError as error:
+                code = error.pgcode
+                transient = code is None or code.startswith("08") or code in ("57P01", "57P02", "57P03")
+                if attempt or not transient:
+                    raise
+                logging.getLogger(__name__).warning("Retrying Concept read after a database connection failure.")
+
     def get_concept(self, project_id, user_id):
-
-        concept = self.concept_repository.get_by_project_id(
-            project_id=project_id,
-            user_id=user_id,
-        )
-
-        if concept is None:
-            return None, []
-
-        messages = self.concept_message_repository.get_by_concept_id(
-            concept_id=concept.id,
-            user_id=user_id,
-        )
-
+        _, concept, messages = self._read_concept(project_id, user_id)
         return concept, messages
+
+    def load_workspace(self, project_id, user_id):
+        return self._read_concept(project_id, user_id, include_project=project_id is not None)
 
     # --------------------------------------------------------
     # ADD MESSAGE
     # --------------------------------------------------------
 
-    def add_message(self, concept_id, role, content, user_id, connection=None):
+    def add_message(self, concept_id, role, content, user_id, connection=None, *, focused_sections=()):
 
         if not content or not content.strip():
             raise ValueError("Message content cannot be empty.")
@@ -300,6 +329,7 @@ class ConceptService:
             concept_id=concept_id,
             role=role,
             content=content,
+            focused_sections=focused_sections,
         )
 
         self.concept_message_repository.save(
@@ -334,7 +364,11 @@ class ConceptService:
             elif original:
                 value = pattern.sub(lambda match: new_name, original)
                 if value != original:
-                    setattr(content, name, ConceptSectionUpdateSchema(value=value, source="user"))
+                    origin = "adjustment"
+                    if name == "main_characters":
+                        origin = "requested"
+                    setattr(content, name, ConceptSectionUpdateSchema(
+                        value=value, source="user", change_origin=origin))
 
         if blueprint is None:
             return
@@ -394,7 +428,7 @@ class ConceptService:
     # START CONVERSATION
     # --------------------------------------------------------
 
-    def start_conversation(self, project_id, model, user_id):
+    def start_conversation(self, project_id, model, user_id, *, include_focus=False):
 
         concept, messages = self.get_concept(
             project_id=project_id,
@@ -423,9 +457,16 @@ class ConceptService:
             response_content=response.content,
         )
 
-        return self._save_exchange(concept, user_id, None, response.content.response)
+        answer = response.content.response
+        focus = invited_topics(answer.strip())
+        focus.update(response.content.focused_sections)
+        fields = sorted(focus)
+        opening = self._save_exchange(concept, user_id, None, answer, focused_sections=fields)
+        if include_focus:
+            return opening, fields
+        return opening
 
-    def _save_exchange(self, concept, user_id, question, answer, blueprint_proposal=None, *, conversation_only=False):
+    def _save_exchange(self, concept, user_id, question, answer, blueprint_proposal=None, *, conversation_only=False, focused_sections=()):
         # Keep network calls outside this transaction. A failed answer leaves no partial turn.
         connection = get_connection()
         try:
@@ -439,7 +480,10 @@ class ConceptService:
                         )
                 if question is not None:
                     self.add_message(concept.id, "user", question, user_id, connection)
-                return self.add_message(concept.id, "assistant", answer, user_id, connection)
+                return self.add_message(
+                    concept.id, "assistant", answer, user_id, connection,
+                    focused_sections=focused_sections,
+                )
         finally:
             connection.close()
 
@@ -486,6 +530,8 @@ class ConceptService:
 
         findings = [ConceptImpactSchema(**item) for item in pending.get("_impact", [])]
         pending["_impact"] = [item for item in pending.get("_impact", []) if item["section"] != key]
+        if key in pending.get("_adjustments", []):
+            pending["_adjustments"].remove(key)
         pending.setdefault("_kept", []).append(key)
         check = self.concept_ai_service.check_resolution(concept, blueprint, pending, findings, model, user_id)
         if not check.consistent or not check.preserves_intent:
@@ -515,7 +561,11 @@ class ConceptService:
             candidate.impacts = [item for item in candidate.impacts if item.section.startswith("concept.")]
         for field in CONCEPT_FIELDS:
             if field in pending:
+                origin = "requested"
+                if "concept." + field in pending.get("_adjustments", []):
+                    origin = "adjustment"
                 setattr(candidate, field, ConceptSectionUpdateSchema(
+                    change_origin=origin,
                     value=pending[field]["value"], source=pending[field].get("source", "ai")))
         if plan:
             candidate.blueprint_updates = ConceptBlueprintUpdatesSchema(**plan["changes"])
@@ -540,6 +590,11 @@ class ConceptService:
                 raise ValueError("The revision dropped a requested change. Please clarify your intent.")
             if value != old and value != pending.get(field, {}).get("value"):
                 proposed[field] = {"previous": old, "value": value, "source": "ai"}
+                if field not in pending:
+                    adjustments = proposed.setdefault("_adjustments", [])
+                    key = "concept." + field
+                    if key not in adjustments:
+                        adjustments.append(key)
         if blueprint is not None:
             linked = proposed.setdefault("blueprint", {"revision": blueprint.revision, "previous": {}, "changes": {}})
             if result.blueprint_updates:
@@ -577,14 +632,27 @@ class ConceptService:
         impacts = candidate.impacts + findings + scope.impacts
         proposed["_impact"] = []
         levels = {}
+        causes = {}
         for impact in impacts:
             area, _, field = impact.section.partition(".")
             if (area == "concept" and field in CONCEPT_FIELDS) or (
                 blueprint is not None and area == "blueprint" and field in BLUEPRINT_SECTIONS
             ):
                 levels[impact.section] = max(levels.get(impact.section, ""), impact.level)
+                causes.setdefault(impact.section, []).extend(impact.depends_on)
+        proposal_keys = set(levels)
+        for field in CONCEPT_FIELDS:
+            if field in proposed:
+                proposal_keys.add("concept." + field)
+        for field in proposed.get("blueprint", {}).get("changes", {}):
+            proposal_keys.add("blueprint." + field)
+        proposal_keys.difference_update(kept)
         for section, level in levels.items():
-            verified = ConceptImpactSchema(section=section, level=level,
+            sources = []
+            for source in causes[section]:
+                if source != section and source in proposal_keys and source not in sources:
+                    sources.append(source)
+            verified = ConceptImpactSchema(section=section, level=level, depends_on=sources,
                                            is_change_scope=True, reason=check.explanation)
             proposed["_impact"].append(verified.model_dump())
         concept.pending_changes = proposed
@@ -781,8 +849,14 @@ class ConceptService:
                                 )
             # Preserve candidate edits the reviewer omitted. A returned field replaces its draft.
             for name in CONCEPT_FIELDS:
-                if getattr(content, name) is None:
-                    setattr(content, name, getattr(candidate, name))
+                draft = getattr(candidate, name)
+                reviewed = getattr(content, name)
+                if reviewed is None:
+                    setattr(content, name, draft)
+                elif draft is not None and draft.change_origin:
+                    reviewed.change_origin = draft.change_origin
+                elif draft is None and name not in concept.pending_changes and not reviewed.change_origin:
+                    reviewed.change_origin = "adjustment"
             if candidate.blueprint_updates is not None:
                 if content.blueprint_updates is None:
                     content.blueprint_updates = ConceptBlueprintUpdatesSchema()
@@ -811,6 +885,59 @@ class ConceptService:
                 if value != getattr(blueprint, name).value:
                     blueprint_changes[name] = value
 
+        previous_changes = self._stage_proposal(
+            concept, blueprint, content, blueprint_changes, review_needed,
+            recover, missing_before, model, user_id,
+        )
+
+        answer = response.content.response
+        focused_sections = ()
+        if previous_changes and concept.pending_changes == previous_changes:
+            answer = review_reply_text(answer, pending=True)
+            self._save_exchange(concept, user_id, user_message, answer, conversation_only=True)
+            return ("review_reply", answer)
+        if concept.pending_changes and concept.pending_changes != previous_changes:
+            self._record_proposal_metadata(concept, content, previous_changes)
+            answer = concept_proposal_message(concept.pending_changes, answer)
+            self.concept_repository.ensure_pending_change_storage()
+        elif not concept.pending_changes:
+            missing_after = missing_fields(concept)
+            if recover or (missing_before and not missing_after):
+                answer = collection_guidance(concept)
+            elif claims_completion(answer):
+                answer = collection_guidance(concept)
+            elif set(omitted).intersection(missing_after):
+                # Only ask for entries that failed extraction, not every open topic.
+                failed = []
+                for field in omitted:
+                    if field in missing_after:
+                        failed.append(field)
+                labels = ", ".join(field.replace("_", " ").title() for field in failed)
+                answer = f"I couldn't capture {labels} in Story Record, COOP. Could you resend just that part?"
+                response.content.focused_sections = failed
+                focused_sections = failed
+            elif not review_context and not previous_changes:
+                added = []
+                for field in missing_before:
+                    if field not in missing_after:
+                        added.append(field)
+                answer = collection_reply(
+                    response.content, messages, user_message, added, missing_after, rng=random,
+                )
+                if (added or answer != response.content.response) and missing_after and not response.content.discussion_only:
+                    focused_sections = response.content.focused_sections
+
+        answer = review_reply_text(answer, bool(concept.pending_changes))
+        response.content.response = answer
+        if focused_sections:
+            self._save_exchange(concept, user_id, user_message, answer, focused_sections=focused_sections)
+        else:
+            self._save_exchange(concept, user_id, user_message, answer)
+        return response
+
+    def _stage_proposal(self, concept, blueprint, content, blueprint_changes,
+                        review_needed, recover, missing_before, model, user_id):
+        """Apply collection updates or stage a combined Concept and Blueprint draft."""
         if recover:
             for name in CONCEPT_FIELDS:
                 if name not in missing_before:
@@ -873,29 +1000,30 @@ class ConceptService:
                 if not check.consistent or not check.preserves_intent:
                     merged["_dependency"] = check.explanation or "Related elements need revision."
 
-        answer = response.content.response
-        if previous_changes and concept.pending_changes == previous_changes:
-            answer = review_reply_text(answer, pending=True)
-            self._save_exchange(concept, user_id, user_message, answer, conversation_only=True)
-            return ("review_reply", answer)
-        if concept.pending_changes and concept.pending_changes != previous_changes:
-            self._ensure_world_impact(concept.pending_changes, content)
-            concept.pending_changes["_impact"] = []
-            for impact in content.impacts:
-                concept.pending_changes["_impact"].append(impact.model_dump())
-            answer = concept_proposal_message(concept.pending_changes, answer)
-            self.concept_repository.ensure_pending_change_storage()
-        elif not concept.pending_changes:
-            missing_after = missing_fields(concept)
-            if recover or (missing_before and not missing_after):
-                answer = collection_guidance(concept)
-            elif claims_completion(answer) or any(name in missing_after for name in omitted):
-                answer = collection_guidance(concept)
+        return previous_changes
 
-        answer = review_reply_text(answer, bool(concept.pending_changes))
-        response.content.response = answer
-        self._save_exchange(concept, user_id, user_message, answer)
-        return response
+    def _record_proposal_metadata(self, concept, content, previous_changes):
+        """Record why each section changed and the evidence needed for review."""
+        # Keep provenance across partial edits, including AI rewrites of requested text.
+        adjustments = []
+        for name in CONCEPT_FIELDS:
+            if name not in concept.pending_changes:
+                continue
+            key = "concept." + name
+            update = getattr(content, name)
+            linked = key in previous_changes.get("_adjustments", [])
+            if update and update.change_origin and update.value.strip() == concept.pending_changes[name]["value"]:
+                linked = update.change_origin == "adjustment"
+            if linked:
+                adjustments.append(key)
+        if adjustments:
+            concept.pending_changes["_adjustments"] = adjustments
+        else:
+            concept.pending_changes.pop("_adjustments", None)
+        self._ensure_world_impact(concept.pending_changes, content)
+        concept.pending_changes["_impact"] = []
+        for impact in content.impacts:
+            concept.pending_changes["_impact"].append(impact.model_dump())
 
     @staticmethod
     def _filter_advisories(content):
@@ -1106,7 +1234,7 @@ if __name__ == "__main__":
     repository = MagicMock()
     repository.get_by_project_id.return_value = draft
     coauthor = MagicMock()
-    local_service = ConceptService(repository, MagicMock(), MagicMock(), coauthor)
+    local_service = ConceptService(repository, MagicMock(), MagicMock(), coauthor, read_connection_factory=MagicMock())
     local_service._save_exchange = MagicMock()
     isolated = deepcopy(local_service)
     batch = isolated.concept_repository.get_by_project_id.return_value
@@ -1150,6 +1278,17 @@ if __name__ == "__main__":
         "main_conflict": "The island is sinking.",
         "story_direction": "The villagers escape by boat.",
     }
+    isolated = deepcopy(local_service)
+    island = Concept("concept", "project")
+    isolated.concept_repository.get_by_project_id.return_value = island
+    isolated.concept_message_repository.get_by_concept_id.return_value = []
+    empty = ConceptResponseSchema(response="What genre works here?")
+    isolated.concept_ai_service.generate_response.return_value = SimpleNamespace(content=empty)
+    result = isolated.process_message("project", "Main Conflict: The island is sinking.", "test", "user")
+    print("Omitted draft", result.content.response)
+    assert result.content.focused_sections == ["main_conflict"]
+    assert "Main Conflict" in result.content.response and "Genre" not in result.content.response
+
     stale_reply = "I've captured the details. The concept for Mira is now fully developed."
     assert claims_completion(stale_reply)
     for recover in (False, True):
@@ -1318,12 +1457,13 @@ if __name__ == "__main__":
     world_change = ConceptResponseSchema(
         response="That changes the setting, Coop.",
         world=ConceptSectionUpdateSchema(value="Orra is on Europa.", source="user"),
-        story_idea=ConceptSectionUpdateSchema(value="Orra shifts on Europa.", source="ai"),
+        story_idea=ConceptSectionUpdateSchema(value="Orra shifts on Europa.", source="ai", change_origin="adjustment"),
         impacts=[{"section": "concept.world", "level": "III", "reason": "The setting changes."}],
     )
     isolated.concept_ai_service.generate_response.return_value = SimpleNamespace(content=world_change)
     isolated.process_message("isolated-project", "Move Orra to Europa", "test", "user", "collected-r1")
     print("Setting proposal:", collected.pending_changes)
+    assert collected.pending_changes["_adjustments"] == ["concept.story_idea"]
     assert collected.world.value == "Orra is a city on Earth."
     assert collected.pending_changes["world"]["value"] == "Orra is on Europa."
     assert collected.pending_changes["story_idea"]["value"] == "Orra shifts on Europa."
@@ -1570,7 +1710,7 @@ if __name__ == "__main__":
     test_plan = deepcopy(blueprint)
     test_plan.synopsis.value = "Ada lives on Earth."
     test_plan.world.value = None
-    isolated = ConceptService(MagicMock(), MagicMock(), None, MagicMock(), MagicMock())
+    isolated = ConceptService(MagicMock(), MagicMock(), None, MagicMock(), MagicMock(), read_connection_factory=MagicMock())
     isolated.concept_repository.get_by_project_id.return_value = test_record
     isolated.blueprint_repository.get_by_project_id.return_value = test_plan
     isolated._save_exchange = MagicMock()
@@ -1620,9 +1760,11 @@ if __name__ == "__main__":
                      "reason": "The outbreak changes causality.", "is_conflict": True}],
     }
     test_record.story_direction.value = "A mystery."
+    test_record.atmosphere.value = "Quiet."
     isolated.blueprint_repository.get_by_project_id.return_value = None
     repair.genre = None
     repair.story_direction = "The outbreak cuts off the route, so the search continues underground."
+    repair.atmosphere = "Claustrophobic."
     repair.impacts = [ConceptImpactSchema(section="blueprint.synopsis", level="III",
                                           reason="Update the synopsis.")]
     audit.explanation = "The search continues despite the outbreak."
@@ -1633,9 +1775,19 @@ if __name__ == "__main__":
     assert checked[1] is None and "blueprint" not in checked[2] and not checked[3]
     assert test_record.story_direction.value == "A mystery."
     assert test_record.pending_changes["story_direction"]["value"] == repair.story_direction
+    print("New Concept adjustments", test_record.pending_changes["_adjustments"])
+    assert test_record.pending_changes["_adjustments"] == ["concept.atmosphere"]
+    assert test_record.pending_changes["atmosphere"]["value"] == repair.atmosphere
     assert "blueprint" not in test_record.pending_changes
     assert len(test_record.pending_changes["_impact"]) == 1
     assert test_record.pending_changes["_impact"][0]["level"] == "III"
+
+    test_record.pending_changes["_impact"][0]["depends_on"] = ["concept.atmosphere"]
+    repair.atmosphere = "Claustrophobic and silent."
+    result = isolated.resolve_automatically("project", "user", "original", "test")
+    print("Dependency after automatic repair:", test_record.pending_changes["_impact"][0]["depends_on"])
+    assert result[0] == "resolved"
+    assert test_record.pending_changes["_impact"][0]["depends_on"] == ["concept.atmosphere"]
 
     # A previously linked plan disappearing is a real stale proposal.
     test_record.pending_changes["blueprint"] = {"revision": "old", "changes": {"world": "Europa."}}

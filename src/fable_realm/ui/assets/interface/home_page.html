@@ -39,7 +39,7 @@
             z-index: 1;
         }
 
-        .st-key-landing_screen > [data-testid="stVerticalBlock"] {
+        :is(.st-key-landing_screen > [data-testid="stVerticalBlock"], .st-key-landing_screen[data-testid="stVerticalBlock"]) {
             position: relative;
             display: block !important;
             z-index: 1;
@@ -62,7 +62,7 @@
             pointer-events: none !important;
         }
 
-        .st-key-landing_hero_video > [data-testid="stVerticalBlock"] {
+        :is(.st-key-landing_hero_video > [data-testid="stVerticalBlock"], .st-key-landing_hero_video[data-testid="stVerticalBlock"]) {
             width: 100% !important;
             height: 100% !important;
             min-height: 100% !important;
@@ -253,7 +253,7 @@
             transform: scale(1.02);
         }
 
-        .st-key-landing_menu > [data-testid="stVerticalBlock"] {
+        :is(.st-key-landing_menu > [data-testid="stVerticalBlock"], .st-key-landing_menu[data-testid="stVerticalBlock"]) {
             gap: 14px !important;
         }
 
@@ -290,7 +290,7 @@
                 width: min(250px, 34vw) !important;
             }
 
-            .st-key-landing_menu > [data-testid="stVerticalBlock"] {
+            :is(.st-key-landing_menu > [data-testid="stVerticalBlock"], .st-key-landing_menu[data-testid="stVerticalBlock"]) {
                 gap: 12px !important;
             }
 
@@ -318,7 +318,7 @@
                 width: min(310px, calc(100vw - 48px)) !important;
             }
 
-            .st-key-landing_menu > [data-testid="stVerticalBlock"] {
+            :is(.st-key-landing_menu > [data-testid="stVerticalBlock"], .st-key-landing_menu[data-testid="stVerticalBlock"]) {
                 gap: 10px !important;
             }
 

@@ -310,8 +310,8 @@
             overflow: hidden !important;
         }}
 
-        .st-key-{input_panel_key} [data-testid="stVerticalBlockBorderWrapper"],
-        .st-key-{input_panel_key} [data-testid="stVerticalBlockBorderWrapper"] > div,
+        .st-key-{input_panel_key} :is([data-testid="stVerticalBlockBorderWrapper"], [data-testid="stLayoutWrapper"]),
+        .st-key-{input_panel_key} :is([data-testid="stVerticalBlockBorderWrapper"], [data-testid="stLayoutWrapper"]) > div,
         .st-key-{input_panel_key} [data-testid="stForm"] [data-testid="stVerticalBlock"] {{
             display: flex !important;
             flex: 1 1 0% !important;

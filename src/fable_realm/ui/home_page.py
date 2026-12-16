@@ -8,7 +8,7 @@ from pathlib import Path
 
 import streamlit as st
 
-from src.fable_realm.ui.navigation import navigate_to, render_navigation
+from src.fable_realm.ui.navigation import navigate_to, render_navigation, start_new_story
 from src.fable_realm.ui.buttons import (
     BUTTON_GOLD,
     BUTTON_GOLD_MOVING,
@@ -86,19 +86,14 @@ def open_about():
 
 
 # ============================================================
-# SHOW CONTINUE PLACEHOLDER
+# SAVED PROJECT ACTIONS
 # ============================================================
 
-def show_continue_placeholder():
-    st.toast("Continue will be available when project saving is implemented.")
-
-
-# ============================================================
-# SHOW LIBRARY PLACEHOLDER
-# ============================================================
-
-def show_library_placeholder():
-    st.toast("Your project library will be available when project saving is implemented.")
+def request_continue():
+    if st.session_state.get("account_id") is None:
+        navigate_to("creative_studio")
+        return
+    st.session_state["continue_saved_project"] = True
 
 
 # ============================================================
@@ -135,7 +130,6 @@ def render_home():
                     muted=True,
                 )
 
-        # Do not alter the established top-right language and sign-in controls.
         render_navigation("home", hero=True)
 
         with st.container(key="landing_content"):
@@ -169,22 +163,22 @@ def render_home():
                 key="landing_continue",
                 icon=":material/play_arrow:",
                 use_container_width=True,
-                on_click=show_continue_placeholder,
+                on_click=request_continue,
             )
             st.button(
                 "NEW STORY",
                 key="landing_new_story",
                 icon=":material/auto_awesome:",
                 use_container_width=True,
-                on_click=navigate_to,
-                args=("journey",),
+                on_click=start_new_story,
             )
             st.button(
                 "LOAD PROJECT",
                 key="landing_load_project",
                 icon=":material/folder_open:",
                 use_container_width=True,
-                on_click=show_library_placeholder,
+                on_click=navigate_to,
+                args=("creative_studio",),
             )
             st.button(
                 "OPTIONS",

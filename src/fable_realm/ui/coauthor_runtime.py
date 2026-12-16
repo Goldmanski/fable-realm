@@ -3,6 +3,7 @@
 import json
 
 from ._assets import read_ui_asset
+from .coauthor_theme import BIOS_MUTED, BIOS_TEXT
 
 import streamlit as st
 import streamlit.components.v1 as components
@@ -22,24 +23,23 @@ def render_workflow_progress_palette():
 # RENDER COAUTHOR TYPEWRITER RUNTIME
 # ============================================================
 
-def render_coauthor_typewriter_runtime():
-    """Install one shared, rerun-safe irregular typewriter for all Co-Author views."""
+def coauthor_runtime_assets():
     script = read_ui_asset("coauthor_runtime/render_coauthor_typewriter_runtime.html")
     styles, markup = read_ui_asset("coauthor/setup.html").split("</style>", 1)
-    st.html(styles + "</style>")
+    styles = styles.replace("__BIOS_MUTED__", BIOS_MUTED).replace("__BIOS_TEXT__", BIOS_TEXT)
     setup_script = read_ui_asset("coauthor_runtime/setup.js")
     setup_script = setup_script.replace("__SETUP_MARKUP__", json.dumps(markup))
     script = script.replace("/* BIOS_SETUP */", setup_script)
-    # Newer Streamlit versions can run this in the app document, which lets
-    # autofocus work. Older versions do not accept unsafe_allow_javascript;
-    # fall back to the component iframe so this runtime cannot abort the page
-    # render (the iframe fallback still supports the shared animations).
-    try:
-        st.html(script, unsafe_allow_javascript=True)
-    except TypeError as error:
-        if "unsafe_allow_javascript" not in str(error):
-            raise
-        components.html(script, width=1, height=0, scrolling=False)
+    return styles.removeprefix("<style>"), script
+
+
+def render_coauthor_typewriter_runtime():
+    """Install one shared, rerun-safe irregular typewriter for all Co-Author views."""
+    styles, script = coauthor_runtime_assets()
+    st.html("<style>" + styles + "</style>")
+    # This runtime controls the parent Streamlit document from its helper iframe.
+    components.html(script, width=1, height=0, scrolling=False)
+
 
 
 # ============================================================

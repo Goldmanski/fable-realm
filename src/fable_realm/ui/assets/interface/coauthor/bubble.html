@@ -69,6 +69,14 @@
             list-style: none !important;
         }}
         #{target_id} li {{ margin: 0 0 4px !important; padding-left: 2px !important; font-size: 13px !important; line-height: 1.8 !important; }}
+        #{target_id} .coop-record-list,
+        #{target_id} .coop-record-list li {{
+            margin: 0 !important;
+            padding: 0 !important;
+        }}
+        #{target_id} [data-tars-copy="new"] + br + .coop-record-list {{
+            margin-top: 1lh !important;
+        }}
         #{target_id} pre, #{target_id} code {{ font-family: {COAUTHOR_FONT} !important; font-size: 12px !important; }}
         #{target_id} .fable-coauthor-cursor {{
             position: absolute;
@@ -93,6 +101,19 @@
             background: {COAUTHOR_GREEN} !important;
             animation: fable-coauthor-cursor-blink 1.05s steps(1, end) infinite;
         }}
+        #{root_id} .coop-cursor {{
+            display: inline-block;
+            width: 8px;
+            height: 16px;
+            margin-left: .25em;
+            vertical-align: -3px;
+            background: {COAUTHOR_GREEN};
+            animation: fable-coauthor-cursor-blink 1.05s steps(1, end) infinite;
+        }}
+        #{root_id} [data-typewriter="true"]:not([data-typewriter-complete]) .coop-cursor,
+        #{root_id} [data-typewriter="true"]:not([data-typewriter-complete]) ~ .coop-prompt {{
+            visibility: hidden;
+        }}
         @keyframes fable-coauthor-cursor-blink {{
             0%, 100% {{ opacity: 1; }}
             50% {{ opacity: 0; }}
@@ -100,9 +121,10 @@
         @media (prefers-reduced-motion: reduce) {{
             #{target_id} .fable-coauthor-cursor {{ animation: none; opacity: 1; }}
             #{target_id} .fable-compiler-cursor {{ animation: none; opacity: 1; }}
+            #{root_id} .coop-cursor {{ animation: none; }}
         }}
         </style>
-        <div id="{root_id}" class="fable-coauthor-bubble">
+        <div id="{root_id}" class="fable-coauthor-bubble" data-tars-navigation-receipt="{navigation_receipt}">
             {status_html}
             <div id="{target_id}" class="{target_class}" {target_attrs} style="visibility:{visibility}">
                 {target_html}

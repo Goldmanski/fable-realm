@@ -11,12 +11,14 @@ class AIRequest:
         temperature=1.0,
         max_tokens=None,
         response_model=None,
+        timeout=None,
     ):
         self.model = model
         self.messages = messages
         self.temperature = temperature
         self.max_tokens = max_tokens
         self.response_model = response_model
+        self.timeout = timeout
 
 # ============================================================
 # AI RESPONSE

@@ -12,7 +12,7 @@
             background: {BIOS_BACKGROUND} !important;
             overflow: hidden !important;
         }}
-        {frame_selector} > [data-testid="stVerticalBlock"] {{
+        :is({frame_selector} > [data-testid="stVerticalBlock"], {frame_selector}[data-testid="stVerticalBlock"]) {{
             display: flex !important;
             flex-direction: column !important;
             width: 100% !important;
@@ -22,19 +22,19 @@
             padding: 0 !important;
             margin: 0 !important;
         }}
-        {frame_selector} > [data-testid="stVerticalBlock"] > [data-testid="stElementContainer"] {{
+        :is({frame_selector} > [data-testid="stVerticalBlock"], {frame_selector}[data-testid="stVerticalBlock"]) > [data-testid="stElementContainer"] {{
             width: 100% !important;
             min-width: 0 !important;
             min-height: 0 !important;
             margin: 0 !important;
             padding: 0 !important;
         }}
-        {frame_selector} > [data-testid="stVerticalBlock"] > [data-testid="stElementContainer"]{header_wrapper_match} {{
+        :is({frame_selector} > [data-testid="stVerticalBlock"], {frame_selector}[data-testid="stVerticalBlock"]) > [data-testid="stElementContainer"]{header_wrapper_match} {{
             flex: 0 0 62px !important;
             height: 62px !important;
             max-height: 62px !important;
         }}
-        {frame_selector} > [data-testid="stVerticalBlock"] > [data-testid="stElementContainer"]:has([class*="st-key-fable-coauthor-workspace-"]) {{
+        :is({frame_selector} > [data-testid="stVerticalBlock"], {frame_selector}[data-testid="stVerticalBlock"]) > [data-testid="stElementContainer"]:has([class*="st-key-fable-coauthor-workspace-"]) {{
             display: flex !important;
             flex: 1 1 auto !important;
             height: 0 !important;
@@ -45,6 +45,15 @@
             height: 100% !important;
             min-height: 0 !important;
             max-height: 100% !important;
+        }}
+        /* The frame has its own border, so the BIOS header starts flush inside it. */
+        {frame_selector} .fable-coauthor-heading--bios {{
+            width: 100% !important;
+            height: 62px !important;
+            min-height: 62px !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            border-radius: 0 !important;
         }}
         {corner}
         

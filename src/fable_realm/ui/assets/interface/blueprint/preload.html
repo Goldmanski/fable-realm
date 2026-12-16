@@ -42,7 +42,7 @@
           background: #080b11 !important;
       }
 
-      body.fable-blueprint-transition .st-key-concept_workspace > [data-testid="stVerticalBlock"] {
+      body.fable-blueprint-transition :is(.st-key-concept_workspace > [data-testid="stVerticalBlock"], .st-key-concept_workspace[data-testid="stVerticalBlock"]) {
           gap: 0 !important;
           overflow: visible !important;
       }
@@ -67,7 +67,7 @@
           background: #080b11 !important;
       }
 
-      .st-key-blueprint_workspace_top > [data-testid="stVerticalBlock"] {
+      :is(.st-key-blueprint_workspace_top > [data-testid="stVerticalBlock"], .st-key-blueprint_workspace_top[data-testid="stVerticalBlock"]) {
           gap: 0 !important;
           overflow: visible !important;
       }

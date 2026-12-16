@@ -21,6 +21,7 @@ def get_connection(database=None):
         host=database["host"],
         port=database["port"],
         sslmode=database["sslmode"],
+        connect_timeout=8,
     )
 
 
@@ -46,7 +47,7 @@ if __name__ == "__main__":
         assert connection is connect.return_value
         connect.assert_called_once_with(
             dbname="test", user="reader", password="example",
-            host="localhost", port=5432, sslmode="require",
+            host="localhost", port=5432, sslmode="require", connect_timeout=8,
         )
 
     print("PASS CONNECTION SETTINGS PASSED")

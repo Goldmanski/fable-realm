@@ -26,7 +26,7 @@
         z-index: 1;
     }
 
-    .st-key-concept_workspace > [data-testid="stVerticalBlock"] {
+    :is(.st-key-concept_workspace > [data-testid="stVerticalBlock"], .st-key-concept_workspace[data-testid="stVerticalBlock"]) {
         display: flex !important;
         flex-direction: column !important;
         height: 100% !important;
@@ -35,13 +35,13 @@
         overflow: hidden !important;
     }
 
-    .st-key-concept_workspace [data-testid="stVerticalBlockBorderWrapper"]:has(.st-key-concept_workspace_top) {
+    .st-key-concept_workspace :is([data-testid="stVerticalBlockBorderWrapper"], [data-testid="stLayoutWrapper"]):has(.st-key-concept_workspace_top) {
         position: absolute !important;
         width: 0;
         height: 0;
     }
 
-    .st-key-concept_workspace_top > [data-testid="stVerticalBlock"] {
+    :is(.st-key-concept_workspace_top > [data-testid="stVerticalBlock"], .st-key-concept_workspace_top[data-testid="stVerticalBlock"]) {
         gap: 0 !important;
         overflow: visible !important;
     }
@@ -81,6 +81,19 @@
         border-radius: 13px;
         background: #0c1118;
         overflow: hidden !important;
+    }
+
+    @media (min-width: 981px) {
+        .st-key-concept_workspace [data-testid="stLayoutWrapper"]:has(> .st-key-concept_sidebar) {
+            flex: 1 1 0% !important;
+            height: 100% !important;
+            min-height: 0 !important;
+        }
+
+        .st-key-concept_workspace .st-key-concept_sidebar[data-testid="stVerticalBlock"] {
+            height: 100% !important;
+            min-height: 100% !important;
+        }
     }
 
     .st-key-concept_sidebar::before,
@@ -139,8 +152,8 @@
         box-sizing: border-box;
     }
 
-    .st-key-concept_sidebar > [data-testid="stVerticalBlock"],
-    .st-key-concept_conversation > [data-testid="stVerticalBlock"] {
+    :is(.st-key-concept_sidebar > [data-testid="stVerticalBlock"], .st-key-concept_sidebar[data-testid="stVerticalBlock"]),
+    :is(.st-key-concept_conversation > [data-testid="stVerticalBlock"], .st-key-concept_conversation[data-testid="stVerticalBlock"]) {
         display: flex !important;
         flex-direction: column !important;
         height: 100% !important;
@@ -483,7 +496,7 @@
          * Let it take all free vertical space between the heading and input.
          * This replaces the old fixed 251px height and negative offsets.
          */
-        .st-key-concept_conversation > [data-testid="stVerticalBlockBorderWrapper"]:has(.st-key-concept_chat_history) {
+        .st-key-concept_conversation > :is([data-testid="stVerticalBlockBorderWrapper"], [data-testid="stLayoutWrapper"]):has(.st-key-concept_chat_history) {
             position: relative !important;
             flex: 0 0 84px !important;
             width: 100% !important;
@@ -518,7 +531,7 @@
             margin: 0 !important;
         }
 
-        .st-key-concept_chat_history > [data-testid="stVerticalBlock"] {
+        :is(.st-key-concept_chat_history > [data-testid="stVerticalBlock"], .st-key-concept_chat_history[data-testid="stVerticalBlock"]) {
             min-height: 0 !important;
             gap: 18px !important;
             background: transparent !important;
@@ -529,7 +542,7 @@
             flex: 0 0 auto !important;
         }
 
-        .st-key-concept_conversation > [data-testid="stVerticalBlock"] > *:has([class*="st-key-fable-coauthor-workspace-"]) {
+        :is(.st-key-concept_conversation > [data-testid="stVerticalBlock"], .st-key-concept_conversation[data-testid="stVerticalBlock"]) > *:has([class*="st-key-fable-coauthor-workspace-"]) {
             display: flex !important;
             flex: 1 1 0% !important;
             flex-direction: column !important;
@@ -541,7 +554,7 @@
             overflow: hidden !important;
         }
 
-        .st-key-concept_conversation > [data-testid="stVerticalBlock"] > [data-testid="stElementContainer"]:has([class*="fable-coauthor-workspace-"]) {
+        :is(.st-key-concept_conversation > [data-testid="stVerticalBlock"], .st-key-concept_conversation[data-testid="stVerticalBlock"]) > [data-testid="stElementContainer"]:has([class*="fable-coauthor-workspace-"]) {
             flex: 1 1 0 !important;
             width: 100% !important;
             height: 100% !important;
@@ -556,7 +569,7 @@
             transform: translateY(7px) !important;
         }
     }
-    .st-key-concept_chat_history > [data-testid="stVerticalBlock"] {
+    :is(.st-key-concept_chat_history > [data-testid="stVerticalBlock"], .st-key-concept_chat_history[data-testid="stVerticalBlock"]) {
         min-height: 0 !important;
         gap: 18px !important;
         background: transparent !important;
@@ -747,19 +760,19 @@
             overflow: visible !important;
         }
 
-        .st-key-concept_workspace > [data-testid="stVerticalBlock"] {
+        :is(.st-key-concept_workspace > [data-testid="stVerticalBlock"], .st-key-concept_workspace[data-testid="stVerticalBlock"]) {
             height: auto !important;
             overflow: visible !important;
         }
 
-        .st-key-concept_workspace > [data-testid="stVerticalBlock"] > [data-testid="stHorizontalBlock"] {
+        :is(.st-key-concept_workspace > [data-testid="stVerticalBlock"], .st-key-concept_workspace[data-testid="stVerticalBlock"]) > [data-testid="stHorizontalBlock"] {
             flex-direction: column !important;
             flex: 0 0 auto !important;
             height: auto !important;
             min-height: 0 !important;
         }
 
-        .st-key-concept_workspace > [data-testid="stVerticalBlock"] > [data-testid="stHorizontalBlock"] > [data-testid="column"] {
+        :is(.st-key-concept_workspace > [data-testid="stVerticalBlock"], .st-key-concept_workspace[data-testid="stVerticalBlock"]) > [data-testid="stHorizontalBlock"] > [data-testid="column"] {
             width: 100% !important;
             flex: 1 1 auto !important;
             height: auto !important;

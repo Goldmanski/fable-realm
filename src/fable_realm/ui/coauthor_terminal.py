@@ -22,6 +22,20 @@ from .coauthor_theme import (
 )
 
 
+TERMINAL_CURSOR = '<span class="coop-cursor" aria-hidden="true"></span>'
+
+
+def _reply_cursor(markup):
+    """Keep the resting cursor inside the last paragraph when there is one."""
+    markup = markup.rstrip()
+    for closing_tag in ("</p>", "</li></ul>", "</li></ol>", "</pre>"):
+        if markup.endswith(closing_tag):
+            if closing_tag == "</pre>":
+                break
+            return markup[:-len(closing_tag)] + TERMINAL_CURSOR + closing_tag
+    return markup + TERMINAL_CURSOR
+
+
 _MARKDOWN = MarkdownIt("commonmark", {"html": False, "linkify": False})
 
 
@@ -131,7 +145,13 @@ def render_coauthor_header(
         parts = ['<nav class="fable-coauthor-header-tabs tars-breadcrumbs" aria-label="TARS navigation">']
         for index, (label, target) in enumerate(breadcrumbs):
             if index == len(breadcrumbs) - 1:
-                parts.append(f'<span class="is-active" aria-current="page">{escape(label)}</span>')
+                if target in ("home", "record"):
+                    parts.append(
+                        f'<button type="button" class="is-active" aria-current="page" '
+                        f'data-bios-current-tab="{target}" disabled>{escape(label)}</button>'
+                    )
+                else:
+                    parts.append(f'<span class="is-active" aria-current="page">{escape(label)}</span>')
             elif target:
                 parts.append(tars_navigation_button(label, target, command_key))
             else:
@@ -191,16 +211,9 @@ def render_coauthor_header(
                       copy_html=copy_html,
                       right_html=right_html,
                   )
-    if show_bios_tabs:
-        # Keep the BIOS header in the page DOM. An iframe can paint over the
-        # conversation card's frame and make its top-left edge look broken.
-        # Remove Python's multiline-string indentation from every line;
-        # otherwise Streamlit Markdown can treat the HTML as a code block.
-        # The generator passes each left-trimmed line to join, in its original order.
-        header_html = "\n".join(line.lstrip() for line in header_html.splitlines())
-        st.markdown(header_html, unsafe_allow_html=True)
-    else:
-        st.html(header_html)
+    # Keep the header and its tabs in the same document as the terminal.
+    st.html(header_html)
+
 
 
 # ============================================================
@@ -271,6 +284,7 @@ def render_coauthor_bubble(
     fill_parent=False,
     scrollable=False,
     height=None,
+    navigation_receipt="",
 ):
     """Render a terminal-style response with optional explicit height."""
     safe_id = _safe_message_id(message_id)
@@ -281,6 +295,8 @@ def render_coauthor_bubble(
     source = str(message or "")
     # MarkdownIt keeps headings, emphasis and lists while rejecting raw HTML.
     message_html = _MARKDOWN.render(source).replace(">\n<", "><")
+    if source.strip() and not review_panel and not thinking:
+        message_html = _reply_cursor(message_html)
     status_html = ""
     if status_text and not review_panel:
         status_html = f'<div class="fable-tars-status">{escape(status_text)}</div>'
@@ -338,6 +354,7 @@ def render_coauthor_bubble(
     st.html(
         read_ui_asset("coauthor/bubble.html").format(
             root_id=root_id,
+            navigation_receipt=escape(navigation_receipt),
             fill_parent_css=fill_parent_css,
             scroll_css=scroll_css,
             min_height=min_height,

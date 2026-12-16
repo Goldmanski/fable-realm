@@ -61,18 +61,18 @@
            The tile-to-tile rhythm stays at 12px and the header stays put. */
         @media screen and (min-width: 981px) and (min-height: 780px) {
             .st-key-concept_sidebar,
-            .st-key-concept_sidebar > [data-testid="stVerticalBlock"] {
+            :is(.st-key-concept_sidebar > [data-testid="stVerticalBlock"], .st-key-concept_sidebar[data-testid="stVerticalBlock"]) {
                 justify-content: space-between !important;
             }
 
-            :is(.st-key-concept_sidebar, .st-key-concept_sidebar > [data-testid="stVerticalBlock"]) > [data-testid="stElementContainer"],
-            :is(.st-key-concept_sidebar, .st-key-concept_sidebar > [data-testid="stVerticalBlock"]) > [data-testid="stVerticalBlockBorderWrapper"] {
+            :is(.st-key-concept_sidebar, :is(.st-key-concept_sidebar > [data-testid="stVerticalBlock"], .st-key-concept_sidebar[data-testid="stVerticalBlock"])) > [data-testid="stElementContainer"],
+            :is(.st-key-concept_sidebar, :is(.st-key-concept_sidebar > [data-testid="stVerticalBlock"], .st-key-concept_sidebar[data-testid="stVerticalBlock"])) > :is([data-testid="stVerticalBlockBorderWrapper"], [data-testid="stLayoutWrapper"]) {
                 margin-top: 0 !important;
                 margin-bottom: 0 !important;
             }
 
-            :is(.st-key-concept_sidebar, .st-key-concept_sidebar > [data-testid="stVerticalBlock"]) > [data-testid="stElementContainer"]:has(.concept-section-list),
-            html:not(.fable-app-fullscreen) :is(.st-key-concept_sidebar, .st-key-concept_sidebar > [data-testid="stVerticalBlock"]) > [data-testid="stElementContainer"]:has(.concept-section-list) {
+            :is(.st-key-concept_sidebar, :is(.st-key-concept_sidebar > [data-testid="stVerticalBlock"], .st-key-concept_sidebar[data-testid="stVerticalBlock"])) > [data-testid="stElementContainer"]:has(.concept-section-list),
+            html:not(.fable-app-fullscreen) :is(.st-key-concept_sidebar, :is(.st-key-concept_sidebar > [data-testid="stVerticalBlock"], .st-key-concept_sidebar[data-testid="stVerticalBlock"])) > [data-testid="stElementContainer"]:has(.concept-section-list) {
                 display: block !important;
                 flex: 0 0 auto !important;
                 width: 100% !important;
@@ -81,8 +81,8 @@
                 overflow: visible !important;
             }
 
-            :is(.st-key-concept_sidebar, .st-key-concept_sidebar > [data-testid="stVerticalBlock"]) > [data-testid="stElementContainer"]:has(.concept-section-list) [data-testid="stHtml"],
-            html:not(.fable-app-fullscreen) :is(.st-key-concept_sidebar, .st-key-concept_sidebar > [data-testid="stVerticalBlock"]) > [data-testid="stElementContainer"]:has(.concept-section-list) [data-testid="stHtml"] {
+            :is(.st-key-concept_sidebar, :is(.st-key-concept_sidebar > [data-testid="stVerticalBlock"], .st-key-concept_sidebar[data-testid="stVerticalBlock"])) > [data-testid="stElementContainer"]:has(.concept-section-list) [data-testid="stHtml"],
+            html:not(.fable-app-fullscreen) :is(.st-key-concept_sidebar, :is(.st-key-concept_sidebar > [data-testid="stVerticalBlock"], .st-key-concept_sidebar[data-testid="stVerticalBlock"])) > [data-testid="stElementContainer"]:has(.concept-section-list) [data-testid="stHtml"] {
                 display: block !important;
                 width: 100% !important;
                 height: auto !important;
@@ -92,8 +92,8 @@
                 overflow: visible !important;
             }
 
-            :is(.st-key-concept_sidebar, .st-key-concept_sidebar > [data-testid="stVerticalBlock"]) .concept-section-list,
-            html:not(.fable-app-fullscreen) :is(.st-key-concept_sidebar, .st-key-concept_sidebar > [data-testid="stVerticalBlock"]) .concept-section-list {
+            :is(.st-key-concept_sidebar, :is(.st-key-concept_sidebar > [data-testid="stVerticalBlock"], .st-key-concept_sidebar[data-testid="stVerticalBlock"])) .concept-section-list,
+            html:not(.fable-app-fullscreen) :is(.st-key-concept_sidebar, :is(.st-key-concept_sidebar > [data-testid="stVerticalBlock"], .st-key-concept_sidebar[data-testid="stVerticalBlock"])) .concept-section-list {
                 flex: 0 0 auto !important;
                 justify-content: flex-start !important;
                 gap: 12px !important;
@@ -106,14 +106,14 @@
                 overflow: visible !important;
             }
 
-            :is(.st-key-concept_sidebar, .st-key-concept_sidebar > [data-testid="stVerticalBlock"]) .concept-section-row {
+            :is(.st-key-concept_sidebar, :is(.st-key-concept_sidebar > [data-testid="stVerticalBlock"], .st-key-concept_sidebar[data-testid="stVerticalBlock"])) .concept-section-row {
                 flex: 0 0 48px !important;
                 height: 48px !important;
                 min-height: 48px !important;
             }
 
-            :is(.st-key-concept_sidebar, .st-key-concept_sidebar > [data-testid="stVerticalBlock"]) > [data-testid="stVerticalBlockBorderWrapper"]:has(.st-key-concept_blueprint_action),
-            html:not(.fable-app-fullscreen) :is(.st-key-concept_sidebar, .st-key-concept_sidebar > [data-testid="stVerticalBlock"]) > [data-testid="stVerticalBlockBorderWrapper"]:has(.st-key-concept_blueprint_action) {
+            :is(.st-key-concept_sidebar, :is(.st-key-concept_sidebar > [data-testid="stVerticalBlock"], .st-key-concept_sidebar[data-testid="stVerticalBlock"])) > :is([data-testid="stVerticalBlockBorderWrapper"], [data-testid="stLayoutWrapper"]):has(.st-key-concept_blueprint_action),
+            html:not(.fable-app-fullscreen) :is(.st-key-concept_sidebar, :is(.st-key-concept_sidebar > [data-testid="stVerticalBlock"], .st-key-concept_sidebar[data-testid="stVerticalBlock"])) > :is([data-testid="stVerticalBlockBorderWrapper"], [data-testid="stLayoutWrapper"]):has(.st-key-concept_blueprint_action) {
                 flex: 0 0 auto !important;
                 height: auto !important;
                 min-height: 0 !important;
@@ -121,7 +121,7 @@
                 margin-bottom: 0 !important;
             }
 
-            :is(.st-key-concept_sidebar, .st-key-concept_sidebar > [data-testid="stVerticalBlock"]) .st-key-concept_blueprint_action {
+            :is(.st-key-concept_sidebar, :is(.st-key-concept_sidebar > [data-testid="stVerticalBlock"], .st-key-concept_sidebar[data-testid="stVerticalBlock"])) .st-key-concept_blueprint_action {
                 position: static !important;
                 left: auto !important;
                 right: auto !important;
@@ -132,8 +132,8 @@
                 transform: none !important;
             }
 
-            :is(.st-key-concept_sidebar, .st-key-concept_sidebar > [data-testid="stVerticalBlock"]) [data-testid="stElementContainer"]:has(.concept-spacing-end),
-            html:not(.fable-app-fullscreen) :is(.st-key-concept_sidebar, .st-key-concept_sidebar > [data-testid="stVerticalBlock"]) [data-testid="stElementContainer"]:has(.concept-spacing-end) {
+            :is(.st-key-concept_sidebar, :is(.st-key-concept_sidebar > [data-testid="stVerticalBlock"], .st-key-concept_sidebar[data-testid="stVerticalBlock"])) [data-testid="stElementContainer"]:has(.concept-spacing-end),
+            html:not(.fable-app-fullscreen) :is(.st-key-concept_sidebar, :is(.st-key-concept_sidebar > [data-testid="stVerticalBlock"], .st-key-concept_sidebar[data-testid="stVerticalBlock"])) [data-testid="stElementContainer"]:has(.concept-spacing-end) {
                 display: block !important;
                 flex: 0 0 0px !important;
                 width: 100% !important;
@@ -143,7 +143,7 @@
                 overflow: hidden !important;
             }
 
-            :is(.st-key-concept_sidebar, .st-key-concept_sidebar > [data-testid="stVerticalBlock"]) .concept-spacing-end {
+            :is(.st-key-concept_sidebar, :is(.st-key-concept_sidebar > [data-testid="stVerticalBlock"], .st-key-concept_sidebar[data-testid="stVerticalBlock"])) .concept-spacing-end {
                 display: block !important;
                 width: 100% !important;
                 height: 0 !important;
@@ -184,7 +184,7 @@
                 overflow: visible !important;
             }
 
-            html:not(.fable-app-fullscreen) .st-key-concept_workspace > [data-testid="stVerticalBlock"] {
+            html:not(.fable-app-fullscreen) :is(.st-key-concept_workspace > [data-testid="stVerticalBlock"], .st-key-concept_workspace[data-testid="stVerticalBlock"]) {
                 height: auto !important;
                 min-height: 0 !important;
                 overflow: visible !important;
@@ -218,7 +218,7 @@
                 overflow: hidden !important;
             }
 
-            html:not(.fable-app-fullscreen) .st-key-concept_sidebar > [data-testid="stVerticalBlock"] {
+            html:not(.fable-app-fullscreen) :is(.st-key-concept_sidebar > [data-testid="stVerticalBlock"], .st-key-concept_sidebar[data-testid="stVerticalBlock"]) {
                 display: flex !important;
                 flex-direction: column !important;
                 height: auto !important;
@@ -228,7 +228,7 @@
             }
 
             html:not(.fable-app-fullscreen) .st-key-concept_sidebar > [data-testid="stElementContainer"]:has(.concept-section-list),
-            html:not(.fable-app-fullscreen) .st-key-concept_sidebar > [data-testid="stVerticalBlock"] > [data-testid="stElementContainer"]:has(.concept-section-list) {
+            html:not(.fable-app-fullscreen) :is(.st-key-concept_sidebar > [data-testid="stVerticalBlock"], .st-key-concept_sidebar[data-testid="stVerticalBlock"]) > [data-testid="stElementContainer"]:has(.concept-section-list) {
                 display: block !important;
                 flex: 0 0 auto !important;
                 width: 100% !important;
@@ -267,8 +267,8 @@
                 min-height: 48px !important;
             }
 
-            html:not(.fable-app-fullscreen) .st-key-concept_sidebar > [data-testid="stVerticalBlockBorderWrapper"]:has(.st-key-concept_blueprint_action),
-            html:not(.fable-app-fullscreen) .st-key-concept_sidebar > [data-testid="stVerticalBlock"] > [data-testid="stVerticalBlockBorderWrapper"]:has(.st-key-concept_blueprint_action) {
+            html:not(.fable-app-fullscreen) .st-key-concept_sidebar > :is([data-testid="stVerticalBlockBorderWrapper"], [data-testid="stLayoutWrapper"]):has(.st-key-concept_blueprint_action),
+            html:not(.fable-app-fullscreen) :is(.st-key-concept_sidebar > [data-testid="stVerticalBlock"], .st-key-concept_sidebar[data-testid="stVerticalBlock"]) > :is([data-testid="stVerticalBlockBorderWrapper"], [data-testid="stLayoutWrapper"]):has(.st-key-concept_blueprint_action) {
                 flex: 0 0 auto !important;
                 height: auto !important;
                 min-height: 0 !important;
@@ -327,7 +327,7 @@
                 padding-bottom: 22px !important;
             }
 
-            html:not(.fable-app-fullscreen) .st-key-concept_sidebar > [data-testid="stVerticalBlock"] {
+            html:not(.fable-app-fullscreen) :is(.st-key-concept_sidebar > [data-testid="stVerticalBlock"], .st-key-concept_sidebar[data-testid="stVerticalBlock"]) {
                 min-height: 0 !important;
                 flex: 1 0 auto !important;
             }

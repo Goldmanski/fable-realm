@@ -318,8 +318,6 @@ def _render_scene_workspace(story, studio, chapter, scene):
             )
             return
 
-        # Give the square illustration enough width to use the scene panel's
-        # lower space while keeping its proportions and the row's top edge.
         image_column, narrative_column = st.columns([1.15, .85], gap="small")
         illustration_token = ""
         with image_column:
@@ -347,7 +345,7 @@ def _render_scene_workspace(story, studio, chapter, scene):
                             )
                             image_token = _structure_token(chapter.id, scene.id, illustration.id)
                             with st.container(key="studio_illustration_selection_control"):
-                                st.markdown(
+                                st.html(
                                     "<style>"
                                     ".st-key-studio_scene_illustration "
                                     ".st-key-studio_illustration_selection_control "
@@ -355,7 +353,6 @@ def _render_scene_workspace(story, studio, chapter, scene):
                                     f'background-image: url("{image_data_uri}") !important;'
                                     "}"
                                     "</style>",
-                                    unsafe_allow_html=True,
                                 )
                                 st.button(
                                     "Select illustration for AI Co-Author",
@@ -403,43 +400,44 @@ def _render_scene_workspace(story, studio, chapter, scene):
                     )
 
                 if scene.dialogue:
-                    st.markdown('<div class="studio-section-heading fable-section-label" data-studio-dialogue-heading>DIALOGUE</div>', unsafe_allow_html=True)
-                    selected_context = st.session_state.get("studio_selected_scene_element") or {}
-                    for dialogue_index, line in enumerate(scene.dialogue):
-                        character = story.get_character(line.speaker_character_id)
-                        if character is not None:
-                            speaker = character.name
-                        else:
-                            speaker = 'Unknown speaker'
-                        line_id = str(line.id)
-                        dialogue_selected = (
-                            selected_context.get("kind") == "dialogue"
-                            and selected_context.get("scene_id") == str(scene.id)
-                            and selected_context.get("element_id") == line_id
-                        )
-                        with st.container(key=f"studio_dialogue_item_{dialogue_index}"):
-                            with st.container(key=f"studio_dialogue_card_button_{dialogue_index}"):
-                                st.button(
-                                    f"**{speaker.upper()}**\n\n{line.text}",
-                                    key=f"studio_select_dialogue_{scene.id}_{line_id}",
-                                    type=_selection_style(dialogue_selected),
-                                    use_container_width=True,
-                                    on_click=_select_studio_scene_context,
-                                    args=(str(chapter.id), str(scene.id), "dialogue", line_id),
-                                )
-                            with st.container(key=f"studio_dialogue_delete_control_{dialogue_index}"):
-                                st.button(
-                                    "×",
-                                    key=f"studio_delete_dialogue_{scene.id}_{line_id}",
-                                    on_click=_request_structure_action,
-                                    args=({
-                                        "action": "delete",
-                                        "kind": "dialogue",
-                                        "id": line_id,
-                                        "scene_id": str(scene.id),
-                                        "chapter_id": str(chapter.id),
-                                    },),
-                                )
+                    with st.container(key="studio_dialogue_list"):
+                        st.html('<div class="studio-section-heading fable-section-label">DIALOGUE</div>')
+                        selected_context = st.session_state.get("studio_selected_scene_element") or {}
+                        for dialogue_index, line in enumerate(scene.dialogue):
+                            character = story.get_character(line.speaker_character_id)
+                            if character is not None:
+                                speaker = character.name
+                            else:
+                                speaker = 'Unknown speaker'
+                            line_id = str(line.id)
+                            dialogue_selected = (
+                                selected_context.get("kind") == "dialogue"
+                                and selected_context.get("scene_id") == str(scene.id)
+                                and selected_context.get("element_id") == line_id
+                            )
+                            with st.container(key=f"studio_dialogue_item_{dialogue_index}"):
+                                with st.container(key=f"studio_dialogue_card_button_{dialogue_index}"):
+                                    st.button(
+                                        f"**{speaker.upper()}**\n\n{line.text}",
+                                        key=f"studio_select_dialogue_{scene.id}_{line_id}",
+                                        type=_selection_style(dialogue_selected),
+                                        use_container_width=True,
+                                        on_click=_select_studio_scene_context,
+                                        args=(str(chapter.id), str(scene.id), "dialogue", line_id),
+                                    )
+                                with st.container(key=f"studio_dialogue_delete_control_{dialogue_index}"):
+                                    st.button(
+                                        "×",
+                                        key=f"studio_delete_dialogue_{scene.id}_{line_id}",
+                                        on_click=_request_structure_action,
+                                        args=({
+                                            "action": "delete",
+                                            "kind": "dialogue",
+                                            "id": line_id,
+                                            "scene_id": str(scene.id),
+                                            "chapter_id": str(chapter.id),
+                                        },),
+                                    )
 
                 lines = []
                 for line in scene.dialogue or []:

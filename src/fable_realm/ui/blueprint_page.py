@@ -6,6 +6,7 @@ from .blueprint_layout import _signal_blueprint_render_ready, finish_layout
 from .blueprint_editor import render_editor
 from .blueprint_overview import render_overview, render_approval
 from .coauthor_blueprint import render_suggestions
+from .my_stories_navigation import record_project_visit
 
 
 # ============================================================
@@ -53,6 +54,10 @@ def render_blueprint(services, user_id):
         return
 
     if blueprint is None:
+        if st.session_state.get("saved_project_entry") == "blueprint":
+            st.error("No saved Blueprint is available. You can reopen Concept from My Stories.")
+            _signal_blueprint_render_ready()
+            return
 
         st.html(read_ui_asset("blueprint/generating.html"))
 
@@ -92,6 +97,10 @@ def render_blueprint(services, user_id):
         active_section = "title"
         st.session_state["blueprint_active_section"] = active_section
 
+    if st.session_state.pop("saved_project_entry", None) == "blueprint":
+        st.session_state["blueprint_tars_home"] = f"blueprint-{project_id}-{active_section}"
+
+    record_project_visit(services, user_id, project_id, "blueprint")
     editor_revision = st.session_state.get("blueprint_editor_revision", 0)
 
     accepted_sections = 0

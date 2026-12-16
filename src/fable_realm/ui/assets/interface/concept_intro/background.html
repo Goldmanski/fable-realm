@@ -44,7 +44,7 @@
                 z-index: 1;
             }
 
-            .st-key-concept_start_screen > [data-testid="stVerticalBlock"] {
+            :is(.st-key-concept_start_screen > [data-testid="stVerticalBlock"], .st-key-concept_start_screen[data-testid="stVerticalBlock"]) {
                 position: relative;
                 z-index: 1;
                 height: 100%;
@@ -67,7 +67,7 @@
                     padding-bottom: clamp(360px, 45vh, 440px) !important;
                 }
 
-                html:not(.fable-app-fullscreen) .st-key-concept_start_screen > [data-testid="stVerticalBlock"] {
+                html:not(.fable-app-fullscreen) :is(.st-key-concept_start_screen > [data-testid="stVerticalBlock"], .st-key-concept_start_screen[data-testid="stVerticalBlock"]) {
                     height: auto !important;
                     min-height: 100vh !important;
                     overflow: visible !important;
@@ -554,7 +554,7 @@
                     padding: 24px 22px;
                 }
 
-                .st-key-concept_start_screen > [data-testid="stVerticalBlock"] {
+                :is(.st-key-concept_start_screen > [data-testid="stVerticalBlock"], .st-key-concept_start_screen[data-testid="stVerticalBlock"]) {
                     min-height: calc(100vh - 48px);
                     gap: 28px;
                 }

@@ -53,7 +53,7 @@
         }
 
         /* BLUEPRINT BUTTON - KEEP AT THE BOTTOM */
-        .st-key-concept_sidebar > [data-testid="stVerticalBlockBorderWrapper"]:has(.st-key-concept_blueprint_action) {
+        .st-key-concept_sidebar > :is([data-testid="stVerticalBlockBorderWrapper"], [data-testid="stLayoutWrapper"]):has(.st-key-concept_blueprint_action) {
             flex: 0 0 auto !important;
             width: 100% !important;
             height: auto !important;
@@ -200,7 +200,7 @@
             }
 
             /* Reserve the BIOS header's exact title + tabs height in normal flow. */
-            .st-key-concept_conversation > [data-testid="stVerticalBlock"] > [data-testid="stElementContainer"]:first-child {
+            :is(.st-key-concept_conversation > [data-testid="stVerticalBlock"], .st-key-concept_conversation[data-testid="stVerticalBlock"]) > [data-testid="stElementContainer"]:first-child {
                 flex: 0 0 62px !important;
                 box-sizing: border-box !important;
                 margin: 0 !important;
@@ -212,7 +212,7 @@
                 overflow: visible !important;
             }
 
-            .st-key-concept_conversation > [data-testid="stVerticalBlock"] > [data-testid="stElementContainer"]:first-child [data-testid="stMarkdownContainer"] {
+            :is(.st-key-concept_conversation > [data-testid="stVerticalBlock"], .st-key-concept_conversation[data-testid="stVerticalBlock"]) > [data-testid="stElementContainer"]:first-child [data-testid="stMarkdownContainer"] {
                 display: block !important;
                 width: 100% !important;
                 height: 62px !important;
@@ -223,7 +223,7 @@
                 overflow: visible !important;
             }
 
-            .st-key-concept_conversation > [data-testid="stVerticalBlock"] > [data-testid="stElementContainer"]:first-child .concept-conversation-heading {
+            :is(.st-key-concept_conversation > [data-testid="stVerticalBlock"], .st-key-concept_conversation[data-testid="stVerticalBlock"]) > [data-testid="stElementContainer"]:first-child .concept-conversation-heading {
                 width: 100% !important;
                 height: 62px !important;
                 min-height: 62px !important;
@@ -253,7 +253,6 @@
                 bottom: 1px !important;
                 left: 1px !important;
                 box-sizing: border-box !important;
-                padding: 0 !important;
                 width: auto !important;
                 height: auto !important;
                 min-width: 0 !important;
@@ -263,5 +262,4 @@
                 margin: 0 !important;
             }
         }
-        </style>
-        
+</style>

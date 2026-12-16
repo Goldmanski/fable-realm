@@ -56,6 +56,7 @@
 
       let workspace = null;
       let current = null;
+      let scrollScene = null;
       let snapshot = [];
       let job = null;
       let refreshTimer = 0;
@@ -227,6 +228,14 @@
         }
         const next = read(panel);
         if (!next.id) return;
+        // Returning to a different scene starts at its narration.
+        if (next.ready && next.id !== scrollScene) {
+          const narrative = panel.querySelector('.st-key-studio_scene_narrative');
+          const viewport = narrative?.querySelector(':scope > [data-testid="stVerticalBlock"]')
+            || narrative;
+          if (scrollScene && viewport) viewport.scrollTop = 0;
+          scrollScene = next.id;
+        }
         if (reducedMotion.matches || typeof panel.animate !== 'function') {
           cancel();
           current = next.id;

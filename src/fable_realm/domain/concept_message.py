@@ -27,6 +27,7 @@ class ConceptMessage:
         role,
         content,
         created_at=None,
+        focused_sections=(),
     ):
         if role not in self.ALLOWED_ROLES:
             raise ValueError(f"Invalid message role: {role}")
@@ -35,6 +36,7 @@ class ConceptMessage:
         self.concept_id = concept_id
         self.role = role
         self.content = content
+        self.focused_sections = tuple(focused_sections)
 
         if created_at is None:
             created_at = datetime.now()

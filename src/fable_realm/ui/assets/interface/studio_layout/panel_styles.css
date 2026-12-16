@@ -28,7 +28,7 @@
                 align-self: stretch !important;
             }
 
-            :root:not(:fullscreen) .st-key-studio_story_structure > [data-testid="stVerticalBlock"] {
+            :root:not(:fullscreen) :is(.st-key-studio_story_structure > [data-testid="stVerticalBlock"], .st-key-studio_story_structure[data-testid="stVerticalBlock"]) {
                 height: 100% !important;
                 min-height: 0 !important;
                 flex: 1 1 auto !important;
@@ -56,14 +56,14 @@
                 overflow: hidden !important;
             }
 
-            :root:not(:fullscreen) .st-key-studio_coauthor_frame > [data-testid="stVerticalBlock"] {
+            :root:not(:fullscreen) :is(.st-key-studio_coauthor_frame > [data-testid="stVerticalBlock"], .st-key-studio_coauthor_frame[data-testid="stVerticalBlock"]) {
                 height: 100% !important;
                 min-height: 0 !important;
                 max-height: 100% !important;
                 flex: 1 1 auto !important;
             }
 
-            :root:not(:fullscreen) .st-key-studio_coauthor_frame > [data-testid="stVerticalBlock"] > [data-testid="stElementContainer"]:has([class*="st-key-fable-coauthor-workspace-studio-"]) {
+            :root:not(:fullscreen) :is(.st-key-studio_coauthor_frame > [data-testid="stVerticalBlock"], .st-key-studio_coauthor_frame[data-testid="stVerticalBlock"]) > [data-testid="stElementContainer"]:has([class*="st-key-fable-coauthor-workspace-studio-"]) {
                 display: flex !important;
                 height: 0 !important;
                 min-height: 0 !important;
@@ -87,14 +87,14 @@
 
 
         /* Inline accordion navigation: independent scroll regions. */
-        .st-key-studio_story_structure > [data-testid="stVerticalBlock"] {
+        :is(.st-key-studio_story_structure > [data-testid="stVerticalBlock"], .st-key-studio_story_structure[data-testid="stVerticalBlock"]) {
             display: flex !important; flex-direction: column !important;
             min-height: 0 !important; overflow: hidden !important;
         }
-        .st-key-studio_story_structure :is([data-testid="stVerticalBlock"], [data-testid="stVerticalBlockBorderWrapper"]):has(> .st-key-studio_structure_navigation, > :has(.st-key-studio_structure_navigation)):not(:has(.studio-panel-heading)) {
+        .st-key-studio_story_structure :is([data-testid="stVerticalBlock"], :is([data-testid="stVerticalBlockBorderWrapper"], [data-testid="stLayoutWrapper"])):has(> .st-key-studio_structure_navigation, > :has(.st-key-studio_structure_navigation)):not(:has(.studio-panel-heading)) {
             min-height: 0 !important;
         }
-        .st-key-studio_story_structure > [data-testid="stVerticalBlock"] > :is(.st-key-studio_structure_navigation, :has(.st-key-studio_structure_navigation)) {
+        :is(.st-key-studio_story_structure > [data-testid="stVerticalBlock"], .st-key-studio_story_structure[data-testid="stVerticalBlock"]) > :is(.st-key-studio_structure_navigation, :has(.st-key-studio_structure_navigation)) {
             flex: 3 1 0% !important; min-height: 0 !important; overflow: hidden !important;
             display: flex !important; flex-direction: column !important;
         }
@@ -103,7 +103,7 @@
             overflow-y: auto !important; overflow-x: hidden !important;
             scrollbar-width: thin; scrollbar-color: rgba(214,183,126,.42) transparent;
         }
-        .st-key-studio_story_structure > [data-testid="stVerticalBlock"] > :is(.st-key-studio_structure_review, :has(.st-key-studio_structure_review)) {
+        :is(.st-key-studio_story_structure > [data-testid="stVerticalBlock"], .st-key-studio_story_structure[data-testid="stVerticalBlock"]) > :is(.st-key-studio_structure_review, :has(.st-key-studio_structure_review)) {
             flex: 2 1 0% !important; min-height: 0 !important; margin-top: 0 !important;
             overflow: auto !important;
         }

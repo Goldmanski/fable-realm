@@ -12,6 +12,8 @@
                         const conceptTransitionOverlayId = "fable-concept-intro-transition-overlay";
                         const conceptTransitionStyleId = "fable-concept-intro-transition-style";
                         const conceptTransitionClass = "fable-concept-intro-transition";
+                        const conceptTransitionNoticeId = "fable-concept-intro-transition-notice";
+                        const conceptTransitionTimeout = 20000;
 
                         const ensureConceptTransitionStyle = () => {
                             let style = appDocument.getElementById(conceptTransitionStyleId);
@@ -70,6 +72,24 @@
                                     font:12px/18px Georgia,serif;
                                     white-space:nowrap;
                                 }
+                                #${conceptTransitionNoticeId} {
+                                    position:fixed;
+                                    left:50%;
+                                    bottom:24px;
+                                    transform:translateX(-50%);
+                                    z-index:1000001;
+                                    max-width:calc(100vw - 32px);
+                                    padding:10px 16px;
+                                    border:1px solid #D6B77E;
+                                    border-radius:6px;
+                                    background:#0C1017;
+                                    color:#F1E6D2;
+                                    font:14px/1.5 Georgia,serif;
+                                }
+                                body:not(:has(.st-key-concept_intro_action_concept)) #${conceptTransitionNoticeId},
+                                body:has(.st-key-concept_workspace) #${conceptTransitionNoticeId} {
+                                    display:none;
+                                }
                                 @keyframes fable-concept-transition-spin {
                                     to { transform:rotate(360deg); }
                                 }
@@ -89,6 +109,7 @@
                             if (appDocument.getElementById(conceptTransitionOverlayId)) return;
 
                             ensureConceptTransitionStyle();
+                            appDocument.getElementById(conceptTransitionNoticeId)?.remove();
                             const overlay = appDocument.createElement("div");
                             overlay.id = conceptTransitionOverlayId;
                             overlay.setAttribute("role", "status");
@@ -102,6 +123,31 @@
 
                             appDocument.body.classList.add(conceptTransitionClass);
                             appDocument.body.appendChild(overlay);
+
+                            // Streamlit replaces the map iframe during a rerun. Run the
+                            // watchdog in the parent document so its timer survives that swap.
+                            const watchdog = appDocument.createElement("script");
+                            watchdog.textContent = `
+                                (() => {
+                                    const overlay = document.getElementById(${JSON.stringify(conceptTransitionOverlayId)});
+                                    const releaseTimer = window.setTimeout(() => {
+                                        if (!overlay?.isConnected) return;
+                                        overlay.remove();
+                                        document.body.classList.remove(${JSON.stringify(conceptTransitionClass)});
+                                        if (document.querySelector(
+                                            '.st-key-concept_workspace, .st-key-original_plan_summary, [data-testid="stAlert"], [data-testid="stException"]'
+                                        )) return;
+                                        const notice = document.createElement("div");
+                                        notice.id = ${JSON.stringify(conceptTransitionNoticeId)};
+                                        notice.setAttribute("role", "status");
+                                        notice.textContent = "Concept is taking longer than expected. Try again if loading has stopped.";
+                                        document.body.appendChild(notice);
+                                    }, ${conceptTransitionTimeout});
+                                    if (!overlay) window.clearTimeout(releaseTimer);
+                                })();
+                            `;
+                            appDocument.head.appendChild(watchdog);
+                            watchdog.remove();
                         };
 
                         const previousConceptTransitionHandler =

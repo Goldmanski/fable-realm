@@ -26,6 +26,8 @@
                 ".st-key-concept_sidebar",
                 ".st-key-concept_sidebar .concept-section-list",
                 ".st-key-concept_conversation",
+                ".st-key-concept_conversation .fable-coauthor-bubble",
+                '.st-key-concept_conversation textarea',
                 '[data-testid="stMain"]',
               ];
 
@@ -86,7 +88,9 @@
                 );
 
                 // Show errors instead of leaving the user behind the overlay.
-                if (errorVisible && !conceptMounted) {
+                if (errorVisible && !appDocument.querySelector(
+                  ".st-key-concept_conversation .fable-coauthor-bubble"
+                )) {
                   removeOverlay();
                   return true;
                 }
@@ -115,7 +119,11 @@
                   now - lastLayoutChangeAt >= 220 &&
                   stableFrameCount >= 8;
 
-                if (!layoutHasSettled) return false;
+                const terminalReady = appDocument.querySelector(
+                  ".st-key-concept_conversation [data-tars-entry-ready]"
+                );
+                const runtimeHadTimeToMount = now - firstLayoutSeenAt >= 1500;
+                if (!layoutHasSettled || (!terminalReady && !runtimeHadTimeToMount)) return false;
                 removeOverlay();
                 return true;
               };
@@ -140,10 +148,8 @@
                 appWindow.requestAnimationFrame(waitForPageSwap);
               };
 
-              // Same conditional 12-second safety release as Blueprint:
-              // remove the overlay as soon as the destination workspace
-              // (or a visible Streamlit error) exists, even if Streamlit
-              // keeps the outgoing intro container mounted temporarily.
+              // If the server rendered a result without the expected layout,
+              // release the cover. The map also has its own click-time deadline.
               fallbackTimeoutId = appWindow.setTimeout(() => {
                 const conceptMounted = Boolean(
                   appDocument.querySelector(".st-key-concept_workspace")
@@ -153,9 +159,6 @@
                   appDocument.querySelector('[data-testid="stException"]')
                 );
                 if (conceptMounted || errorVisible) {
-                  console.warn(
-                    "[FABLE_CONCEPT_TRANSITION] Releasing overlay via Blueprint-style safety timeout."
-                  );
                   removeOverlay();
                 }
               }, 12000);

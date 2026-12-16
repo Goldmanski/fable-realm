@@ -4,11 +4,20 @@
 # ============================================================
 
 import json
+import logging
+
+from psycopg2 import Error as DatabaseError
+from instructor.core.exceptions import IncompleteOutputException
+from ..ai.provider import AIProviderError
 import re
 from ..domain.story_origin import CONCEPT_FIELDS
 from ..ai.coauthor_continuity import CONTINUITY_RULES
 from ..ai.coauthor_personalities import communication_style, get_personality
 from ..ai.coauthor_interjections import DELIVERY_INSTRUCTIONS
+from ..ai.coauthor_concept_focus import recent_topics
+from ..ai.coauthor_concept_questions import (
+    group_allowed, recent_interview_questions,
+)
 
 from ..ai.coauthor_concept_schema import (
     ConceptBlueprintUpdatesSchema, ConceptConflictCheckSchema, ConceptResponseSchema, ResolutionCheckSchema,
@@ -45,6 +54,16 @@ class ConceptAIService:
     # --------------------------------------------------------
     # INITIALIZATION
     # --------------------------------------------------------
+
+    def _record_usage(self, **usage):
+        try:
+            self.ai_usage_service.record_usage(**usage)
+        except DatabaseError as error:
+            # Usage statistics must not discard an otherwise successful answer.
+            logging.getLogger(__name__).warning(
+                "Concept usage record failed (%s, SQLSTATE %s).",
+                type(error).__name__, error.pgcode or "unavailable",
+            )
 
     def __init__(
         self,
@@ -86,7 +105,10 @@ class ConceptAIService:
             section_name = name.lower().replace(" ", "_")
             proposal = concept.pending_changes.get(section_name)
             if proposal:
-                context.append(f"{name} pending confirmation: {proposal['value']}")
+                origin = "requested"
+                if "concept." + section_name in concept.pending_changes.get("_adjustments", []):
+                    origin = "adjustment"
+                context.append(f"{name} pending confirmation: {proposal['value']} (change_origin={origin})")
 
         return "\n".join(context)
 
@@ -120,9 +142,9 @@ class ConceptAIService:
             ),
         })
         response = self.ai_service.generate(
-            model=model, messages=messages, temperature=0.4, max_tokens=100
+            model=model, messages=messages, temperature=0.4, max_tokens=100, timeout=20
         )
-        self.ai_usage_service.record_usage(
+        self._record_usage(
             response=response, operation="concept_confirmation_question",
             user_id=user_id, project_id=concept.project_id,
         )
@@ -140,28 +162,9 @@ class ConceptAIService:
     # GENERATE CONCEPT RESPONSE
     # --------------------------------------------------------
 
-    def generate_response(
-        self,
-        concept,
-        conversation_history,
-        user_message,
-        model,
-        user_id,
-        blueprint=None,
-        proposal=None,
-        review_context=None,
-        retry_fields=None,
-    ):
-
-        if concept is None:
-            raise ValueError("Concept cannot be None.")
-
-        if user_message is not None and not user_message.strip():
-            raise ValueError("User message cannot be empty.")
-
-        if not model or not model.strip():
-            raise ValueError("Model cannot be empty.")
-
+    def _conversation_messages(self, concept, conversation_history, user_message,
+                               blueprint, proposal, review_context, retry_fields):
+        """Build the existing TARS instructions and conversation for one request."""
         system_message = (
             "You are TARS, an experienced mission companion addressing the author as Cooper or Coop. Speak calmly and directly. Never use emoji, emoticons, cheerful assistant clichés, or introduce yourself as an assistant. Do not copy dialogue from films. Help the author "
             "develop a story concept through conversation.\n\n"
@@ -182,7 +185,6 @@ class ConceptAIService:
             "An acknowledgement alone does not save any data. Collected drafts still "
             "require confirmation. Never declare completion or unlock Blueprint yourself.\n"
             "- Do not ask again about information already collected.\n"
-            "- Ask questions about missing information.\n"
             "- Do not introduce unrelated ideas.\n"
             "- Clearly distinguish user information from AI proposals.\n"
             "- Use source='user' when the user provides new information "
@@ -201,6 +203,10 @@ class ConceptAIService:
             "- Questions, expressions of interest, uncertainty, "
             "or conditional agreement do not count as acceptance.\n"
             "- Set accepted=False for all other section updates.\n"
+            "- Set change_origin independently of source. Mark all sections directly targeted "
+            "by the author as requested. Mark changes made only to maintain continuity as adjustment. "
+            "For example, editing Story Idea may require a World adjustment. A warning alone "
+            "does not determine origin. Preserve these roles during review.\n"
             "- For a change explicitly requested to an accepted section, return "
             "the exact replacement in its section update, with accepted=False. The app "
             "will ask the user to confirm it before applying it. Never claim it "
@@ -293,8 +299,10 @@ class ConceptAIService:
             "Mark is_conflict=true only for established contradictions. Keep level I advisory. "
             "Keep a level I addition staged with needs_clarification=false. "
             "Never create a replacement just to report an impact. Ask one focused question with "
-            "needs_clarification if the author must decide between incompatible facts. "
-            "Otherwise propose only necessary replacements. "
+            "needs_clarification if the author must decide between incompatible facts or "
+            "between materially different structural directions left open by the request. "
+            "Ground choices in existing story facts and the latest request. Once the direction "
+            "is clear, propose only necessary replacements and send downstream impacts to change review. "
             "When the user changes an existing world or setting, return the world update, "
             "check all established sections immediately and propose any needed consistency "
             "updates in the same response. Never silently treat a change as discussion. "
@@ -354,6 +362,8 @@ class ConceptAIService:
                 "findings, including sections needing assessment but no rewrite. Keep supported "
                 "change-scope findings even when the revised sections are consistent. An empty "
                 "impact list means there is no material scope and no unresolved finding. "
+                "For each impact record depends_on using only direct causes supported by the story and proposal. "
+                "Record intermediate links separately; do not infer a linear chain from list order. "
                 "Explain how affected sections depend on the primary edit, including "
                 "consistent reference-only changes where applicable. "
                 "For a change of setting, examine the actual text of each existing section "
@@ -401,15 +411,59 @@ class ConceptAIService:
                 "Invite the user to describe the story they would "
                 "like to create. Ask one natural, open-ended question. "
                 "Do not invent story details or fill any Concept sections "
-                "before the user provides information."
+                "before the user provides information. "
+                "For focused_sections consider the whole invitation, including sentences after the question. "
+                "Asking for ideas, inspiration or a premise targets story_idea. "
+                "If the opening directly offers two or three specific topics, include each option. "
+                "For a generic welcome without a specific topic, use []."
+            )
+
+        elif not review_context and not proposal and not retry_fields:
+            recent = sorted(recent_topics(conversation_history))
+            group_room = group_allowed(recent_interview_questions(conversation_history))
+            group_instruction = (
+                "Usually ask about one element. A pair can fit a single story decision. "
+                "Use three only when the same decision clearly depends on all three. "
+            )
+            if not group_room or len(user_message.split()) <= 8:
+                group_instruction = (
+                    "Ask about one element this turn. If the author explicitly connects several "
+                    "elements, you may follow that connection in one question. "
+                )
+            # The outline tracks every gap. The conversation follows the author's lead.
+            system_message += (
+                "\nROUTINE COLLECTION ONLY: When the author supplies story material and "
+                "there is still a gap, pick the single most useful next decision after "
+                "accounting for ALL details just supplied. Follow a consequence, tension "
+                "or curiosity in their latest detail, regardless of outline order. "
+                "Put the author's material in the structured fields. In response, end with "
+                "one short question about an unresolved consequence of a specific detail. "
+                "Never retell the premise or repeat the previous reply. "
+                f"{group_instruction}"
+                "Do not bundle independent requests. If the author "
+                "passed over a question, follow their new thread instead of repeating it. "
+                "Speak like a perceptive, economical mission partner. Sometimes go straight "
+                "to the question, sometimes give a precise observation first. At high honesty "
+                "name a real tradeoff directly, at low honesty invite an option. Let the "
+                "app handle progress acknowledgments and humor. Skip generic praise, "
+                "confirmation, recaps and transitions like 'let's focus on'. Keep the "
+                "inventory of gaps in missing_sections only, even if prior replies listed "
+                "them. Only list fields when the author requests a status or summary. "
+                "For a direct request, discussion, clarification or proposal, handle that "
+                "task without appending a collection question."
+                f"\nRecent topics: {recent}. For routine collection choose a DIFFERENT "
+                "open topic whenever one exists. Use one question mark. No menu of options."
+                " Example of reasoning only: if a map erases streets, ask who remembers "
+                "the missing addresses. The detail belongs inside the question itself. "
+                "Never reuse this example or import its facts."
             )
 
         system_message += (
             "\nUse focused_sections for the exact Concept fields your final question asks "
-            "the author to work on now. Exclude fields mentioned only in a recap. "
+            "the author to work on now. Include an established field if the question explores how it affects another field. Exclude incidental mentions and recaps. "
             "For a generic welcome, broad invitation or completed task use []. "
-            "For example, after summarizing five collected fields, if you ask for the "
-            "story idea and genre, return only story_idea and genre."
+            "For an indirect question identify the intended field by meaning. "
+            "Asking who else knows a secret targets main_characters."
         )
         system_message += (
             "\nTERMINAL COPY: Lead with the specific answer or choice. For a routine "
@@ -484,6 +538,34 @@ class ConceptAIService:
                 "Return to ordinary after an actual topic change. Keep Honesty independent."
             )
 
+        return messages
+
+    def generate_response(
+        self,
+        concept,
+        conversation_history,
+        user_message,
+        model,
+        user_id,
+        blueprint=None,
+        proposal=None,
+        review_context=None,
+        retry_fields=None,
+    ):
+
+        if concept is None:
+            raise ValueError("Concept cannot be None.")
+
+        if user_message is not None and not user_message.strip():
+            raise ValueError("User message cannot be empty.")
+
+        if not model or not model.strip():
+            raise ValueError("Model cannot be empty.")
+
+        messages = self._conversation_messages(
+            concept, conversation_history, user_message, blueprint, proposal, review_context, retry_fields,
+        )
+
         max_tokens = 1500
         temperature = 0.8
         if blueprint is not None or concept.world.value:
@@ -494,13 +576,43 @@ class ConceptAIService:
             max_tokens = 10000
             temperature = 0.1
 
-        response = self.ai_service.generate(
+        # A long multi-section turn can require a detailed structured response.
+        # Reserve enough output space without changing the model or the story prompt.
+        if user_message:
+            max_tokens = min(10000, max(max_tokens, 1500 + len(user_message) // 2))
+
+        request = dict(
             model=model,
             messages=messages,
             temperature=temperature,
             max_tokens=max_tokens,
             response_model=ConceptResponseSchema,
+            timeout=25 if user_message is None else 75,
         )
+        try:
+            response = self.ai_service.generate(**request)
+        except AIProviderError as error:
+            cause = error
+            truncated = False
+            seen = set()
+            while cause is not None and id(cause) not in seen:
+                seen.add(id(cause))
+                if isinstance(cause, IncompleteOutputException):
+                    truncated = True
+                    break
+                completion = getattr(cause, "last_completion", None)
+                choices = getattr(completion, "choices", None) or []
+                if any(getattr(choice, "finish_reason", None) == "length" for choice in choices):
+                    truncated = True
+                    break
+                cause = cause.__cause__ or cause.__context__
+            if not truncated or max_tokens >= 10000:
+                raise
+            logging.getLogger(__name__).warning(
+                "Concept response was truncated; retrying with a larger output limit."
+            )
+            request["max_tokens"] = min(10000, max_tokens * 2)
+            response = self.ai_service.generate(**request)
 
         if user_message is not None:
             response.content.delivery = _concept_delivery(
@@ -510,7 +622,7 @@ class ConceptAIService:
         operation = "generate_concept_response"
         if proposal is not None:
             operation = "review_concept_proposal"
-        self.ai_usage_service.record_usage(
+        self._record_usage(
             response=response,
             operation=operation,
             user_id=user_id,
@@ -563,7 +675,7 @@ class ConceptAIService:
             messages=[{"role": "system", "content": instructions},
                       {"role": "user", "content": json.dumps(data, ensure_ascii=False)}],
         )
-        self.ai_usage_service.record_usage(response=response, operation="repair_concept_proposal",
+        self._record_usage(response=response, operation="repair_concept_proposal",
                                            user_id=user_id, project_id=concept.project_id)
         return response.content
 
@@ -601,7 +713,7 @@ class ConceptAIService:
                 {"role": "user", "content": json.dumps(data, ensure_ascii=False)},
             ],
         )
-        self.ai_usage_service.record_usage(response=response, operation="check_concept_resolution",
+        self._record_usage(response=response, operation="check_concept_resolution",
                                            user_id=user_id, project_id=concept.project_id)
         return response.content
 
@@ -642,7 +754,7 @@ class ConceptAIService:
             max_tokens=5000,
             response_model=ConceptConflictCheckSchema,
         )
-        self.ai_usage_service.record_usage(
+        self._record_usage(
             response=check,
             operation="review_concept_conflict_summary",
             user_id=user_id,

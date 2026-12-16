@@ -10,8 +10,30 @@ COAUTHOR_GREEN = "#59B96D"
 def focus_styles(groups=None):
     """Use Studio's inset pulse for the open editor or consecutive outline rows."""
     if groups is None:
-        target = ".st-key-blueprint_editor"
-        rules = ".st-key-blueprint_editor::after { opacity: 1; }"
+        editor = ".st-key-blueprint_editor"
+        selected_tile = (
+            '.st-key-blueprint_overview [class*="st-key-blueprint_item_"] '
+            '[data-testid="stButton"] button[data-testid="stBaseButton-primary"]'
+        )
+        target = f":is({editor}, {selected_tile})"
+        # Replace the gold border and corner artwork for the duration of
+        # the review. Draw from the outside edge of each existing border.
+        rules = f"""
+        {target} {{
+            border-color: transparent !important;
+            box-shadow: none !important;
+        }}
+        {target}::before {{
+            visibility: hidden;
+        }}
+        {target}::after {{
+            inset: -1px !important;
+            height: auto !important;
+            border-radius: inherit !important;
+            background: none !important;
+            opacity: 1;
+        }}
+        """
     else:
         target = ".concept-section-row"
         rules = ""
@@ -191,3 +213,5 @@ def gold_frame_corner_css(selectors, inner_radius=12):
 # MANUAL TESTS
 # ============================================================
 # 1. Open Concept, Blueprint and Studio. Compare the shared font, gold frame and BIOS colors.
+# 2. In Blueprint, select a second tile. Verify that only that tile and the
+#    editor have a continuous blue pulse. Open TARS HOME to restore gold.

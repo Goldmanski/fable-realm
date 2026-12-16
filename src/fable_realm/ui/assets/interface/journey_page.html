@@ -33,16 +33,29 @@
             overscroll-behavior-y: contain;
         }
 
-        .st-key-journey_content > [data-testid="stVerticalBlock"] {
+        :is(.st-key-journey_content > [data-testid="stVerticalBlock"], .st-key-journey_content[data-testid="stVerticalBlock"]) {
             flex: 0 0 auto;
             width: 100%;
         }
 
-        /* Keep the same safe space above and below when there is room.
-           On shorter screens, the workspace can scroll from the heading. */
+        /* Reserve the bottom space for the cards and center the heading
+           in the remaining space below the top navigation. */
         @media (min-width: 901px) and (min-height: 850px) {
             .st-key-journey_content {
-                padding-bottom: 88px !important;
+                display: grid !important;
+                grid-template-rows: minmax(min-content, 1fr) auto;
+                grid-template-columns: minmax(0, 1fr);
+                gap: 0;
+                padding-bottom: clamp(72px, 9.26vh, 100px) !important;
+            }
+
+            .st-key-journey_content > :has(.journey-title) {
+                align-self: center;
+                padding-block: 12px;
+            }
+
+            .journey-subtitle {
+                margin-bottom: 0 !important;
             }
         }
 
@@ -141,9 +154,9 @@
             box-shadow: 0 0 16px rgba(214,183,126,0.12);
         }
 
-        .st-key-journey_forge_card:hover,
-        .st-key-journey_dream_card:hover,
-        .st-key-journey_surprise_card:hover {
+        .st-key-journey_forge_card:is(:hover, :focus-within),
+        .st-key-journey_dream_card:is(:hover, :focus-within),
+        .st-key-journey_surprise_card:is(:hover, :focus-within) {
             border-color: rgba(214,183,126,0.75);
             background: rgba(15, 17, 22, 0.88);
 
@@ -225,9 +238,9 @@
             transition: width 0.25s ease;
         }
 
-        .st-key-journey_forge_card:hover .journey-card-rule,
-        .st-key-journey_dream_card:hover .journey-card-rule,
-        .st-key-journey_surprise_card:hover .journey-card-rule {
+        .st-key-journey_forge_card:is(:hover, :focus-within) .journey-card-rule,
+        .st-key-journey_dream_card:is(:hover, :focus-within) .journey-card-rule,
+        .st-key-journey_surprise_card:is(:hover, :focus-within) .journey-card-rule {
             width: 76px;
         }
 
@@ -255,9 +268,9 @@
                 visibility 0.22s ease;
         }
 
-        .st-key-journey_forge_card:hover .journey-description,
-        .st-key-journey_dream_card:hover .journey-description,
-        .st-key-journey_surprise_card:hover .journey-description {
+        .st-key-journey_forge_card:is(:hover, :focus-within) .journey-description,
+        .st-key-journey_dream_card:is(:hover, :focus-within) .journey-description,
+        .st-key-journey_surprise_card:is(:hover, :focus-within) .journey-description {
             opacity: 1;
             visibility: visible;
             max-height: 90px;
@@ -324,7 +337,7 @@
             box-shadow: 0 8px 28px rgba(0, 0, 0, 0.20);
         }
 
-        .st-key-journey_forge_card:hover {
+        .st-key-journey_forge_card:is(:hover, :focus-within) {
             border-color: rgba(214, 183, 126, 0.75);
             background: rgba(15, 17, 22, 0.88);
             box-shadow:
@@ -332,8 +345,8 @@
                 0 0 18px rgba(214, 183, 126, 0.10);
         }
 
-        .st-key-journey_dream_card:hover,
-        .st-key-journey_surprise_card:hover {
+        .st-key-journey_dream_card:is(:hover, :focus-within),
+        .st-key-journey_surprise_card:is(:hover, :focus-within) {
             border-color: var(--journey-inactive-gray-border);
             background: rgba(8, 11, 17, 0.54);
             box-shadow: 0 8px 28px rgba(0, 0, 0, 0.20);
@@ -359,6 +372,42 @@
             color: var(--journey-inactive-gray);
         }
 
+
+        /* Play the entrance when the Journey cards mount. Keep their grid in place. */
+        @media (prefers-reduced-motion: no-preference) {
+            .st-key-journey_forge_card,
+            .st-key-journey_dream_card,
+            .st-key-journey_surprise_card {
+                animation: journey-card-enter 360ms ease-out both;
+            }
+
+            .st-key-journey_dream_card { animation-delay: 55ms; }
+            .st-key-journey_surprise_card { animation-delay: 110ms; }
+
+            @keyframes journey-card-enter {
+                from { opacity: 0; transform: translateY(12px); }
+                to { opacity: 1; transform: none; }
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .st-key-journey_forge_card,
+            .st-key-journey_dream_card,
+            .st-key-journey_surprise_card,
+            .journey-description,
+            .journey-card-rule {
+                transition: none;
+            }
+        }
+
+        @media (hover: none) {
+            .journey-description {
+                opacity: 1;
+                visibility: visible;
+                max-height: 90px;
+                transform: none;
+            }
+        }
 
         </style>
         

@@ -189,7 +189,7 @@ body {
           padding-bottom:0 !important;
       }
       .st-key-blueprint_workspace_top { position:fixed !important; z-index:1000000 !important; top:0 !important; left:0 !important; right:0 !important; width:100vw !important; height:190px !important; min-height:190px !important; max-height:190px !important; padding:28px clamp(24px,4vw,64px) 14px !important; box-sizing:border-box !important; overflow:visible !important; background:#080b11 !important; }
-      .st-key-blueprint_workspace_top > [data-testid="stVerticalBlock"] { gap:0 !important; overflow:visible !important; }
+      :is(.st-key-blueprint_workspace_top > [data-testid="stVerticalBlock"], .st-key-blueprint_workspace_top[data-testid="stVerticalBlock"]) { gap:0 !important; overflow:visible !important; }
       .st-key-blueprint_workspace_top [data-testid="stElementContainer"] { overflow:visible !important; }
       .st-key-blueprint_workspace_top .app-navigation-spacer { height:40px !important; }
       .st-key-blueprint_topbar { scroll-margin-top:205px !important; }
@@ -198,7 +198,7 @@ body {
       .st-key-blueprint_topbar { position:relative; width:100%; min-height:0; box-sizing:border-box; margin:var(--fable-workspace-content-offset, 140px) 0 0 !important; padding:22px 28px; overflow:hidden; border:1px solid rgba(184,154,98,.36); border-radius:13px; background:linear-gradient(110deg,rgba(214,183,126,.085) 0%,rgba(214,183,126,.035) 34%,transparent 68%),#0c1118; box-shadow:inset 0 0 38px rgba(214,183,126,.025); }
       .st-key-blueprint_topbar::before { content:""; position:absolute; top:0; left:0; width:12px; height:12px; box-sizing:border-box; border-top:2px solid rgba(214,183,126,.76); border-left:2px solid rgba(214,183,126,.76); border-radius:12px 0 0 0; pointer-events:none; }
       .st-key-blueprint_topbar::after { content:""; position:absolute; top:0; right:0; left:0; height:2px; background:linear-gradient(90deg,rgba(214,183,126,.76) 0%,rgba(214,183,126,.72) 24%,rgba(214,183,126,.5) 52%,rgba(214,183,126,.28) 78%,rgba(214,183,126,.1) 94%,transparent 100%); pointer-events:none; }
-      .st-key-blueprint_topbar > [data-testid="stVerticalBlock"] { gap:0 !important; }
+      :is(.st-key-blueprint_topbar > [data-testid="stVerticalBlock"], .st-key-blueprint_topbar[data-testid="stVerticalBlock"]) { gap:0 !important; }
       .st-key-blueprint_topbar [data-testid="stHorizontalBlock"] { display:flex !important; align-items:center !important; gap:16px !important; width:100%; }
       .st-key-blueprint_topbar [data-testid="column"] { display:flex; flex-direction:column; justify-content:center !important; min-width:0; align-self:stretch; }
       .st-key-blueprint_topbar [data-testid="column"]:nth-child(1) { flex:1 1 0% !important; }
@@ -218,19 +218,16 @@ body {
       /* Keep nonvisual Blueprint scripts out of the page's vertical flow. */
       [data-testid="stElementContainer"]:has(.st-key-blueprint_render_ready_helper),
       [data-testid="stElementContainer"]:has(.st-key-blueprint_source_height_helper),
-      [data-testid="stElementContainer"]:has(.st-key-blueprint_coauthor_height_helper),
       [data-testid="stElementContainer"]:has(.st-key-blueprint_scroll_helper),
       [data-testid="stElementContainer"]:has(.st-key-blueprint_studio_scroll_helper),
       [data-testid="stElementContainer"]:has(.st-key-blueprint_overview_scroll_helper) { position:fixed !important; top:0 !important; left:0 !important; width:1px !important; height:1px !important; min-width:1px !important; min-height:0 !important; max-width:1px !important; max-height:1px !important; margin:0 !important; padding:0 !important; overflow:hidden !important; opacity:0 !important; pointer-events:none !important; z-index:-1 !important; }
       .st-key-blueprint_render_ready_helper,
       .st-key-blueprint_source_height_helper,
-      .st-key-blueprint_coauthor_height_helper,
       .st-key-blueprint_scroll_helper,
       .st-key-blueprint_studio_scroll_helper,
       .st-key-blueprint_overview_scroll_helper { position:fixed !important; top:0 !important; left:0 !important; width:1px !important; height:1px !important; min-width:1px !important; min-height:0 !important; max-width:1px !important; max-height:1px !important; margin:0 !important; padding:0 !important; overflow:hidden !important; opacity:0 !important; pointer-events:none !important; z-index:-1 !important; }
       .st-key-blueprint_render_ready_helper iframe,
       .st-key-blueprint_source_height_helper iframe,
-      .st-key-blueprint_coauthor_height_helper iframe,
       .st-key-blueprint_scroll_helper iframe,
       .st-key-blueprint_studio_scroll_helper iframe,
       .st-key-blueprint_overview_scroll_helper iframe { display:block !important; width:1px !important; height:1px !important; border:0 !important; }
@@ -277,7 +274,7 @@ body {
       .blueprint-map-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px; margin-bottom:16px; }
       div[data-testid="stHorizontalBlock"]:has(.st-key-blueprint_group_seed) { align-items:stretch; gap:16px !important; }
       div[data-testid="stHorizontalBlock"]:has(.st-key-blueprint_group_seed) > div[data-testid="column"] { display:flex; align-items:stretch; }
-      .st-key-blueprint_group_seed > [data-testid="stVerticalBlock"], .st-key-blueprint_group_world > [data-testid="stVerticalBlock"], .st-key-blueprint_group_arc > [data-testid="stVerticalBlock"] { gap:16px !important; }
+      :is(.st-key-blueprint_group_seed > [data-testid="stVerticalBlock"], .st-key-blueprint_group_seed[data-testid="stVerticalBlock"]), :is(.st-key-blueprint_group_world > [data-testid="stVerticalBlock"], .st-key-blueprint_group_world[data-testid="stVerticalBlock"]), :is(.st-key-blueprint_group_arc > [data-testid="stVerticalBlock"], .st-key-blueprint_group_arc[data-testid="stVerticalBlock"]) { gap:16px !important; }
       .st-key-blueprint_group_seed, .st-key-blueprint_group_world, .st-key-blueprint_group_arc { position:relative; min-width:0; width:100%; height:100%; box-sizing:border-box; display:flex; flex-direction:column; padding:16px; border:1px solid rgba(184,154,98,.24); border-radius:12px; background:#0c1118; }
       .blueprint-group-head { position:relative; display:flex; align-items:center; gap:11px; padding:14px 16px 13px; margin:-16px -16px 0; border:0; border-bottom:0; border-radius:11px 11px 0 0; overflow:hidden; background:none; }
       .blueprint-group-head::before { content:""; position:absolute; top:0; left:0; width:12px; height:12px; box-sizing:border-box; border-top:2px solid rgba(214,183,126,.76); border-left:2px solid rgba(214,183,126,.76); border-radius:11px 0 0 0; }
@@ -306,9 +303,9 @@ body {
           background: #151B25 !important;
           background-image: none !important;
       }
-      [class*="st-key-blueprint_item_title"] [data-testid="stButton"] button [data-testid="stMarkdownContainer"], [class*="st-key-blueprint_item_synopsis"] [data-testid="stButton"] button [data-testid="stMarkdownContainer"], [class*="st-key-blueprint_item_genre"] [data-testid="stButton"] button [data-testid="stMarkdownContainer"], [class*="st-key-blueprint_item_world"] [data-testid="stButton"] button [data-testid="stMarkdownContainer"], [class*="st-key-blueprint_item_main_characters"] [data-testid="stButton"] button [data-testid="stMarkdownContainer"], [class*="st-key-blueprint_item_atmosphere"] [data-testid="stButton"] button [data-testid="stMarkdownContainer"], [class*="st-key-blueprint_item_main_conflict"] [data-testid="stButton"] button [data-testid="stMarkdownContainer"], [class*="st-key-blueprint_item_plot_outline"] [data-testid="stButton"] button [data-testid="stMarkdownContainer"], [class*="st-key-blueprint_item_story_direction"] [data-testid="stButton"] button [data-testid="stMarkdownContainer"] { width:100%; height:100%; display:flex; flex-direction:column; align-items:flex-start; text-align:left; }
-      [class*="st-key-blueprint_item_title"] [data-testid="stButton"] button p, [class*="st-key-blueprint_item_synopsis"] [data-testid="stButton"] button p, [class*="st-key-blueprint_item_genre"] [data-testid="stButton"] button p, [class*="st-key-blueprint_item_world"] [data-testid="stButton"] button p, [class*="st-key-blueprint_item_main_characters"] [data-testid="stButton"] button p, [class*="st-key-blueprint_item_atmosphere"] [data-testid="stButton"] button p, [class*="st-key-blueprint_item_main_conflict"] [data-testid="stButton"] button p, [class*="st-key-blueprint_item_plot_outline"] [data-testid="stButton"] button p, [class*="st-key-blueprint_item_story_direction"] [data-testid="stButton"] button p { margin:0; text-align:left; }
-      [class*="st-key-blueprint_item_title"] [data-testid="stButton"] button p:first-child, [class*="st-key-blueprint_item_synopsis"] [data-testid="stButton"] button p:first-child, [class*="st-key-blueprint_item_genre"] [data-testid="stButton"] button p:first-child, [class*="st-key-blueprint_item_world"] [data-testid="stButton"] button p:first-child, [class*="st-key-blueprint_item_main_characters"] [data-testid="stButton"] button p:first-child, [class*="st-key-blueprint_item_atmosphere"] [data-testid="stButton"] button p:first-child, [class*="st-key-blueprint_item_main_conflict"] [data-testid="stButton"] button p:first-child, [class*="st-key-blueprint_item_plot_outline"] [data-testid="stButton"] button p:first-child, [class*="st-key-blueprint_item_story_direction"] [data-testid="stButton"] button p:first-child { margin-bottom:12px; color:#E9D9BD; font:600 16px Georgia,serif; }
+      .st-key-blueprint_overview [class*="st-key-blueprint_item_"] button [data-testid="stMarkdownContainer"] { width:100%; display:flex; flex-direction:column; align-items:flex-start; gap:clamp(6px,1dvh,12px); text-align:left; }
+      .st-key-blueprint_overview [class*="st-key-blueprint_item_"] button [data-testid="stMarkdownContainer"] > p { margin:0 !important; text-align:left; }
+      [class*="st-key-blueprint_item_title"] [data-testid="stButton"] button p:first-child, [class*="st-key-blueprint_item_synopsis"] [data-testid="stButton"] button p:first-child, [class*="st-key-blueprint_item_genre"] [data-testid="stButton"] button p:first-child, [class*="st-key-blueprint_item_world"] [data-testid="stButton"] button p:first-child, [class*="st-key-blueprint_item_main_characters"] [data-testid="stButton"] button p:first-child, [class*="st-key-blueprint_item_atmosphere"] [data-testid="stButton"] button p:first-child, [class*="st-key-blueprint_item_main_conflict"] [data-testid="stButton"] button p:first-child, [class*="st-key-blueprint_item_plot_outline"] [data-testid="stButton"] button p:first-child, [class*="st-key-blueprint_item_story_direction"] [data-testid="stButton"] button p:first-child { color:#E9D9BD; font:600 16px Georgia,serif; }
       [class*="st-key-blueprint_item_title"] [data-testid="stButton"] button p:nth-child(2), [class*="st-key-blueprint_item_synopsis"] [data-testid="stButton"] button p:nth-child(2), [class*="st-key-blueprint_item_genre"] [data-testid="stButton"] button p:nth-child(2), [class*="st-key-blueprint_item_world"] [data-testid="stButton"] button p:nth-child(2), [class*="st-key-blueprint_item_main_characters"] [data-testid="stButton"] button p:nth-child(2), [class*="st-key-blueprint_item_atmosphere"] [data-testid="stButton"] button p:nth-child(2), [class*="st-key-blueprint_item_main_conflict"] [data-testid="stButton"] button p:nth-child(2), [class*="st-key-blueprint_item_plot_outline"] [data-testid="stButton"] button p:nth-child(2), [class*="st-key-blueprint_item_story_direction"] [data-testid="stButton"] button p:nth-child(2) { color:#D6B77E; font:700 8px Arial,sans-serif; letter-spacing:1.15px; }
       [class*="st-key-blueprint_item_"] [data-testid="stElementContainer"]:has(.blueprint-item-status-marker) { display:none !important; }
       /* Match the exact status glyphs used in the Concept sidebar:
@@ -325,18 +322,18 @@ body {
           background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2012%2012%22%3E%3Cpath%20d%3D%22M9.6%204.1A4.1%204.1%200%201%200%2010%207%22%20fill%3D%22none%22%20stroke%3D%22%23E5C98F%22%20stroke-width%3D%221.45%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3Cpath%20d%3D%22M9.6%201.5v2.8H6.8%22%20fill%3D%22none%22%20stroke%3D%22%23E5C98F%22%20stroke-width%3D%221.45%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3C%2Fsvg%3E");
       }
       [class*="st-key-blueprint_item_"]:has(.blueprint-item-status-marker--draft) [data-testid="stButton"] button p:nth-child(2)::first-letter { color:#E47777; }
-      [class*="st-key-blueprint_item_title"] [data-testid="stButton"] button p:last-child, [class*="st-key-blueprint_item_synopsis"] [data-testid="stButton"] button p:last-child, [class*="st-key-blueprint_item_genre"] [data-testid="stButton"] button p:last-child, [class*="st-key-blueprint_item_world"] [data-testid="stButton"] button p:last-child, [class*="st-key-blueprint_item_main_characters"] [data-testid="stButton"] button p:last-child, [class*="st-key-blueprint_item_atmosphere"] [data-testid="stButton"] button p:last-child, [class*="st-key-blueprint_item_main_conflict"] [data-testid="stButton"] button p:last-child, [class*="st-key-blueprint_item_plot_outline"] [data-testid="stButton"] button p:last-child, [class*="st-key-blueprint_item_story_direction"] [data-testid="stButton"] button p:last-child { margin-top:auto; color:rgba(224,214,196,.68); font:12px/1.45 Georgia,serif; }
+      [class*="st-key-blueprint_item_title"] [data-testid="stButton"] button p:last-child, [class*="st-key-blueprint_item_synopsis"] [data-testid="stButton"] button p:last-child, [class*="st-key-blueprint_item_genre"] [data-testid="stButton"] button p:last-child, [class*="st-key-blueprint_item_world"] [data-testid="stButton"] button p:last-child, [class*="st-key-blueprint_item_main_characters"] [data-testid="stButton"] button p:last-child, [class*="st-key-blueprint_item_atmosphere"] [data-testid="stButton"] button p:last-child, [class*="st-key-blueprint_item_main_conflict"] [data-testid="stButton"] button p:last-child, [class*="st-key-blueprint_item_plot_outline"] [data-testid="stButton"] button p:last-child, [class*="st-key-blueprint_item_story_direction"] [data-testid="stButton"] button p:last-child { color:rgba(224,214,196,.68); font:12px/1.45 Georgia,serif; }
       .blueprint-workbench { display:grid; grid-template-columns:minmax(0,2.07fr) minmax(260px,1fr); gap:14px; align-items:stretch; }
       .st-key-blueprint_editor, .st-key-blueprint_context { position:relative; min-width:0; padding:22px; border:1px solid rgba(184,154,98,.28); border-radius:13px; background:#0c1118; }
       .st-key-blueprint_editor { position:relative; display:flex; flex-direction:column; height:100% !important; min-height:540px !important; max-height:none !important; box-sizing:border-box; overflow:visible !important; scroll-margin-top:clamp(225px,26vh,280px); }
-      .st-key-blueprint_editor > [data-testid="stVerticalBlock"] { display:flex; flex:1 1 auto; flex-direction:column; height:100% !important; min-height:540px !important; overflow:visible !important; }
+      :is(.st-key-blueprint_editor > [data-testid="stVerticalBlock"], .st-key-blueprint_editor[data-testid="stVerticalBlock"]) { display:flex; flex:1 1 auto; flex-direction:column; height:100% !important; min-height:540px !important; overflow:visible !important; }
       .st-key-blueprint_editor::before { content:none; }
-      .st-key-blueprint_editor > [data-testid="stVerticalBlock"] > [data-testid="stElementContainer"]:has([data-testid="stTextArea"]) { display:flex; flex:1 1 0% !important; flex-direction:column; min-height:0 !important; }
-      .st-key-blueprint_editor > [data-testid="stVerticalBlock"] > [data-testid="stElementContainer"]:has([data-testid="stHorizontalBlock"]:has(button, .blueprint-locked-action)) { display:flex; flex:1 1 0% !important; flex-direction:column; justify-content:center; min-height:0; margin-top:0 !important; }
+      :is(.st-key-blueprint_editor > [data-testid="stVerticalBlock"], .st-key-blueprint_editor[data-testid="stVerticalBlock"]) > [data-testid="stElementContainer"]:has([data-testid="stTextArea"]) { display:flex; flex:1 1 0% !important; flex-direction:column; min-height:0 !important; }
+      :is(.st-key-blueprint_editor > [data-testid="stVerticalBlock"], .st-key-blueprint_editor[data-testid="stVerticalBlock"]) > [data-testid="stElementContainer"]:has([data-testid="stHorizontalBlock"]:has(button, .blueprint-locked-action)) { display:flex; flex:1 1 0% !important; flex-direction:column; justify-content:center; min-height:0; margin-top:0 !important; }
       .st-key-blueprint_editor [data-testid="stTextArea"] { display:flex; flex:1 1 0% !important; flex-direction:column; height:100% !important; min-height:0 !important; }
       .st-key-blueprint_editor [data-testid="stTextArea"] [data-baseweb="textarea"] { display:flex; flex:1 1 0% !important; height:100% !important; min-height:0 !important; overflow:hidden; border:0 !important; border-radius:8px !important; outline:0 !important; box-shadow:none !important; background:transparent !important; }
       .st-key-blueprint_editor [data-testid="stTextArea"] [data-baseweb="textarea"]:focus-within { border:0 !important; outline:0 !important; box-shadow:none !important; }
-      .st-key-blueprint_editor [data-testid="stHorizontalBlock"]:has(button, .blueprint-locked-action) { flex:0 0 auto !important; margin-top:0 !important; transform:translateY(11px) !important; }
+      .st-key-blueprint_editor [data-testid="stHorizontalBlock"]:has(button, .blueprint-locked-action) { flex:0 0 auto !important; margin-top:0 !important; }
       div[data-testid="stHorizontalBlock"]:has(.st-key-blueprint_context) { align-items:stretch !important; gap:16px !important; }
       div[data-testid="stHorizontalBlock"]:has(.st-key-blueprint_context) > div[data-testid="column"] { display:flex; align-items:stretch; align-self:stretch; }
       div[data-testid="stHorizontalBlock"]:has(.st-key-blueprint_context) > div[data-testid="column"] > [data-testid="stVerticalBlock"] { height:100%; min-height:100%; display:flex; flex:1 1 auto; flex-direction:column; align-items:stretch; }
@@ -352,7 +349,7 @@ body {
           box-sizing:border-box !important;
           overflow:hidden !important;
       }
-      .st-key-blueprint_context > [data-testid="stVerticalBlock"] {
+      :is(.st-key-blueprint_context > [data-testid="stVerticalBlock"], .st-key-blueprint_context[data-testid="stVerticalBlock"]) {
           display:flex !important;
           height:100% !important;
           min-height:0 !important;
@@ -399,20 +396,20 @@ body {
           align-self:flex-start !important;
           overflow:visible !important;
       }
-      .st-key-blueprint_editor > [data-testid="stVerticalBlock"] {
+      :is(.st-key-blueprint_editor > [data-testid="stVerticalBlock"], .st-key-blueprint_editor[data-testid="stVerticalBlock"]) {
           height:auto !important;
           min-height:540px !important;
           max-height:none !important;
           overflow:visible !important;
       }
       .st-key-blueprint_context .st-key-blueprint_refining_status { display:none !important; }
-      .st-key-blueprint_context > [data-testid="stVerticalBlock"] > [data-testid="stElementContainer"]:has(.st-key-blueprint_refining_status) { display:none !important; }
+      :is(.st-key-blueprint_context > [data-testid="stVerticalBlock"], .st-key-blueprint_context[data-testid="stVerticalBlock"]) > [data-testid="stElementContainer"]:has(.st-key-blueprint_refining_status) { display:none !important; }
       .st-key-blueprint_context:has(.blueprint-refining-status) [data-testid="stChatInput"] { display:flex !important; align-items:center; justify-content:center; gap:9px; width:max-content !important; max-width:100% !important; min-width:0 !important; height:40px; min-height:40px; margin:0 auto !important; padding:8px 14px; overflow:visible; border:1px solid rgba(214,183,126,.4) !important; border-radius:999px !important; background:rgba(12,16,23,.96) !important; box-shadow:0 4px 15px rgba(0,0,0,.2) !important; color:#E0D6C4; }
       .st-key-blueprint_context:has(.blueprint-refining-status) [data-testid="stChatInput"] textarea, .st-key-blueprint_context:has(.blueprint-refining-status) [data-testid="stChatInput"] button, .st-key-blueprint_context:has(.blueprint-refining-status) [data-testid="stChatInput"] [data-baseweb="textarea"], .st-key-blueprint_context:has(.blueprint-refining-status) [data-testid="stChatInput"] [data-baseweb="base-input"] { display:none !important; }
       .st-key-blueprint_context:has(.blueprint-refining-status) [data-testid="stChatInput"]::before { content:""; display:block; flex:0 0 14px; width:14px; height:14px; border:2px solid rgba(214,183,126,.25); border-top-color:#D6B77E; border-right-color:#D6B77E; border-radius:50%; animation:blueprint-refining-spin .8s linear infinite; }
       .st-key-blueprint_context:has(.blueprint-refining-status) [data-testid="stChatInput"]::after { content:"Refining…"; display:block; color:#E0D6C4; font:12px/1.2 Georgia,serif; white-space:nowrap; }
-      .st-key-blueprint_context > [data-testid="stVerticalBlock"] { display:flex; flex:1 1 auto; flex-direction:column; gap:18.5px !important; min-width:0; min-height:0; width:100%; height:100% !important; overflow-y:auto !important; }
-      .st-key-blueprint_context > [data-testid="stVerticalBlock"] > [data-testid="stElementContainer"] { flex:0 0 auto; }
+      :is(.st-key-blueprint_context > [data-testid="stVerticalBlock"], .st-key-blueprint_context[data-testid="stVerticalBlock"]) { display:flex; flex:1 1 auto; flex-direction:column; gap:18.5px !important; min-width:0; min-height:0; width:100%; height:100% !important; overflow-y:auto !important; }
+      :is(.st-key-blueprint_context > [data-testid="stVerticalBlock"], .st-key-blueprint_context[data-testid="stVerticalBlock"]) > [data-testid="stElementContainer"] { flex:0 0 auto; }
       .st-key-blueprint_context [data-testid="stElementContainer"] { min-width:0 !important; width:100% !important; box-sizing:border-box !important; }
       .st-key-blueprint_context [data-testid="stElementContainer"]:has(.st-key-blueprint_source), .st-key-blueprint_context [data-testid="stElementContainer"]:has(.blueprint-source) { display:flex; flex:0 0 370px !important; flex-direction:column; height:370px !important; min-height:370px !important; max-height:370px !important; overflow:hidden; }
             .st-key-blueprint_context [data-testid="stButton"] { min-width:0 !important; width:100% !important; max-width:100% !important; }
@@ -451,7 +448,7 @@ body {
       @keyframes blueprint-refining-spin { to { transform:rotate(360deg); } }
       @media(prefers-reduced-motion:reduce) { .blueprint-refining-ring { animation-duration:2.4s; } }
       .blueprint-source, .st-key-blueprint_source { display:flex; flex:0 0 370px !important; flex-direction:column; width:100%; height:370px !important; min-height:370px !important; max-height:370px !important; overflow-y:auto; box-sizing:border-box; margin:0; padding:19px 17px 15px; border:0; border-radius:8px !important; background:#252630; color:#CFC3B0; font:14px/1.6 Georgia,serif; white-space:pre-wrap; overflow-wrap:anywhere; }
-      .st-key-blueprint_source > [data-testid="stVerticalBlock"] { flex:1 1 auto; min-height:0 !important; height:100% !important; max-height:100% !important; overflow-y:auto; }
+      :is(.st-key-blueprint_source > [data-testid="stVerticalBlock"], .st-key-blueprint_source[data-testid="stVerticalBlock"]) { flex:1 1 auto; min-height:0 !important; height:100% !important; max-height:100% !important; overflow-y:auto; }
       .st-key-blueprint_source p { margin:0; color:#CFC3B0; font:14px/1.6 Georgia,serif; }
       .blueprint-section-meta { position:relative; display:flex; justify-content:space-between; align-items:center; gap:20px; min-height:98px; box-sizing:border-box; margin:-22px -22px 0; padding:18px 22px 16px 24px; overflow:hidden; border-bottom:0; border-radius:12px 12px 0 0; background:none; box-shadow:none; }
       .blueprint-section-meta::before { content:""; position:absolute; top:0; left:0; width:12px; height:12px; box-sizing:border-box; border-top:2px solid rgba(214,183,126,.76); border-left:2px solid rgba(214,183,126,.76); border-radius:12px 0 0 0; }
@@ -468,7 +465,7 @@ body {
       .st-key-blueprint_approval { background:#0c1118; }
       .st-key-blueprint_approval::before { content:""; position:absolute; top:0; left:0; width:12px; height:12px; box-sizing:border-box; border-top:2px solid rgba(214,183,126,.76); border-left:2px solid rgba(214,183,126,.76); border-radius:12px 0 0 0; }
       .st-key-blueprint_approval::after { content:""; position:absolute; top:0; right:0; left:0; height:2px; background:linear-gradient(90deg,rgba(214,183,126,.76) 0%,rgba(214,183,126,.72) 24%,rgba(214,183,126,.5) 52%,rgba(214,183,126,.28) 78%,rgba(214,183,126,.1) 94%,transparent 100%); }
-      .st-key-blueprint_approval > [data-testid="stVerticalBlock"] { width:100%; min-height:0; display:flex; flex-direction:column; justify-content:center; }
+      :is(.st-key-blueprint_approval > [data-testid="stVerticalBlock"], .st-key-blueprint_approval[data-testid="stVerticalBlock"]) { width:100%; min-height:0; display:flex; flex-direction:column; justify-content:center; }
       .st-key-blueprint_approval [data-testid="stHorizontalBlock"] { display:flex !important; align-items:center !important; gap:16px !important; width:100%; }
       .st-key-blueprint_approval [data-testid="column"] { min-width:0; display:flex; flex-direction:column; justify-content:center !important; align-self:stretch; }
       .st-key-blueprint_approval [data-testid="column"]:nth-child(1) { flex:1 1 0% !important; }
@@ -494,18 +491,17 @@ body {
         .blueprint-approval-subtitle { white-space:normal; }
         .blueprint-approval-ready { margin-right:0; }
         .blueprint-approval-progress { width:100%; margin-right:0; }
-        .st-key-blueprint_context > [data-testid="stVerticalBlock"] { gap:16px !important; }
+        :is(.st-key-blueprint_context > [data-testid="stVerticalBlock"], .st-key-blueprint_context[data-testid="stVerticalBlock"]) { gap:16px !important; }
         .blueprint-map-grid { grid-template-columns:1fr; gap:16px; }
         .st-key-blueprint_group_seed, .st-key-blueprint_group_world, .st-key-blueprint_group_arc { padding:15px; }
         .blueprint-group-head { margin:-15px -15px 0; }
         .blueprint-workbench { grid-template-columns:1fr; }
         .st-key-blueprint_editor { height:auto !important; min-height:0 !important; max-height:none !important; flex:0 0 auto !important; overflow:visible !important; }
-        .st-key-blueprint_editor > [data-testid="stVerticalBlock"] { height:auto !important; min-height:0 !important; overflow:visible !important; }
+        :is(.st-key-blueprint_editor > [data-testid="stVerticalBlock"], .st-key-blueprint_editor[data-testid="stVerticalBlock"]) { height:auto !important; min-height:0 !important; overflow:visible !important; }
         .st-key-blueprint_editor [data-testid="stElementContainer"]:has([data-testid="stTextArea"]), .st-key-blueprint_editor [data-testid="stTextArea"] { flex:0 0 auto; min-height:0; }
         .st-key-blueprint_editor [data-testid="stTextArea"] textarea { height:220px !important; min-height:220px; }
         .st-key-blueprint_editor [data-testid="stTextArea"] [data-baseweb="textarea"] { flex:0 0 auto; min-height:0; }
-      .st-key-blueprint_editor [data-testid="stHorizontalBlock"]:has(button, .blueprint-locked-action) { margin-top:0 !important; transform:none !important; }
-        .st-key-blueprint_editor > [data-testid="stVerticalBlock"] > [data-testid="stElementContainer"]:has([data-testid="stHorizontalBlock"]:has(button, .blueprint-locked-action)) { flex:0 0 auto !important; justify-content:flex-start; margin-top:0 !important; }
+        :is(.st-key-blueprint_editor > [data-testid="stVerticalBlock"], .st-key-blueprint_editor[data-testid="stVerticalBlock"]) > [data-testid="stElementContainer"]:has([data-testid="stHorizontalBlock"]:has(button, .blueprint-locked-action)) { flex:0 0 auto !important; justify-content:flex-start; margin-top:0 !important; }
         .st-key-blueprint_editor div[data-testid="stHorizontalBlock"]:has(.st-key-blueprint_overview_action) { flex-direction:column; align-items:stretch !important; gap:10px !important; }
         .st-key-blueprint_editor div[data-testid="stHorizontalBlock"]:has(.st-key-blueprint_overview_action) > [data-testid="column"] { width:100% !important; flex:0 0 100% !important; }
         div[data-testid="stHorizontalBlock"]:has(.st-key-blueprint_context) > div[data-testid="column"] > [data-testid="stVerticalBlock"] { height:auto; min-height:0; }
@@ -522,7 +518,7 @@ body {
         .st-key-blueprint_studio_action [data-testid="stButton"] button { width:100% !important; }
         .blueprint-summary { min-width:0; justify-content:flex-start; }
         .blueprint-summary strong { text-align:left; }
-        .st-key-blueprint_approval > [data-testid="stVerticalBlock"] { min-height:0; }
+        :is(.st-key-blueprint_approval > [data-testid="stVerticalBlock"], .st-key-blueprint_approval[data-testid="stVerticalBlock"]) { min-height:0; }
         .st-key-blueprint_approval [data-testid="stHorizontalBlock"] { flex-direction:column; align-items:stretch !important; gap:16px !important; }
         .st-key-blueprint_approval .blueprint-approval-copy:has(.blueprint-approval-progress) { left:0 !important; }
         .st-key-blueprint_topbar .blueprint-approval-copy:has(.blueprint-approval-progress) { left:0 !important; }
@@ -662,7 +658,7 @@ body {
           flex:0 0 var(--blueprint-workbench-height) !important;
           box-sizing:border-box !important;
         }
-        body:has(.st-key-blueprint_workspace_top) .st-key-blueprint_editor > [data-testid="stVerticalBlock"],
+        body:has(.st-key-blueprint_workspace_top) :is(.st-key-blueprint_editor > [data-testid="stVerticalBlock"], .st-key-blueprint_editor[data-testid="stVerticalBlock"]),
         body:has(.st-key-blueprint_workspace_top) .st-key-blueprint_context > [data-testid="stVerticalBlock"] {
           height:100% !important;
           min-height:0 !important;
@@ -689,9 +685,12 @@ body {
         body:has(.st-key-blueprint_workspace_top) .st-key-blueprint_editor [data-testid="stTextArea"] textarea {
           min-height:280px !important;
         }
-        /* Match the editor field and action spacing to fullscreen while
-           keeping the overall workbench sized for the browser viewport. */
-        html:not(.fable-app-fullscreen) body:has(.st-key-blueprint_workspace_top) .st-key-blueprint_editor > [data-testid="stVerticalBlock"] > [data-testid="stElementContainer"]:has([data-testid="stTextArea"]) {
+      }
+
+      /* Preserve the editor's minimum working space when the two panels
+         cannot each fit in one viewport. */
+      @media screen and (min-width:981px) and (max-height:799px) {
+        html:not(.fable-app-fullscreen) body:has(.st-key-blueprint_workspace_top) :is(.st-key-blueprint_editor > [data-testid="stVerticalBlock"], .st-key-blueprint_editor[data-testid="stVerticalBlock"]) > [data-testid="stElementContainer"]:has([data-testid="stTextArea"]) {
           flex:0 0 280px !important;
           min-height:280px !important;
         }
@@ -707,9 +706,6 @@ body {
           height:280px !important;
           min-height:280px !important;
           max-height:280px !important;
-        }
-        html:not(.fable-app-fullscreen) body:has(.st-key-blueprint_workspace_top) .st-key-blueprint_editor [data-testid="stHorizontalBlock"]:has(.st-key-blueprint_overview_action) {
-          transform:translateY(11px) !important;
         }
       }
 
@@ -740,7 +736,7 @@ body {
 
 /* Remove only the wrappers that directly own a floating control or header.
    Keep the content wrapper in flow during Streamlit page transitions. */
-[data-testid="stMainBlockContainer"] [data-testid="stVerticalBlockBorderWrapper"]:has(
+[data-testid="stMainBlockContainer"] :is([data-testid="stVerticalBlockBorderWrapper"], [data-testid="stLayoutWrapper"]):has(
     > :is(.st-key-app_layout_preload, .st-key-app_fullscreen_control, .st-key-app_refresh_button_system,
           .st-key-blueprint_workspace_top, .st-key-studio_workspace_top),
     > div > :is(.st-key-app_layout_preload, .st-key-app_fullscreen_control, .st-key-app_refresh_button_system,
@@ -810,21 +806,21 @@ html:root body:has(.st-key-blueprint_overview) [data-testid="stMainBlockContaine
     scroll-margin-bottom: var(--fable-stage-bottom-gap);
 }
 
-[data-testid="stVerticalBlockBorderWrapper"]:has(> div > .st-key-blueprint_approval) {
+:is([data-testid="stVerticalBlockBorderWrapper"], [data-testid="stLayoutWrapper"]):has(> div > .st-key-blueprint_approval, > .st-key-blueprint_approval) {
     padding-bottom: var(--fable-stage-bottom-gap);
 }
 
 /* Scope Concept's layout-only siblings to its active page. */
 body:has(.st-key-concept_workspace_top):not(.fable-blueprint-transition):not(:has(.st-key-blueprint_workspace_top, .st-key-studio_workspace_top))
     [data-testid="stMainBlockContainer"] [data-testid="stVerticalBlock"] >
-    :has(~ [data-testid="stVerticalBlockBorderWrapper"] > div > .st-key-concept_workspace):not(.st-key-app_refresh_button),
+    :has(~ :is([data-testid="stVerticalBlockBorderWrapper"], [data-testid="stLayoutWrapper"]) > div > .st-key-concept_workspace):not(.st-key-app_refresh_button),
 body:has(.st-key-concept_workspace_top):not(.fable-blueprint-transition):not(:has(.st-key-blueprint_workspace_top, .st-key-studio_workspace_top))
-    [data-testid="stMainBlockContainer"] [data-testid="stVerticalBlockBorderWrapper"]:has(> div > .st-key-concept_workspace)
-    ~ :is([data-testid="stElementContainer"], [data-testid="stVerticalBlockBorderWrapper"]) {
+    [data-testid="stMainBlockContainer"] :is([data-testid="stVerticalBlockBorderWrapper"], [data-testid="stLayoutWrapper"]):has(> div > .st-key-concept_workspace, > .st-key-concept_workspace)
+    ~ :is([data-testid="stElementContainer"], :is([data-testid="stVerticalBlockBorderWrapper"], [data-testid="stLayoutWrapper"])) {
     position: absolute !important;
 }
 
-.st-key-concept_workspace[data-testid] > [data-testid="stVerticalBlock"] {
+:is(.st-key-concept_workspace[data-testid] > [data-testid="stVerticalBlock"], .st-key-concept_workspace[data-testid][data-testid="stVerticalBlock"]) {
     gap: 0 !important;
 }
 
@@ -843,13 +839,16 @@ html:not(.fable-app-fullscreen) body:has(.st-key-concept_workspace_top) .st-key-
 }
 
 /* Blueprint's layout scripts follow the approval card and render no UI. */
-[data-testid="stMainBlockContainer"] [data-testid="stVerticalBlockBorderWrapper"]:has(
-    > div > :is(.st-key-blueprint_coauthor_height_helper, .st-key-blueprint_render_ready_helper,
+[data-testid="stMainBlockContainer"] :is([data-testid="stVerticalBlockBorderWrapper"], [data-testid="stLayoutWrapper"]):has(
+    > :is(.st-key-blueprint_render_ready_helper,
+          .st-key-blueprint_overview_scroll_helper, .st-key-blueprint_scroll_helper,
+          .st-key-blueprint_studio_scroll_helper, .st-key-blueprint_view_scroll_helper, .st-key-blueprint_page_scroll_reset),
+    > div > :is(.st-key-blueprint_render_ready_helper,
                 .st-key-blueprint_overview_scroll_helper, .st-key-blueprint_scroll_helper,
                 .st-key-blueprint_studio_scroll_helper, .st-key-blueprint_view_scroll_helper, .st-key-blueprint_page_scroll_reset)
 ),
 body:has(.st-key-blueprint_overview) [data-testid="stMainBlockContainer"]
-    [data-testid="stVerticalBlockBorderWrapper"]:has(> div > .st-key-blueprint_edit_view)
+    :is([data-testid="stVerticalBlockBorderWrapper"], [data-testid="stLayoutWrapper"]):has(> div > .st-key-blueprint_edit_view, > .st-key-blueprint_edit_view)
     ~ [data-testid="stElementContainer"]:has(iframe[height="0"]) {
     position: absolute !important;
 }
@@ -871,31 +870,97 @@ body:has(.st-key-blueprint_edit_view) [data-testid="stMain"] {
     padding-bottom: var(--fable-stage-bottom-gap);
 }
 
-/* The root already adds 16px. Use 48px in total so the last preview card
-   clears the area below the fixed header when the editor is aligned. */
+/* Keep the previews and editor close during scrolling. The root adds 16px. */
 .st-key-blueprint_edit_view {
     margin-top: 32px;
 }
 
-.st-key-blueprint_edit_view [data-testid="stVerticalBlockBorderWrapper"]:has(> div > .st-key-blueprint_approval) {
+.st-key-blueprint_edit_view :is([data-testid="stVerticalBlockBorderWrapper"], [data-testid="stLayoutWrapper"]):has(> div > .st-key-blueprint_approval, > .st-key-blueprint_approval) {
     padding-bottom: 0;
 }
 
-@media (min-width: 1281px) and (min-height: 800px) {
+/* Streamlit wraps button labels in an inline element with its own width. */
+.st-key-blueprint_overview [class*="st-key-blueprint_item_"] button {
+    display: flex !important;
+    justify-content: flex-start !important;
+    align-items: flex-start !important;
+}
+
+.st-key-blueprint_overview [class*="st-key-blueprint_item_"] button > div:has([data-testid="stMarkdownContainer"]),
+.st-key-blueprint_overview [class*="st-key-blueprint_item_"] button > div > span:has([data-testid="stMarkdownContainer"]) {
+    width: 100%;
+    min-width: 0;
+}
+
+/* Reserve space under the 62px BIOS header before the reply starts typing.
+   The two terminal rows size against the card, and only the output scrolls. */
+.st-key-blueprint_context[data-testid="stVerticalBlock"] {
+    overflow: hidden !important;
+}
+
+.st-key-blueprint_context :is([data-testid="stLayoutWrapper"], [data-testid="stVerticalBlockBorderWrapper"]):has([class*="st-key-fable-coauthor-workspace-"]) {
+    position: static !important;
+}
+
+.st-key-blueprint_context [data-testid="stVerticalBlock"][class*="st-key-fable-coauthor-workspace-"] {
+    position: absolute !important;
+    inset: 78px 0 0 !important;
+    height: auto !important;
+    max-height: none !important;
+}
+
+@media (min-width: 981px) {
+    html:root body:has(.st-key-blueprint_edit_view) [data-testid="stMain"],
+    html:root body:has(.st-key-blueprint_edit_view) [data-testid="stAppViewContainer"] {
+        height: 100dvh !important;
+        min-height: 100dvh !important;
+        max-height: 100dvh !important;
+    }
+
+    html:root body:has(.st-key-blueprint_edit_view) [data-testid="stAppViewContainer"] {
+        overflow: hidden !important;
+    }
+}
+
+@media (min-width: 981px) and (min-height: 800px) {
+    body:has(.st-key-blueprint_edit_view) {
+        --blueprint-view-height: calc(100dvh - var(--fable-stage-content-top) - var(--fable-stage-bottom-gap));
+    }
+
     body:has(.st-key-blueprint_edit_view) [data-testid="stMain"] {
         scroll-snap-type: y proximity;
     }
 
+    /* Each view uses the same height beneath the fixed header. */
+    .st-key-blueprint_overview {
+        height: var(--blueprint-view-height);
+    }
+
     .st-key-blueprint_edit_view {
         --blueprint-approval-min-height: 98px;
-        --blueprint-workbench-height: calc(
-            100dvh - var(--fable-stage-content-top) - var(--fable-stage-bottom-gap)
-            - var(--blueprint-approval-min-height) - 16px
-        );
+        --blueprint-workbench-height: calc(var(--blueprint-view-height) - var(--blueprint-approval-min-height) - 16px);
     }
 
     .st-key-blueprint_edit_view .st-key-blueprint_approval {
         min-height: var(--blueprint-approval-min-height);
+    }
+
+    body:has(.st-key-blueprint_workspace_top) .st-key-blueprint_editor [data-testid="stTextArea"] textarea {
+        min-height: 0 !important;
+    }
+
+    .st-key-blueprint_overview > [data-testid="stLayoutWrapper"]:has(> [data-testid="stHorizontalBlock"] .st-key-blueprint_group_seed) {
+        flex: 1 1 0 !important;
+        min-height: 0;
+    }
+
+    .st-key-blueprint_overview [data-testid="stHorizontalBlock"]:has(.st-key-blueprint_group_seed) {
+        height: 100%;
+        min-height: 0;
+    }
+
+    .st-key-blueprint_overview [class*="st-key-blueprint_item_"] [data-testid="stButton"] button {
+        min-height: 0;
     }
 }
 
@@ -925,10 +990,10 @@ body:has(.st-key-blueprint_edit_view) [data-testid="stMain"] {
     }
 
     .st-key-blueprint_overview :is([data-testid="stColumn"], [data-testid="column"]) :is(
-        [data-testid="stVerticalBlock"]:has(> [data-testid="stVerticalBlockBorderWrapper"] > div > [class*="st-key-blueprint_group_"]),
-        div:has(> [data-testid="stVerticalBlock"] > [data-testid="stVerticalBlockBorderWrapper"] > div > [class*="st-key-blueprint_group_"]),
+        [data-testid="stVerticalBlock"]:has(> :is([data-testid="stVerticalBlockBorderWrapper"], [data-testid="stLayoutWrapper"]) > div > [class*="st-key-blueprint_group_"]),
+        div:has(> [data-testid="stVerticalBlock"] > :is([data-testid="stVerticalBlockBorderWrapper"], [data-testid="stLayoutWrapper"]) > div > [class*="st-key-blueprint_group_"]),
         div:has(> [class*="st-key-blueprint_group_"]),
-        [data-testid="stVerticalBlockBorderWrapper"]:has(> div > [class*="st-key-blueprint_group_"])
+        :is([data-testid="stVerticalBlockBorderWrapper"], [data-testid="stLayoutWrapper"]):has(> div > [class*="st-key-blueprint_group_"], > [class*="st-key-blueprint_group_"])
     ) {
         width: 100%;
         height: 100%;
@@ -940,11 +1005,12 @@ body:has(.st-key-blueprint_edit_view) [data-testid="stMain"] {
     }
 
     :is(.st-key-blueprint_group_seed, .st-key-blueprint_group_world, .st-key-blueprint_group_arc)
-        [data-testid="stVerticalBlockBorderWrapper"]:has([class*="st-key-blueprint_item_"]) {
-        flex: 1 0 var(--blueprint-overview-item-height);
+        :is([data-testid="stVerticalBlockBorderWrapper"], [data-testid="stLayoutWrapper"]):has([class*="st-key-blueprint_item_"]) {
+        flex: 1 1 0;
+        min-height: 0;
     }
 
-    .st-key-blueprint_overview [data-testid="stVerticalBlockBorderWrapper"]:has(> div > [class*="st-key-blueprint_item_"]) > div,
+    .st-key-blueprint_overview :is([data-testid="stVerticalBlockBorderWrapper"], [data-testid="stLayoutWrapper"]):has(> div > [class*="st-key-blueprint_item_"], > [class*="st-key-blueprint_item_"]) > div,
     .st-key-blueprint_overview [class*="st-key-blueprint_item_"],
     .st-key-blueprint_overview [class*="st-key-blueprint_item_"] [data-testid="stElementContainer"]:has(button),
     .st-key-blueprint_overview [class*="st-key-blueprint_item_"] [data-testid="stButton"],
@@ -958,5 +1024,23 @@ body:has(.st-key-blueprint_edit_view) [data-testid="stMain"] {
 .journey-coming-soon * {
     cursor: pointer !important;
 }
+
+
+/* Hide native ligature names even while Streamlit is replacing button styles. */
+.st-key-landing_menu button[data-testid] [data-testid="stIconMaterial"] {
+    font-size: 0 !important;
+    flex-shrink: 0 !important;
+}
+.st-key-landing_menu [data-testid="stIconMaterial"]::before {
+    content: var(--fable-home-icon);
+    font: normal 1.25rem/1 "Material Symbols Rounded";
+    letter-spacing: 0;
+    text-transform: none;
+}
+.st-key-landing_continue { --fable-home-icon: "\e037"; }
+.st-key-landing_new_story { --fable-home-icon: "\e65f"; }
+.st-key-landing_load_project { --fable-home-icon: "\e2c8"; }
+.st-key-landing_options { --fable-home-icon: "\e8b8"; }
+.st-key-landing_about { --fable-home-icon: "\e88e"; }
 
 </style>

@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Studio Initialization</title>
+  <link rel="stylesheet" href="entry.css">
+  <script src="reactions.js" defer></script>
+  <script src="entry.js" defer></script>
+</head>
+<body tabindex="-1">
+  <div id="entry-tools" class="entry-tools" hidden>
+    <div class="entry-utilities" role="group" aria-label="Display controls">
+    <button id="fullscreen" class="fable-button fable-button--gold fable-button--icon" type="button" aria-label="Enter full screen"><span class="fable-button__label">⛶</span></button>
+    <button id="refresh" class="fable-button fable-button--gold fable-button--icon" type="button" aria-label="Refresh application"><span class="fable-button__label">↻</span></button>
+    </div>
+  </div>
+  <main id="console" class="st-key-fable-coauthor-workspace-studio-entry" hidden>
+    <header id="agent"></header>
+    <nav class="tabs tars-breadcrumbs" aria-label="TARS screens">
+      <button type="button" id="entry-tab" data-bios-current-tab="studio-initialization" aria-controls="entry" aria-pressed="true">STUDIO INITIALIZATION</button>
+      <button type="button" id="bios-tab" class="bios-toggle" aria-controls="bios" aria-expanded="false">BIOS SETUP</button>
+    </nav>
+    <div id="entry" class="workspace" data-tars-parallel-copy>
+      <div class="panels">
+        <section>
+          <h2 class="channel" data-tars-binary-ignore>AI OUTPUT BIOS // CH_01</h2>
+          <div class="panel" data-tars-binary-region data-tars-copy-column>
+            <h3 class="fable-tars-status">◈ FINAL TRANSMISSION</h3>
+            <div class="transmission-copy">
+              <p id="opening" data-tars-binary-ignore></p>
+              <section class="protocol" aria-labelledby="protocol-title">
+                <h4 id="protocol-title" data-tars-binary-outline>◈ TRANSITION PROTOCOL</h4>
+                <dl data-tars-copy>
+                  <div>
+                    <dt>[01] CONCEPT &amp; BLUEPRINT</dt>
+                    <dd>Both stages become read-only after successful generation.</dd>
+                  </div>
+                  <div>
+                    <dt>[02] NAVIGATION MAP</dt>
+                    <dd>Your original plans remain accessible at any time.</dd>
+                  </div>
+                  <div>
+                    <dt>[03] STUDIO</dt>
+                    <dd>All further story development continues with TARS.</dd>
+                  </div>
+                </dl>
+              </section>
+            </div>
+            <section class="summary recovery" aria-labelledby="recovery-title" data-tars-binary-outline>
+              <h4 id="recovery-title">◈ RECOVERY PROTOCOL</h4>
+              <p data-tars-copy>Your Blueprint remains editable if generation fails. You can adjust your configuration and try again.</p>
+            </section>
+          </div>
+        </section>
+        <section>
+          <h2 class="channel" data-tars-binary-ignore>STUDIO CONFIGURATION // CH_02</h2>
+          <div class="panel configuration-panel" data-tars-binary-region data-tars-copy-column>
+            <h3 class="fable-tars-status">◈ OPENING CONFIGURATION <span id="profile"></span></h3>
+            <div id="sliders"></div>
+            <section class="summary" aria-labelledby="analysis-title" data-tars-binary-outline>
+              <h4 id="analysis-title"><span aria-hidden="true">◈</span> GENERATION ANALYSIS</h4>
+              <div class="load-row analysis-row" data-tars-copy>
+                <span>STORY STRUCTURE</span>
+                <output id="story-structure"></output>
+              </div>
+              <div class="load-row analysis-row" data-tars-copy>
+                <span>TOTAL SCENES</span>
+                <output id="total-scenes"></output>
+              </div>
+              <div class="load-row analysis-row" data-tars-copy>
+                <span>DIALOGUE</span>
+                <output id="dialogue-target"></output>
+              </div>
+              <div class="load-row generation-load">
+                <h4><span aria-hidden="true">◈</span> GENERATION LOAD</h4>
+                <div class="load-status">
+                  <span class="load-segments" id="load-segments" data-tars-binary-segments aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+                  <output id="level"></output>
+                </div>
+              </div>
+              <p id="advisory" data-tars-copy hidden><span>⚠</span> <span>Expect longer generation and potentially higher illustration costs.</span></p>
+            </section>
+          </div>
+        </section>
+      </div>
+      <div class="panel response" data-tars-binary-region>
+        <p id="failure" role="alert" hidden></p>
+        <p aria-hidden="true" class="speech reply-line" data-tars-binary-ignore><span>&gt; </span><span id="reply"></span><span id="idle-cursor" hidden>█</span></p>
+        <p class="sr-only" id="announcement" role="status"></p>
+        <footer data-tars-binary-outline>
+          <button type="button" id="back">[01] Return to Blueprint</button>
+          <button type="button" id="defaults">[02] Restore defaults</button>
+          <button type="button" id="launch">[03] Initialize Studio →</button>
+        </footer>
+      </div>
+    </div>
+    <div id="bios" class="workspace" hidden>
+      <h2 class="channel" data-tars-binary-ignore>AI OUTPUT BIOS // CH_01</h2>
+      <div id="bios-panel"></div>
+      <h2 class="channel bios-input-label" data-tars-binary-ignore>USER MESSAGE BIOS // CH_02</h2>
+      <div id="bios-input"></div>
+    </div>
+  </main>
+  <div id="loading" role="status" hidden><span class="spinner" aria-hidden="true"></span><span class="sr-only">Creating your story</span></div>
+</body>
+</html>

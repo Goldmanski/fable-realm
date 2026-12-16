@@ -95,27 +95,15 @@
             padding: 0 var(--bios-tab-padding);
             border: 0;
         }}
-        .tars-breadcrumbs button {{
-            background: transparent;
-            font: inherit;
-            color: inherit;
-            cursor: pointer;
-            transition: transform 100ms ease, box-shadow 100ms ease;
+        .tars-breadcrumbs [data-tars-key="concept"][data-tars-target="review-item"] {{
+            width: 21ch;
+            text-align: center;
         }}
-        .tars-breadcrumbs button:active {{
-            transform: translate(1px, 1px);
-            box-shadow: inset 1px 1px 0 rgba(0, 0, 0, .24);
+        .tars-breadcrumbs:has([data-tars-target="review"],[data-tars-target="affected"]) .bios-toggle {{
+            margin-left: 0;
         }}
-        @media (prefers-reduced-motion: reduce) {{
-            .tars-breadcrumbs button {{ transition: none; }}
-        }}
-        .tars-breadcrumbs button:is(:hover, :focus-visible) {{
-            background: #D8D2C4;
-            color: {BIOS_ACTIVE_SURFACE};
-        }}
-        .tars-breadcrumbs button:focus-visible {{
-            outline: 1px solid currentColor;
-            outline-offset: -2px;
+        .tars-breadcrumbs:has(.bios-toggle[aria-expanded="true"]) .bios-toggle {{
+            margin-left: auto;
         }}
         .tars-breadcrumbs [aria-disabled="true"] {{
             opacity: .65;

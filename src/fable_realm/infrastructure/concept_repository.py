@@ -362,126 +362,129 @@ class ConceptRepository:
     # GET BY PROJECT ID
     # --------------------------------------------------------
 
-    def get_by_project_id(self, project_id, user_id):
+    def get_by_project_id(self, project_id, user_id, *, connection=None):
+        if connection is not None:
+            return self._get_by_project_id(project_id, user_id, connection)
 
         connection = get_connection()
-
         try:
             with connection:
-                with connection.cursor() as cursor:
-
-                    cursor.execute(
-                        """
-                        SELECT
-                            concepts.id,
-                            concepts.project_id,
-
-                            concepts.story_idea,
-                            concepts.story_idea_source,
-                            concepts.story_idea_accepted,
-
-                            concepts.genre,
-                            concepts.genre_source,
-                            concepts.genre_accepted,
-
-                            concepts.world,
-                            concepts.world_source,
-                            concepts.world_accepted,
-
-                            concepts.main_characters,
-                            concepts.main_characters_source,
-                            concepts.main_characters_accepted,
-
-                            concepts.atmosphere,
-                            concepts.atmosphere_source,
-                            concepts.atmosphere_accepted,
-
-                            concepts.main_conflict,
-                            concepts.main_conflict_source,
-                            concepts.main_conflict_accepted,
-
-                            concepts.story_direction,
-                            concepts.story_direction_source,
-                            concepts.story_direction_accepted,
-
-                            concepts.status,
-                            concepts.xmin::text,
-                            to_jsonb(concepts)->'pending_changes'
-
-                        FROM concepts
-
-                        JOIN story_projects
-                            ON concepts.project_id = story_projects.id
-
-                        WHERE concepts.project_id = %s
-                        AND story_projects.user_id = %s
-                        """,
-                        (
-                            str(project_id),
-                            user_id,
-                        ),
-                    )
-
-                    row = cursor.fetchone()
-
-                    if row is None:
-                        return None
-
-                    concept = Concept(
-                        id=restore_id(row[0]),
-                        project_id=restore_id(row[1]),
-                    )
-
-                    concept.story_idea = ConceptSection(
-                        value=row[2],
-                        source=row[3],
-                        accepted=row[4],
-                    )
-
-                    concept.genre = ConceptSection(
-                        value=row[5],
-                        source=row[6],
-                        accepted=row[7],
-                    )
-
-                    concept.world = ConceptSection(
-                        value=row[8],
-                        source=row[9],
-                        accepted=row[10],
-                    )
-
-                    concept.main_characters = ConceptSection(
-                        value=row[11],
-                        source=row[12],
-                        accepted=row[13],
-                    )
-
-                    concept.atmosphere = ConceptSection(
-                        value=row[14],
-                        source=row[15],
-                        accepted=row[16],
-                    )
-
-                    concept.main_conflict = ConceptSection(
-                        value=row[17],
-                        source=row[18],
-                        accepted=row[19],
-                    )
-
-                    concept.story_direction = ConceptSection(
-                        value=row[20],
-                        source=row[21],
-                        accepted=row[22],
-                    )
-
-                    concept.status = row[23]
-                    concept.revision = row[24]
-                    concept.pending_changes = row[25] or {}
-
-                    return concept
-
+                return self._get_by_project_id(project_id, user_id, connection)
         finally:
             connection.close()
+
+    def _get_by_project_id(self, project_id, user_id, connection):
+        with connection.cursor() as cursor:
+
+            cursor.execute(
+                """
+                SELECT
+                    concepts.id,
+                    concepts.project_id,
+
+                    concepts.story_idea,
+                    concepts.story_idea_source,
+                    concepts.story_idea_accepted,
+
+                    concepts.genre,
+                    concepts.genre_source,
+                    concepts.genre_accepted,
+
+                    concepts.world,
+                    concepts.world_source,
+                    concepts.world_accepted,
+
+                    concepts.main_characters,
+                    concepts.main_characters_source,
+                    concepts.main_characters_accepted,
+
+                    concepts.atmosphere,
+                    concepts.atmosphere_source,
+                    concepts.atmosphere_accepted,
+
+                    concepts.main_conflict,
+                    concepts.main_conflict_source,
+                    concepts.main_conflict_accepted,
+
+                    concepts.story_direction,
+                    concepts.story_direction_source,
+                    concepts.story_direction_accepted,
+
+                    concepts.status,
+                    concepts.xmin::text,
+                    to_jsonb(concepts)->'pending_changes'
+
+                FROM concepts
+
+                JOIN story_projects
+                    ON concepts.project_id = story_projects.id
+
+                WHERE concepts.project_id = %s
+                AND story_projects.user_id = %s
+                """,
+                (
+                    str(project_id),
+                    user_id,
+                ),
+            )
+
+            row = cursor.fetchone()
+
+            if row is None:
+                return None
+
+            concept = Concept(
+                id=restore_id(row[0]),
+                project_id=restore_id(row[1]),
+            )
+
+            concept.story_idea = ConceptSection(
+                value=row[2],
+                source=row[3],
+                accepted=row[4],
+            )
+
+            concept.genre = ConceptSection(
+                value=row[5],
+                source=row[6],
+                accepted=row[7],
+            )
+
+            concept.world = ConceptSection(
+                value=row[8],
+                source=row[9],
+                accepted=row[10],
+            )
+
+            concept.main_characters = ConceptSection(
+                value=row[11],
+                source=row[12],
+                accepted=row[13],
+            )
+
+            concept.atmosphere = ConceptSection(
+                value=row[14],
+                source=row[15],
+                accepted=row[16],
+            )
+
+            concept.main_conflict = ConceptSection(
+                value=row[17],
+                source=row[18],
+                accepted=row[19],
+            )
+
+            concept.story_direction = ConceptSection(
+                value=row[20],
+                source=row[21],
+                accepted=row[22],
+            )
+
+            concept.status = row[23]
+            concept.revision = row[24]
+            concept.pending_changes = row[25] or {}
+
+            return concept
 
 
 # ============================================================

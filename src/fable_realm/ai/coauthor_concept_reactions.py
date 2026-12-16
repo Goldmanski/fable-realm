@@ -41,6 +41,11 @@ def load_reactions():
 
 POOLS = load_reactions()
 
+COLLECTION_EVENTS = {"first", "next", "multiple", "updated", "half", "one_gap",
+                     "all_at_once", "last", "recover"}
+CONFIRMATION_EVENTS = {"first_confirm", "single", "several", "one_pending",
+                       "batch", "finished", "unlock", "refinished", "revised", "resolved"}
+
 
 def speak(event, values, bags, tone, rng=random, *, structural=False):
     key = ("concept", "en", event)
@@ -367,17 +372,15 @@ def update_progress_memory(memory, now):
         memory.pop("proposal_edits", None)
 
 
-def model_acknowledged(event, messages):
-    # Keep the model's specific acknowledgment without consuming a local line.
-    progress_events = ("first", "next", "multiple", "updated", "half", "one_gap")
-    if event not in progress_events or not messages:
-        return False
+def has_model_welcome(event, messages):
+    # The opening reply already welcomes the author, including on a reopen
+    # before the author has sent their first message.
+    if event in ("new", "empty", "return_later") and len(messages) == 1:
+        opening = messages[0]
+        if opening.role == "assistant" and (opening.content or "").strip():
+            return True
 
-    reply = messages[-1].content or ""
-    if reply.startswith("Confirmed, Coop."):
-        return False
-    pattern = r"\b(recorded|added|updated|saved|captured|collected|noted|logged|established)\b"
-    return re.search(pattern, reply, re.IGNORECASE) is not None
+    return False
 
 
 def refresh_reaction(session, concept, rows, state, collection, error, messages):
@@ -385,7 +388,7 @@ def refresh_reaction(session, concept, rows, state, collection, error, messages)
     now = record_snapshot(concept, rows, state)
     before = memory.get("snapshot", now)
     action = collection.pop("dialogue_action", None)
-    if session.get("concept_coauthor_startup_intro_pending"):
+    if action is None and session.get("concept_coauthor_startup_intro_pending"):
         action = "new"
     elif action is None and not memory:
         action = "return"
@@ -429,7 +432,7 @@ def refresh_reaction(session, concept, rows, state, collection, error, messages)
     update_progress_memory(memory, now)
     memory["event"] = event
     memory["line"] = ""
-    if not event or model_acknowledged(event, messages):
+    if not event or has_model_welcome(event, messages):
         return
 
     if local is None:
@@ -486,6 +489,10 @@ def contextual_event(concept, rows, state, collection, action, previous, behavio
             return collection["recovery_outcome"]
     record_actions = ("record", "element", "list", "confirmed", "navigate", "return")
     entered_record = action in record_actions or bool(action and action.startswith("section:"))
+    if mode == "item" and entered_record:
+        section = getattr(concept, collection["field"])
+        if section.accepted and (section.value or "").strip():
+            return "record_item_confirmed"
     if mode in ("list", "confirmed", "item") and not paused and entered_record:
         target = (mode, collection.get("field") if mode == "item" else None)
         visited = collection.setdefault("record_reactions", set())
@@ -500,7 +507,7 @@ def contextual_event(concept, rows, state, collection, action, previous, behavio
             return "record_partial"
         section = getattr(concept, collection["field"])
         if (section.value or "").strip():
-            return "record_item_confirmed" if section.accepted else "record_item_pending"
+            return "record_item_pending"
     return None
 
 
@@ -521,9 +528,12 @@ def contextual_review(rows, state, action, behavior):
         behavior.pop("keep", None)
         behavior.pop("apply", None)
     if action in ("inspect", "affected") and step == "inspect":
-        if len(rows) >= 5:
+        keys = {row["key"] for row in rows}
+        for _, key, _ in state.get("warnings", []):
+            keys.add(key)
+        if len(keys) >= 5:
             return "scope_major"
-        return "scope_single" if len(rows) == 1 else "scope_many"
+        return "scope_single" if len(keys) == 1 else "scope_many"
     if action == "review" and step == "item":
         return "individual_start"
     if action in ("full",) and step == "full":
@@ -553,6 +563,31 @@ def contextual_review(rows, state, action, behavior):
 # HOME MESSAGE FORMATTING
 # ============================================================
 
+FIELD_LABELS = "|".join(label(field) for field in CONCEPT_FIELDS)
+FIELD_LIST = rf"(?:{FIELD_LABELS})(?:(?:, and |, | and )(?:{FIELD_LABELS}))*"
+COLLECTION_TARGET = (
+    rf"{FIELD_LIST}(?: details| you provided)?"
+    r"|(?:these|those|the|your|new) (?:details|entries|updates|changes|elements)"
+    r"|(?:that|this|it)"
+)
+COLLECTION_ACKNOWLEDGMENT = re.compile(
+    # Match a complete status sentence. A description after "as" or a colon is story context.
+    rf"^(?:I(?:['’]ve| have)? (?:noted(?: down)?|recorded|added|updated|collected|logged)"
+    rf" (?:(?:the|your) )?(?:{COLLECTION_TARGET})"
+    rf"|(?:the |your )?(?:{COLLECTION_TARGET}) (?:has|have) been"
+    r" (?:noted|recorded|added|updated|collected|logged|detailed and captured|defined and added))"
+    r"(?:, COOP)?\.(?:\s+|$)",
+    re.IGNORECASE,
+)
+
+
+def collection_follow_up(message):
+    # A standalone acknowledgment adds no detail. Keep every sentence that follows the status.
+    message = re.sub(r"^(?:Got it|Understood|Noted|Great progress)(?:, COOP)?[.!](?:\s+|$)",
+                     "", message.lstrip(), flags=re.IGNORECASE)
+    return COLLECTION_ACKNOWLEDGMENT.sub("", message, count=1)
+
+
 def home_message(message, collection):
     """Retain model questions, actual save details and the existing next-step guidance."""
     memory = collection.get("dialogue", {})
@@ -562,18 +597,21 @@ def home_message(message, collection):
     event = memory["event"]
     if event == "discard":
         return line
+    progress = event in COLLECTION_EVENTS or event in CONFIRMATION_EVENTS
     # Only replace the service's known confirmation prefix. Keep names and linked saves.
     confirmation = re.match(r"^Confirmed, Coop\. I (?:saved|updated) ([^.]+)\.\s*", message)
-    if confirmation:
+    if progress and confirmation:
         target = confirmation.group(1)
         message = message[confirmation.end():]
         if "your Blueprint for review" in target:
             message = "I updated " + target + ". " + message
-        elif target not in line and not target.startswith("all ") and target != "your Concept":
-            message = "Confirmed · " + target + "\n\n" + message
+        elif target.casefold() not in line.casefold() and not target.startswith("all ") and target != "your Concept":
+            message = "Confirmed · " + target + ". " + message
         message = message.replace("All seven Concept elements are confirmed. Choose Continue to Blueprint.",
                                   "Choose Continue to Blueprint.")
         message = message.strip()
+    elif event in COLLECTION_EVENTS:
+        message = collection_follow_up(message)
     if event in ("all_at_once", "last", "pending", "recover", "one_pending"):
         message = message.removeprefix("All seven elements are collected and awaiting confirmation. ")
         message = message.removeprefix("All seven elements are collected. ")
@@ -585,6 +623,8 @@ def home_message(message, collection):
         # Preserve the model's first task and remove only a greeting.
         message = re.sub(r"^(?:hello|hi|welcome|greetings)[, ]*(?:coop(?:er)?)?[.!] *", "", message, flags=re.I)
     if message:
+        if progress:
+            return line + " " + message
         return line + "\n\n" + message
     return line
 
@@ -658,7 +698,10 @@ if __name__ == "__main__":
         if changes:
             active = rows
         original = deepcopy(current.__dict__)
-        messages = [SimpleNamespace(content="A question?")]
+        messages = [
+            SimpleNamespace(role="user", content="My outline"),
+            SimpleNamespace(role="assistant", content="A question?"),
+        ]
         refresh_reaction(session, current, active, state, collection, None, messages)
         print("Expected event", expected, "selected", dialogue["event"])
         assert dialogue["event"] == expected, (expected, dialogue)
@@ -669,7 +712,7 @@ if __name__ == "__main__":
         line = dialogue["line"]
         refresh_reaction(session, current, active, state, collection, None, messages)
         assert session == stable and dialogue["line"] == line
-        assert messages[0].content == "A question?"
+        assert messages[-1].content == "A question?"
         for name in fields:
             assert vars(getattr(current, name)) == vars(original[name])
         refresh_reaction(session, current, active, state, collection, "Failed", messages)
@@ -737,7 +780,8 @@ if __name__ == "__main__":
         collection.update(initial or {})
         state = dict(step=step, index=0, done=[], skipped=[])
         state.update(review_values)
-        event = contextual_event(concept, [None] * count, state,
+        rows = [{"key": f"concept.{index}"} for index in range(count)]
+        event = contextual_event(concept, rows, state,
                                  collection, action, prior, progress or {},
                                  previous_question=previous_question)
         print("Context", expected, "selected", event)
@@ -757,7 +801,21 @@ if __name__ == "__main__":
     context_case("record_confirmed", action="confirmed", mode="confirmed", approved=1)
     context_case("record_item_pending", action="navigate", mode="item")
     context_case("record_item_confirmed", action="navigate", mode="item", approved=1)
+    confirmed_concept = sample(3, accepted=3)
+    confirmed_view = {"mode": "item", "field": "world", "record_reactions": {("item", "world")}}
+    event = contextual_event(confirmed_concept, [], {}, confirmed_view, "navigate", None, {})
+    print("Confirmed tile reopened with legacy visit history", event)
+    assert event == "record_item_confirmed"
+    assert contextual_event(confirmed_concept, [], {}, confirmed_view, None, None, {}) is None
     context_case("scope_single", action="inspect", step="inspect", count=1)
+    wide_scope = contextual_review(
+        [{"key": "concept.genre"}],
+        {"step": "inspect", "warnings": [("II", "concept.world", "Check the setting.")]},
+        "inspect",
+        {},
+    )
+    print("Scope including advisory", wide_scope)
+    assert wide_scope == "scope_many"
     context_case("scope_many", action="inspect", step="inspect", count=3)
     context_case("scope_major", action="inspect", step="inspect", count=5)
     context_case("individual_start", action="review", step="item", count=3)
@@ -789,13 +847,44 @@ if __name__ == "__main__":
     print("Events checked", len(checked))
     assert checked == set(POOLS), set(POOLS) - checked
 
+    welcome = "Welcome back, Coop. What story would you like to tell?"
+    opening = [SimpleNamespace(role="assistant", content=welcome)]
+    empty_concept = Concept("welcome", "welcome")
+    for session, after_break in (({"concept_coauthor_startup_intro_pending": True}, False),
+                                 ({}, False), ({}, True)):
+        preferences = {"bags": {}, "tone": {}, "behavior": {"after_break": after_break}}
+        collection = {"dialogue_action": "return", "reaction_preferences": preferences}
+        refresh_reaction(session, empty_concept, [], {"step": "alert"}, collection, None, opening)
+        reply = home_message(welcome, collection)
+        print("Single welcome", reply)
+        assert reply == welcome
+        assert preferences["bags"] == {}
+
     selection = {"dialogue": {"line": "World approved.", "event": "single"}}
     reply = home_message("Confirmed, Coop. I saved World. How will it end?", selection)
     print("Follow-up", reply)
-    assert reply == "World approved.\n\nHow will it end?"
+    assert reply == "World approved. How will it end?"
     linked = home_message("Confirmed, Coop. I updated Genre and your Blueprint for review. What now?", selection)
     print("Linked save", linked)
     assert "Genre and your Blueprint for review." in linked and "What now?" in linked
+    selection = {"dialogue": {"line": "Another piece in place, COOP.", "event": "next"}}
+    for model_reply, expected in (
+        ("The main characters have been detailed and captured. Who trusts Ada?",
+         "Who trusts Ada?"),
+        ("Great progress, Coop. The main conflict has been defined and added. What does Ada risk?",
+         "What does Ada risk?"),
+        ("The main conflict has been defined and added to Ada's map.",
+         "The main conflict has been defined and added to Ada's map."),
+        ("I've noted down the story idea. What stands in Mara's way?", "What stands in Mara's way?"),
+        ("The world has been noted as a floating library. What is inside?",
+         "The world has been noted as a floating library. What is inside?"),
+        ("What happens when the evidence is recorded?", "What happens when the evidence is recorded?"),
+        ("I've recorded the world and genre. What should the setting feel like?",
+         "What should the setting feel like?"),
+    ):
+        reply = home_message(model_reply, selection)
+        print("Collection follow-up", reply)
+        assert reply == selection["dialogue"]["line"] + " " + expected
     for event in ("critical", "dependency", "ready", "resolved"):
         for line in POOLS[event]:
             assert not line.startswith("*"), event
