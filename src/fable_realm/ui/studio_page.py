@@ -183,14 +183,14 @@ def render_studio(services, user_id):
         if launch_token and project is not None and project.story_id is None:
             message = "I couldn't create the opening, COOP. Your plan is still editable."
             if type(error).__name__ == "GeneratedStoryValidationError":
-                message = "The opening fell short of your minimums, COOP. Adjust them or try again."
+                message = f"Opening validation failed, COOP. {error} Your plan is still editable."
             st.session_state[f"studio_opening_failure_{project_id}"] = message
             st.rerun()
         _render_studio_header()
         with st.container(key="studio_error_state"):
             st.error(f"Studio could not be opened: {type(error).__name__}: {error}")
             if type(error).__name__ == "GeneratedStoryValidationError":
-                st.info("The generated opening did not meet the requested requirements after multiple attempts. You can retry or adjust the opening length.")
+                st.info("The generated opening failed validation after multiple attempts. Review the error above before retrying.")
             if project is not None and project.story_id is None:
                 st.info("Your plan is still editable. Review it before retrying.")
                 if st.button("Review opening length", key="studio_retry_entry"):

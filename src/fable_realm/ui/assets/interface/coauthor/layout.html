@@ -1,0 +1,77 @@
+<style>
+/* TARS GLOBAL UI STANDARD — opt-in, independent of screen content height. */
+__HOST__ {
+    --fable-tars-share: 30fr;
+    --fable-tars-height-ratio: 1.15;
+    --fable-tars-panel-gap: 16px;
+    --fable-tars-header-height: 62px;
+    --fable-tars-padding-x: 8px;
+    --fable-tars-padding-top: 20px;
+    --fable-tars-channel-gap: 12px;
+    --fable-tars-output-share: 2fr;
+    --fable-tars-input-share: 1fr;
+    --fable-tars-input-min: 70px;
+}
+
+__HOST__ __FRAME__ {
+    box-sizing: border-box !important;
+    /* Compact terminal: height = 1.15 × actual column width, capped by viewport. */
+    height: var(--fable-tars-compact-height, 483px) !important;
+    max-height: var(--fable-tars-available-height, 510px) !important;
+    min-height: 0 !important;
+    flex: 0 0 auto !important;
+    overflow: hidden !important;
+}
+__HOST__ __FRAME__ > [data-testid="stVerticalBlock"] {
+    height: 100% !important;
+    min-height: 0 !important;
+    flex: 1 1 0% !important;
+}
+__HOST__ :is(__FRAME__ > [data-testid="stVerticalBlock"],
+             __FRAME__[data-testid="stVerticalBlock"]) {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 0 !important;
+}
+__HOST__ :is(__FRAME__ > [data-testid="stVerticalBlock"],
+             __FRAME__[data-testid="stVerticalBlock"])
+    > [data-testid="stElementContainer"]:has(.fable-coauthor-heading) {
+    flex: 0 0 var(--fable-tars-header-height) !important;
+    height: var(--fable-tars-header-height) !important;
+    max-height: var(--fable-tars-header-height) !important;
+}
+__HOST__ __FRAME__ .fable-coauthor-heading--bios {
+    height: var(--fable-tars-header-height) !important;
+    min-height: var(--fable-tars-header-height) !important;
+}
+/* The workspace fills only the area left below the fixed BIOS header. */
+__HOST__ :is(__FRAME__ > [data-testid="stVerticalBlock"],
+             __FRAME__[data-testid="stVerticalBlock"])
+    > :is([data-testid="stLayoutWrapper"], [data-testid="stElementContainer"],
+          [data-testid="stVerticalBlockBorderWrapper"]):has(__WORKSPACE__),
+__HOST__ __FRAME__ __WORKSPACE__ {
+    flex: 1 1 0% !important;
+    min-height: 0 !important;
+    max-height: 100% !important;
+    overflow: hidden !important;
+}
+__HOST__ __FRAME__ __WORKSPACE__ {
+    height: 100% !important;
+}
+__HOST__ __FRAME__ __WORKSPACE__[data-testid="stVerticalBlock"] {
+    grid-template-rows: 22px minmax(0, var(--fable-tars-output-share))
+        var(--fable-tars-channel-gap) 22px
+        minmax(var(--fable-tars-input-min), var(--fable-tars-input-share)) !important;
+    padding: var(--fable-tars-padding-top) var(--fable-tars-padding-x) 8px !important;
+    row-gap: 2px !important;
+}
+/* Runtime and style-only elements consume no layout height. */
+__HOST__ :is(__FRAME__ > [data-testid="stVerticalBlock"],
+             __FRAME__[data-testid="stVerticalBlock"])
+    > [data-testid="stElementContainer"]:not(:has(.fable-coauthor-heading)):not(:has(__WORKSPACE__)) {
+    flex: 0 0 0 !important;
+    height: 0 !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+}
+</style>

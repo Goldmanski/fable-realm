@@ -14,7 +14,8 @@ from src.fable_realm.ui.coauthor_setup import initialize_personality
 
 from src.fable_realm.ui.home_page import render_home
 from src.fable_realm.ui.final_story_page import render_final_story
-from src.fable_realm.ui.account_session import render_account_button, resolve_account
+from src.fable_realm.ui.account_session import resolve_account
+from src.fable_realm.ui.global_account import render_global_account
 from src.fable_realm.ui.creative_studio_page import render_creative_studio
 from src.fable_realm.ui.my_stories_navigation import (
     open_saved_project, remember_workspace, restore_workspace,
@@ -32,7 +33,7 @@ from src.fable_realm.ui.buttons import (
     BUTTON_BLUEPRINT_RED_INACTIVE,
     BUTTON_INACTIVE,
     BUTTON_TILE,
-    BUTTON_FONT_STYLES,
+    BUTTON_FONT_STYLES,
     BUTTON_STYLES,
     render_button_system,
 )
@@ -161,6 +162,28 @@ def render_global_controls():
                 "icon": True,
                 "moving_light": False,
             },
+            {
+                "selector": ".st-key-app_language_button button",
+                "variant": BUTTON_GOLD,
+                "icon": True,
+                "moving_light": False,
+            },
+            {
+                "selector": ".st-key-app_account_button button",
+                "variant": BUTTON_GOLD,
+                "icon": True,
+                "moving_light": False,
+            },
+            {
+                "selector": ".st-key-app_account_usage button",
+                "variant": BUTTON_GOLD,
+                "compact": True,
+            },
+            {
+                "selector": ".st-key-app_account_auth button",
+                "variant": BUTTON_GOLD,
+                "compact": True,
+            },
             *blueprint_tile_targets,
             *blueprint_action_targets,
         ],
@@ -210,8 +233,7 @@ def render_current_page(services, user_id):
     current_page = st.session_state["current_page"]
 
     if user_id is None and current_page not in ("home", "journey"):
-        st.info("Log in to create, open, or resume a project.")
-        render_account_button("protected_page_login")
+        st.info("Use the Account button in the top-right corner to log in and open your projects.")
         if st.button("← HOME", key="protected_page_home"):
             st.session_state["current_page"] = "home"
             st.rerun()
@@ -277,6 +299,7 @@ def main():
         initialize_personality(user_id)
         services = get_services()
         st.session_state["tars_settings_ai"] = services["tars_settings_ai"]
+    render_global_account(services["ai_usage_service"] if services is not None else None, user_id)
     render_current_page(services, user_id)
 
 

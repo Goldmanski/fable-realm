@@ -100,7 +100,7 @@ class StoryRepository:
                     """
                     SELECT id FROM story_projects
                     WHERE id = %s AND user_id = %s AND story_id = %s
-                    FOR SHARE
+                    FOR UPDATE
                     """,
                     (str(project_id), user_id, str(story.id)),
                 )
@@ -116,6 +116,17 @@ class StoryRepository:
 
                 # Save the story within the same transaction
                 self.save(story, connection)
+
+                # CREATIVE DRAWER FIXED STATUS V1
+                cursor.execute(
+                    """
+                    UPDATE story_projects
+                    SET status = 'Draft'
+                    WHERE id = %s AND user_id = %s AND story_id = %s
+                      AND status = 'Completed'
+                    """,
+                    (str(project_id), user_id, str(story.id)),
+                )
 
         finally:
             connection.close()

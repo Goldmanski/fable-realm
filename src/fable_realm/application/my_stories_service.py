@@ -13,10 +13,11 @@ class SavedProject:
 
 
 class MyStoriesService:
-    def __init__(self, projects, activity, blueprints):
+    def __init__(self, projects, activity, blueprints, images=None):
         self.projects = projects
         self.activity = activity
         self.blueprints = blueprints
+        self.images = images
 
     def list_projects(self, user_id):
         projects = self.projects.get_by_user(user_id)
@@ -29,6 +30,14 @@ class MyStoriesService:
         for project in remaining.values():
             entries.append(self._entry(project))
         return entries
+
+    def list_previews(self, user_id):
+        return self.projects.list_previews(user_id)
+
+    def preview_image(self, storage_key):
+        if self.images is None:
+            return None
+        return self.images.get(storage_key)
 
     def open_project(self, user_id, project_id=None, page=None):
         for entry in self.list_projects(user_id):
@@ -61,6 +70,9 @@ class MyStoriesService:
         if project is None or project.story_id is None:
             raise ValueError("This story is unavailable.")
         self.projects.mark_completed(project.id, user_id)
+
+    def delete_project(self, user_id, project_id):
+        self.projects.delete_project(project_id, user_id)
 
     def rename(self, user_id, project_id, title):
         title = title.strip()

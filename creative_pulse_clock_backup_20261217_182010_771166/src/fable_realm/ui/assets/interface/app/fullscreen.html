@@ -1,0 +1,185 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+
+<style>
+
+html, body {
+    margin: 0;
+    padding: 0;
+    background: transparent;
+    overflow: hidden;
+}
+
+body {
+    box-sizing: border-box;
+    padding-top: 2px;
+}
+
+/* Shared Fable button styles are injected into this iframe. */
+
+</style>
+
+</head>
+
+<body>
+
+<button id="fullscreen_button" class="fable-button fable-button--gold fable-button--icon" aria-label="Enter full screen">
+    <span class="fable-button__label">⛶</span>
+</button>
+
+<script>
+
+const parentDocument = window.parent.document;
+const button = document.getElementById("fullscreen_button");
+
+const fullscreenControl = parentDocument.querySelector(
+    ".st-key-app_fullscreen_control"
+);
+
+
+function updateButton() {
+
+    const fullscreenActive = Boolean(
+        parentDocument.fullscreenElement
+    );
+
+    parentDocument.documentElement.classList.toggle(
+        "fable-app-fullscreen",
+        fullscreenActive
+    );
+
+    if (fullscreenActive) {
+
+        button.querySelector(".fable-button__label").textContent = "×";
+        button.setAttribute("aria-label", "Exit full screen");
+
+        fullscreenControl.dataset.tooltip = "Exit full screen";
+
+    } else {
+
+        button.querySelector(".fable-button__label").textContent = "⛶";
+        button.setAttribute("aria-label", "Enter full screen");
+
+        fullscreenControl.dataset.tooltip = "Enter full screen";
+
+    }
+
+}
+
+
+button.addEventListener("click", async function () {
+
+    try {
+
+        if (parentDocument.fullscreenElement) {
+
+            await parentDocument.exitFullscreen();
+
+        } else {
+
+            await parentDocument.documentElement.requestFullscreen();
+
+        }
+
+    } catch (error) {
+
+        fullscreenControl.dataset.tooltip = (
+            "Fullscreen unavailable. Use F11."
+        );
+
+    }
+
+});
+
+
+parentDocument.addEventListener(
+    "fullscreenchange",
+    updateButton
+);
+
+updateButton();
+
+
+/* FABLE NAVIGATION PRECISION */
+(() => {
+    const doc = window.parent.document;
+    const root = doc.documentElement;
+    const parentWindow = window.parent;
+    const references = [
+        '.st-key-creative_header',
+        '.st-key-studio_project_header',
+        '.st-key-blueprint_approval',
+        '.st-key-blueprint_topbar',
+        '.st-key-concept_workspace'
+    ];
+    let leftCorrection = 0;
+    let rightCorrection = 0;
+
+    function visible(selector) {
+        return Array.from(doc.querySelectorAll(selector)).find(el => {
+            const r = el.getBoundingClientRect();
+            return r.width > 0 && r.height > 0 &&
+                parentWindow.getComputedStyle(el).visibility !== 'hidden';
+        });
+    }
+
+    function setCorrection(side, value) {
+        const name = '--fable-navigation-' + side + '-correction';
+        const css = Math.round(value * 100) / 100 + 'px';
+        if (root.style.getPropertyValue(name) !== css) {
+            root.style.setProperty(name, css);
+        }
+        return parseFloat(css);
+    }
+
+    function align() {
+        const stage = references.map(visible).find(Boolean);
+        // A shared reference for Home and other screens without a workbench.
+        let bounds;
+        if (stage) {
+            bounds = stage.getBoundingClientRect();
+        } else {
+            const probe = doc.createElement('div');
+            probe.style.cssText = 'position:fixed;left:var(--fable-navigation-edge);width:var(--fable-stage-width);height:0;visibility:hidden;pointer-events:none;';
+            doc.body.appendChild(probe);
+            bounds = probe.getBoundingClientRect();
+            probe.remove();
+        }
+        if (bounds.width < 1) return;
+
+        const home = visible('.st-key-app_nav_home button');
+        const nav = visible('.st-key-app_navigation');
+        const refresh = visible('.st-key-app_refresh_button button') ||
+            visible('.st-key-app_refresh_button');
+
+        // Do not chase hover/press transforms. They are part of the button style.
+        if (home && nav && parentWindow.getComputedStyle(nav).position === 'fixed' &&
+            !home.matches(':hover, :active')) {
+            const error = bounds.left - home.getBoundingClientRect().left;
+            if (Math.abs(error) > 0.25 && Math.abs(error) < 40)
+                leftCorrection = setCorrection('left', leftCorrection + error);
+        } else if (!home || !nav || parentWindow.getComputedStyle(nav).position !== 'fixed') {
+            leftCorrection = setCorrection('left', 0);
+        }
+        if (refresh && !refresh.matches(':hover, :active')) {
+            const error = refresh.getBoundingClientRect().right - bounds.right;
+            if (Math.abs(error) > 0.25 && Math.abs(error) < 40)
+                rightCorrection = setCorrection('right', rightCorrection + error);
+        }
+    }
+
+    // Each iframe owns its timer; it disappears when Streamlit removes the iframe.
+    // Reset stale values left by an earlier rerun before measuring.
+    leftCorrection = setCorrection('left', 0);
+    rightCorrection = setCorrection('right', 0);
+    align();
+    const timer = window.setInterval(align, 350);
+    window.addEventListener('pagehide', () => window.clearInterval(timer), {once:true});
+})();
+
+</script>
+
+</body>
+</html>

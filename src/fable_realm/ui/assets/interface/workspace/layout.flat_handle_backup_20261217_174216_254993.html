@@ -1,0 +1,206 @@
+<style>
+/* FABLE REALM — GLOBAL WORKSPACE / OVERLAY NAVIGATION */
+__HOST__ {
+    --fable-workspace-drawer-width: 260px;
+    --fable-workspace-gap: 16px;
+    --fable-workspace-transition: 250ms;
+    --fable-workspace-tars-max-width: 42%;
+    --fable-workspace-tars-ratio: var(--fable-tars-height-ratio, 1.15);
+    --fable-workspace-tars-width: min(
+        calc(var(--fable-tars-available-height, 510px) / var(--fable-workspace-tars-ratio)),
+        var(--fable-workspace-tars-max-width)
+    );
+}
+__HOST__ [data-testid="stHorizontalBlock"]:has(__NAV__) {
+    position: relative !important;
+    isolation: isolate;
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) minmax(0, var(--fable-workspace-tars-width)) !important;
+    gap: var(--fable-workspace-gap) !important;
+    align-items: start !important;
+    overflow: visible !important;
+}
+__HOST__ [data-testid="stHorizontalBlock"]:has(__NAV__)
+    > :is([data-testid="stColumn"], [data-testid="column"]) {
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: none !important;
+}
+/* The navigation column is an overlay, not a grid track. */
+__HOST__ [data-testid="stHorizontalBlock"]:has(__NAV__)
+    > :is([data-testid="stColumn"], [data-testid="column"]):has(__NAV__) {
+    position: absolute !important;
+    top: 0 !important;
+    left: 0 !important;
+    width: min(var(--fable-workspace-drawer-width), 100%) !important;
+    z-index: 20 !important;
+    height: auto !important;
+    overflow: visible !important;
+}
+__HOST__ __NAV__:has(__COLLAPSE__) {
+    width: 100% !important;
+    box-sizing: border-box !important;
+    background: #0c1118 !important;
+    box-shadow: 12px 0 25px rgba(0,0,0,.55) !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    animation: fable-workspace-drawer-enter var(--fable-workspace-transition) ease-out both;
+}
+@keyframes fable-workspace-drawer-enter {
+    from { transform: translateX(-24px); opacity: 0; }
+    to { transform: translateX(0); opacity: 1; }
+}
+/* When closed, retain only the small menu button above the workspace. */
+__HOST__ [data-testid="stHorizontalBlock"]:has(__NAV__)
+    > :is([data-testid="stColumn"], [data-testid="column"]):has(__EXPAND__) {
+    width: 52px !important;
+    top: 12px !important;
+    left: 12px !important;
+}
+__HOST__ __NAV__:has(__EXPAND__) {
+    width: 52px !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    border: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    overflow: visible !important;
+}
+__HOST__ __NAV__:has(__EXPAND__)::before,
+__HOST__ __NAV__:has(__EXPAND__)::after { display: none !important; }
+__HOST__ __NAV__ :is(__COLLAPSE__, __EXPAND__) {
+    width: 38px !important;
+    min-width: 0 !important;
+    margin-left: auto !important;
+}
+__HOST__ __NAV__:has(__EXPAND__) __EXPAND__ { margin-left: 0 !important; }
+__HOST__ __NAV__ :is(__COLLAPSE__, __EXPAND__) button {
+    width: 38px !important;
+    min-width: 0 !important;
+    min-height: 36px !important;
+    height: 36px !important;
+    padding: 0 !important;
+}
+/* Preserve the accepted TARS geometry. */
+__HOST__ __RIGHT__:has(__FRAME__) { container-type: inline-size; }
+__HOST__ __FRAME__ {
+    --fable-tars-compact-height: calc(100cqw * var(--fable-workspace-tars-ratio));
+    align-self: flex-start !important;
+}
+@media (max-width: 1099px) {
+    __HOST__ [data-testid="stHorizontalBlock"]:has(__NAV__) {
+        grid-template-columns: minmax(0, 1fr) !important;
+    }
+    __HOST__ __NAV__:has(__COLLAPSE__) {
+        min-height: 0 !important;
+        max-height: min(75dvh, 620px) !important;
+    }
+    __HOST__ __RIGHT__:has(__FRAME__) {
+        width: min(100%, calc(var(--fable-tars-available-height, 510px) / var(--fable-workspace-tars-ratio))) !important;
+        margin-left: auto !important;
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    __HOST__ __NAV__:has(__COLLAPSE__) { animation: none !important; }
+}
+
+/* GLOBAL BLUE DRAWER HANDLE — Review Path palette, horizontal direction */
+__HOST__ __NAV__ :is(__EXPAND__, __COLLAPSE__) button {
+    box-sizing: border-box !important;
+    width: 32px !important;
+    height: 25px !important;
+    min-height: 25px !important;
+    max-height: 25px !important;
+    padding: 0 !important;
+    border: 1px solid #5368bc !important;
+    border-radius: 5px !important;
+    background: #191f36 !important;
+    color: #a6b5ff !important;
+    box-shadow: none !important;
+    transition: background 150ms ease, box-shadow 150ms ease, transform 150ms ease !important;
+    cursor: pointer;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+}
+__HOST__ __NAV__ :is(__EXPAND__, __COLLAPSE__) button p {
+    color: #a6b5ff !important;
+    font: 24px/1 Arial, sans-serif !important;
+    margin: 0 !important;
+}
+__HOST__ __NAV__ __EXPAND__ button {
+    width: 25px !important;
+    height: 42px !important;
+    max-height: 42px !important;
+    border-radius: 5px !important;
+    background: #101725 !important;
+    border-color: #5264E8 !important;
+    animation: fable-drawer-handle-pulse 2.85s ease-in-out infinite;
+}
+__HOST__ __NAV__ :is(__EXPAND__, __COLLAPSE__) button:hover {
+    background: #202a49 !important;
+    box-shadow: 0 0 8px #657dff88, inset 0 0 6px #657dff44 !important;
+}
+__HOST__ __NAV__ :is(__EXPAND__, __COLLAPSE__) button:active {
+    transform: scale(.92) !important;
+}
+__HOST__ __NAV__ :is(__EXPAND__, __COLLAPSE__) button:focus-visible {
+    outline: 2px solid #c5d0ff !important;
+    outline-offset: 2px;
+}
+@keyframes fable-drawer-handle-pulse {
+    0%, 100% { box-shadow: 0 0 3px #5264e844; }
+    50% { box-shadow: 0 0 9px #657dff99, inset 0 0 6px #657dff44; }
+}
+@media (prefers-reduced-motion: reduce) {
+    __HOST__ __NAV__ :is(__EXPAND__, __COLLAPSE__) button {
+        animation: none !important;
+        transition: none !important;
+    }
+}
+
+
+/* GLOBAL DRAWER — edge-mounted Review Path opener */
+__HOST__ [data-testid="stHorizontalBlock"]:has(__NAV__)
+    > :is([data-testid="stColumn"], [data-testid="column"]):has(__EXPAND__) {
+    width: 25px !important;
+    top: 50% !important;
+    left: -12px !important;
+    transform: translateY(-50%) !important;
+}
+__HOST__ __NAV__:has(__EXPAND__),
+__HOST__ __NAV__:has(__EXPAND__) __EXPAND__ {
+    width: 25px !important;
+    max-width: 25px !important;
+    min-width: 0 !important;
+    overflow: visible !important;
+}
+__HOST__ __NAV__ __EXPAND__ button {
+    width: 25px !important;
+    height: 52px !important;
+    min-height: 52px !important;
+    max-height: 52px !important;
+    background: #171e32 !important;
+    border: 1px solid #5368bc !important;
+    border-radius: 3px 8px 8px 3px !important;
+    color: #c5d0ff !important;
+}
+__HOST__ __NAV__ __EXPAND__ button p {
+    color: #c5d0ff !important;
+    font: 18px/1 Georgia, serif !important;
+    letter-spacing: -3px !important;
+    padding-right: 3px !important;
+    transform: rotate(0deg);
+}
+/* On stacked layouts the row also contains TARS; anchor to gallery height instead. */
+@media (max-width: 1099px) {
+    __HOST__ [data-testid="stHorizontalBlock"]:has(__NAV__)
+        > :is([data-testid="stColumn"], [data-testid="column"]):has(__EXPAND__) {
+        top: 255px !important;
+    }
+}
+
+</style>

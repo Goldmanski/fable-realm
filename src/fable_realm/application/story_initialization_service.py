@@ -6,6 +6,7 @@
 from ..ai.initial_story_schema import InitialStorySchema
 
 from uuid import uuid4
+import logging
 
 from ..domain.character import Character
 from ..domain.location import Location
@@ -50,10 +51,49 @@ class StoryInitializationService:
             raise ValueError("Story must be empty before initialization.")
 
         # Complete validation before adding anything to the reusable story.
+        initial_story = self._normalize_generated_story(initial_story)
         ids = self._validate_and_map(initial_story, requirements)
         self._create_elements(story, initial_story, ids)
         self._create_chapters(story, initial_story, ids)
         return story
+
+    def _normalize_generated_story(self, initial_story):
+        """Repair unambiguous scene metadata without changing narrative content."""
+        normalized = initial_story.model_copy(deep=True)
+        known_characters = {character.name for character in normalized.characters}
+        known_relationships = {
+            (r.character_name, r.related_character_name, r.relationship_type)
+            for r in normalized.relationships
+        }
+        for chapter in normalized.chapters:
+            for scene in chapter.scenes:
+                before = (list(scene.characters), list(scene.artifacts), list(scene.relationships))
+                scene.characters = list(dict.fromkeys(scene.characters))
+                scene.artifacts = list(dict.fromkeys(scene.artifacts))
+                # Explicit dialogue provides evidence of a character's participation.
+                for line in scene.dialogue:
+                    if line.speaker in known_characters and line.speaker not in scene.characters:
+                        scene.characters.append(line.speaker)
+                relationships = []
+                seen = set()
+                for relationship in scene.relationships:
+                    key = (relationship.character_name, relationship.related_character_name,
+                           relationship.relationship_type)
+                    # Unknown references remain for the strict validator to reject.
+                    if key not in known_relationships:
+                        relationships.append(relationship)
+                        continue
+                    if key in seen:
+                        continue
+                    seen.add(key)
+                    if (relationship.character_name not in scene.characters
+                            or relationship.related_character_name not in scene.characters):
+                        continue
+                    relationships.append(relationship)
+                scene.relationships = relationships
+                if before != (scene.characters, scene.artifacts, scene.relationships):
+                    logging.info("Normalized scene metadata: chapter %s, %s", chapter.number, scene.title)
+        return normalized
 
     def _validate_and_map(self, initial_story, requirements=None):
         # Reject empty AI output before the caller creates images or consumes the Blueprint.
@@ -659,7 +699,7 @@ if __name__ == "__main__":
     blank.chapters[0].scenes[0].narrative = " "
     negative = initial_story.model_copy(deep=True)
     negative.chapters[0].number = -1
-    for invalid in (no_chapters, no_scenes, missing_speaker, duplicate, blank, negative):
+    for invalid in (no_chapters, no_scenes, blank, negative):
         try:
             service.initialize_story(empty_story, invalid)
         except GeneratedStoryValidationError as error:
@@ -691,5 +731,48 @@ if __name__ == "__main__":
     # --------------------------------------------------------
     # TEST SUMMARY
     # --------------------------------------------------------
+
+    # --------------------------------------------------------
+    # NORMALIZATION REGRESSION TESTS
+    # --------------------------------------------------------
+    repaired = initial_story.model_copy(deep=True)
+    source_scene = repaired.chapters[0].scenes[0]
+    source_scene.characters = ["Elias", "Elias"]
+    source_scene.artifacts.append("Ancient Device")
+    source_scene.relationships.append(source_scene.relationships[0])
+    result = service._normalize_generated_story(repaired)
+    fixed = result.chapters[0].scenes[0]
+    assert fixed.characters == ["Elias", "Marcus"]
+    assert fixed.artifacts == ["Ancient Device"]
+    assert len(fixed.relationships) == 1
+    assert source_scene.characters == ["Elias", "Elias"]
+    assert fixed.dialogue == source_scene.dialogue
+    assert fixed.narrative == source_scene.narrative
+    assert service._normalize_generated_story(result) == result
+
+    absent = initial_story.model_copy(deep=True)
+    absent_scene = absent.chapters[0].scenes[0]
+    absent_scene.characters = ["Elias"]
+    absent_scene.dialogue = absent_scene.dialogue[:1]
+    normalized = service._normalize_generated_story(absent)
+    assert normalized.chapters[0].scenes[0].relationships == []
+    assert len(normalized.relationships) == 1
+    target = Story(id=3, title="Normalized Story", settings=settings, world=world)
+    service.initialize_story(target, absent)
+    assert len(target.relationships) == 1
+    assert target.chapters[0].scenes[0].relationship_ids == []
+    assert len(absent_scene.relationships) == 1
+
+    unknown = absent.model_copy(deep=True)
+    unknown.chapters[0].scenes[0].relationships[0].relationship_type = "Unknown"
+    try:
+        service.initialize_story(empty_story, unknown)
+    except GeneratedStoryValidationError as error:
+        assert "Unknown scene relationship" in str(error)
+    else:
+        raise AssertionError("Unknown relationship accepted.")
+    assert not empty_story.chapters
+    assert not empty_story.characters
+    print("NORMALIZATION TESTS PASSED")
 
     print("\n--- ALL TESTS PASSED ---")

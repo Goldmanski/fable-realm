@@ -1,0 +1,459 @@
+
+<style>
+
+/* ============================================================
+   CREATIVE STUDIO — SHARED WORKSPACE GEOMETRY
+   ============================================================ */
+
+body:has(.st-key-creative_header) {
+    --creative-content-top: var(--fable-progress-top, 113px);
+    --creative-panel-gap: 16px;
+    --creative-header-height: 126px;
+}
+
+@media (min-width: 1281px) {
+    body:has(.st-key-creative_header) {
+        --creative-content-top: var(--fable-progress-top, 117px);
+    }
+}
+
+html:root body:has(.st-key-creative_header)
+[data-testid="stMainBlockContainer"][data-testid] {
+    box-sizing: border-box !important;
+    width: var(--fable-stage-width) !important;
+    max-width: none !important;
+    margin-inline: auto !important;
+    padding: var(--creative-content-top)
+             0
+             var(--fable-stage-bottom-gap) !important;
+}
+
+body:has(.st-key-creative_header) .app-navigation-spacer {
+    display: none !important;
+}
+
+body:has(.st-key-creative_header)
+[data-testid="stElementContainer"]:has(.app-navigation-spacer) {
+    display: none !important;
+}
+
+
+/* ============================================================
+   SHARED PANEL APPEARANCE
+   ============================================================ */
+
+.st-key-creative_header,
+.st-key-creative_navigation,
+.st-key-creative_workspace,
+.st-key-creative_details {
+    position: relative;
+    box-sizing: border-box;
+    background: #0c1118;
+    border: 1px solid rgba(214,183,126,.36);
+    border-radius: 12px;
+    padding: 18px;
+    min-width: 0;
+}
+
+
+/* ============================================================
+   CREATIVE STUDIO HEADER
+   ============================================================ */
+
+.st-key-creative_header {
+    width: 100%;
+    padding: 20px 28px;
+    margin: 0 !important;
+    background: linear-gradient(
+        110deg,
+        rgba(214,183,126,.085),
+        transparent 68%
+    ), #0c1118;
+}
+
+.creative-eyebrow,
+.creative-section-title,
+.creative-placeholder {
+    color: #D6B77E;
+    font: 600 12px "Source Sans Pro", sans-serif;
+    letter-spacing: 1.5px;
+}
+
+.creative-title {
+    font: 400 clamp(25px, 2.6vw, 42px) Georgia, serif;
+    color: #D6B77E;
+    letter-spacing: 2px;
+    margin: 5px 0;
+}
+
+.creative-tagline,
+.creative-section-subtitle,
+.creative-card-meta {
+    color: #9da5b2;
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+.creative-section-title {
+    font-size: 14px;
+}
+
+.creative-section-subtitle {
+    margin-top: 3px;
+}
+
+
+/* ============================================================
+   WORKBENCH COLUMNS
+   ============================================================ */
+
+.st-key-creative_workbench {
+    width: 100% !important;
+    min-width: 0 !important;
+    margin: 0 !important;
+}
+
+.st-key-creative_workbench
+[data-testid="stHorizontalBlock"]:has(.st-key-creative_navigation) {
+    align-items: stretch !important;
+    gap: var(--creative-panel-gap) !important;
+}
+
+.st-key-creative_navigation,
+.st-key-creative_workspace,
+.st-key-creative_details {
+    min-height: 510px;
+}
+
+
+/* ============================================================
+   PROJECT AND CATEGORY CARDS
+   ============================================================ */
+
+.creative-project-card,
+.creative-category-card {
+    background: #111823;
+    border: 1px solid rgba(214,183,126,.22);
+    border-radius: 8px;
+    padding: 12px;
+    overflow-wrap: anywhere;
+}
+
+.creative-project-selected {
+    border-color: #D6B77E;
+}
+
+.creative-cover {
+    height: 100px;
+    display: grid;
+    place-items: center;
+    color: #D6B77E;
+    font-size: 38px;
+    background: radial-gradient(
+        ellipse at center,
+        #252936,
+        #0d121a 70%
+    );
+    border-radius: 5px;
+    margin-bottom: 12px;
+}
+
+.creative-card-title,
+.creative-detail-title {
+    color: #e6d6b8;
+    font-family: Georgia, serif;
+    font-size: 18px;
+    overflow-wrap: anywhere;
+    line-height: 1.3;
+    margin-bottom: 5px;
+}
+
+.creative-detail-title {
+    font-size: 24px;
+}
+
+.creative-category-card {
+    min-height: 140px;
+}
+
+.creative-category-symbol {
+    color: #D6B77E;
+    font-size: 26px;
+}
+
+.creative-placeholder {
+    color: #89909d;
+    font-size: 10px;
+    margin-top: 14px;
+}
+
+/* ============================================================
+   FULLSCREEN WORKSPACE
+   ============================================================ */
+
+@media (min-width: 1100px) and (min-height: 650px) {
+
+    html.fable-app-fullscreen body:has(.st-key-creative_workbench) {
+        --creative-workbench-top: calc(
+            var(--creative-content-top)
+            + var(--creative-header-height)
+            + var(--creative-panel-gap)
+        );
+
+        --creative-workbench-height: calc(
+            100dvh
+            - var(--creative-workbench-top)
+            - var(--fable-stage-bottom-gap)
+        );
+    }
+
+    html.fable-app-fullscreen body:has(.st-key-creative_workbench)
+    [data-testid="stMain"] {
+        overflow-y: hidden !important;
+        scrollbar-gutter: auto !important;
+    }
+
+    html.fable-app-fullscreen .st-key-creative_header {
+        position: fixed !important;
+        top: var(--creative-content-top) !important;
+        left: 50% !important;
+        transform: translateX(-50%) !important;
+        width: var(--fable-stage-width) !important;
+        height: var(--creative-header-height) !important;
+        padding: 14px 28px !important;
+    }
+
+    html.fable-app-fullscreen .st-key-creative_workbench {
+        position: fixed !important;
+        top: var(--creative-workbench-top) !important;
+        left: 50% !important;
+        transform: translateX(-50%) !important;
+        width: var(--fable-stage-width) !important;
+        height: var(--creative-workbench-height) !important;
+        margin: 0 !important;
+    }
+
+    html.fable-app-fullscreen body:has(.st-key-creative_workbench)
+    :is(
+        .st-key-creative_navigation,
+        .st-key-creative_workspace,
+        .st-key-creative_details
+    ) {
+        box-sizing: border-box !important;
+
+        height: var(--creative-workbench-height) !important;
+        min-height: var(--creative-workbench-height) !important;
+        max-height: var(--creative-workbench-height) !important;
+
+        flex-shrink: 0 !important;
+
+        overflow-y: auto !important;
+        overflow-x: hidden !important;
+
+        scrollbar-width: thin;
+        scrollbar-color: #655437 transparent;
+        overscroll-behavior: contain;
+    }
+}
+
+/* ============================================================
+   WINDOW MODE
+   ============================================================ */
+
+html:not(.fable-app-fullscreen) .st-key-creative_navigation,
+html:not(.fable-app-fullscreen) .st-key-creative_workspace,
+html:not(.fable-app-fullscreen) .st-key-creative_details {
+    height: auto;
+    overflow: visible;
+}
+
+@media (max-width: 1000px) {
+
+    .st-key-creative_workbench
+    [data-testid="stHorizontalBlock"]:has(.st-key-creative_navigation) {
+        flex-wrap: wrap;
+    }
+
+    .st-key-creative_navigation,
+    .st-key-creative_workspace,
+    .st-key-creative_details {
+        min-height: 0;
+        padding: 12px;
+    }
+}
+
+
+/* ============================================================
+   CREATIVE STUDIO — INTERACTIVE PROJECT CARDS
+   ============================================================ */
+
+.st-key-creative_workspace [class*="st-key-creative_card_"] {
+    position: relative !important;
+    min-width: 0 !important;
+    isolation: isolate;
+    gap: 0 !important;
+    border-radius: 8px;
+    transition: transform 160ms ease;
+}
+
+/* The existing card is the visible surface; the native button handles clicks. */
+.st-key-creative_workspace [class*="st-key-creative_card_"]
+:is([data-testid="stElementContainer"], [data-testid="stLayoutWrapper"]):is([class*="st-key-creative_select_"], :has(> [class*="st-key-creative_select_"])) {
+    position: absolute !important;
+    inset: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    z-index: 5;
+}
+
+.st-key-creative_workspace [class*="st-key-creative_select_"],
+.st-key-creative_workspace [class*="st-key-creative_select_"] [data-testid="stButton"] {
+    position: absolute !important;
+    inset: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+    margin: 0 !important;
+}
+
+.st-key-creative_workspace [class*="st-key-creative_select_"] button {
+    position: absolute !important;
+    inset: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+    opacity: 0 !important;
+    cursor: pointer !important;
+}
+
+.st-key-creative_workspace .creative-project-card {
+    position: relative;
+    padding: 0 0 12px !important;
+    overflow: hidden;
+    transition: border-color 160ms ease;
+}
+
+.st-key-creative_workspace .creative-project-card .creative-cover {
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    height: auto !important;
+    border-radius: 0 !important;
+    margin-bottom: 12px;
+    overflow: hidden;
+}
+
+.st-key-creative_workspace .creative-cover img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+.st-key-creative_workspace .creative-project-card :is(.creative-card-title, .creative-card-meta) {
+    margin-inline: 12px;
+}
+
+.st-key-creative_workspace [class*="st-key-creative_card_"]:hover {
+    transform: translateY(-2px);
+}
+
+.st-key-creative_workspace [class*="st-key-creative_card_"]:hover .creative-project-card {
+    border-color: #D6B77E;
+}
+
+.st-key-creative_workspace [class*="st-key-creative_card_"]:active {
+    transform: translateY(1px) scale(.99);
+}
+
+.st-key-creative_workspace .creative-project-card.creative-project-selected {
+    border-color: #1828B0 !important;
+}
+
+/* Reuse the keyframes from coauthor_theme.focus_styles(). */
+.st-key-creative_workspace .creative-project-selected::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    box-sizing: border-box;
+    border: 1px solid #1828B0;
+    border-radius: inherit;
+    pointer-events: none;
+    z-index: 3;
+    animation: tars-focus 1.9s ease-in-out infinite;
+}
+
+.st-key-creative_workspace [class*="st-key-creative_card_"]:has(button:focus-visible) .creative-project-card {
+    outline: 2px solid #D6B77E;
+    outline-offset: -3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .st-key-creative_workspace [class*="st-key-creative_card_"] {
+        transition: none;
+        transform: none !important;
+    }
+    .st-key-creative_workspace .creative-project-selected::after {
+        animation: none;
+        border-color: #5264E8;
+        box-shadow: inset 0 0 12px rgba(82,100,232,.42);
+    }
+}
+
+
+/* Creative Studio adapter — global TARS layout is loaded separately. */
+.st-key-creative_workbench {
+    --fable-tars-available-height: clamp(360px, calc(100dvh - 260px), 510px);
+}
+.st-key-creative_details:has(.st-key-creative_tars_frame) {
+    padding: 0 !important;
+    border: 0 !important;
+    background: transparent !important;
+    overflow: hidden !important;
+}
+.st-key-creative_details:has(.st-key-creative_tars_frame)::before,
+.st-key-creative_details:has(.st-key-creative_tars_frame)::after {
+    display: none !important;
+}
+@media (min-width: 1100px) and (min-height: 650px) {
+    html.fable-app-fullscreen .st-key-creative_workbench {
+        --fable-tars-available-height: var(--creative-workbench-height);
+    }
+}
+
+
+
+
+/* CREATIVE GALLERY — upper-biased cover crop */
+.st-key-creative_workspace .creative-project-card .creative-cover img {
+    object-fit: cover !important;
+    object-position: 50% 30% !important;
+}
+/* Keep three cards on desktop; stack rows in very narrow windows. */
+@media (max-width: 700px) {
+    .st-key-creative_workspace [data-testid="stHorizontalBlock"]:has([class*="st-key-creative_card_"]) {
+        flex-direction: column !important;
+    }
+    .st-key-creative_workspace [data-testid="stHorizontalBlock"]:has([class*="st-key-creative_card_"]) > :is([data-testid="stColumn"], [data-testid="column"]) {
+        width: 100% !important;
+        min-width: 0 !important;
+        flex: 1 1 auto !important;
+    }
+}
+
+</style>
+<style>
+
+/* CREATIVE STUDIO — SHARED HEADER */
+.st-key-creative_header {
+    padding: 14px 26px !important;
+    border-radius: 13px;
+    background: linear-gradient(110deg,rgba(214,183,126,.085) 0%,rgba(214,183,126,.035) 34%,transparent 68%), #0c1118;
+}
+:is(.st-key-creative_header > [data-testid="stVerticalBlock"], .st-key-creative_header[data-testid="stVerticalBlock"]) {
+    gap: 0 !important;
+}
+@media (max-width: 1000px) {
+    .st-key-creative_header { padding: 14px 18px 18px !important; }
+}
+
+</style>

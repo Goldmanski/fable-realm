@@ -4,9 +4,7 @@
 
 import streamlit as st
 
-from .account_session import render_account_button
-
-from src.fable_realm.ui.buttons import BUTTON_GOLD, render_button_system
+from src.fable_realm.ui.buttons import BUTTON_GOLD, BUTTON_INACTIVE, render_button_system
 
 
 # ============================================================
@@ -14,6 +12,10 @@ from src.fable_realm.ui.buttons import BUTTON_GOLD, render_button_system
 # ============================================================
 
 def navigate_to(page):
+    st.session_state.pop("app_account_panel_open", None)
+    if page == "creative_studio" and st.session_state.get("current_page") != page:
+        st.session_state["creative_return_page"] = st.session_state.get("current_page", "home")
+
     if page == "intro":
         st.session_state["concept_workspace_active"] = False
         st.session_state["current_page"] = "concept"
@@ -62,14 +64,15 @@ def render_navigation(
     home_only=False,
     back_page=None,
     studio=False,
+    map_project=None,
 ):
     st.html("""
     <style>
     .st-key-app_navigation {
         position: fixed !important;
         top: 30px !important;
-        left: clamp(16px, 4vw, 64px) !important;
-        right: 140px !important;
+        left: var(--fable-navigation-left-edge) !important;
+        right: calc(var(--fable-navigation-right-edge) + 220px) !important;
         width: auto !important;
         max-width: none !important;
         box-sizing: border-box !important;
@@ -86,7 +89,7 @@ def render_navigation(
         gap: 10px;
     }
 
-    .st-key-app_navigation [data-testid="stHorizontalBlock"] > [data-testid="column"]:not(:has(.st-key-app_nav_home)):not(:has(.st-key-app_nav_world_map)):not(:has(.st-key-app_nav_back)):not(:has(.st-key-app_nav_language)):not(:has(.st-key-app_nav_sign_in)):not(:has(.st-key-app_nav_my_stories)):not(:has(.st-key-app_nav_tokens)):not(:has(.st-key-app_nav_get_tokens)):not(:has(.st-key-app_nav_subscribe)) {
+    .st-key-app_navigation [data-testid="stHorizontalBlock"] > [data-testid="column"]:not(:has(.st-key-app_nav_home)):not(:has(.st-key-app_nav_world_map)):not(:has(.st-key-app_nav_back)):not(:has(.st-key-app_nav_my_stories)):not(:has(.st-key-app_nav_get_tokens)):not(:has(.st-key-app_nav_subscribe)) {
         flex: 1 1 auto !important;
         width: auto !important;
     }
@@ -106,9 +109,6 @@ def render_navigation(
     .st-key-app_navigation .st-key-app_nav_world_map button,
     .st-key-app_navigation .st-key-app_nav_my_stories button,
     .st-key-app_navigation .st-key-app_nav_back button,
-    .st-key-app_navigation .st-key-app_nav_language button,
-    .st-key-app_navigation .st-key-app_nav_sign_in button,
-    .st-key-app_navigation .st-key-app_nav_tokens button,
     .st-key-app_navigation .st-key-app_nav_get_tokens button,
     .st-key-app_navigation .st-key-app_nav_subscribe button {
         width: 100% !important;
@@ -126,8 +126,8 @@ def render_navigation(
     @media (max-width: 850px) {
         .st-key-app_navigation {
             top: 30px !important;
-            left: 16px !important;
-            right: 124px !important;
+            left: var(--fable-navigation-left-edge) !important;
+            right: calc(var(--fable-navigation-right-edge) + 204px) !important;
         }
 
         .st-key-app_navigation [data-testid="stHorizontalBlock"] {
@@ -138,9 +138,6 @@ def render_navigation(
         .st-key-app_navigation .st-key-app_nav_world_map button,
         .st-key-app_navigation .st-key-app_nav_my_stories button,
         .st-key-app_navigation .st-key-app_nav_back button,
-        .st-key-app_navigation .st-key-app_nav_language button,
-        .st-key-app_navigation .st-key-app_nav_sign_in button,
-        .st-key-app_navigation .st-key-app_nav_tokens button,
         .st-key-app_navigation .st-key-app_nav_get_tokens button,
         .st-key-app_navigation .st-key-app_nav_subscribe button {
             min-height: 38px !important;
@@ -150,8 +147,8 @@ def render_navigation(
 
     @media (max-width: 520px) {
         .st-key-app_navigation {
-            left: 16px !important;
-            right: 124px !important;
+            left: var(--fable-navigation-left-edge) !important;
+            right: calc(var(--fable-navigation-right-edge) + 204px) !important;
         }
 
         .st-key-app_navigation [data-testid="stHorizontalBlock"] {
@@ -162,9 +159,6 @@ def render_navigation(
         .st-key-app_navigation .st-key-app_nav_world_map button,
         .st-key-app_navigation .st-key-app_nav_my_stories button,
         .st-key-app_navigation .st-key-app_nav_back button,
-        .st-key-app_navigation .st-key-app_nav_language button,
-        .st-key-app_navigation .st-key-app_nav_sign_in button,
-        .st-key-app_navigation .st-key-app_nav_tokens button,
         .st-key-app_navigation .st-key-app_nav_get_tokens button,
         .st-key-app_navigation .st-key-app_nav_subscribe button {
             padding: 5px 4px !important;
@@ -179,23 +173,42 @@ def render_navigation(
         <style>
         body .st-key-app_navigation {
             position: static !important;
-            padding-right: 120px;
+            padding-right: 220px;
         }
         </style>
         """)
 
     with st.container(key="app_navigation"):
         if hero:
-            spacer, language, sign_in = st.columns([10, 1.2, 1.2])
-            with language:
-                _button("ENGLISH ⌄", "app_nav_language")
-            with sign_in:
-                render_account_button("app_nav_sign_in")
+            # Language and Account are now global utility controls.
+            pass
 
         elif home_only:
             home, _ = st.columns([1.2, 11.2])
             with home:
                 _button("⌂ HOME", "app_nav_home", "home")
+
+        elif active_page == "creative_studio":
+            home, world_map, back, _ = st.columns([1.2, 1.2, 1.2, 8.8])
+            with home:
+                _button("⌂ HOME", "app_nav_home", "home")
+            with world_map:
+                if map_project is None:
+                    st.button("🗺 MAP", key="app_nav_world_map", disabled=True,
+                              use_container_width=True, help="Select a saved project first.")
+                else:
+                    service, user_id, project_id = map_project
+                    if st.button("🗺 MAP", key="app_nav_world_map", use_container_width=True):
+                        current_project = st.session_state.get("concept_project_id")
+                        if str(current_project) == str(project_id):
+                            navigate_to("intro")
+                            st.rerun()
+                        else:
+                            from .my_stories_navigation import open_saved_project
+                            open_saved_project(service, user_id, project_id, "map")
+            with back:
+                _button("← BACK", "app_nav_back",
+                        st.session_state.get("creative_return_page", "home"))
 
         elif active_page == "studio" and not studio:
             home, world_map, library, _ = st.columns([1.2, 1.2, 1.2, 8.8])
@@ -227,15 +240,7 @@ def render_navigation(
                     _button("← BACK", "app_nav_back", back_page)
 
         elif studio:
-            spacer, tokens, get_tokens, subscribe, language, sign_in = st.columns(
-                [6, 1.2, 1.5, 1.3, 1.2, 1.2]
-            )
-            with language:
-                _button("ENGLISH ⌄", "app_nav_language")
-            with sign_in:
-                render_account_button("app_nav_sign_in")
-            with tokens:
-                _button("TOKEN USAGE", "app_nav_tokens")
+            spacer, get_tokens, subscribe = st.columns([9.6, 1.5, 1.3])
             with get_tokens:
                 _button("GET TOKENS", "app_nav_get_tokens")
             with subscribe:
@@ -249,12 +254,11 @@ def render_navigation(
     render_button_system(
         [
             {"selector": ".st-key-app_nav_home button", "variant": BUTTON_GOLD, "compact": True},
-            {"selector": ".st-key-app_nav_world_map button", "variant": BUTTON_GOLD, "compact": True},
+            {"selector": ".st-key-app_nav_world_map button",
+             "variant": BUTTON_INACTIVE if active_page == "creative_studio" and map_project is None else BUTTON_GOLD,
+             "compact": True},
             {"selector": ".st-key-app_nav_back button", "variant": BUTTON_GOLD, "compact": True},
-            {"selector": ".st-key-app_nav_language button", "variant": BUTTON_GOLD, "compact": True},
             {"selector": ".st-key-app_nav_my_stories button", "variant": BUTTON_GOLD, "compact": True},
-            {"selector": ".st-key-app_nav_sign_in button", "variant": BUTTON_GOLD, "compact": True},
-            {"selector": ".st-key-app_nav_tokens button", "variant": BUTTON_GOLD, "compact": True},
             {"selector": ".st-key-app_nav_get_tokens button", "variant": BUTTON_GOLD, "compact": True},
             {"selector": ".st-key-app_nav_subscribe button", "variant": BUTTON_GOLD, "compact": True},
 

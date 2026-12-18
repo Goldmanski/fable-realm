@@ -44,8 +44,8 @@ def focus_styles(groups=None):
     <style>
     @keyframes tars-focus {{
         0%, 100% {{
-            border-color: #1828B0;
-            box-shadow: inset 0 0 0 1px rgba(24,40,176,.85), inset 0 0 12px rgba(24,40,176,.42), inset 0 0 24px rgba(24,40,176,.20);
+            border-color: #3446CC;
+            box-shadow: inset 0 0 0 1px rgba(52,70,204,.85), inset 0 0 12px rgba(52,70,204,.58), inset 0 0 24px rgba(52,70,204,.32);
         }}
         50% {{
             border-color: #5264E8;
@@ -66,7 +66,7 @@ def focus_styles(groups=None):
         z-index: 2;
         opacity: 0;
         transition: height 220ms ease, opacity 180ms ease;
-        animation: tars-focus 1.9s ease-in-out infinite;
+        animation: tars-focus 2.85s ease-in-out infinite;
     }}
     {rules}
     @media (prefers-reduced-motion: reduce) {{

@@ -1,0 +1,98 @@
+<style>
+/* Global account geometry only. Shared button appearance stays in buttons.py. */
+.st-key-app_account_navigation {
+    position: fixed !important;
+    top: 30px !important;
+    right: calc(var(--fable-navigation-edge) + 100px) !important;
+    width: 48px !important;
+    height: 48px !important;
+    z-index: 1000002 !important;
+    overflow: visible !important;
+}
+
+/* The floating control must not occupy a normal Streamlit layout row. */
+[data-testid="stMainBlockContainer"]
+:is([data-testid="stVerticalBlockBorderWrapper"], [data-testid="stLayoutWrapper"]):has(
+    > .st-key-app_account_navigation,
+    > div > .st-key-app_account_navigation
+) {
+    position: absolute !important;
+    inset: 0 0 auto;
+    height: 0 !important;
+    overflow: visible !important;
+}
+
+.st-key-app_account_navigation [data-testid="stVerticalBlock"] {
+    overflow: visible !important;
+}
+
+.st-key-app_account_panel {
+    position: fixed !important;
+    top: 86px !important;
+    right: var(--fable-navigation-edge) !important;
+    width: min(310px, calc(100vw - 40px)) !important;
+    max-height: calc(100dvh - 106px) !important;
+    overflow-y: auto !important;
+    box-sizing: border-box;
+    padding: 18px;
+    border: 1px solid rgba(214,183,126,.36);
+    border-radius: 12px;
+    background: #0c1118;
+    box-shadow: 0 12px 32px rgba(0,0,0,.45);
+    z-index: 1000003 !important;
+}
+
+.st-key-app_account_panel [data-testid="stText"] {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.global-account-heading,
+.global-account-section {
+    color: #D6B77E;
+    font: 600 12px "Source Sans Pro", sans-serif;
+    letter-spacing: 1.5px;
+}
+
+.global-account-heading { font-size: 15px; }
+
+/* Do not leave an account overlay above a modal editing dialog. */
+body:has([data-testid="stDialog"], [data-testid="stSpinner"]) .st-key-app_account_navigation {
+    visibility: hidden !important;
+    pointer-events: none !important;
+}
+/* Language uses the same global icon button geometry as Account. */
+.st-key-app_language_navigation {
+    position: fixed !important;
+    top: 30px !important;
+    right: calc(var(--fable-navigation-edge) + 148px) !important;
+    width: 48px !important;
+    height: 48px !important;
+    overflow: visible !important;
+}
+
+/* Compact menu; detailed usage is displayed in its own dialog. */
+.st-key-app_account_panel {
+    width: min(280px, calc(100vw - 40px)) !important;
+    padding: 16px;
+}
+
+.st-key-app_account_panel [data-testid="stVerticalBlock"] {
+    gap: 10px !important;
+}
+
+.st-key-app_account_panel [data-testid="stDivider"] hr {
+    margin: 4px 0 !important;
+}
+
+/* Keep the Account button aligned with the global navigation row. */
+
+.st-key-app_account_button {
+    position: fixed !important;
+    top: 30px !important;
+    right: calc(var(--fable-navigation-edge) + 105px) !important;
+    width: 48px !important;
+    height: 48px !important;
+}
+
+</style>

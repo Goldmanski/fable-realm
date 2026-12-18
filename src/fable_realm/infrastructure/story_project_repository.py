@@ -86,10 +86,61 @@ class StoryProjectRepository:
     # UPDATE PROJECT METADATA
     # --------------------------------------------------------
 
+    def delete_project(self, project_id, user_id):
+        """Delete an owned project and its story in one transaction."""
+        if user_id is None:
+            raise ValueError("This project is unavailable.")
+
+        connection = get_connection()
+        try:
+            with connection:
+                with connection.cursor() as cursor:
+                    cursor.execute(
+                        """SELECT story_id FROM story_projects
+                           WHERE id = %s AND user_id = %s FOR UPDATE""",
+                        (str(project_id), user_id),
+                    )
+                    row = cursor.fetchone()
+                    if row is None:
+                        raise ValueError("This project is unavailable.")
+                    story_id = row[0]
+
+                    # The project owns its concept, blueprint and activity.
+                    cursor.execute(
+                        "DELETE FROM story_projects WHERE id = %s AND user_id = %s",
+                        (str(project_id), user_id),
+                    )
+                    if cursor.rowcount != 1:
+                        raise ValueError("This project is unavailable.")
+
+                    if story_id is not None:
+                        # Delete chapters first: scenes restrict illustration deletion.
+                        cursor.execute(
+                            "DELETE FROM chapters WHERE story_id = %s",
+                            (story_id,),
+                        )
+                        cursor.execute(
+                            "DELETE FROM stories WHERE id = %s",
+                            (story_id,),
+                        )
+                        if cursor.rowcount != 1:
+                            raise ValueError("The linked story is unavailable.")
+        finally:
+            connection.close()
+
+
     def rename(self, project_id, user_id, title):
         self._update_metadata(
-            "UPDATE story_projects SET title = %s WHERE id = %s AND user_id = %s",
-            (title, str(project_id), user_id),
+            # CREATIVE DRAWER FIXED STATUS V1
+            """
+            UPDATE story_projects
+            SET status = CASE
+                WHEN status = 'Completed' AND title IS DISTINCT FROM %s
+                THEN 'Draft' ELSE status END,
+                title = %s
+            WHERE id = %s AND user_id = %s
+            """,
+            (title, title, str(project_id), user_id),
         )
 
     def mark_completed(self, project_id, user_id):
@@ -230,6 +281,45 @@ class StoryProjectRepository:
 
                     return projects
 
+        finally:
+            connection.close()
+
+
+    # --------------------------------------------------------
+    # CREATIVE STUDIO PREVIEWS
+    # --------------------------------------------------------
+
+    def list_previews(self, user_id):
+        """Read only the metadata needed for owned project cards."""
+        connection = get_connection()
+        try:
+            with connection:
+                with connection.cursor() as cursor:
+                    cursor.execute(
+                        """
+                        SELECT p.id, s.title, b.title_value,
+                               opening.storage_keys
+                        FROM story_projects p
+                        LEFT JOIN stories s ON s.id = p.story_id
+                        LEFT JOIN story_blueprints b ON b.project_id = p.id
+                        LEFT JOIN LATERAL (
+                            SELECT array_agg(DISTINCT i.storage_key) AS storage_keys
+                            FROM chapters c
+                            JOIN scenes sc ON sc.chapter_id = c.id
+                            LEFT JOIN illustrations i
+                                ON i.id = sc.illustration_id
+                                AND i.story_id = s.id
+                            WHERE c.story_id = s.id
+                              AND i.storage_key IS NOT NULL
+                        ) opening ON TRUE
+                        WHERE p.user_id = %s
+                        """,
+                        (user_id,),
+                    )
+                    return {
+                        restore_id(row[0]): (row[1], row[2], row[3])
+                        for row in cursor.fetchall()
+                    }
         finally:
             connection.close()
 

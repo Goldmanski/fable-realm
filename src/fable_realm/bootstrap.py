@@ -151,6 +151,7 @@ def create_services():
         "project_activity_repository": project_activity_repository,
         "my_stories_service": MyStoriesService(
             story_project_repository, project_activity_repository, blueprint_repository,
+            images=image_storage,
         ),
         "studio_service": StudioService(
             creation=project_creation_service,

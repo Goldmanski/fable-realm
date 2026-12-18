@@ -270,6 +270,8 @@ class ProjectCreationService:
                 )
                 break
             except GeneratedStoryValidationError as error:
+                logging.warning("Opening validation failed (attempt %s/%s): %s",
+                                attempt, max_attempts, error)
                 if attempt == max_attempts:
                     raise
                 validation_feedback = str(error)

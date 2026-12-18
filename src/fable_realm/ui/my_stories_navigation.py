@@ -55,7 +55,7 @@ def remember_workspace(page, user_id):
 
 def open_saved_project(service, user_id, project_id=None, page=None):
     try:
-        entry = service.open_project(user_id, project_id, page)
+        entry = service.open_project(user_id, project_id, None if page == "map" else page)
     except Exception:
         logging.getLogger(__name__).exception("Saved project could not be opened.")
         st.error("Could not load the project. Please try again.")
@@ -69,6 +69,12 @@ def open_saved_project(service, user_id, project_id=None, page=None):
         if not key.startswith("account_"):
             del st.session_state[key]
     st.session_state["concept_project_id"] = entry.project.id
+    if page == "map":
+        # Enter the existing project map without starting a conversation or generating a story.
+        st.session_state["current_page"] = "concept"
+        st.session_state["concept_workspace_active"] = False
+        st.rerun()
+        return
     st.session_state["current_page"] = entry.page
     st.session_state["concept_workspace_active"] = entry.page == "concept"
     st.session_state["saved_project_entry"] = entry.page

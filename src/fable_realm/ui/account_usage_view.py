@@ -19,6 +19,15 @@ def show_account_usage(usage, user_id):
         st.info("No AI usage has been recorded for this account this month.")
         return
 
+    input_total = sum(row[2] or 0 for row in rows)
+    output_total = sum(row[3] or 0 for row in rows)
+    illustration_total = sum(row[4] or 0 for row in rows)
+    st.text(f"Input tokens: {input_total:,}")
+    st.text(f"Output tokens: {output_total:,}")
+    st.text(f"Total tokens: {input_total + output_total:,}")
+    st.text(f"Illustration requests: {illustration_total:,}")
+    st.divider()
+
     table = []
     for operation, model, input_tokens, output_tokens, image_calls in rows:
         table.append({

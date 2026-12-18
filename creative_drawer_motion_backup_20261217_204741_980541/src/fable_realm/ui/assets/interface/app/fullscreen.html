@@ -1,0 +1,320 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+
+<style>
+
+html, body {
+    margin: 0;
+    padding: 0;
+    background: transparent;
+    overflow: hidden;
+}
+
+body {
+    box-sizing: border-box;
+    padding-top: 2px;
+}
+
+/* Shared Fable button styles are injected into this iframe. */
+
+</style>
+
+</head>
+
+<body>
+
+<button id="fullscreen_button" class="fable-button fable-button--gold fable-button--icon" aria-label="Enter full screen">
+    <span class="fable-button__label">⛶</span>
+</button>
+
+<script>
+
+const parentDocument = window.parent.document;
+const button = document.getElementById("fullscreen_button");
+
+const fullscreenControl = parentDocument.querySelector(
+    ".st-key-app_fullscreen_control"
+);
+
+
+function updateButton() {
+
+    const fullscreenActive = Boolean(
+        parentDocument.fullscreenElement
+    );
+
+    parentDocument.documentElement.classList.toggle(
+        "fable-app-fullscreen",
+        fullscreenActive
+    );
+
+    if (fullscreenActive) {
+
+        button.querySelector(".fable-button__label").textContent = "×";
+        button.setAttribute("aria-label", "Exit full screen");
+
+        fullscreenControl.dataset.tooltip = "Exit full screen";
+
+    } else {
+
+        button.querySelector(".fable-button__label").textContent = "⛶";
+        button.setAttribute("aria-label", "Enter full screen");
+
+        fullscreenControl.dataset.tooltip = "Enter full screen";
+
+    }
+
+}
+
+
+button.addEventListener("click", async function () {
+
+    try {
+
+        if (parentDocument.fullscreenElement) {
+
+            await parentDocument.exitFullscreen();
+
+        } else {
+
+            await parentDocument.documentElement.requestFullscreen();
+
+        }
+
+    } catch (error) {
+
+        fullscreenControl.dataset.tooltip = (
+            "Fullscreen unavailable. Use F11."
+        );
+
+    }
+
+});
+
+
+parentDocument.addEventListener(
+    "fullscreenchange",
+    updateButton
+);
+
+updateButton();
+
+
+/* FABLE NAVIGATION PRECISION */
+(() => {
+    const doc = window.parent.document;
+    const root = doc.documentElement;
+    const parentWindow = window.parent;
+    const references = [
+        '.st-key-creative_header',
+        '.st-key-studio_project_header',
+        '.st-key-blueprint_approval',
+        '.st-key-blueprint_topbar',
+        '.st-key-concept_workspace'
+    ];
+    let leftCorrection = 0;
+    let rightCorrection = 0;
+
+    function visible(selector) {
+        return Array.from(doc.querySelectorAll(selector)).find(el => {
+            const r = el.getBoundingClientRect();
+            return r.width > 0 && r.height > 0 &&
+                parentWindow.getComputedStyle(el).visibility !== 'hidden';
+        });
+    }
+
+    function setCorrection(side, value) {
+        const name = '--fable-navigation-' + side + '-correction';
+        const css = Math.round(value * 100) / 100 + 'px';
+        if (root.style.getPropertyValue(name) !== css) {
+            root.style.setProperty(name, css);
+        }
+        return parseFloat(css);
+    }
+
+    function align() {
+        const stage = references.map(visible).find(Boolean);
+        // A shared reference for Home and other screens without a workbench.
+        let bounds;
+        if (stage) {
+            bounds = stage.getBoundingClientRect();
+        } else {
+            const probe = doc.createElement('div');
+            probe.style.cssText = 'position:fixed;left:var(--fable-navigation-edge);width:var(--fable-stage-width);height:0;visibility:hidden;pointer-events:none;';
+            doc.body.appendChild(probe);
+            bounds = probe.getBoundingClientRect();
+            probe.remove();
+        }
+        if (bounds.width < 1) return;
+
+        const home = visible('.st-key-app_nav_home button');
+        const nav = visible('.st-key-app_navigation');
+        const refresh = visible('.st-key-app_refresh_button button') ||
+            visible('.st-key-app_refresh_button');
+
+        // Do not chase hover/press transforms. They are part of the button style.
+        if (home && nav && parentWindow.getComputedStyle(nav).position === 'fixed' &&
+            !home.matches(':hover, :active')) {
+            const error = bounds.left - home.getBoundingClientRect().left;
+            if (Math.abs(error) > 0.25 && Math.abs(error) < 40)
+                leftCorrection = setCorrection('left', leftCorrection + error);
+        } else if (!home || !nav || parentWindow.getComputedStyle(nav).position !== 'fixed') {
+            leftCorrection = setCorrection('left', 0);
+        }
+        if (refresh && !refresh.matches(':hover, :active')) {
+            const error = refresh.getBoundingClientRect().right - bounds.right;
+            if (Math.abs(error) > 0.25 && Math.abs(error) < 40)
+                rightCorrection = setCorrection('right', rightCorrection + error);
+        }
+    }
+
+    // Each iframe owns its timer; it disappears when Streamlit removes the iframe.
+    // Reset stale values left by an earlier rerun before measuring.
+    leftCorrection = setCorrection('left', 0);
+    rightCorrection = setCorrection('right', 0);
+    align();
+    const timer = window.setInterval(align, 350);
+    window.addEventListener('pagehide', () => window.clearInterval(timer), {once:true});
+})();
+
+/* GLOBAL TARS PULSE CLOCK — Creative Studio pilot */
+(() => {
+    const host = window.parent;
+    const doc = host.document;
+    const scope = '.st-key-creative_header, .st-key-creative_workbench';
+    const slot = '__fableTarsPulseClock';
+    if (host[slot]) host[slot].dispose();
+    let frame = null;
+    let disposed = false;
+
+    function synchronize() {
+        frame = null;
+        if (disposed || !doc.querySelector(scope) ||
+            host.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        for (const animation of doc.getAnimations()) {
+            if (animation.animationName !== 'tars-focus' ||
+                animation.playState !== 'running' || animation.pending ||
+                animation.timeline !== doc.timeline) continue;
+            const target = animation.effect?.target;
+            const element = target?.nodeType === 1 ? target : target?.element;
+            if (!element?.closest(scope)) continue;
+            // Every 1900ms CSS animation shares the document's time origin.
+            if (animation.startTime !== 0) animation.startTime = 0;
+        }
+    }
+    function schedule() {
+        if (!disposed && frame === null) frame = host.requestAnimationFrame(synchronize);
+    }
+    // Ignore per-frame SVG transform/opacity updates; they cannot create a TARS pulse.
+    const observer = new host.MutationObserver(records => {
+        if (records.some(record => !(record.type === 'attributes' &&
+            record.attributeName === 'style' &&
+            record.target.classList?.contains('fable-fluid-chevron')))) schedule();
+    });
+    observer.observe(doc.documentElement, {subtree:true, childList:true,
+        attributes:true, attributeFilter:['class', 'style']});
+    // Covers pending animations and stylesheet updates without DOM mutations.
+    const timer = window.setInterval(schedule, 150);
+    const clock = {dispose() {
+        disposed = true;
+        observer.disconnect();
+        window.clearInterval(timer);
+        if (frame !== null) host.cancelAnimationFrame(frame);
+        if (host[slot] === clock) delete host[slot];
+    }};
+    host[slot] = clock;
+    window.addEventListener('pagehide', () => clock.dispose(), {once:true});
+    schedule();
+})();
+
+/* Creative drawer: bidirectional fixed-edge handle */
+/* CREATIVE STUDIO — kinetic spring single chevron */
+(() => {
+    const host = window.parent, doc = host.document;
+    const key = '__fableCreativeFluidHandle';
+    const selector = '.st-key-creative_workbench .st-key-creative_navigation :is(.st-key-creative_sidebar_expand,.st-key-creative_sidebar_collapse) button';
+    if (host[key]) host[key].dispose();
+    const motion = host.matchMedia('(prefers-reduced-motion: reduce)');
+    let entry = null, frame = null, disposed = false, previousAngle = null;
+    const ease = t => 1-Math.pow(1-t,3);
+    // Same positions and timings as the approved variant D preview.
+    const points = [[0,0],[.08,-2.6],[.14,4],[.27,-1.5],[.36,.7],[.43,-.25],[.5,0],[1,0]];
+    const curves = [[.25,.5,.5,1],[.65,0,.2,1],[.2,.6,.35,1],[.42,0,.58,1],[.42,0,.58,1],[0,0,.58,1],[.25,.1,.25,1]];
+    function bezier(x,c) {
+        const coord=(t,a,b)=>3*(1-t)*(1-t)*t*a+3*(1-t)*t*t*b+t*t*t;
+        let lo=0,hi=1;
+        for(let i=0;i<16;i++){const m=(lo+hi)/2;if(coord(m,c[0],c[2])<x)lo=m;else hi=m;}
+        return coord((lo+hi)/2,c[1],c[3]);
+    }
+    function impulse(now) {
+        const phase=((now%1900)+1900)%1900/1900;
+        if(phase>=.5)return 0;
+        for(let i=0;i<points.length-1;i++){
+            const [a,x]=points[i], [b,y]=points[i+1];
+            if(phase<=b)return x+(y-x)*bezier((phase-a)/(b-a),curves[i]);
+        }
+        return 0;
+    }
+    function detach(){
+        if(frame!==null)host.cancelAnimationFrame(frame);
+        frame=null;
+        if(!entry)return;
+        entry.abort.abort(); entry.svg.remove(); entry=null;
+    }
+    function attach(button,label){
+        const abort=new host.AbortController();
+        const direction=button.closest('.st-key-creative_sidebar_collapse')?-1:1;
+        const targetAngle=direction===-1?180:0;
+        const fromAngle=previousAngle===null?targetAngle:previousAngle;
+        const flipStarted=host.performance.now();
+        button.setAttribute('aria-expanded',String(direction===-1));
+        button.setAttribute('aria-label',direction===-1?'Hide project details':'Show project details');
+        const svg=doc.createElementNS('http://www.w3.org/2000/svg','svg');
+        svg.setAttribute('class','fable-fluid-chevron');
+        svg.setAttribute('viewBox','0 0 9 14'); svg.setAttribute('aria-hidden','true');
+        const path=doc.createElementNS(svg.namespaceURI,'path');
+        for(const [k,v] of Object.entries({d:'M2 2L7 7L2 12',fill:'none',stroke:'currentColor','stroke-width':'1.5','stroke-linecap':'round','stroke-linejoin':'round'}))path.setAttribute(k,v);
+        svg.append(path); label.append(svg);
+        let hover=button.matches(':hover,:focus-visible'), pressed=false;
+        let blend=hover?1:0, fromBlend=blend, started=flipStarted;
+        const on=(el,event,fn)=>el.addEventListener(event,fn,{signal:abort.signal});
+        function refresh(){const next=button.matches(':hover,:focus-visible');if(next!==hover){fromBlend=blend;started=host.performance.now();hover=next;}}
+        for(const event of ['pointerenter','pointerleave','focus','blur'])on(button,event,refresh);
+        on(button,'pointerdown',()=>{pressed=true;});
+        on(host,'pointerup',()=>{pressed=false;}); on(host,'pointercancel',()=>{pressed=false;});
+        function tick(now){
+            frame=null;
+            if(disposed||!button.isConnected||!label.isConnected)return;
+            const t=motion.matches?1:ease(Math.min(1,(now-started)/220));
+            blend=fromBlend+((hover?1:0)-fromBlend)*t;
+            const flip=motion.matches?1:ease(Math.min(1,(now-flipStarted)/220));
+            const angle=fromAngle+(targetAngle-fromAngle)*flip;
+            previousAngle=angle;
+            const clock=doc.timeline.currentTime ?? now;
+            const offset=motion.matches?0:direction*impulse(clock)*(1-blend)*flip;
+            const x=(label.clientWidth-9)/2+offset;
+            svg.style.transform=`translateX(${x}px) scale(${pressed?.90:1}) rotateY(${angle}deg)`;
+            frame=host.requestAnimationFrame(tick);
+        }
+        entry={button,label,svg,abort}; tick(host.performance.now());
+    }
+    function scan(){
+        if(disposed)return;
+        const button=doc.querySelector(selector),label=button?.querySelector('p');
+        if(entry&&entry.button===button&&entry.label===label&&entry.svg.parentNode===label)return;
+        detach(); if(button&&label)attach(button,label);
+    }
+    const observer=new host.MutationObserver(scan);
+    observer.observe(doc.documentElement,{childList:true,subtree:true});
+    const runtime={dispose(){disposed=true;observer.disconnect();detach();if(host[key]===runtime)delete host[key];}};
+    host[key]=runtime;
+    window.addEventListener('pagehide',()=>runtime.dispose(),{once:true});
+    scan();
+})();
+
+</script>
+
+</body>
+</html>
