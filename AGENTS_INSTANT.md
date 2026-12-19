@@ -1,10 +1,12 @@
 # Fable Realm • Instrukcja małych zmian w ChatGPT Instant
 
-Wersja 1.3 • aktualizacja 20.12.2026 • porównano z AGENTS.md 1.4 • audyt 19.12.2026 • Goldmanski/fable-realm • main • 378a440d8144b12d408eecc2f14ba5df78d3a722
+Wersja 1.4 • aktualizacja 20.12.2026 • porównano z AGENTS.md 1.5 • audyt 19.12.2026 • Goldmanski/fable-realm • main • 378a440d8144b12d408eecc2f14ba5df78d3a722
 
 Cel jednej iteracji to jedna obserwowalna zmiana, którą można osobno sprawdzić i wycofać. Przykład: skrócenie uchwytu Creative Studio przy zachowaniu jego szerokości, kotwicy i ruchu. Podane wartości opisują bazę audytu. Najnowsze dostarczone pliki rozstrzygają, jak działa kod. Pełny AGENTS.md zawiera zasady i wyjątki. Opisz każdą istotną sprzeczność przed zmianą.
 
 ## 1. Zacznij od decyzji
+
+W ChatGPT Instant na początku zadania projektowego odczytaj przez GitHub oba pliki z katalogu głównego Goldmanski/fable-realm. Ustal SHA wskazanej gałęzi (domyślnie main). Z tego samego commita pobierz AGENTS_INSTANT.md, następnie AGENTS.md i potrzebne źródła. W pełnym dokumencie skup się na regułach zadania i DOC-01. Przy kolejnej iteracji sprawdź SHA. Przy niezmienionym SHA wykorzystaj treść już dostępną w kontekście. Po zmianie SHA odśwież obie instrukcje i potrzebny kod. Nowsze pliki lokalne wskazane przez autora mają pierwszeństwo dla ich ścieżek. Wymień wyjątki i sprawdź zgodność z resztą kodu. Podaj gałąź i faktycznie odczytany SHA. Jeśli nie możesz potwierdzić wersji, oznacz to jako UNVERIFIED. Nie używaj SHA audytu ani starych kopii z czatu jako dowodu aktualności. Przy braku dostępu poproś jednorazowo tylko o brakujące aktualne pliki. Nie twórz aktualizacji na niepewnej bazie.
 
 1. Określ ekran, element, oczekiwany efekt oraz rzeczy, które mają pozostać bez zmian. Jeśli autor prosi o analizę, zakończ na diagnozie i propozycji testu.
 2. Wybierz wiersz z mapy poniżej. Poproś tylko o brakujące pliki dotyczące zadania. Jeśli masz dostęp do źródeł, odczytaj je samodzielnie. Zrzut ekranu pokazuje objaw. Do przygotowania aktualizacji potrzebujesz aktualnego tekstu zmienianych plików i kontekstu wywołania.
@@ -76,18 +78,18 @@ Test `workspace_layout` potwierdza orientację i paletę. Ruch wymaga sprawdzeni
 
 Dostarczaj poprawki domyślnie jako samodzielny skrypt Python update_<opis>.py do uruchomienia z katalogu repozytorium. Podaj polecenie python update_<opis>.py z faktyczną nazwą. Format .patch tylko na wyraźną prośbę. Przy bezpośredniej edycji nie zalecaj ponownego zastosowania zmian. Skrypt ma sprawdzić wszystkie cele i zgodność bazy przed zapisem, odmówić przy konflikcie i rozpoznać już wykonaną zmianę. Zachowaj kodowanie, końce linii i cudze zmiany. Sprawdź składnię zmienianego Pythona. Przed zapisem utwórz unikalne kopie .bak. Po błędzie przywróć zmienione pliki i usuń tylko nowe pliki utworzone przez skrypt. Podaj wynik i lokalizację kopii. Na izolowanej kopii sprawdź diff, ponowne uruchomienie, konflikt i wycofanie po błędzie. Wymień niewykonane testy. Dla zamówionego pliku .patch sprawdź git apply --check na kopii bazy. Nie deklaruj zastosowania zmian na komputerze autora. Po zaakceptowaniu poprawki następna iteracja zaczyna się od zaktualizowanych źródeł.
 
-## 6. DOC-01 • Synchronizacja
+## 6. DOC-01 • Instrukcje i publikacja w GitHubie
 
 Po każdym zadaniu sprawdź, czy wynik zmienia reguły, ścieżki, nazwy, przykłady lub komendy w którymkolwiek dokumencie. Przy wdrożeniu zaktualizuj tylko dotknięte fragmenty, usuń sprzeczności i dołącz pełne zmienione pliki. Zmień ich wersję, datę aktualizacji i znaczniki końcowe. Zachowaj dane audytu. Nie dopisuj historii. Przy samej analizie oceń wpływ bez edycji. Jeśli brakuje aktualnej wersji, poproś o nią. Szczegóły w AGENTS.md §6, DOC-01.
 
-Wybierz YES albo NO dla każdego pola.
+Podaj trzy statusy dla zadania.
 
 ```text
 AGENTS.md impact: YES/NO
 AGENTS_INSTANT.md impact: YES/NO
-ChatGPT Sources sync required: YES/NO
+GitHub push required: YES/NO
 ```
 
-Uzasadnij YES, wskaż regułę i stan wykonania. Wymień źródła do ręcznej podmiany po zastosowaniu zmian, wraz z wersjami. Uwzględnij znane zaległości. Nie zakładaj synchronizacji z ChatGPT. Pole Instructions aktualizuje się oddzielnie.
+Przy YES wskaż pliki, powód i stan wykonania. Push jest potrzebny, gdy wynik zadania ma trafić na GitHub i pozostaje lokalny lub czeka na zastosowanie. Dla skryptu zaznacz, że dotyczy to stanu po zastosowaniu. Przy samej analizie bez zmian lub po potwierdzeniu publikacji wybierz NO. Nie oceniaj niezwiązanych zmian. Jeśli nie można ustalić stanu publikacji wyniku, użyj UNVERIFIED i wskaż brakujący dowód. Status nie upoważnia do commita ani pushu. Nie wymagaj podmiany obu instrukcji w Źródłach ChatGPT.
 
-<!-- KONIEC FR-INSTANT-1.3 -->
+<!-- KONIEC FR-INSTANT-1.4 -->

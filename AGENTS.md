@@ -1,6 +1,6 @@
 # Fable Realm — instrukcja pracy agenta
 
-**Wersja 1.4 · aktualizacja 2026-12-20 · audyt 2026-12-19 · Goldmanski/fable-realm · main**
+**Wersja 1.5 · aktualizacja 2026-12-20 · audyt 2026-12-19 · Goldmanski/fable-realm · main**
 
 Baza `378a440d8144b12d408eecc2f14ba5df78d3a722` zgodna z `origin/main` i zdalnym `refs/heads/main` podczas audytu. Źródłem jest lokalny working tree. Przed audytem zmieniono `src/fable_realm/ui/workspace_layout.py`, `src/fable_realm/ui/assets/interface/workspace/layout.html` i `src/fable_realm/ui/assets/interface/app/fullscreen.html`. Poza indeksem były też kopie i skrypty aktualizacji Studio 02a–02c2. Chroń je.
 
@@ -10,7 +10,7 @@ Cel dokumentu to bezpieczne, małe aktualizacje interaktywnego narzędzia do two
 
 ### Szybki start przed każdą zmianą
 
-**Sprawdź kompletność kontekstu.** Ostatnia linia pełnego pliku to komentarz HTML ze znacznikiem `KONIEC FR-1.4`. Gdy widzisz tylko początek, doczytaj wybraną regułę i §6–7 z pliku lub poproś o odpowiednie fragmenty. Domyślna forma dostawy poprawek to `update_<opis>.py` (§6). Bez wyraźnego polecenia nie wykonuj commitów ani pushów.
+**Sprawdź kompletność kontekstu.** Ostatnia linia pełnego pliku to komentarz HTML ze znacznikiem `KONIEC FR-1.5`. Gdy widzisz tylko początek, doczytaj wybraną regułę i §6–7 z pliku lub poproś o odpowiednie fragmenty. Domyślna forma dostawy poprawek to `update_<opis>.py` (§6). Bez wyraźnego polecenia nie wykonuj commitów ani pushów.
 
 **Przed edycją.** Sprawdź, czy rozwiązanie już istnieje, także we wspólnym komponencie. Jeśli tak, ustal, kiedy zawodzi, zanim dodasz drugi mechanizm. Sprawdź, czy pracujesz na tej samej wersji źródeł co autor. Nawet przy zgodnym HEAD kopia w chmurze może nie zawierać lokalnych zmian. Dla uchwytu i układu sprawdź obecność `DRAWER_HANDLE_VARIANTS`, `.fable-drawer-gold` oraz `installDrawerHandle` w trzech plikach wskazanych na początku. Jeśli któregoś elementu brakuje, ustal zakres różnic przed użyciem UI-04. Zmiany w plikach, których nie dotyczy zadanie, pozostaw w spokoju.
 
@@ -336,7 +336,9 @@ git status --short
 
 Nie nakładaj patcha drugi raz na już zmienione pliki. Przy błędzie kontroli zatrzymaj zastosowanie i sprawdź bazę oraz końce linii. Podaj pełne ścieżki, cel, testy wykonane i pominięte, ryzyko oraz sposób odtworzenia.
 
-### DOC-01 · Synchronizacja instrukcji
+### DOC-01 · Instrukcje i publikacja w GitHubie
+
+W ChatGPT Instant na początku zadania projektowego odczytaj przez GitHub oba pliki z katalogu głównego Goldmanski/fable-realm. Ustal SHA wskazanej gałęzi (domyślnie main). Z tego samego commita pobierz AGENTS_INSTANT.md, następnie AGENTS.md i potrzebne źródła. W pełnym dokumencie skup się na regułach zadania i DOC-01. Przy kolejnej iteracji sprawdź SHA. Przy niezmienionym SHA wykorzystaj treść już dostępną w kontekście. Po zmianie SHA odśwież obie instrukcje i potrzebny kod. Nowsze pliki lokalne wskazane przez autora mają pierwszeństwo dla ich ścieżek. Wymień wyjątki i sprawdź zgodność z resztą kodu. Podaj gałąź i faktycznie odczytany SHA. Jeśli nie możesz potwierdzić wersji, oznacz to jako UNVERIFIED. Nie używaj SHA audytu ani starych kopii z czatu jako dowodu aktualności. Przy braku dostępu poproś jednorazowo tylko o brakujące aktualne pliki. Nie twórz aktualizacji na niepewnej bazie. W lokalnym Codexie pracuj na bieżącym drzewie roboczym i chroń zmiany spoza HEAD.
 
 Po każdym zadaniu oceń osobno oba pliki w katalogu głównym repozytorium. Otwórz odpowiednie fragmenty `AGENTS_INSTANT.md` i porównaj je z `AGENTS.md` oraz wynikiem zadania. Sprawdź kontrakty, nazwy i ścieżki, schematy, status funkcji, standardy UI, zależności, komendy oraz przykłady. Przy zmianie etykiety sprawdź też mapę ekranów. Gdy opis pozostaje poprawny, pozostaw plik i jego wersję bez zmian.
 
@@ -344,15 +346,15 @@ Przy wdrożeniu popraw tylko nieaktualne fragmenty. Zachowaj zgodność obu opis
 
 Do poprawki dołącz pełne zaktualizowane pliki pod ich nazwami. Przy pracy bezpośredniej zapisz je w repozytorium. Gdy brakuje aktualnej treści, wskaż brak i poproś o ten plik zamiast odtwarzać go z fragmentów. Przy samej analizie nie edytuj dokumentów. Oddziel przewidywany wpływ od dokonanych zmian.
 
-W podsumowaniu wybierz po jednej odpowiedzi w każdym wierszu.
+W podsumowaniu podaj trzy statusy dla zadania.
 
 ```text
 AGENTS.md impact: YES/NO
 AGENTS_INSTANT.md impact: YES/NO
-ChatGPT Sources sync required: YES/NO
+GitHub push required: YES/NO
 ```
 
-Dla YES podaj powód, sekcję lub regułę oraz stan wykonania. Ostatni wiersz dotyczy ręcznej podmiany źródeł po zastosowaniu aktualizacji. Wymień dokładne nazwy i wersje zmienionych źródeł, także szablonów, jeśli je zmieniono. Uwzględnij znane zaległe podmiany. NO oznacza brak nowej lub znanej potrzeby podmiany. Bez potwierdzenia nie deklaruj zgodności zdalnych kopii. Zmiany pola Instructions zgłaszaj osobno.
+Przy YES wskaż pliki, powód i stan wykonania. Push jest potrzebny, gdy wynik zadania ma trafić na GitHub i pozostaje lokalny lub czeka na zastosowanie. Dla skryptu zaznacz, że dotyczy to stanu po zastosowaniu. Przy samej analizie bez zmian lub po potwierdzeniu publikacji wybierz NO. Nie oceniaj niezwiązanych zmian. Jeśli nie można ustalić stanu publikacji wyniku, użyj UNVERIFIED i wskaż brakujący dowód. Status nie upoważnia do commita ani pushu. Nie wymagaj podmiany obu instrukcji w Źródłach ChatGPT.
 
 ## 7. Pułapki Projektowe (Gotchas & Anti-patterns)
 
@@ -380,4 +382,4 @@ Przed implementacją ustal cel, tryb dostępu, ścieżki, reguły P0/P1, obszary
 - [ ] Zachowano akceptację, stan innych ekranów, geometrię i animacje.
 - [ ] Wskazano testy pominięte, wynik kontroli aktualizacji oraz trzy wyniki DOC-01.
 
-<!-- KONIEC FR-1.4 -->
+<!-- KONIEC FR-1.5 -->
