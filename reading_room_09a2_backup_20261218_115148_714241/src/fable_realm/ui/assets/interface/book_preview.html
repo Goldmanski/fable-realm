@@ -1,0 +1,447 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Book Preview</title>
+<style>
+* { box-sizing: border-box; }
+body {
+    margin: 0;
+    height: 100dvh;
+    display: grid;
+    grid-template-rows: minmax(0, 1fr) auto;
+    background: radial-gradient(ellipse at 50% 40%, #242631, #0c1118 75%);
+    color: #e8d6b6;
+    font: 14px system-ui, sans-serif;
+    overflow: hidden;
+}
+#stage { position: relative; overflow: auto; scrollbar-color: #806c4b #111720; }
+#canvas { position: relative; overflow: hidden; }
+#spread, #measure { display: flex; width: max-content; }
+#spread { position: absolute; transform-origin: top left; }
+#measure { position: absolute; left: -10000px; visibility: hidden; }
+.page {
+    width: 420px;
+    height: 600px;
+    flex: none;
+    position: relative;
+    overflow: hidden;
+    padding: 45px 43px 48px;
+    color: #272019;
+    background: #f7edda;
+    box-shadow: 0 16px 35px #0007, inset 0 0 22px #8f633222;
+    font: 16px/1.48 Georgia, serif;
+    overflow-wrap: anywhere;
+}
+.page.left { border-radius: 7px 0 0 7px; background: linear-gradient(90deg, #f8efde 90%, #dcccaf); }
+.page.right { border-radius: 0 7px 7px 0; background: linear-gradient(90deg, #e1d2b7, #f8efde 9%); }
+.page.solo { border-radius: 7px; }
+.page-content { height: 100%; }
+.folio { position: absolute; inset: auto 0 16px; text-align: center; color: #614d37; font-size: 13px; }
+h1, h2, p { margin: 0; }
+h1 { font-size: 34px; line-height: 1.12; }
+h2 { font-size: 22px; line-height: 1.16; margin-bottom: 12px; }
+.chapter-label { color: #785638; font: 700 11px system-ui; letter-spacing: .14em; text-transform: uppercase; }
+p { margin: 0 0 9px; white-space: pre-wrap; }
+.speaker { display: inline-block; vertical-align: bottom; max-width: 90%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-weight: bold; }
+.illustration { display: block; width: 100%; height: 165px; object-fit: contain; margin: 0 0 12px; }
+.title-page .page-content, .cover .page-content {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    text-align: center;
+}
+.cover {
+    background: #18272b;
+    color: #fae9c7;
+    border: 1px solid #ab8853;
+}
+.cover::after { content: ""; pointer-events: none; position: absolute; inset: 14px; border: 1px solid #b99559a8; border-radius: 3px; }
+.cover img { display: block; width: 100%; height: 280px; object-fit: cover; border: 1px solid #ab8853; }
+.cover.back { background: radial-gradient(#263b3b, #142022 72%); }
+.cover h1, .title-page h1, .chapter-heading, .scene-heading, .byline {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    overflow: hidden;
+}
+.toc { list-style: none; margin: 12px 0 0; padding: 0; }
+.toc button {
+    display: flex; gap: 8px; align-items: center; justify-content: space-between;
+    width: 100%; height: 42px; border: 0; border-bottom: 1px solid #95775155;
+    color: #36281e; background: transparent; padding: 0 4px; font: 15px Georgia;
+}
+.toc button span:first-child { text-overflow: ellipsis; overflow: hidden; white-space: nowrap; }
+button { cursor: pointer; }
+button:focus-visible { outline: 2px solid #bd8f42; outline-offset: 3px; }
+#controls {
+    display: flex; align-items: center; justify-content: center; flex-wrap: wrap;
+    gap: 4px 10px; padding: 5px 8px;
+    border-top: 1px solid #62533d;
+    background: #0c1118;
+    color: #dec18e;
+    font: 600 12px system-ui;
+}
+.control-group { display: flex; align-items: center; gap: 3px; }
+#controls button, #folio-input {
+    box-sizing: border-box; height: 30px; border: 1px solid transparent; border-radius: 6px;
+    background: transparent; color: inherit; padding: 0 7px; font: inherit;
+}
+#controls button { min-width: 26px; }
+#controls button:hover:enabled, #controls button:focus-visible { background: #d6b77e14; border-color: #9a8050; }
+#controls button:disabled { opacity: .35; cursor: default; }
+#folio-input { width: 4ch; text-align: center; border-color: #62533d; }
+#folio-input[aria-invalid="true"] { border-color: #db7763; }
+#position { min-width: 8ch; text-align: center; }
+#zoom-reset { min-width: 6ch !important; font-variant-numeric: tabular-nums !important; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; }
+.fit-notice { color: #f0b592; }
+@keyframes turn { from { transform: perspective(1000px) rotateY(var(--turn)); filter: brightness(.91); } to { transform: none; filter: none; } }
+.turn { animation: turn .24s ease-out; }
+@media (prefers-reduced-motion: reduce) { .turn { animation: none; } }
+</style>
+</head>
+<body>
+<main id="stage" aria-label="Book Preview"><div id="canvas"><div id="spread"></div></div></main>
+<div id="measure" aria-hidden="true"></div>
+<nav id="controls" aria-label="Book navigation">
+    <div class="control-group">
+        <button id="first" type="button" aria-label="Front cover" title="Front cover">⇤</button>
+        <button id="prev" type="button" aria-label="Previous page" title="Previous page">‹</button>
+        <output id="position" aria-live="polite"></output>
+        <button id="next" type="button" aria-label="Next page" title="Next page">›</button>
+        <button id="last" type="button" aria-label="Back cover" title="Back cover">⇥</button>
+    </div>
+    <form id="jump" class="control-group">
+        <label for="folio-input">Page</label>
+        <input id="folio-input" inputmode="numeric" pattern="[0-9]+" autocomplete="off" aria-describedby="jump-hint">
+        <button type="submit">Go</button>
+        <span id="jump-hint" class="visually-hidden" role="status"></span>
+    </form>
+    <div class="control-group">
+        <button id="zoom-out" type="button" aria-label="Zoom out" title="Zoom out">−</button>
+        <button id="zoom-reset" type="button" aria-label="Fit to window" title="Fit to window">100%</button>
+        <button id="zoom-in" type="button" aria-label="Zoom in" title="Zoom in">+</button>
+        <button id="view" type="button">Spread</button>
+        <button id="fullscreen" type="button" aria-label="Fullscreen" title="Fullscreen">⛶</button>
+        <span id="view-notice" class="fit-notice" role="status" hidden></span>
+    </div>
+</nav>
+<script type="application/json" id="book-data">__BOOK_DOCUMENT__</script>
+<script>
+const book = JSON.parse(document.getElementById('book-data').textContent);
+const stage = document.getElementById('stage');
+const spread = document.getElementById('spread');
+const measure = document.getElementById('measure');
+const previous = document.getElementById('prev');
+const next = document.getElementById('next');
+const position = document.getElementById('position');
+const first = document.getElementById('first');
+const final = document.getElementById('last');
+const view = document.getElementById('view');
+const fullscreen = document.getElementById('fullscreen');
+const notice = document.getElementById('view-notice');
+const jump = document.getElementById('jump');
+const folio = document.getElementById('folio-input');
+const jumpHint = document.getElementById('jump-hint');
+const zoomOut = document.getElementById('zoom-out');
+const zoomReset = document.getElementById('zoom-reset');
+const zoomIn = document.getElementById('zoom-in');
+const canvas = document.getElementById('canvas');
+const bookHost = window.frameElement?.closest('.st-key-rr_book');
+const shell = bookHost?.ownerDocument;
+const listeners = new AbortController();
+const listenerOptions = {signal: listeners.signal};
+window.addEventListener('pagehide', () => listeners.abort(), {once: true});
+
+function node(tag, text = '', className = '') {
+    const element = document.createElement(tag);
+    element.textContent = text;
+    element.className = className;
+    return element;
+}
+
+function sheet(kind = '', label = '') {
+    const page = node('section', '', 'page ' + kind);
+    if (label) page.setAttribute('aria-label', label);
+    page.append(node('div', '', 'page-content'));
+    return page;
+}
+
+function artwork(source, className, alt) {
+    const image = node('img', '', className);
+    image.src = source;
+    image.alt = alt;
+    return image;
+}
+
+const front = sheet('cover', 'Front cover');
+front.firstElementChild.append(node('h1', book.title));
+if (book.cover) front.firstElementChild.append(artwork(book.cover, '', ''));
+front.firstElementChild.append(node('div', book.author, 'byline'));
+const titlePage = sheet('title-page', 'Title page');
+titlePage.firstElementChild.append(node('h1', book.title), node('div', book.author, 'byline'));
+
+const body = [];
+const chapterStarts = [];
+let content;
+function beginPage() {
+    const page = sheet('', 'Page ' + (body.length + 1));
+    content = page.firstElementChild;
+    page.append(node('footer', String(body.length + 1), 'folio'));
+    body.push(page);
+    measure.replaceChildren(page);
+}
+
+function layOutPassage(passage) {
+    const text = passage.text.trim();
+    if (!text) return;
+    let offset = 0;
+    // Keep word boundaries when possible, and split oversized unbroken text if necessary.
+    while (offset < text.length) {
+        const paragraph = node('p');
+        if (offset === 0 && passage.speaker) paragraph.append(node('span', passage.speaker + ' — ', 'speaker'));
+        const fragment = document.createTextNode('');
+        paragraph.append(fragment);
+        content.append(paragraph);
+        const fits = end => {
+            fragment.data = text.slice(offset, end).trimEnd();
+            return content.scrollHeight <= content.clientHeight;
+        };
+        let low = offset;
+        let high = text.length;
+        while (low < high) {
+            const middle = Math.ceil((low + high) / 2);
+            if (fits(middle)) low = middle;
+            else high = middle - 1;
+        }
+        if (low === offset) {
+            paragraph.remove();
+            beginPage();
+            continue;
+        }
+        let end = low;
+        if (end < text.length && !/\s/.test(text[end])) {
+            const boundary = text.slice(offset, end).search(/\s\S*$/);
+            if (boundary > 0) end = offset + boundary;
+        }
+        fragment.data = text.slice(offset, end).trimEnd();
+        offset = end;
+        while (offset < text.length && /\s/.test(text[offset])) offset++;
+        if (offset < text.length) beginPage();
+    }
+}
+
+for (const chapter of book.chapters) {
+    chapterStarts.push(body.length);
+    for (const [index, scene] of chapter.scenes.entries()) {
+        beginPage();
+        if (index === 0) {
+            if (chapter.label !== chapter.title) content.append(node('div', chapter.label, 'chapter-label'));
+            content.append(node('h1', chapter.title, 'chapter-heading'));
+        }
+        content.append(node('h2', scene.title, 'scene-heading'));
+        if (scene.image) content.append(artwork(scene.image, 'illustration', scene.title));
+        for (const passage of scene.passages) layOutPassage(passage);
+    }
+}
+measure.replaceChildren();
+
+const pages = [front, sheet('', 'Blank page'), titlePage];
+const tocStart = pages.length;
+const tocSize = 10;
+const bodyStart = tocStart + Math.ceil(book.chapters.length / tocSize);
+for (let start = 0; start < book.chapters.length; start += tocSize) {
+    const page = sheet('', 'Table of contents');
+    const list = node('ol', '', 'toc');
+    page.firstElementChild.append(node('h2', 'Contents'), list);
+    for (let index = start; index < Math.min(start + tocSize, book.chapters.length); index++) {
+        const chapter = book.chapters[index];
+        const target = chapterStarts[index];
+        const label = chapter.label === chapter.title ? chapter.title : chapter.label + ' · ' + chapter.title;
+        const button = node('button');
+        button.type = 'button';
+        button.title = label;
+        button.append(node('span', label), node('span', String(target + 1)));
+        button.addEventListener('click', () => show(bodyStart + target, true));
+        const item = node('li');
+        item.append(button);
+        list.append(item);
+    }
+    pages.push(page);
+}
+pages.push(...body);
+if (pages.length % 2 === 0) pages.push(sheet('', 'Blank page'));
+const back = sheet('cover back', 'Back cover');
+back.firstElementChild.append(node('h2', book.title, 'chapter-heading'), node('div', book.author, 'byline'));
+pages.push(back);
+
+const last = pages.length - 1;
+let current = 0;
+let single = stage.clientWidth < 650;
+let manualView = false;
+let zoom = 100;
+function fit() {
+    const width = spread.children.length * 420;
+    const viewportWidth = stage.offsetWidth;
+    const viewportHeight = stage.offsetHeight;
+    const scale = Math.max(.01, Math.min(1.15, (viewportWidth - 32) / width, (viewportHeight - 32) / 600));
+    const zoomed = scale * zoom / 100;
+    const canvasWidth = Math.max(viewportWidth, Math.ceil(width * zoomed + 16));
+    const canvasHeight = Math.max(viewportHeight, Math.ceil(600 * zoomed + 16));
+    canvas.style.width = canvasWidth + 'px';
+    canvas.style.height = canvasHeight + 'px';
+    spread.style.left = (canvasWidth - width * zoomed) / 2 + 'px';
+    spread.style.top = (canvasHeight - 600 * zoomed) / 2 + 'px';
+    spread.style.transform = 'scale(' + zoomed + ')';
+}
+
+function syncStructure(start, end) {
+    for (const button of shell?.querySelectorAll('.rr-book-structure [data-book-target]') || []) {
+        const key = button.dataset.bookTarget;
+        const chapterStart = chapterStarts[Number(key)];
+        let active = key === 'front' && start === 0;
+        if (key === 'contents') active = start < bodyStart && end >= tocStart;
+        if (key === 'back') active = end === last;
+        if (chapterStart !== undefined) {
+            active = bodyStart + chapterStart >= start && bodyStart + chapterStart <= end;
+            const label = button.querySelector('.rr-book-chapter-page');
+            if (label.textContent !== String(chapterStart + 1)) label.textContent = String(chapterStart + 1);
+        }
+        if (active) button.setAttribute('aria-current', 'location');
+        else button.removeAttribute('aria-current');
+    }
+}
+
+function show(target, animate = false) {
+    target = Math.max(0, Math.min(last, target));
+    const direction = target < current ? 1 : -1;
+    current = target;
+    const pair = !single && target > 0 && target < last;
+    const start = pair ? target - (target + 1) % 2 : target;
+    const end = pair ? start + 1 : start;
+    const visible = pages.slice(start, end + 1);
+    const focusWasInBook = spread.contains(document.activeElement);
+    spread.replaceChildren(...visible);
+    for (const [index, page] of visible.entries()) {
+        page.classList.remove('left', 'right', 'solo', 'turn');
+        page.classList.add(pair ? (index ? 'right' : 'left') : 'solo');
+        if (animate) {
+            page.style.setProperty('--turn', direction * 11 + 'deg');
+            void page.offsetWidth;
+            page.classList.add('turn');
+        }
+    }
+    const folios = visible.map(page => page.querySelector('.folio')?.textContent).filter(Boolean);
+    position.value = folios.length ? 'Pages ' + folios.join('–') + ' / ' + body.length :
+        visible.map(page => page.getAttribute('aria-label')).filter(label => label !== 'Blank page')[0] || 'Endpapers';
+    previous.disabled = start === 0;
+    next.disabled = end === last;
+    first.disabled = start === 0;
+    final.disabled = end === last;
+    folio.value = folios[0] || '';
+    folio.removeAttribute('aria-invalid');
+    jumpHint.textContent = '';
+    view.textContent = single ? 'Single' : 'Spread';
+    view.setAttribute('aria-label', single ? 'Switch to spread view' : 'Switch to single page view');
+    syncStructure(start, end);
+    previous.onclick = () => show(start - 1, true);
+    next.onclick = () => show(end + 1, true);
+    if (focusWasInBook) {
+        spread.tabIndex = -1;
+        spread.focus({preventScroll: true});
+    }
+    fit();
+}
+
+first.onclick = () => show(0, true);
+final.onclick = () => show(last, true);
+jump.onsubmit = event => {
+    event.preventDefault();
+    const page = Number(folio.value);
+    if (!Number.isInteger(page) || page < 1 || page > body.length) {
+        folio.setAttribute('aria-invalid', 'true');
+        jumpHint.textContent = 'Enter a page from 1 to ' + body.length;
+        folio.reportValidity();
+        return;
+    }
+    show(bodyStart + page - 1, true);
+    folio.value = String(page);
+};
+folio.addEventListener('input', () => {
+    folio.removeAttribute('aria-invalid');
+    jumpHint.textContent = '';
+});
+function setZoom(value) {
+    zoom = Math.min(200, Math.max(75, value));
+    zoomReset.textContent = zoom + '%';
+    zoomOut.disabled = zoom === 75;
+    zoomIn.disabled = zoom === 200;
+    fit();
+}
+zoomOut.onclick = () => setZoom(zoom - 25);
+zoomIn.onclick = () => setZoom(zoom + 25);
+zoomReset.onclick = () => setZoom(100);
+view.onclick = () => {
+    manualView = true;
+    single = !single;
+    show(current);
+};
+fullscreen.onclick = async () => {
+    const target = bookHost || document.documentElement;
+    const owner = target.ownerDocument;
+    try {
+        if (owner.fullscreenElement === target) await owner.exitFullscreen();
+        else await target.requestFullscreen();
+        notice.hidden = true;
+    } catch (error) {
+        notice.textContent = 'Fullscreen unavailable';
+        notice.hidden = false;
+    }
+};
+(bookHost?.ownerDocument || document).addEventListener('fullscreenchange', () => {
+    const target = bookHost || document.documentElement;
+    const label = target.ownerDocument.fullscreenElement === target ? 'Exit fullscreen' : 'Fullscreen';
+    fullscreen.setAttribute('aria-label', label);
+    fullscreen.title = label;
+}, listenerOptions);
+shell?.addEventListener('click', event => {
+    const button = event.target.closest('.rr-book-structure [data-book-target]');
+    if (!button || !bookHost.isConnected) return;
+    const key = button.dataset.bookTarget;
+    if (key === 'front') show(0, true);
+    else if (key === 'back') show(last, true);
+    else if (key === 'contents') show(tocStart, true);
+    else if (chapterStarts[Number(key)] !== undefined) show(bodyStart + chapterStarts[Number(key)], true);
+}, listenerOptions);
+if (shell) {
+    const structureObserver = new MutationObserver(records => {
+        if (!records.some(record => [...record.addedNodes].some(element =>
+            element.nodeType === 1 && (element.matches('.rr-book-structure') || element.querySelector('.rr-book-structure'))))) return;
+        show(current);
+    });
+    structureObserver.observe(shell.body, {subtree: true, childList: true});
+    window.addEventListener('pagehide', () => structureObserver.disconnect(), {once: true});
+}
+document.addEventListener('keydown', event => {
+    if (event.target.closest('input, textarea, select, [contenteditable]')) return;
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    const action = {ArrowLeft: previous, ArrowRight: next}[event.key];
+    if (!action) return;
+    event.preventDefault();
+    action.click();
+});
+new ResizeObserver(() => {
+    const narrow = stage.clientWidth < 650;
+    if (!manualView && narrow !== single) {
+        single = narrow;
+        show(current);
+    } else fit();
+}).observe(stage);
+show(0);
+</script>
+</body>
+</html>
+

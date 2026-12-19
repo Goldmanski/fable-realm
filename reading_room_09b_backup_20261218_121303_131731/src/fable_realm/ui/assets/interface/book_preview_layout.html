@@ -1,0 +1,43 @@
+<style>
+.st-key-rr_book {
+    position: fixed !important;
+    top: var(--ry);
+    left: var(--rx);
+    bottom: var(--rb);
+    width: calc(var(--rw) - var(--rs)) !important;
+    min-width: 0;
+    overflow: hidden;
+    z-index: 5;
+    border: 1px solid #62533d;
+    border-radius: 12px;
+}
+.st-key-rr_book :is([data-testid="stElementContainer"], iframe) {
+    display: block;
+    width: 100% !important;
+    height: 100% !important;
+    min-height: 0;
+    border: 0;
+}
+.st-key-rr_book:fullscreen { width: 100% !important; height: 100% !important; inset: 0; border: 0; border-radius: 0; }
+.rr-book-structure.rr-tree { grid-template-rows: minmax(0, 1fr); }
+.rr-book-structure ul { list-style: none; padding: 0; margin: 0; }
+.rr-book-structure li + li { margin-top: 4px; }
+.rr-book-structure button {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    text-align: left;
+    gap: 8px;
+    width: 100%;
+    padding: 7px 8px;
+    border: 1px solid transparent;
+    color: #70dc86;
+    background: transparent;
+    font: inherit;
+    overflow-wrap: anywhere;
+    cursor: pointer;
+}
+.rr-book-structure button:hover { background: #293044; }
+.rr-book-structure button[aria-current="location"] { color: #e4e9ff; background: #292f79; border-color: #424a98; }
+.rr-book-chapter-page { color: #b6bec7; font-variant-numeric: tabular-nums; }
+</style>

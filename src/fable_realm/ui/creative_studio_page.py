@@ -413,6 +413,38 @@ def render_category_cards(categories):
                     <div class="creative-placeholder">PLANNED</div></div>''')
 
 
+def _render_archive_reference(service, user_id, project):
+    reference = st.session_state.get("creative_archive_reference")
+    if reference is None or reference[:2] != (user_id, project.id):
+        return
+    _, _, kind, identifier = reference
+    try:
+        # The project comes from the current user's owned project list.
+        story, _ = service.load(project)
+    except Exception:
+        logging.getLogger(__name__).exception("Archive entry could not be loaded.")
+        st.warning("Could not load this archive entry.")
+        return
+
+    getters = {
+        "Character": story.get_character,
+        "Location": story.get_location,
+        "Artifact": story.get_artifact,
+    }
+    getter = getters.get(kind)
+    item = getter(identifier) if getter else None
+    if item is None:
+        st.info("This entry is no longer available in the saved story.")
+        return
+
+    with st.container(border=True):
+        st.caption(kind.upper())
+        st.html(f'<h3>{escape(item.name)}</h3>')
+        description = escape(item.description or "No description saved.")
+        st.html(f'<p style="white-space:pre-wrap">{description}</p>')
+
+
+
 def render_main_workspace(workspace, entries, selected_entry, user_id, service, previews):
     with st.container(key="creative_workspace"):
         if workspace == "stories":
@@ -423,8 +455,10 @@ def render_main_workspace(workspace, entries, selected_entry, user_id, service, 
                 st.info("Select or create a project first.")
             elif selected_entry.project.story_id is None:
                 st.info("Generate your initial story in Storytelling Studio to populate The Archives.")
+            else:
+                _render_archive_reference(service, user_id, selected_entry.project)
             render_category_cards(CODEX_CATEGORIES)
-            st.caption("Category previews only — story data will be connected in a later iteration.")
+            st.caption("Category previews")
         else:
             section_heading("CREATIVE LIBRARY", "Independent assets for future stories")
             render_category_cards(LIBRARY_CATEGORIES)
@@ -470,10 +504,11 @@ def render_details(workspace, entry, service, user_id, previews):
             if workspace == "stories":
                 st.button("THE ARCHIVES", key="creative_codex", on_click=select_workspace,
                           args=("codex",), use_container_width=True, icon=INTERFACE_ICONS["archives"])
-            st.button("EXPORT STORY", key="creative_export",
-                      icon=INTERFACE_ICONS["export"], disabled=True,
-                      help="PDF export will be available in a later update.",
-                      use_container_width=True)
+            if st.button("EXPORT STORY", key="creative_export",
+                         icon=INTERFACE_ICONS["export"], disabled=(project.story_id is None),
+                         help="Open the book preview and export the current design as PDF.",
+                         use_container_width=True):
+                open_saved_project(service, user_id, project.id, "final_story", book_preview=True)
             st.html('<div class="fable-drawer-section">PROJECT MANAGEMENT</div>')
             if st.button("RENAME", key="creative_rename", use_container_width=True, icon=INTERFACE_ICONS["rename"]):
                 rename_project(service, user_id, project)
@@ -638,3 +673,5 @@ def render_creative_studio(service, user_id, usage_service):
 
 # Verify TARS / PROJECT DETAILS toggle, 30% width, and full-height frame.
 # Verify no AI calls, and all previous project operations remain available.
+
+# Open a named reference from Reading Room and check the full saved description.

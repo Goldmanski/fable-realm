@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><title>Book edition storage</title>
+<script>
+const host = window.parent;
+const protocol = 'fable:book-edition:';
+let state;
+const listeners = new AbortController();
+const options = {signal: listeners.signal};
+window.addEventListener("pagehide", () => listeners.abort(), {once: true});
+function send(type, extra = {}) {
+    host.postMessage({isStreamlitMessage: true, type: 'streamlit:' + type, ...extra}, location.origin);
+}
+function report() {
+    if (state) host.document.dispatchEvent(new host.CustomEvent(protocol + 'state', {detail: state}));
+}
+host.document.addEventListener(protocol + 'request', event => {
+    if (event.detail.scope === state?.scope) report();
+}, options);
+host.document.addEventListener(protocol + 'action', event => {
+    if (event.detail.scope !== state?.scope) return;
+    send('setComponentValue', {value: event.detail, dataType: 'json'});
+}, options);
+window.addEventListener('message', event => {
+    if (event.source !== host || event.origin !== location.origin ||
+        event.data?.type !== 'streamlit:render') return;
+    state = event.data.args.state;
+    report();
+});
+send('componentReady', {apiVersion: 1});
+send('setFrameHeight', {height: 0});
+</script></html>

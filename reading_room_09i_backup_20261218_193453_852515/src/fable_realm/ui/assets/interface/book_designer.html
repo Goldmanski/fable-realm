@@ -1,0 +1,148 @@
+</ul></nav></section>
+<section class="rr-bios-channel">
+    <h3>BOOK DESIGN <span>BIOS // CH_02</span></h3>
+    <div class="rr-book-design">
+        <div class="rr-design-tabs" role="tablist" aria-label="Book design tools">
+            <button type="button" role="tab" id="rr-design-page" data-design-tab="page" aria-selected="true" aria-controls="rr-design-page-panel" tabindex="0">PAGE</button>
+            <button type="button" role="tab" id="rr-design-type" data-design-tab="type" aria-selected="false" aria-controls="rr-design-type-panel" tabindex="-1">TYPE</button>
+            <button type="button" role="tab" id="rr-design-style" data-design-tab="style" aria-selected="false" aria-controls="rr-design-style-panel" tabindex="-1">STYLE</button>
+            <button type="button" role="tab" id="rr-design-art" data-design-tab="art" aria-selected="false" aria-controls="rr-design-art-panel" tabindex="-1">ART</button>
+        </div>
+        <div class="rr-design-fields rr-page-fields" role="tabpanel" id="rr-design-page-panel" data-design-panel="page" aria-labelledby="rr-design-page">
+            <label><span>Format</span><select data-book-design="format">
+                <option value="a5">A5 · 148 × 210 mm</option>
+                <option value="a4">A4 · 210 × 297 mm</option>
+                <option value="a6">A6 · 105 × 148 mm</option>
+                <option value="b5">B5 · 176 × 250 mm</option>
+                <option value="b6">B6 · 125 × 176 mm</option>
+                <option value="trade">Trade · 6 × 9 in</option>
+                <option value="pocket">Pocket · 5 × 8 in</option>
+                <option value="digest">Digest · 5.5 × 8.5 in</option>
+                <option value="square">Square · 210 × 210 mm</option>
+                <option value="landscape">A5 Landscape · 210 × 148 mm</option>
+                <option value="custom">Custom</option>
+            </select></label>
+            <label data-custom-format hidden><span>Width (mm)</span><input data-book-design="customWidth" type="number" min="105" max="340" step="any" required></label>
+            <label data-custom-format hidden><span>Height (mm)</span><input data-book-design="customHeight" type="number" min="105" max="340" step="any" required></label>
+            <label><span>Paper</span><select data-book-design="paper">
+                <option value="original">Original Cream</option>
+                <option value="white">Pure White</option>
+                <option value="natural">Natural White</option>
+                <option value="ivory">Ivory</option>
+                <option value="cream">Warm Cream</option>
+                <option value="antique">Antique</option>
+                <option value="parchment">Parchment</option>
+                <option value="recycled">Recycled</option>
+                <option value="midnight">Midnight</option>
+                <option value="custom">Custom</option>
+            </select></label>
+            <label data-custom-paper hidden><span>Paper color</span><input data-book-design="paperTint" type="color"></label>
+            <label class="rr-book-check"><input data-book-design="printPaper" type="checkbox">
+                <span>Include paper color in PDF</span></label>
+            <fieldset class="rr-margin-fields">
+                <legend>Margins (mm)</legend>
+                <label><span>Top</span><input data-book-design="marginTop" type="number" min="0" step="any" required></label>
+                <label><span>Bottom</span><input data-book-design="marginBottom" type="number" min="8" step="any" required></label>
+                <label><span>Inner</span><input data-book-design="marginInner" type="number" min="0" step="any" required></label>
+                <label><span>Outer</span><input data-book-design="marginOuter" type="number" min="0" step="any" required></label>
+            </fieldset>
+        </div>
+        <div class="rr-design-fields rr-style-fields" role="tabpanel" id="rr-design-style-panel" data-design-panel="style" aria-labelledby="rr-design-style" hidden>
+            <label><span>Publication style</span><select data-style-picker>
+                <option value="classic">Classic Novel</option>
+                <option value="modern">Modern Fiction</option>
+                <option value="fantasy">Dark Fantasy</option>
+                <option value="epic">Epic Fantasy</option>
+                <option value="scifi">Science Fiction</option>
+                <option value="cyberpunk">Cyberpunk</option>
+                <option value="victorian">Victorian</option>
+                <option value="fairytale">Fairytale</option>
+                <option value="children">Children’s Book</option>
+                <option value="artbook">Artbook</option>
+                <option value="noir">Noir</option>
+            </select></label>
+            <div class="rr-preset-actions"><button type="button" data-preset-action="apply">Apply style</button></div>
+            <label><span>My presets</span><select data-preset-picker aria-label="My presets"></select></label>
+            <div class="rr-preset-actions">
+                <button type="button" data-preset-action="load" disabled>Apply preset</button>
+                <button type="button" data-preset-action="delete" disabled>Delete preset</button>
+            </div>
+            <label><span>Preset name</span><input data-preset-name type="text" maxlength="48"></label>
+            <div class="rr-preset-actions"><button type="button" data-preset-action="save">Save current design</button></div>
+            <span class="rr-preset-feedback" data-preset-status role="status"></span>
+        </div>
+        <div class="rr-design-fields rr-type-fields" role="tabpanel" id="rr-design-type-panel" data-design-panel="type" aria-labelledby="rr-design-type" hidden>
+            <label><span>Apply to</span><select data-type-role>
+                <option value="body">Body text</option>
+                <option value="dialogue">Dialogue</option>
+                <option value="chapter">Chapter heading</option>
+                <option value="scene">Scene heading</option>
+            </select></label>
+            <label><span>Typeface</span><select data-type-field="font"></select></label>
+            <label><span>Size (pt)</span><input data-type-field="size" type="number" step="any" inputmode="decimal" required></label>
+            <label><span>Line spacing</span><input data-type-field="leading" type="number" min="1" max="2.2" step="any" inputmode="decimal" required></label>
+            <label><span>Weight</span><select data-type-field="weight"><option value="regular">Regular</option><option value="bold">Bold</option></select></label>
+            <label class="rr-book-check"><input data-type-field="italic" type="checkbox"><span>Italic</span></label>
+            <div class="rr-type-sample" aria-hidden="true" data-type-sample>Aa · Zażółć gęślą jaźń</div>
+            <button type="button" class="rr-book-reset" data-type-reset>Reset selected style</button>
+        </div>
+        <div class="rr-design-fields" role="tabpanel" id="rr-design-art-panel" data-design-panel="art" aria-labelledby="rr-design-art" hidden>
+            <label><span>Book layout</span><select data-book-design="layout">
+                <option value="balanced">Balanced</option>
+                <option value="illustrated">Illustrated</option>
+                <option value="cinematic">Cinematic</option>
+            </select></label>
+            <label class="rr-book-check"><input data-book-design="illustrations" type="checkbox" checked>
+                <span>Show scene illustrations</span></label>
+            <div class="rr-scene-art-editor">
+                <label><span>Scene illustration</span><select data-art-scene></select></label>
+                    <label><span>Scene layout</span><select data-crop-field="layout">
+                        <option value="inherit">Use book layout</option>
+                        <option value="balanced">Balanced</option>
+                        <option value="illustrated">Illustrated</option>
+                        <option value="cinematic">Cinematic</option>
+                        <option value="text">Text only</option>
+                    </select></label>
+                <span data-art-empty hidden>No scene illustrations in this book.</span>
+                <div data-crop-controls>
+                    <span data-art-hidden hidden>Illustration hidden in the book.</span>
+                    <div class="rr-art-preview" data-crop-preview aria-hidden="true">
+                        <div class="rr-crop-canvas"><img alt="" draggable="false"></div>
+                    </div>
+                    <div class="rr-art-crop-fields">
+                        <label><span>Image fit</span><select data-crop-field="fit">
+                            <option value="auto">Layout default</option>
+                            <option value="fit">Fit</option>
+                            <option value="fill">Fill</option>
+                        </select></label>
+                        <label><span>Zoom <output data-crop-value="zoom">100%</output></span>
+                            <input type="range" min="100" max="300" step="1" value="100" data-crop-field="zoom"></label>
+                        <label><span>Horizontal <output data-crop-value="x">50%</output></span>
+                            <input type="range" min="0" max="100" step="0.5" value="50" data-crop-field="x"></label>
+                        <label><span>Vertical <output data-crop-value="y">50%</output></span>
+                            <input type="range" min="0" max="100" step="0.5" value="50" data-crop-field="y"></label>
+                    </div>
+                    <div class="rr-art-crop-actions">
+                        <button type="button" data-crop-action="center">Center</button>
+                        <button type="button" data-crop-action="reset">Reset crop</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <button type="button" class="rr-book-reset">Reset design</button>
+    </div>
+</section>
+<section class="rr-bios-channel rr-book-status">
+    <h3>BOOK STATUS <span>BIOS // CH_03</span></h3>
+    <div class="rr-book-status-body">
+        <dl aria-live="polite">
+            <div><dt>Format</dt><dd data-book-status="format">—</dd></div>
+            <div><dt>Story pages</dt><dd data-book-status="pages">—</dd></div>
+            <div><dt>PDF pages</dt><dd data-book-status="total">—</dd></div>
+            <div><dt>Scenes with art</dt><dd data-book-status="art">—</dd></div>
+        </dl>
+        <button type="button" class="rr-book-pdf">EXPORT PDF</button>
+        <span class="rr-book-pdf-feedback" data-pdf-status role="status"></span>
+    </div>
+</section>
+</div>

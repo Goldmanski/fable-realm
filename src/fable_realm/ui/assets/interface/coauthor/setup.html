@@ -1,7 +1,7 @@
 <style>
 .st-key-coauthor_bios_bridge, [data-testid="stElementContainer"]:has(.st-key-coauthor_bios_bridge) {display:none!important}
 .tars-breadcrumbs .bios-toggle {
-    position:sticky; right:0; z-index:2; margin-left:auto; background:#14185e;
+    position:static; margin-left:0; background:#14185e;
     display:inline-flex; align-items:center; gap:7px; min-height:100%;
 }
 .bios-toggle::before {
@@ -36,7 +36,7 @@
 [data-testid="stVerticalBlock"]:has(> .bios-screen) > [inert] {grid-column:1!important;visibility:hidden;opacity:0}
 [data-testid="stVerticalBlock"]:has(> .bios-screen) [class$="-mic-button"] {visibility:hidden!important}
 :is([data-testid="stVerticalBlockBorderWrapper"], [data-testid="stLayoutWrapper"]):has(> div > .st-key-coauthor_bios_bridge, > .st-key-coauthor_bios_bridge) {display:none!important}
-.tars-breadcrumbs:has(.bios-toggle[aria-expanded=true]) > :not(.bios-toggle):not([data-tars-target="home"]):not([data-tars-target="record"]):not([data-bios-current-tab]) {display:none!important}
+.tars-breadcrumbs:has(.bios-toggle[aria-expanded=true]) > .is-active:not(:hover,:focus-visible) {background:transparent!important}
 .tars-breadcrumbs:has(.bios-toggle[aria-expanded=true]) button[data-bios-current-tab]:not(:hover,:focus-visible) {background:transparent}
 /* Fill the same grid rows as the conversation panels, even when Streamlit
    aligns grid children to the start. */

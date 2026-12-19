@@ -223,7 +223,7 @@ def render_navigation(
             show_world_map = (
                 active_page in ("concept", "blueprint")
                 and back_page in ("intro", "concept")
-            ) or active_page == "studio_initialization"
+            ) or active_page in ("studio_initialization", "final_story")
             if show_world_map:
                 home, world_map, back, _ = st.columns([1.2, 1.2, 1.2, 8.8])
                 with home:

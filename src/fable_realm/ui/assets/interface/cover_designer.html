@@ -1,0 +1,98 @@
+<div class="rr-cover-designer rr-tree" hidden>
+    <section class="rr-bios-channel">
+        <h3>COVER TEMPLATES <span>BIOS // CH_01</span></h3>
+        <div class="rr-cover-templates" data-cover-templates aria-label="Cover templates"></div>
+    </section>
+    <section class="rr-bios-channel">
+        <h3>COVER EDITOR <span>BIOS // CH_02</span></h3>
+        <div class="rr-cover-editor">
+            <div class="rr-design-tabs" role="group" aria-label="Cover editor tools">
+                <button type="button" data-cover-tab="text" aria-pressed="true">TEXT</button>
+                <button type="button" data-cover-tab="art" aria-pressed="false">ART</button>
+                <button type="button" data-cover-tab="colors" aria-pressed="false">COLORS</button>
+                <button type="button" data-cover-tab="spine" aria-pressed="false">SPINE</button>
+            </div>
+            <div class="rr-cover-fields" data-cover-panel="text">
+                <label>Text element <select data-cover-text-target>
+                    <option value="title">Front · Title</option>
+                    <option value="subtitle">Front · Subtitle</option>
+                    <option value="author">Front · Author</option>
+                    <option value="backTitle">Back · Heading</option>
+                    <option value="blurb">Back · Description</option>
+                    <option value="backAuthor">Back · Author</option>
+                </select></label>
+                <label>Alignment <select data-cover-text="align">
+                    <option value="auto">Template default</option><option value="left">Left</option>
+                    <option value="center">Center</option><option value="right">Right</option>
+                </select></label>
+                <label class="rr-cover-wide">Content <textarea rows="2" data-cover-text-content></textarea></label>
+                <label>Typeface <select data-cover-text="font"></select></label>
+                <label>Size <span class="rr-cover-metric"><input data-cover-text="size" type="range" min="50" max="170" value="100"><output data-cover-value="size">100%</output></span></label>
+                <label>Horizontal <span class="rr-cover-metric"><input data-cover-text="x" type="range" min="0" max="100" step="1"><output data-cover-value="x">50%</output></span></label>
+                <label>Vertical <span class="rr-cover-metric"><input data-cover-text="y" type="range" min="0" max="100" step="1"><output data-cover-value="y">50%</output></span></label>
+                <label class="rr-cover-check"><input data-cover-text="shadow" type="checkbox"> Text shadow</label>
+                <button type="button" data-cover-reset-part="text">Reset text styling</button>
+            </div>
+            <div class="rr-cover-fields" data-cover-panel="art" hidden>
+                <label>Side <select data-cover-side="art"><option value="front">Front</option><option value="back">Back</option></select></label>
+                <label>Illustration <select data-cover-art="source">
+                    <option value="auto">Template default</option><option value="first">First available illustration</option>
+                    <option value="front">Use front illustration</option><option value="none">No illustration</option>
+                    <!-- COVER_IMAGE_OPTIONS -->
+                </select></label>
+                <label>Frame <select data-cover-art="frame"><option value="auto">Template default</option><option value="inset">Inset</option><option value="full">Full cover</option></select></label>
+                <label>Image fit <select data-cover-art="fit"><option value="fill">Fill</option><option value="fit">Fit</option></select></label>
+                <label>Frame size <span class="rr-cover-metric"><input data-cover-art="size" type="range" min="30" max="160" value="100"><output data-cover-value="size">100%</output></span></label>
+                <label>Zoom <span class="rr-cover-metric"><input data-cover-art="zoom" type="range" min="100" max="300"><output data-cover-value="zoom">100%</output></span></label>
+                <label>Frame horizontal <span class="rr-cover-metric"><input data-cover-art="x" type="range" min="0" max="100"><output data-cover-value="x">50%</output></span></label>
+                <label>Frame vertical <span class="rr-cover-metric"><input data-cover-art="y" type="range" min="0" max="100"><output data-cover-value="y">50%</output></span></label>
+                <label>Crop horizontal <span class="rr-cover-metric"><input data-cover-art="focusX" type="range" min="0" max="100"><output data-cover-value="focusX">50%</output></span></label>
+                <label>Crop vertical <span class="rr-cover-metric"><input data-cover-art="focusY" type="range" min="0" max="100"><output data-cover-value="focusY">50%</output></span></label>
+                <label>Brightness <span class="rr-cover-metric"><input data-cover-art="brightness" type="range" min="40" max="160"><output data-cover-value="brightness">100%</output></span></label>
+                <label>Contrast <span class="rr-cover-metric"><input data-cover-art="contrast" type="range" min="50" max="175"><output data-cover-value="contrast">100%</output></span></label>
+                <label>Saturation <span class="rr-cover-metric"><input data-cover-art="saturation" type="range" min="0" max="180"><output data-cover-value="saturation">100%</output></span></label>
+                <label>Opacity <span class="rr-cover-metric"><input data-cover-art="opacity" type="range" min="0" max="100"><output data-cover-value="opacity">100%</output></span></label>
+                <button type="button" data-cover-reset-part="art">Reset illustration</button>
+            </div>
+            <div class="rr-cover-fields" data-cover-panel="colors" hidden>
+                <label>Side <select data-cover-side="colors"><option value="front">Front</option><option value="back">Back</option></select></label>
+                <label>Background <input type="color" data-cover-colors="ground"></label>
+                <label>Text <input type="color" data-cover-colors="ink"></label>
+                <label>Accent <input type="color" data-cover-colors="accent"></label>
+                <label>Image shading <span class="rr-cover-metric"><input type="range" data-cover-colors="shade" min="0" max="90"><output data-cover-value="shade">0%</output></span></label>
+                <button type="button" data-cover-reset-part="colors">Use template colors</button>
+            </div>
+            <div class="rr-cover-fields" data-cover-panel="spine" hidden>
+                <details class="rr-context-help">
+                    <summary>How spine width works</summary>
+                    <p>The spine connects the covers. Auto width uses the sheet count and thickness. Use your printer's template to set a manual width.</p>
+                </details>
+                <label>Width <select data-cover-spine="mode"><option value="auto">From page count</option><option value="manual">Manual</option></select></label>
+                <label>Sheet thickness (mm) <input type="number" step="any" min="0.05" max="0.5" data-cover-spine="caliper"></label>
+                <label>Manual width (mm) <input type="number" step="any" min="0.5" max="100" data-cover-spine="width"></label>
+                <label>Background <input type="color" data-cover-spine="ground"></label>
+                <label>Text color <input type="color" data-cover-spine="ink"></label>
+                <label>Title <input type="text" maxlength="120" data-cover-spine="title"></label>
+                <label>Author <input type="text" maxlength="80" data-cover-spine="author"></label>
+                <button type="button" data-cover-reset-part="spine">Reset spine</button>
+            </div>
+        </div>
+    </section>
+    <section class="rr-bios-channel rr-cover-preview">
+        <h3>COVER PREVIEW <span>BIOS // CH_03</span></h3>
+        <div>
+            <div class="rr-cover-view-controls">
+                <button type="button" data-cover-view="front">Front</button>
+                <button type="button" data-cover-view="back">Back</button>
+                <button type="button" data-cover-view="spine">Spine</button>
+                <button type="button" data-cover-view="wrap">Full wrap</button>
+                <button type="button" class="rr-cover-reset">Reset cover</button>
+            </div>
+            <div class="rr-cover-view-controls">
+                <output data-cover-dimensions></output>
+                <button type="button" data-cover-export>Export cover PDF</button>
+            </div>
+            <span data-cover-pdf-status role="status"></span>
+        </div>
+    </section>
+</div>

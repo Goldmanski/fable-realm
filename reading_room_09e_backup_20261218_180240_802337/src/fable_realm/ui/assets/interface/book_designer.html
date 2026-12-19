@@ -1,0 +1,43 @@
+</ul></nav></section>
+<section class="rr-bios-channel">
+    <h3>PAGE DESIGN <span>BIOS // CH_02</span></h3>
+    <div class="rr-book-design" aria-label="Page design">
+        <label><span>Format</span><select data-book-design="format">
+            <option value="a5">A5 · 148 × 210 mm</option>
+            <option value="trade">Trade · 6 × 9 in</option>
+            <option value="a4">A4 · 210 × 297 mm</option>
+        </select></label>
+        <label><span>Typeface</span><select data-book-design="font">
+            <option value="georgia">Georgia</option>
+            <option value="palatino">Palatino</option>
+            <option value="sans">Sans serif</option>
+        </select></label>
+        <label><span>Text size <output data-book-value="fontSize">16 px</output></span>
+            <input data-book-design="fontSize" type="range" min="14" max="20" step="1" value="16"></label>
+        <label><span>Line spacing <output data-book-value="leading">1.48</output></span>
+            <input data-book-design="leading" type="range" min="1.30" max="1.80" step="0.02" value="1.48"></label>
+        <label><span>Margins <output data-book-value="margin">43 px</output></span>
+            <input data-book-design="margin" type="range" min="30" max="62" step="1" value="43"></label>
+        <label><span>Illustration layout</span><select data-book-design="layout">
+            <option value="balanced">Balanced</option>
+            <option value="illustrated">Illustrated</option>
+            <option value="cinematic">Cinematic</option>
+        </select></label>
+        <label class="rr-book-check"><input data-book-design="illustrations" type="checkbox" checked>
+            <span>Show scene illustrations</span></label>
+        <button type="button" class="rr-book-reset">Reset design</button>
+    </div>
+</section>
+<section class="rr-bios-channel rr-book-status">
+    <h3>BOOK STATUS <span>BIOS // CH_03</span></h3>
+    <div>
+        <dl aria-live="polite">
+            <div><dt>Format</dt><dd data-book-status="format">—</dd></div>
+            <div><dt>Story pages</dt><dd data-book-status="pages">—</dd></div>
+            <div><dt>Preview pages</dt><dd data-book-status="total">—</dd></div>
+            <div><dt>Scenes with art</dt><dd data-book-status="art">—</dd></div>
+        </dl>
+        <button type="button" class="rr-book-pdf">EXPORT PDF</button>
+    </div>
+</section>
+</div>

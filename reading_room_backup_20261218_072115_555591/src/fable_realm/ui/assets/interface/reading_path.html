@@ -1,0 +1,39 @@
+<script>
+const doc=parent.document;
+function bind(){
+ const host=doc.querySelector('.st-key-rr_spread');
+ const page=host?.querySelector('.rr-copy'), handle=host?.querySelector('.rr-handle');
+ if(!page||!handle||!host.querySelector('.rr-tree')) return;
+ const parts=[...page.querySelectorAll('[data-part]')];
+ if(page.rrBound===parts[0] && handle.onclick) return;
+ page.rrBound=parts[0];
+ function show(part){
+  for(const item of parts) item.classList.toggle('current',item===part);
+  for(const ref of host.querySelectorAll('[data-ref]')) ref.hidden=ref.dataset.ref!==(part?.dataset.part||'0');
+ }
+ function track(){
+  const y=page.getBoundingClientRect().top+page.clientHeight*.38;
+  let active=parts[0];
+  for(const part of parts) if(part.getBoundingClientRect().top<=y) active=part;
+  if(page.scrollTop>0 && page.scrollTop+page.clientHeight>=page.scrollHeight-2) active=parts.at(-1);
+  show(active);
+ }
+ function toggle(open){
+  host.classList.toggle('path-open',open);
+  handle.setAttribute('aria-expanded',String(open));
+  handle.textContent=open?'‹':'›';
+ }
+ handle.onclick=()=>toggle(!host.classList.contains('path-open'));
+ host.onkeydown=e=>{if(e.key==='Escape')toggle(false)};
+ for(const part of parts){
+  part.onclick=()=>{show(part);toggle(true)};
+  part.onkeydown=e=>{if(['Enter',' '].includes(e.key)){e.preventDefault();part.click()}};
+ }
+ page.onscroll=track;
+ track();
+}
+bind();
+const observer=new MutationObserver(bind);
+observer.observe(doc.body,{childList:true,subtree:true});
+window.addEventListener('pagehide',()=>observer.disconnect());
+</script>

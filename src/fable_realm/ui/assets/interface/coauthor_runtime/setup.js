@@ -13,7 +13,7 @@ function openSetup(toggle, host = null) {
     const setup = nav?.querySelector(".bios-toggle");
     const currentTab = nav?.querySelector("[data-bios-current-tab]");
     if (host) { host.setNavigation(open); return; }
-    if (currentTab) currentTab.disabled = !open;
+    if (currentTab) currentTab.disabled = !open && !currentTab.hasAttribute("data-rr-tab");
     const previousTab = nav?.querySelector(".is-active");
     if (previousTab) {
       if (open) previousTab.removeAttribute("aria-current");
@@ -452,7 +452,7 @@ appDocument.addEventListener("click", event => {
   const outlineTile = event.target.closest('button[data-tars-target^="outline-"][data-tars-key]');
   if (outlineTile && screen.closeSetup("navigate")) return;
   if (!outlineTile && !event.target.closest(".tars-breadcrumbs")) return;
-  const destination = event.target.closest('button[data-tars-target="home"], button[data-tars-target="record"]');
+  const destination = event.target.closest('button[data-rr-tab], button[data-tars-target][data-tars-key]');
   if (destination && screen.closeSetup("navigate")) return;
   event.preventDefault();
   event.stopImmediatePropagation();

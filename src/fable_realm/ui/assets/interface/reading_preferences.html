@@ -1,0 +1,35 @@
+<header class="rr-reading-heading">
+    <div><small>{chapter}</small><h2 title="{title}">{title}</h2></div>
+    <button type="button" class="rr-type-toggle" aria-expanded="false"
+            aria-controls="rr-type-panel" aria-label="Reading preferences">Aa</button>
+</header>
+<form id="rr-type-panel" class="rr-type-panel" aria-label="Reading preferences" hidden>
+    <div class="rr-type-title">
+        <strong>Reading Preferences</strong>
+        <button type="button" data-close aria-label="Close reading preferences">×</button>
+    </div>
+    <label>Font
+        <select name="font">
+            <option>Georgia</option><option>Palatino</option><option>Cambria</option>
+            <option>Garamond</option><option>Verdana</option><option>Segoe UI</option>
+        </select>
+    </label>
+    <label><span>Text size <output data-value="size"></output></span>
+        <input type="range" name="size" min="14" max="32" step="1">
+    </label>
+    <label><span>Line spacing <output data-value="spacing"></output></span>
+        <input type="range" name="spacing" min="1.2" max="2.2" step="0.05">
+    </label>
+    <label>Weight
+        <select name="weight">
+            <option value="400">Regular</option><option value="700">Bold</option>
+        </select>
+    </label>
+    <fieldset>
+        <legend>Text style</legend>
+        <label><input type="checkbox" name="narrationItalic"> Italic narration</label>
+        <label><input type="checkbox" name="dialogueItalic"> Italic dialogue</label>
+        <label><input type="checkbox" name="highlight"> Highlight active passage</label>
+    </fieldset>
+    <button type="reset" class="rr-type-reset">RESET DEFAULTS</button>
+</form>

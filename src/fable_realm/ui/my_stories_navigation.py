@@ -53,7 +53,7 @@ def remember_workspace(page, user_id):
         del st.query_params["workspace"]
 
 
-def open_saved_project(service, user_id, project_id=None, page=None):
+def open_saved_project(service, user_id, project_id=None, page=None, *, book_preview=False):
     try:
         entry = service.open_project(user_id, project_id, None if page == "map" else page)
     except Exception:
@@ -82,6 +82,8 @@ def open_saved_project(service, user_id, project_id=None, page=None):
         st.session_state["studio_restored_location"] = (entry.chapter_id, entry.scene_id)
     elif entry.page == "final_story":
         st.session_state["reader_location"] = (entry.chapter_id, entry.scene_id)
+        if book_preview:
+            st.session_state["rr_book_scope"] = (user_id, entry.project.id)
     st.rerun()
 
 

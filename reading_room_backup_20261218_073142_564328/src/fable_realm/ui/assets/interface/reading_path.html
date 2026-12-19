@@ -1,0 +1,110 @@
+<script>
+const doc = parent.document;
+let terminalOpen = false;
+try { terminalOpen = parent.sessionStorage.getItem('fable.reading-room.tars') === 'open'; }
+catch (_) { /* Session storage may be unavailable. */ }
+
+function bindTerminal() {
+    const handle = doc.querySelector('.rr-tars-handle');
+    const terminal = doc.querySelector('.st-key-rr_terminal');
+    if (!handle || !terminal) {
+        doc.body.classList.remove('rr-tars-open');
+        return;
+    }
+    function render() {
+        doc.body.classList.toggle('rr-tars-open', terminalOpen);
+        handle.setAttribute('aria-expanded', String(terminalOpen));
+        handle.setAttribute('aria-label', terminalOpen ? 'Hide TARS' : 'Show TARS');
+        handle.title = terminalOpen ? 'Hide TARS' : 'Show TARS';
+        handle.textContent = terminalOpen ? '›' : '‹';
+        terminal.inert = !terminalOpen;
+    }
+    if (handle.onclick) return;
+    handle.onclick = () => {
+        terminalOpen = !terminalOpen;
+        try { parent.sessionStorage.setItem('fable.reading-room.tars', terminalOpen ? 'open' : 'closed'); }
+        catch (_) { /* The toggle still works for this view. */ }
+        render();
+    };
+    render();
+}
+
+function bind() {
+    bindTerminal();
+    const host = doc.querySelector('.st-key-rr_spread');
+    const page = host?.querySelector('.rr-copy');
+    const handle = host?.querySelector('.rr-handle');
+    const seek = doc.querySelector('.rr-seek input');
+    const label = doc.querySelector('.rr-seek-label');
+    if (!page || !handle || !seek || !label || !host.querySelector('.rr-tree')) return;
+    const parts = [...page.querySelectorAll('[data-part]')];
+    const scene = page.dataset.scene;
+    if (page.rrBound?.scene === scene && page.rrBound?.seek === seek &&
+        page.rrBound?.first === parts[0] && handle.onclick) return;
+    const hadDifferentScene = page.rrBound && page.rrBound.scene !== scene;
+    page.rrBound = {scene, seek, first: parts[0]};
+    if (hadDifferentScene) page.scrollTop = 0;
+    seek.max = Math.max(0, parts.length - 1);
+    seek.disabled = parts.length < 2;
+    let selected = parts[0];
+    let lastScroll = page.scrollTop;
+
+    function select(part) {
+        selected = part;
+        const index = Math.max(0, parts.indexOf(part));
+        for (const item of parts) item.classList.toggle('current', item === part);
+        for (const ref of host.querySelectorAll('[data-ref]')) {
+            ref.hidden = ref.dataset.ref !== (part?.dataset.part || '0');
+        }
+        seek.value = index;
+        seek.style.setProperty('--rr-fill', (100 * index / Math.max(1, parts.length - 1)) + '%');
+        const speaker = part?.querySelector('small')?.textContent;
+        const detail = speaker ? 'Dialogue ' + part.dataset.part + ' · ' + speaker : 'Narration';
+        const description = part ? detail + ' · ' + (index + 1) + ' / ' + parts.length : 'No text';
+        if (label.textContent !== description) label.textContent = description;
+        seek.setAttribute('aria-valuetext', description);
+        seek.title = part?.textContent.trim().slice(0, 100) || '';
+    }
+
+    function track() {
+        if (page.scrollTop === lastScroll) return;
+        lastScroll = page.scrollTop;
+        const y = page.getBoundingClientRect().top + page.clientHeight * .38;
+        let active = parts[0];
+        for (const part of parts) {
+            if (part.getBoundingClientRect().top <= y) active = part;
+        }
+        if (page.scrollTop > 0 && page.scrollTop + page.clientHeight >= page.scrollHeight - 2) {
+            active = parts.at(-1);
+        }
+        select(active);
+    }
+
+    function toggle(open) {
+        host.classList.toggle('path-open', open);
+        handle.setAttribute('aria-expanded', String(open));
+        handle.textContent = open ? '‹' : '›';
+    }
+    handle.onclick = () => toggle(!host.classList.contains('path-open'));
+    host.onkeydown = event => { if (event.key === 'Escape') toggle(false); };
+    for (const part of parts) {
+        part.onclick = () => { select(part); toggle(true); };
+        part.onkeydown = event => {
+            if (['Enter', ' '].includes(event.key)) { event.preventDefault(); part.click(); }
+        };
+    }
+    seek.oninput = () => {
+        const part = parts[Number(seek.value)];
+        if (!part) return;
+        page.scrollTop += part.getBoundingClientRect().top - page.getBoundingClientRect().top - 48;
+        lastScroll = page.scrollTop;
+        select(part);
+    };
+    page.onscroll = track;
+    select(selected);
+}
+bind();
+const observer = new MutationObserver(bind);
+observer.observe(doc.body, {childList:true, subtree:true});
+window.addEventListener('pagehide', () => observer.disconnect());
+</script>
