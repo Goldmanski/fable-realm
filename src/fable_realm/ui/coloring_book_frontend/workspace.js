@@ -20,7 +20,14 @@ let designScope = 'page';
 let designDraft = null;
 let pageTextDraft = null;
 let openArchives = false;
-let publicationOptions = {colored:false, dpi:300, spine:3, bleed:3};
+let publicationOptions = {colored:false, dpi:300, spine:3, bleed:3, range:'all', sides:'project'};
+let publicationTab = 'check';
+const publicationFormat = {print:'printable', digital:'png'};
+const publicationSelection = new Set();
+let publicationReportRevision = -1;
+let publicationReportBook = '';
+let publicationReportDpi = 0;
+let publicationReportColored = false;
 let publicationStatus = '';
 let publicationReport = [];
 const queueController = {};
@@ -58,6 +65,7 @@ function selectedPage() {
 }
 
 function request(op, fields = {}, control = null) {
+    if (!data || pending || (data.unavailable && op !== 'refresh')) return;
     const changesPage = ['select', 'open', 'create', 'add', 'add_archive', 'add_extra', 'blank', 'duplicate', 'activate_outline', 'outline_save', 'remove', 'library_open', 'import_image'].includes(op);
     if (changesPage && repairSession?.dirty && !host.confirm('Discard unsaved outline repairs?')) return;
     if (changesPage && repairSession) repairSession = null;
@@ -88,6 +96,8 @@ function request(op, fields = {}, control = null) {
     });
     timeout = setTimeout(() => {
         pending = '';
+        colorSaving = false;
+        if (colorSession?.dirty) colorStatus = 'Save timed out. Retry storage before continuing.';
         message = 'No response. Retry storage to check the latest draft.';
         renderPanel();
     }, (op === 'outline_preview' || op === 'queue_step') ? 600000 : 14000);
@@ -1506,6 +1516,7 @@ function renderPreview() {
     if (colorMode && colorSession && page && colorSession.key === page.id + ':' + page.active_outline) {
         updatePreviewModes(false, false);
         visual.replaceChildren(colorSession.display);
+        applyColorZoom();
         paper.classList.remove('empty');
         own.getElementById('companion-paper').hidden = true;
         paper.classList.remove('has-companion');
@@ -1522,6 +1533,7 @@ function renderPreview() {
         colorMode = false;
         if (colorSession.dirty) colorStatus = 'Unsaved work remains on its original outline. Reopen that variant to save it.';
     }
+    visual.classList.remove('rr-color-viewport');
     visual.replaceChildren();
     const candidate = data.outlineCandidate && data.outlineCandidate.page === page?.id && data.outlineCandidate.book === book?.id
         ? data.outlineCandidate.image : '';
@@ -1775,6 +1787,15 @@ let colorSession = null;
 let colorTool = 'fill';
 let selectedColor = '#e6a845';
 let colorSize = 12;
+let colorOpacity = 1;
+let fillTolerance = 0;
+let colorZoom = 1;
+let colorAutosaveTimer = 0;
+let palettePreset = 'default';
+let spaceHeld = false;
+let colorPan = null;
+let colorShowBefore = false;
+let showColorReference = false;
 let clipBrush = true;
 let paletteColors = ['#e6a845', '#d9635b', '#a775bf', '#5978ba', '#4b9e8a', '#a5b35d', '#a87455', '#383b4a'];
 let colorStatus = '';
@@ -1818,8 +1839,9 @@ async function openColorCanvas() {
         return;
     }
     const token = ++colorLoadingToken;
+    colorShowBefore = false;
     const image = await loadImage(data.outlineImage);
-    const scale = Math.min(1, 1200 / Math.max(image.naturalWidth, image.naturalHeight));
+    const scale = Math.min(1, 1800 / Math.max(image.naturalWidth, image.naturalHeight));
     const width = Math.max(1, Math.round(image.naturalWidth * scale));
     const height = Math.max(1, Math.round(image.naturalHeight * scale));
     const base = createCanvas(width, height);
@@ -1837,10 +1859,10 @@ async function openColorCanvas() {
     const saved = page.color_layers?.[page.active_outline];
     if (saved?.image) {
         const layer = await loadImage(saved.image);
-        if (layer.naturalWidth !== width || layer.naturalHeight !== height) {
-            throw new Error('Saved coloring dimensions do not match this outline.');
-        }
-        paint.getContext('2d').drawImage(layer, 0, 0);
+        // Older projects used a 1200-pixel canvas; preserve their painting when opening at higher resolution.
+        const oldRatio = layer.naturalWidth / layer.naturalHeight;
+        if (Math.abs(oldRatio - width / height) > .01) throw new Error('Saved coloring dimensions do not match this outline.');
+        paint.getContext('2d').drawImage(layer, 0, 0, width, height);
     }
     if (token !== colorLoadingToken || selectedPage()?.id !== page.id || selectedPage()?.active_outline !== page.active_outline) return;
     display.className = 'rr-color-canvas';
@@ -1864,7 +1886,7 @@ function drawColorDisplay() {
     ctx.clearRect(0, 0, width, height);
     ctx.fillStyle = '#ffffff';
     ctx.fillRect(0, 0, width, height);
-    ctx.drawImage(paint, 0, 0);
+    if (!colorShowBefore) ctx.drawImage(paint, 0, 0);
     ctx.globalCompositeOperation = 'multiply';
     ctx.drawImage(base, 0, 0);
     ctx.globalCompositeOperation = 'source-over';
@@ -1877,6 +1899,15 @@ function connectedArea(x, y) {
     if (x < 0 || y < 0 || x >= width || y >= height) return null;
     const start = y * width + x;
     if (barriers[start]) return null;
+    const painted = colorSession.paint.getContext('2d', {willReadFrequently:true}).getImageData(0,0,width,height).data;
+    const offset = start * 4;
+    const startColor = [painted[offset],painted[offset+1],painted[offset+2],painted[offset+3]];
+    function matches(point) {
+        if (fillTolerance >= 100) return true;
+        const i=point*4, limit=fillTolerance*2.55;
+        return Math.abs(painted[i]-startColor[0])<=limit && Math.abs(painted[i+1]-startColor[1])<=limit &&
+            Math.abs(painted[i+2]-startColor[2])<=limit && Math.abs(painted[i+3]-startColor[3])<=limit;
+    }
     const seen = new Uint8Array(width * height);
     const queue = new Int32Array(width * height);
     let read = 0, write = 0;
@@ -1886,13 +1917,11 @@ function connectedArea(x, y) {
         const point = queue[read++];
         const px = point % width;
         const py = Math.floor(point / width);
-        const neighbors = [];
-        if (px) neighbors.push(point - 1);
-        if (px + 1 < width) neighbors.push(point + 1);
-        if (py) neighbors.push(point - width);
-        if (py + 1 < height) neighbors.push(point + width);
-        for (const next of neighbors) {
-            if (!seen[next] && !barriers[next]) {
+        for (let direction=0;direction<4;direction++) {
+            if ((direction===0 && !px) || (direction===1 && px+1>=width) ||
+                (direction===2 && !py) || (direction===3 && py+1>=height)) continue;
+            const next=direction===0 ? point-1 : direction===1 ? point+1 : direction===2 ? point-width : point+width;
+            if (!seen[next] && !barriers[next] && matches(next)) {
                 seen[next] = 1;
                 queue[write++] = next;
             }
@@ -1920,7 +1949,9 @@ function fillArea(x, y) {
     const canvas = createCanvas(width, height);
     const ctx = canvas.getContext('2d');
     ctx.fillStyle = selectedColor;
+    ctx.globalAlpha = colorOpacity;
     ctx.fillRect(0, 0, width, height);
+    ctx.globalAlpha = 1;
     ctx.globalCompositeOperation = 'destination-in';
     ctx.drawImage(maskCanvas(region), 0, 0);
     paint.getContext('2d').drawImage(canvas, 0, 0);
@@ -1934,9 +1965,10 @@ function addColorHistory(changed) {
     const image = paint.getContext('2d', {willReadFrequently:true}).getImageData(0, 0, width, height);
     colorSession.history = colorSession.history.slice(0, colorSession.historyIndex + 1);
     colorSession.history.push(image);
-    if (colorSession.history.length > 8) colorSession.history.shift();
+    const maxHistory = width * height > 2000000 ? 4 : 8;
+    if (colorSession.history.length > maxHistory) colorSession.history.shift();
     colorSession.historyIndex = colorSession.history.length - 1;
-    if (changed) colorSession.dirty = true;
+    if (changed) { colorSession.dirty = true; colorStatus = 'Unsaved changes · autosave pending.'; scheduleColorAutosave(); }
 }
 
 function colorUndo(direction) {
@@ -1946,6 +1978,8 @@ function colorUndo(direction) {
     colorSession.historyIndex = index;
     colorSession.paint.getContext('2d').putImageData(colorSession.history[index], 0, 0);
     colorSession.dirty = true;
+    colorStatus = 'Unsaved changes · autosave pending.';
+    scheduleColorAutosave();
     drawColorDisplay();
     renderColorPanel();
 }
@@ -1973,8 +2007,9 @@ function drawSegment(x, y) {
     ctx.lineWidth = colorSize * width / 1000;
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
-    if (colorTool === 'pencil') ctx.globalAlpha = .5;
-    if (colorTool === 'brush') ctx.globalAlpha = .32;
+    ctx.globalAlpha = colorOpacity;
+    if (colorTool === 'pencil') ctx.globalAlpha *= .5;
+    if (colorTool === 'brush') ctx.globalAlpha *= .32;
     ctx.beginPath();
     ctx.moveTo(drawing.x, drawing.y);
     ctx.lineTo(x, y);
@@ -1994,10 +2029,26 @@ function drawSegment(x, y) {
     drawColorDisplay();
 }
 
+function applyColorZoom() {
+    if (!colorSession || !colorMode) return;
+    const visual=own.getElementById('visual');
+    visual.classList.add('rr-color-viewport');
+    const canvas=colorSession.display;
+    canvas.style.width=(100*colorZoom)+'%';
+    canvas.style.height='auto';
+    canvas.style.maxWidth='none'; canvas.style.maxHeight='none';
+}
 function attachCanvasEvents(canvas) {
     canvas.addEventListener('pointerdown', event => {
         if (!colorSession || colorSaving || event.button !== 0) return;
         event.preventDefault();
+        if (colorShowBefore && colorTool !== 'hand' && !spaceHeld) { setColorStatus('Choose Show coloring to continue painting.'); return; }
+        if (colorTool === 'hand' || spaceHeld) {
+            const viewport=own.getElementById('visual');
+            colorPan={x:event.clientX,y:event.clientY,left:viewport.scrollLeft,top:viewport.scrollTop};
+            canvas.setPointerCapture(event.pointerId);
+            return;
+        }
         const point = canvasPoint(event, canvas);
         if (colorTool === 'eyedropper') {
             const x = Math.max(0, Math.min(canvas.width - 1, Math.floor(point.x)));
@@ -2019,11 +2070,15 @@ function attachCanvasEvents(canvas) {
         drawSegment(point.x, point.y);
     });
     canvas.addEventListener('pointermove', event => {
+        if (colorPan && canvas.hasPointerCapture(event.pointerId)) {
+            const viewport=own.getElementById('visual'); viewport.scrollLeft=colorPan.left-(event.clientX-colorPan.x); viewport.scrollTop=colorPan.top-(event.clientY-colorPan.y); return;
+        }
         if (!colorSession?.drawing || !canvas.hasPointerCapture(event.pointerId)) return;
         const point = canvasPoint(event, canvas);
         drawSegment(point.x, point.y);
     });
     const finish = event => {
+        if (colorPan) { colorPan=null; if (canvas.hasPointerCapture(event.pointerId)) canvas.releasePointerCapture(event.pointerId); return; }
         if (!colorSession?.drawing) return;
         colorSession.drawing = null;
         if (canvas.hasPointerCapture(event.pointerId)) canvas.releasePointerCapture(event.pointerId);
@@ -2034,6 +2089,26 @@ function attachCanvasEvents(canvas) {
     canvas.addEventListener('pointercancel', finish);
 }
 
+function scheduleColorAutosave() {
+    clearTimeout(colorAutosaveTimer);
+    const key = colorSession?.key;
+    colorAutosaveTimer = setTimeout(() => {
+        if (!colorSession || colorSession.key !== key || !colorSession.dirty) return;
+        if (pending || colorSaving || colorSession.drawing) { scheduleColorAutosave(); return; }
+        saveColor({dataset:{colorAction:'color-save'}});
+    }, 1800);
+}
+own.addEventListener('keydown', event => {
+    if (!colorMode || !colorSession || /^(INPUT|TEXTAREA|SELECT)$/.test(event.target?.tagName || '')) return;
+    if (event.code === 'Space') { spaceHeld=true; event.preventDefault(); }
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'z') { event.preventDefault(); colorUndo(event.shiftKey ? 1 : -1); }
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'y') { event.preventDefault(); colorUndo(1); }
+});
+own.addEventListener('keyup', event => { if (event.code === 'Space') spaceHeld=false; });
+own.getElementById('visual').addEventListener('wheel', event => {
+    if (!colorMode || !colorSession || !event.ctrlKey) return;
+    event.preventDefault(); colorZoom=Math.max(1,Math.min(3,colorZoom+(event.deltaY<0?.1:-.1))); applyColorZoom(); renderColorPanel();
+}, {passive:false});
 function saveColor(control) {
     if (!colorSession || colorSaving) return;
     const page = selectedPage();
@@ -2047,7 +2122,11 @@ function saveColor(control) {
 
 function downloadColored() {
     if (!colorSession) return;
-    colorSession.display.toBlob(blob => {
+    const session=colorSession;
+    const output=createCanvas(session.width,session.height);
+    const ctx=output.getContext('2d'); ctx.fillStyle='#fff'; ctx.fillRect(0,0,session.width,session.height);
+    ctx.drawImage(session.paint,0,0); ctx.globalCompositeOperation='multiply'; ctx.drawImage(session.base,0,0);
+    output.toBlob(blob => {
         if (!blob) { setColorStatus('Could not create PNG.'); return; }
         downloadBlob(blob, safeFilename(selectedPage()?.title || 'coloring') + '.png');
     }, 'image/png');
@@ -2067,49 +2146,149 @@ async function extractPalette() {
             counts.set(color, (counts.get(color) || 0) + 1);
         }
         paletteColors = [...counts].sort((a,b) => b[1] - a[1]).slice(0, 8).map(([color]) => color);
+        palettePreset = 'custom';
         setColorStatus('Palette sampled from the original.');
     } catch (_) { setColorStatus('Could not sample colors from the original.'); }
 }
 
-function coloredLibrary() {
-    const sectionNode = section('Colored works library');
-    const entries = [];
+let galleryQuery = '';
+let galleryFilter = 'all';
+let galleryTarget = '';
+let galleryPage = 0;
+const gallerySelected = new Set();
+let colorWorkspaceTab = 'studio';
+let galleryOpening = null;
+
+function galleryItems() {
+    const result = [];
     for (const book of data.state.books || []) for (const page of book.pages || []) {
         const variants = new Map((page.outline_variants || []).map(item => [item.id, item]));
         for (const [id, layer] of Object.entries(page.color_layers || {})) {
             const outline = variants.get(id);
-            if (outline?.image && layer?.image) entries.push({book, page, outline, layer, id});
+            if (!outline?.image || !layer?.image) continue;
+            const meta = page.work_metadata?.[id] || {};
+            result.push({book,page,outline,layer,id,meta,key:book.id+':'+page.id+':'+id});
         }
     }
-    if (!entries.length) {
-        sectionNode.append(node('p', 'Saved coloring works from this story will appear here.'));
-        return sectionNode;
-    }
-    entries.sort((a, b) => String(b.layer.updated_at || '').localeCompare(String(a.layer.updated_at || '')));
-    sectionNode.append(node('p', entries.length + ' saved work(s) in this story.'));
-    const list = node('div', '', 'rr-colored-library');
-    for (const item of entries.slice(0, 100)) {
-        const card = node('article', '', 'rr-colored-card');
-        const image = node('div', '', 'rr-colored-thumb');
-        const base = node('img'); base.src = item.layer.image; base.alt = '';
-        const line = node('img'); line.src = item.outline.image; line.alt = '';
-        image.append(base, line);
-        card.append(image, node('strong', item.page.title || 'Untitled page'), node('small', item.book.title || 'Coloring book'));
-        card.append(actionButton('Open work', 'library-open', () => request('library_open', {
-            book: item.book.id, page: item.page.id, variant: item.id,
-        })));
+    return result.sort((a,b)=>String(b.layer.updated_at || '').localeCompare(String(a.layer.updated_at || '')));
+}
+function galleryArtwork(item, layer = item.layer) {
+    const proxy={...item.page,active_outline:item.id,color_layers:{...item.page.color_layers,[item.id]:layer}};
+    return coloredArtwork(proxy,true);
+}
+function galleryTransfer(item, action) {
+    if (pending || colorSaving) { setColorStatus('Wait until the current save finishes.'); return; }
+    if (colorSession?.dirty && !host.confirm('This coloring has unsaved changes. Continue without saving?')) return;
+    if (action === 'scene' && !galleryTarget) { setColorStatus('Choose a target scene first.'); return; }
+    try {
+        host.localStorage.setItem('fable.coloring.to-book.'+data.scope,JSON.stringify({action, work:item.key, scene:galleryTarget}));
+    } catch (_) { setColorStatus('Could not transfer this work in this browser.'); return; }
+    const popover=shell.querySelector('.st-key-rr_header [data-testid="stPopoverButton"]');
+    if (!popover) { setColorStatus('Work selected. Switch to Book Preview to finish.'); return; }
+    popover.click();
+    let attempts=0;
+    const open=()=>{
+        const button=shell.querySelector('.st-key-rr_mode_book button');
+        if (button && !button.disabled) { button.click(); return; }
+        if (++attempts < 20) setTimeout(open,100);
+        else setColorStatus('Work selected. Switch to Book Preview to finish.');
+    };
+    setTimeout(open,100);
+}
+async function downloadGalleryWork(item, layer=item.layer, name='') {
+    try {
+        const image=await galleryArtwork(item,layer);
+        downloadBlob(new Blob([dataUrlBytes(image)],{type:'image/png'}),safeFilename(name || item.meta.name || item.page.title)+'.png');
+    } catch (_) { setColorStatus('Could not create the PNG.'); }
+}
+async function printGalleryAlbum(items) {
+    try {
+        if (!items.length) { setColorStatus('Select works for the album.'); return; }
+        if (items.length > 50) { setColorStatus('Select at most 50 works per album.'); return; }
+        const root=own.getElementById('color-print-root'); const style=own.getElementById('color-print-size');
+        root.replaceChildren(); const rules=[];
+        for (const [index,item] of items.entries()) {
+            const sheet=physicalSheet({...data.layoutDefaults,format:'a4',orientation:'portrait',title:true},index+1);
+            sheet.inner.append(node('h1',item.meta.name || item.page.title,'',own));
+            const art=node('div','','color-print-art',own);
+            const image=printImage(await galleryArtwork(item),item.meta.name || item.page.title);
+            if (image) art.append(image);
+            sheet.inner.append(art);
+            const name='gallery_sheet_'+index; sheet.element.style.width=sheet.width+'mm'; sheet.element.style.height=sheet.height+'mm'; sheet.element.style.page=name;
+            rules.push('@page '+name+' { size:'+sheet.width+'mm '+sheet.height+'mm; margin:0; }'); root.append(sheet.element);
+        }
+        style.textContent=rules.join('\n');
+        await Promise.all(Array.from(root.querySelectorAll('img'),image=>image.decode()));
+        if (own.fonts) await own.fonts.ready;
+        own.title='Colored works album'; window.print();
+        setColorStatus('Choose Save as PDF in the print dialog.');
+    } catch (_) { setColorStatus('Could not prepare the album.'); }
+}
+function coloredLibrary() {
+    const sectionNode=section('My Gallery'); const items=galleryItems();
+    const status=node('p',colorStatus,'rr-coloring-status'); status.setAttribute('role','status'); sectionNode.append(status);
+    if (!items.length) { sectionNode.append(node('p','Save a coloring to add it to the gallery.')); return sectionNode; }
+    const search=node('input'); search.type='search'; search.placeholder='Search works'; search.value=galleryQuery; search.setAttribute('aria-label','Search gallery');
+    search.addEventListener('change',()=>{galleryQuery=search.value;galleryPage=0;renderColorPanel();});
+    search.addEventListener('keydown',event=>{if(event.key==='Enter'){galleryQuery=search.value;galleryPage=0;renderColorPanel();}});
+    const [filterLabel,filter]=dropdown('Filter',[['all','All works'],['favorite','Favorites'],['scene','Scenes'],['character','Characters'],['location','Locations'],['artifact','Artifacts'],['import','Imported']],galleryFilter);
+    filter.addEventListener('change',()=>{galleryFilter=filter.value;galleryPage=0;renderColorPanel();});
+    const scenes=data.scenes.map(scene=>[scene.id,scene.chapter+' · '+scene.title]);
+    if (!scenes.some(([id])=>id===galleryTarget)) galleryTarget=scenes[0]?.[0] || '';
+    const [sceneLabel,sceneSelect]=dropdown('Target scene in Book Designer',scenes,galleryTarget);
+    sceneSelect.disabled=!scenes.length;sceneSelect.addEventListener('change',()=>{galleryTarget=sceneSelect.value;});
+    sectionNode.append(search,filterLabel,sceneLabel);
+    const filtered=items.filter(item=>{
+        const text=(item.meta.name || item.page.title)+' '+item.book.title+' '+item.page.source.kind;
+        return text.toLocaleLowerCase().includes(galleryQuery.toLocaleLowerCase()) && (galleryFilter==='all' || (galleryFilter==='favorite' ? item.meta.favorite : item.page.source.kind===galleryFilter));
+    });
+    const maxPage=Math.max(0,Math.ceil(filtered.length/24)-1);galleryPage=Math.min(galleryPage,maxPage);
+    sectionNode.append(node('p',filtered.length+' works · '+gallerySelected.size+' selected'));
+    const actions=node('div','','rr-coloring-actions');
+    actions.append(actionButton('Select visible','gallery-select-visible',()=>{for(const item of filtered.slice(galleryPage*24,galleryPage*24+24)) gallerySelected.add(item.key);renderColorPanel();}));
+    actions.append(actionButton('Clear selection','gallery-clear',()=>{gallerySelected.clear();renderColorPanel();}));
+    actions.append(actionButton('Album PDF','gallery-album',()=>printGalleryAlbum(items.filter(item=>gallerySelected.has(item.key)))));
+    sectionNode.append(actions);
+    const list=node('div','','rr-colored-library');
+    for(const item of filtered.slice(galleryPage*24,galleryPage*24+24)) {
+        const card=node('article','','rr-colored-card');
+        const image=node('div','','rr-colored-thumb');const base=node('img');base.src=item.layer.image;base.alt='';base.loading='lazy';const line=node('img');line.src=item.outline.image;line.alt='';line.loading='lazy';image.append(base,line);
+        const select=node('input');select.type='checkbox';select.checked=gallerySelected.has(item.key);select.setAttribute('aria-label','Select '+(item.meta.name || item.page.title));
+        select.addEventListener('change',()=>{if(select.checked)gallerySelected.add(item.key);else gallerySelected.delete(item.key);});
+        const label=node('label','Select for album');label.prepend(select);
+        card.append(image,node('strong',item.meta.name || item.page.title),node('small',item.book.title+' · '+item.page.source.kind),label);
+        const invoke=(op,fields={})=>request(op,{book:item.book.id,page:item.page.id,variant:item.id,...fields});
+        card.append(actionButton(item.meta.favorite ? '★ Favorite' : '☆ Favorite','gallery-favorite',()=>invoke('library_metadata',{name:item.meta.name || '',favorite:!item.meta.favorite})));
+        card.append(actionButton('Rename','gallery-rename',()=>{const name=host.prompt('Work name',item.meta.name || item.page.title);if(name!==null) invoke('library_metadata',{name:name.trim().slice(0,80),favorite:Boolean(item.meta.favorite)});}));
+        card.append(actionButton('Continue coloring','library-open',()=>{
+            if (pending || colorSaving) { setColorStatus('Wait until the current save finishes.'); return; }
+            invoke('library_open');
+            if (pending) galleryOpening={request:pending,page:item.page.id,variant:item.id};
+        }));
+        card.append(actionButton('Download PNG','gallery-download',()=>downloadGalleryWork(item)));
+        card.append(actionButton('Use in Book Designer','gallery-book',()=>galleryTransfer(item,'scene'),!scenes.length));
+        card.append(actionButton('Use as cover','gallery-cover',()=>galleryTransfer(item,'cover')));
+        const versions=item.page.color_versions?.[item.id] || [];
+        if(versions.length) {
+            const details=node('details');details.append(node('summary','Versions ('+versions.length+')'));
+            for(const version of versions) {
+                const row=node('div');row.append(node('span',version.name));
+                row.append(actionButton('Download version','gallery-version-download',()=>downloadGalleryWork(item,version,version.name)));
+                details.append(row);
+            }
+            details.append(node('small','Continue coloring to restore a version.')); card.append(details);
+        }
         list.append(card);
     }
     sectionNode.append(list);
-    if (entries.length > 100) sectionNode.append(node('p', 'Showing the 100 most recently saved works.'));
+    if(maxPage){const nav=node('div','','rr-coloring-actions');nav.append(actionButton('Previous','gallery-previous',()=>{galleryPage--;renderColorPanel();},galleryPage===0),node('span',(galleryPage+1)+' / '+(maxPage+1)),actionButton('Next','gallery-next',()=>{galleryPage++;renderColorPanel();},galleryPage===maxPage));sectionNode.append(nav);}
     return sectionNode;
 }
-
 function coloringPanel() {
     const panel = section('Coloring studio');
     const page = selectedPage();
     if (!page?.active_outline || !data.outlineImage) {
-        panel.append(node('p', 'Select a page with a saved outline to start coloring.'), coloredLibrary());
+        panel.append(node('p', 'Select a page with a saved outline to start coloring.'));
         return panel;
     }
     const current = page.id + ':' + page.active_outline;
@@ -2129,9 +2308,9 @@ function coloringPanel() {
     if (active) {
         const [toolLabel, tools] = dropdown('Tool', [
             ['fill', 'Fill'], ['pencil', 'Pencil'], ['marker', 'Marker'],
-            ['brush', 'Brush'], ['eraser', 'Eraser'], ['eyedropper', 'Eyedropper'],
+            ['brush', 'Brush'], ['eraser', 'Eraser'], ['eyedropper', 'Eyedropper'], ['hand', 'Hand'],
         ], colorTool);
-        tools.addEventListener('change', () => { colorTool = tools.value; });
+        tools.addEventListener('change', () => { colorTool = tools.value; renderColorPanel(); });
         const colorLabel = node('label', 'Color');
         const color = node('input');
         color.type = 'color';
@@ -2162,7 +2341,52 @@ function coloringPanel() {
             button.addEventListener('click', () => { selectedColor = swatch; color.value = swatch; });
             palette.append(button);
         }
-        panel.append(toolLabel, colorLabel, sizeLabel, clip, palette);
+        const opacityLabel=node('label','Opacity'); const opacity=node('input');
+        opacity.type='range'; opacity.min='0.1'; opacity.max='1'; opacity.step='.05'; opacity.value=String(colorOpacity); opacity.setAttribute('aria-label','Opacity');
+        opacity.addEventListener('input',()=>{colorOpacity=Number(opacity.value);}); opacityLabel.append(opacity);
+        const toleranceLabel=node('label','Fill tolerance'); const tolerance=node('input');
+        tolerance.type='range'; tolerance.min='0'; tolerance.max='100'; tolerance.value=String(fillTolerance); tolerance.setAttribute('aria-label','Fill tolerance');
+        tolerance.addEventListener('input',()=>{fillTolerance=Number(tolerance.value);}); toleranceLabel.append(tolerance);
+        const zoomLabel=node('label','Canvas zoom'); const zoom=node('input');
+        zoom.type='range'; zoom.min='1'; zoom.max='3'; zoom.step='.1'; zoom.value=String(colorZoom); zoom.setAttribute('aria-label','Canvas zoom');
+        zoom.addEventListener('input',()=>{colorZoom=Number(zoom.value);applyColorZoom();}); zoomLabel.append(zoom);
+        const [paletteLabel, preset] = dropdown('Palette', [['default','Classic'],['warm','Warm'],['cool','Cool'],['nature','Nature'],['custom','Custom']], palettePreset);
+        preset.addEventListener('change',()=>{
+            const palettes={default:['#e6a845','#d9635b','#a775bf','#5978ba','#4b9e8a','#a5b35d','#a87455','#383b4a'],warm:['#f5cb5c','#e66b4c','#ca3e47','#a43d63','#f29e73','#a5653d','#edd7ac','#593e3a'],cool:['#b8e3f2','#65b8d5','#437eac','#5260a2','#796ab2','#87bac4','#cbdad7','#334b64'],nature:['#edf0b7','#c7d17c','#85ab65','#4f8057','#8d6948','#c5a77c','#96c0ad','#405342']};
+            palettePreset = preset.value;
+            if (preset.value === 'custom') { try { paletteColors=JSON.parse(host.localStorage.getItem('fable.coloring.palette.'+data.scope)) || paletteColors; } catch (_) {} }
+            else paletteColors=palettes[preset.value];
+            renderColorPanel();
+        });
+        const savePalette=actionButton('Save current palette','save-color-palette',()=>{
+            try { host.localStorage.setItem('fable.coloring.palette.'+data.scope,JSON.stringify(paletteColors)); setColorStatus('Palette saved in this browser.'); }
+            catch (_) { setColorStatus('Could not save the palette.'); }
+        });
+        const addColor=actionButton('Add current color to palette','add-palette-color',()=>{
+            if (!paletteColors.includes(selectedColor)) paletteColors=[...paletteColors,selectedColor].slice(-24);
+            palettePreset='custom';
+            renderColorPanel();
+        });
+        const removeColor=actionButton('Remove current color','remove-palette-color',()=>{
+            paletteColors=paletteColors.filter(value=>value!==selectedColor); palettePreset='custom'; renderColorPanel();
+        });
+        const before=actionButton(colorShowBefore ? 'Show coloring' : 'Show outline only','color-before',()=>{
+            colorShowBefore=!colorShowBefore; drawColorDisplay(); renderColorPanel();
+        });
+        const toolButtons=node('div','','rr-color-tool-buttons');
+        const icons={fill:'M3 11 10 4l8 8-7 7-8-8Zm10 5 5-5m1 4c0 2-2 2-2 4a2 2 0 0 0 4 0c0-2-2-3-2-4Z',pencil:'M4 20l4-1L19 8l-3-3L5 16l-1 4ZM14 7l3 3',marker:'M4 19l2-5L16 4l4 4-10 10-6 1Zm1-3 3 3',brush:'M14 4c3-2 6-2 6-2s0 3-2 6l-7 7-4-4 7-7ZM7 13c-4 0-5 3-5 7 3-2 6 0 8-4',eraser:'M3 14 12 5a2 2 0 0 1 3 0l5 5a2 2 0 0 1 0 3l-6 6H8l-5-5Zm4-4 7 7m0 2h7',eyedropper:'M14 5l2-2a3 3 0 0 1 4 4l-2 2m-3-3 3 3-9 9-5 1 1-5 9-9Z',hand:'M7 12V5a1.5 1.5 0 0 1 3 0v5-7a1.5 1.5 0 0 1 3 0v7-6a1.5 1.5 0 0 1 3 0v7-4a1.5 1.5 0 0 1 3 0v7c0 5-3 7-7 7s-6-2-8-6l-1-2a2 2 0 0 1 3-2l1 1Z'};
+        for (const [value,title] of [['fill','Fill'],['pencil','Pencil'],['brush','Brush'],['marker','Marker'],['eraser','Eraser'],['eyedropper','Eyedropper'],['hand','Hand']]) {
+            const button=node('button'); button.type='button'; button.title=title; button.setAttribute('aria-label',title); button.setAttribute('aria-pressed',String(colorTool===value));
+            const svg=shell.createElementNS('http://www.w3.org/2000/svg','svg'); svg.setAttribute('viewBox','0 0 24 24'); svg.setAttribute('aria-hidden','true');
+            const path=shell.createElementNS('http://www.w3.org/2000/svg','path'); path.setAttribute('d',icons[value]); svg.append(path); button.append(svg);
+            button.addEventListener('click',()=>{colorTool=value;renderColorPanel();}); toolButtons.append(button);
+        }
+        toolLabel.classList.add('rr-color-tool-select');
+        panel.append(toolButtons, toolLabel, colorLabel, sizeLabel, opacityLabel, toleranceLabel, zoomLabel, clip, paletteLabel, palette, addColor, removeColor, savePalette, before);
+        if (data.image) {
+            panel.append(actionButton(showColorReference ? 'Hide reference' : 'Show reference','color-reference',()=>{showColorReference=!showColorReference;renderColorPanel();}));
+            if (showColorReference) {const reference=node('img');reference.src=data.image;reference.alt='Original illustration reference';reference.style.cssText='max-width:100%;max-height:180px;object-fit:contain;';panel.append(reference);}
+        }
         const operations = node('div', '', 'rr-coloring-actions');
         operations.append(
             actionButton('Undo', 'color-undo', () => colorUndo(-1), colorSession.historyIndex <= 0),
@@ -2172,12 +2396,40 @@ function coloringPanel() {
             actionButton('Download colored PNG', 'color-download', () => downloadColored()),
         );
         panel.append(operations);
+        panel.append(actionButton('Save as version','save-color-version',control=>{
+            if (pending || colorSaving) return;
+            const name=host.prompt('Version name');
+            if (!name || !name.trim()) return;
+            request('save_coloring_version',{page:page.id,variant:page.active_outline,name:name.trim().slice(0,80),image:colorSession.paint.toDataURL('image/png')},control);
+        }));
+        const versions=page.color_versions?.[page.active_outline] || [];
+        if (versions.length) {
+            const versionSection=node('details'); versionSection.append(node('summary','Saved versions ('+versions.length+'/5)'));
+            for (const version of versions) {
+                const row=node('div','', 'rr-coloring-actions'); row.append(node('span',version.name));
+                row.append(actionButton('Restore','restore-color-version',async()=>{
+                    if (colorSaving || pending) return;
+                    if (!host.confirm('Restore this saved version to the current canvas?')) return;
+                    const target=colorSession;
+                    try {
+                        const image=await loadImage(version.image);
+                        if (colorSession !== target) return;
+                        const ctx=target.paint.getContext('2d'); ctx.clearRect(0,0,target.width,target.height); ctx.drawImage(image,0,0,target.width,target.height);
+                        addColorHistory(true); drawColorDisplay(); renderColorPanel();
+                    } catch (_) { setColorStatus('Could not open this version.'); }
+                }));
+                row.append(actionButton('Delete','delete-color-version',()=>{
+                    if (host.confirm('Delete the saved version “'+version.name+'”?')) request('delete_coloring_version',{page:page.id,variant:page.active_outline,version:version.id});
+                })); versionSection.append(row);
+            }
+            panel.append(versionSection);
+        }
         if (data.image) panel.append(actionButton('Palette from original', 'color-palette', () => extractPalette()));
     }
     panel.append(actions);
     const status = node('p', colorStatus, 'rr-coloring-status');
     status.setAttribute('role', 'status');
-    panel.append(status, coloredLibrary());
+    panel.append(status);
     return panel;
 }
 
@@ -2185,7 +2437,12 @@ function renderColorPanel() {
     if (!data) return;
     const target = shell.querySelector('.rr-coloring-tools[data-coloring-scope="' + data.scope + '"]');
     if (!target) return;
-    target.replaceChildren(coloringPanel());
+    const nav=node('nav','','rr-gallery-tabs');
+    for (const [value,label] of [['studio','STUDIO'],['gallery','MY GALLERY']]) {
+        const button=node('button',label); button.type='button';button.setAttribute('aria-pressed',String(colorWorkspaceTab===value));
+        button.addEventListener('click',()=>{colorWorkspaceTab=value;renderColorPanel();});nav.append(button);
+    }
+    target.replaceChildren(nav, colorWorkspaceTab==='gallery' ? coloredLibrary() : coloringPanel());
 }
 
 const publishEncoder = new TextEncoder();
@@ -2240,77 +2497,106 @@ function publicationZip(entries, type) {
 }
 
 
-function publishingPanel() {
-    const panel = section('Publishing Center');
+function publicationPages(options) {
     const book = activeBook();
-    if (!book) {
-        panel.append(node('p', 'Create or open a coloring book first.'));
-        return panel;
-    }
-    const included = book.pages.filter(page => page.included);
-    const outlined = included.filter(page => page.active_outline).length;
-    panel.append(node('p', included.length + ' included pages · ' + outlined + ' saved outlines'));
-    const settings = node('fieldset');
-    settings.append(node('legend', 'Export settings'));
-    const [optionLabel, option] = dropdown('Artwork', [
-        ['outline', 'Saved outlines'], ['colored', 'Saved colored versions when available'],
-    ], publicationOptions.colored ? 'colored' : 'outline');
-    option.addEventListener('change', () => { publicationOptions.colored = option.value === 'colored'; });
-    settings.append(optionLabel);
-    for (const [key, title, min, max, step] of [
-        ['dpi', 'Target DPI', 72, 600, 1],
-        ['spine', 'Cover spine (mm)', 0.5, 100, .1],
-        ['bleed', 'Cover bleed (mm)', 0, 10, .1],
-    ]) {
-        const label = node('label', title);
-        const input = node('input');
-        input.type = 'number';
-        input.min = String(min);
-        input.max = String(max);
-        input.step = String(step);
-        input.value = String(publicationOptions[key]);
-        input.setAttribute('aria-label', title);
-        input.addEventListener('input', () => {
-            if (input.validity.valid && input.value !== '') publicationOptions[key] = Number(input.value);
-        });
-        label.append(input);
-        settings.append(label);
-    }
-    panel.append(settings);
-    const actions = node('div', '', 'rr-coloring-actions');
-    const items = [
-        ['Quality check', 'quality'],
-        ['Printable PDF', 'printable'],
-        ['Interior PDF', 'interior'],
-        ['Cover PDF', 'cover'],
-        ['Reference PDF', 'reference'],
-        ['Current page PNG', 'png'],
-        ['All outlines ZIP', 'zip'],
-    ];
-    for (const [label, mode] of items) {
-        actions.append(actionButton(label, 'publication-' + mode, () => preparePublication(mode), !included.length && mode !== 'cover'));
-    }
-    panel.append(actions);
-    panel.append(node('p', 'PDF opens the browser print dialog. Choose Save as PDF at 100%, with headers and footers off.'));
-    const status = node('p', publicationStatus, 'rr-coloring-status');
-    status.setAttribute('role', 'status');
-    panel.append(status);
-    if (publicationReport.length) {
-        const list = node('ul', '', 'rr-quality-list');
-        for (const issue of publicationReport) {
-            const row = node('li', issue.text);
-            if (issue.page) {
-                row.append(' ', actionButton('View page', 'quality-page', () => {
-                    shell.querySelector('[data-rr-tab="pages"]')?.click();
-                    request('select', {page: issue.page});
-                }));
-            }
-            list.append(row);
-        }
-        panel.append(list);
-    }
-    return panel;
+    const pages = book.pages.filter(page => page.included);
+    if (!options.range || options.range === 'all') return pages;
+    const ids = new Set(options.pages || []);
+    return pages.filter(page => ids.has(page.id) || (page.reverse_of && ids.has(page.reverse_of)));
 }
+
+function publishingPanel() {
+    const book = activeBook();
+    const panel = node('div', '', 'rr-publish-shell');
+    if (!book) { panel.append(section('Create or open a coloring book first.')); return panel; }
+    const included = book.pages.filter(page => page.included);
+    const art = included.filter(page => !page.reverse_of && !['blank','extra'].includes(page.source.kind));
+    const ready = art.filter(page => activeOutline(page)).length;
+    const header = node('div', '', 'rr-publish-header');
+    header.append(node('div', 'PUBLICATION STATUS                         BIOS // CH_01', 'rr-designer-label'));
+    header.append(node('strong', book.title));
+    header.append(node('p', `${ready}/${art.length} outlines ready · ${included.length} included items · ${(book.design?.format || data.layoutDefaults.format).toUpperCase()}`));
+    const progress = node('progress'); progress.max = Math.max(art.length, 1); progress.value = ready;
+    progress.setAttribute('aria-label', 'Outlines ready'); header.append(progress);
+    const tools = node('div', '', 'rr-publish-tools');
+    tools.append(node('div', 'PUBLISHING TOOLS                          BIOS // CH_02', 'rr-designer-label'));
+    const nav = node('nav', '', 'rr-designer-tabs'); nav.setAttribute('aria-label', 'Publishing tools');
+    for (const [key,label] of [['check','CHECK'],['print','PRINT'],['digital','DIGITAL']]) {
+        const tab = actionButton(label, 'publish-tab-' + key, () => { publicationTab=key; renderPublishingPanel(); });
+        tab.setAttribute('aria-pressed', String(publicationTab===key)); nav.append(tab);
+    }
+    tools.append(nav);
+    const body = node('div', '', 'rr-publish-content');
+    if (publicationTab === 'check') {
+        const check = section('Quality report');
+        check.append(node('p', 'Checks are estimates based on a reduced image sample. Review your proof before printing.'));
+        const [dpiLabel,dpi] = publicationNumber('Target DPI', 'dpi', 72, 600, 1); check.append(dpiLabel);
+        check.append(actionButton('Run quality check', 'publication-quality', () => preparePublication('quality'), !included.length));
+        if (publicationReport.length) {
+            const stale = publicationReportRevision !== data.revision || publicationReportBook !== book.id || publicationReportDpi !== publicationOptions.dpi || publicationReportColored !== publicationOptions.colored;
+            if (stale) check.append(node('p', 'The project or check settings changed. Run the check again.', 'rr-publish-warning'));
+            const errors=publicationReport.filter(issue=>issue.severity==='error').length;
+            const warnings=publicationReport.filter(issue=>issue.severity==='warning').length;
+            check.append(node('p', `${errors} errors · ${warnings} warnings`));
+            const list=node('ul','','rr-quality-list');
+            for (const issue of publicationReport) {
+                const row=node('li', '', 'rr-quality-' + issue.severity);
+                row.append(node('strong', issue.severity.toUpperCase() + ' · '), node('span', issue.text));
+                if (issue.page) row.append(actionButton('View page', 'quality-page', () => {
+                    shell.querySelector('[data-rr-tab="pages"]')?.click(); request('select', {page:issue.page});
+                }));
+                list.append(row);
+            }
+            check.append(list);
+        }
+        body.append(check);
+    } else {
+        const controls = section(publicationTab === 'print' ? 'Print edition' : 'Digital edition');
+        const [artLabel,artSelect]=dropdown('Artwork', [['outline','Outlines'],['colored','Colored when available']],publicationOptions.colored?'colored':'outline');
+        artSelect.setAttribute('aria-label','Artwork');
+        artSelect.addEventListener('change',()=>{publicationOptions.colored=artSelect.value==='colored';}); controls.append(artLabel);
+        const [rangeLabel,range]=dropdown('Pages', [['all','All included pages'],['current','Current page'],['selected','Selected pages']],publicationOptions.range);
+        range.setAttribute('aria-label','Pages');
+        range.addEventListener('change',()=>{publicationOptions.range=range.value;renderPublishingPanel();}); controls.append(rangeLabel);
+        if (publicationOptions.range==='selected') {
+            const choice=node('fieldset'); choice.append(node('legend','Choose pages'));
+            for (const page of included.filter(item=>!item.reverse_of)) {
+                const label=node('label','','rr-coloring-choice'); const box=node('input'); box.type='checkbox';
+                box.checked=publicationSelection.has(page.id); box.addEventListener('change',()=>{if(box.checked)publicationSelection.add(page.id);else publicationSelection.delete(page.id);});
+                label.append(box,node('span',page.title)); choice.append(label);
+            }
+            controls.append(choice);
+        }
+        if (publicationTab==='print') {
+            const [sidesLabel,sides]=dropdown('Page backs', [['project','Use project settings'],['single','Blank back after each artwork sheet'],['double','No automatic blank backs']],publicationOptions.sides);
+            sides.setAttribute('aria-label','Page backs');
+            sides.addEventListener('change',()=>{publicationOptions.sides=sides.value;}); controls.append(sidesLabel);
+            for (const [label,key,min,max,step] of [['Cover spine (mm)','spine',.5,100,.1],['Cover bleed (mm)','bleed',0,10,.1]]) controls.append(publicationNumber(label,key,min,max,step)[0]);
+            controls.append(node('p','Use your printer’s duplex settings separately. PDF opens the print dialog; choose Save as PDF at 100%, disable headers and footers, and enable background graphics for covers.'));
+        } else controls.append(node('p','PNG and ZIP contain image files. Reference and colored PDFs use the browser print dialog.'));
+        body.append(controls);
+    }
+    tools.append(body);
+    const footer=node('div','','rr-publish-footer'); footer.append(node('div','EXPORT                                      BIOS // CH_03','rr-designer-label'));
+    const status=node('p',publicationStatus,'rr-coloring-status');status.setAttribute('role','status');footer.append(status);
+    if (publicationTab!=='check') {
+        const choices=publicationTab==='print' ? [['printable','Complete coloring book PDF'],['interior','Interior PDF'],['cover','Full wrap cover PDF']] : [['png','Current page PNG'],['zip','Artwork PNG ZIP'],['reference','Reference PDF'],['colored','Colored publication PDF'],['package','Project materials ZIP']];
+        const [label,select]=dropdown('Export format',choices,publicationFormat[publicationTab]);
+        select.setAttribute('aria-label','Export format');
+        select.addEventListener('change',()=>{publicationFormat[publicationTab]=select.value;});footer.append(label);
+        footer.append(actionButton('Export', 'publication-export',()=>preparePublication(select.value),!included.length));
+    }
+    panel.append(header,tools,footer); return panel;
+}
+
+function publicationNumber(title, key, min, max, step) {
+    const label=node('label',title); const input=node('input'); input.type='number';
+    input.min=String(min);input.max=String(max);input.step=String(step);input.value=String(publicationOptions[key]);
+    input.setAttribute('aria-label',title);
+    input.addEventListener('change',()=>{if(input.validity.valid && input.value!=='') publicationOptions[key]=Number(input.value); else input.value=String(publicationOptions[key]); if(key==='dpi') renderPublishingPanel();});
+    label.append(input);return [label,input];
+}
+
 
 function renderPublishingPanel() {
     if (!data) return;
@@ -2323,10 +2609,15 @@ function preparePublication(mode) {
     if (pending) return;
     if (colorSession?.dirty && !host.confirm('This coloring has unsaved changes. Export the last saved version?')) return;
     publicationStatus = 'Preparing publication…';
-    publicationReport = [];
+    const pages = publicationOptions.range === 'current' ? [selectedPage()?.id].filter(Boolean) : Array.from(publicationSelection);
+    const selectedOptions = {...publicationOptions, pages};
+    if (!['quality','cover','png'].includes(mode) && !publicationPages(selectedOptions).length) {
+        publicationStatus = 'Choose at least one included page.'; renderPublishingPanel(); return;
+    }
+    if (mode === 'quality') publicationReport = [];
     renderPublishingPanel();
     request('publication_prepare', {book: activeBook().id});
-    if (pending) host.__colorPublication = {scope: data.scope, request: pending, mode, options: {...publicationOptions}};
+    if (pending) host.__colorPublication = {scope: data.scope, request: pending, mode, options: selectedOptions};
 }
 
 function safeFilename(value) {
@@ -2387,20 +2678,25 @@ function dataUrlBytes(source) {
     return Uint8Array.from(binary, char => char.charCodeAt(0));
 }
 
-async function inspectOutline(page, settings, targetDpi, optionsForDpi = false) {
+async function inspectOutline(page, settings, targetDpi, optionsForDpi = false, difficulty = "Standard") {
     const image = await loadImage(activeOutline(page));
     const {width,height} = pageDimensions(settings);
     const margins = designMargins(settings);
     const availableWidth = Math.max(1, width - margins.inner - margins.outer);
     const availableHeight = Math.max(1, height - margins.top - margins.bottom - (settings.title ? 13 : 0));
     const factor = settings.layout === 'two' ? .5 : settings.layout === 'story' ? .72 : 1;
-    const scale = Math.min(availableWidth / image.naturalWidth, availableHeight * factor / image.naturalHeight);
-    let dpi = Math.floor(25.4 / scale);
+    // Cropping and enlargement increase the physical size of the source pixels.
+    const imageScale = source => {
+        const widthScale = availableWidth / source.naturalWidth;
+        const heightScale = availableHeight * factor / source.naturalHeight;
+        const fitScale = settings.crop_fit === 'cover' ? Math.max(widthScale, heightScale) : Math.min(widthScale, heightScale);
+        return fitScale * (settings.crop_zoom ?? 100) / 100;
+    };
+    let dpi = Math.floor(25.4 / imageScale(image));
     const layer = optionsForDpi && page.color_layers?.[page.active_outline]?.image;
     if (layer) {
         const colorImage = await loadImage(layer);
-        const colorScale = Math.min(availableWidth / colorImage.naturalWidth, availableHeight * factor / colorImage.naturalHeight);
-        dpi = Math.min(dpi, Math.floor(25.4 / colorScale));
+        dpi = Math.min(dpi, Math.floor(25.4 / imageScale(colorImage)));
     }
     const canvas = createCanvas(360, Math.max(1, Math.round(360 * image.naturalHeight / image.naturalWidth)));
     if (canvas.height > 540) {
@@ -2412,7 +2708,7 @@ async function inspectOutline(page, settings, targetDpi, optionsForDpi = false) 
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
     const rgba = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
-    let gray = 0, colored = 0, blackAtEdge = 0;
+    let gray = 0, colored = 0, blackAtEdge = 0, dark = 0, thin = 0;
     const widthPx = canvas.width, heightPx = canvas.height;
     const lines = new Uint8Array(widthPx * heightPx);
     for (let i=0; i<lines.length; i++) {
@@ -2422,10 +2718,15 @@ async function inspectOutline(page, settings, targetDpi, optionsForDpi = false) 
         if (light > 45 && light < 220) gray++;
         if (Math.max(r,g,b)-Math.min(r,g,b)>25 && light < 245) colored++;
         if (light < 155) {
-            lines[i]=1;
+            lines[i]=1; dark++;
             const x=i%widthPx, y=Math.floor(i/widthPx);
             if (x===0 || y===0 || x===widthPx-1 || y===heightPx-1) blackAtEdge++;
         }
+    }
+    // A single-pixel cross-section in the reduced sample is a rough thin-line indicator.
+    for (let y=1;y<heightPx-1;y++) for (let x=1;x<widthPx-1;x++) {
+        const i=y*widthPx+x;
+        if (lines[i] && ((!lines[i-1] && !lines[i+1]) || (!lines[i-widthPx] && !lines[i+widthPx]))) thin++;
     }
     const seen = new Uint8Array(lines.length);
     const fifo = new Int32Array(lines.length);
@@ -2449,49 +2750,57 @@ async function inspectOutline(page, settings, targetDpi, optionsForDpi = false) 
         }
     }
     const warnings = [];
-    if (dpi < targetDpi) warnings.push('Estimated ' + dpi + ' DPI at page size, below ' + targetDpi + '.');
-    if (gray > lines.length * .08 || colored > lines.length * .01) warnings.push('The outline contains significant gray or color areas.');
-    if (tiny > 50) warnings.push('Many very small areas may be difficult to color.');
-    if (!closed) warnings.push('No closed areas were detected at the sample resolution. Check for open contours.');
-    if (blackAtEdge > 3) warnings.push('Lines touch the image edge. Check the trim and contour boundaries.');
+    const warn = (text, severity='warning') => warnings.push({severity,text});
+    if (dpi < targetDpi) warn('Estimated ' + dpi + ' DPI at page size, below ' + targetDpi + '.');
+    if (gray > lines.length * .08 || colored > lines.length * .01) warn('The outline contains significant gray or color areas.');
+    if (dark < lines.length * .002) warn('The illustration appears almost blank.');
+    if (dark > lines.length * .45) warn('The illustration contains a large dark area.');
+    if (dark > 100 && thin / dark > .35) warn('Many lines appear thin in the sample; inspect a printed proof.');
+    const tinyLimit = ['Little Artists','Kids','Junior'].includes(page.difficulty || difficulty) ? 15 : 50;
+    if (tiny > tinyLimit) warn('Many very small areas may be difficult to color at this difficulty.');
+    if (!closed) warn('No closed areas were detected in the sample. Check for open contours.');
+    if (blackAtEdge > 3) warn('Lines touch the image edge. Check the trim and contour boundaries.');
     return warnings;
 }
 
 async function qualityCheck(publication, options) {
     const book=activeBook();
-    const pages=book.pages.filter(page => page.included);
+    const pages=book.pages.filter(page=>page.included);
     const issues=[];
     const seen=new Map();
+    const firstSize=pageDimensions({...data.layoutDefaults,...(book.design || {})});
+    const issue=(severity,page,text)=>issues.push({severity,page:page?.id || '',text:(page ? page.title + ' · ' : '') + text});
     for (const [index,page] of pages.entries()) {
-        const key=page.id;
-        if (page.source.kind === 'blank' || page.source.kind === 'extra') continue;
-        const outline=activeOutline(page);
-        if (!outline) {
-            issues.push({page:key, text:page.title + ' · No saved outline.'});
+        const settings={...data.layoutDefaults,...(book.design || {}),...(page.design || {})};
+        const dimensions=pageDimensions(settings);
+        const margins=designMargins(settings);
+        if (dimensions.width!==firstSize.width || dimensions.height!==firstSize.height) issue('warning',page,'Page format or orientation differs from the book format.');
+        if (margins.inner+margins.outer>=dimensions.width || margins.top+margins.bottom>=dimensions.height) issue('error',page,'Margins leave no printable area.');
+        else if (Math.min(margins.inner,margins.outer,margins.top,margins.bottom)<5) issue('warning',page,'A margin is below 5 mm. Check your printer requirements.');
+        if (page.reverse_of) {
+            const previous=pages[index-1];
+            if (!previous || previous.id!==page.reverse_of) issue('warning',page,'Automatic blank back is not directly after its artwork.');
             continue;
         }
-        if (seen.has(outline)) issues.push({page:key, text:page.title + ' · Duplicates ' + seen.get(outline) + '.'});
-        else seen.set(outline, page.title);
-        const settings={...data.layoutDefaults, ...(book.design || {}), ...(page.design || {})};
-        const text = publicationText(page, publication);
-        if ((settings.layout === 'story' && text.length > 700) || (settings.layout === 'read' && text.length > 1800)) {
-            issues.push({page:key, text:page.title + ' · Long text may overflow the page. Check the PDF.'});
-        }
+        if (['blank','extra'].includes(page.source.kind)) continue;
+        const outline=activeOutline(page);
+        if (!outline) { issue('error',page,'No saved outline.'); continue; }
+        if (seen.has(outline)) issue('warning',page,'Identical outline also used on ' + seen.get(outline) + '.');
+        else seen.set(outline,page.title);
+        if (book.blank_reverse && pages[index+1]?.reverse_of!==page.id) issue('warning',page,'Automatic blank back is missing or excluded.');
+        const text=publicationText(page,publication);
+        if ((settings.layout==='story' && text.length>700) || (settings.layout==='read' && text.length>1800)) issue('warning',page,'Long text may overflow. Check the PDF proof.');
+        if ((settings.crop_zoom || 100)>100 || settings.crop_fit==='cover') issue('warning',page,'The artwork is cropped or enlarged. Inspect its position in the proof.');
         try {
-            for (const warning of await inspectOutline(page,settings,options.dpi,options.colored)) {
-                issues.push({page:key, text:page.title + ' · ' + warning});
-            }
-            if (['reference','mini_reference'].includes(settings.layout) && !publicationSource(page,publication)) {
-                issues.push({page:key, text:page.title + ' · Original reference is unavailable.'});
-            }
-        } catch (_) {
-            issues.push({page:key, text:page.title + ' · The saved outline could not be decoded.'});
-        }
-        if (index % 6 === 0) await new Promise(resolve => setTimeout(resolve, 0));
+            for (const warning of await inspectOutline(page,settings,options.dpi,options.colored,book.difficulty)) issue(warning.severity,page,warning.text);
+            if (['reference','mini_reference'].includes(settings.layout) && !publicationSource(page,publication)) issue('warning',page,'Original reference is unavailable.');
+        } catch (_) { issue('error',page,'The saved outline could not be decoded.'); }
+        if (index%6===0) await new Promise(resolve=>setTimeout(resolve,0));
     }
-    if (!issues.length) issues.push({text:'No issues detected by the available checks.'});
+    if (!issues.length) issues.push({severity:'ok',text:'No issues detected by the available checks.'});
     return issues;
 }
+
 
 function coverArtwork(book, publication) {
     const cover=book.cover || {};
@@ -2600,7 +2909,8 @@ function physicalSheet(design, number) {
 
 async function makePrintPages(mode, publication, options) {
     const book=activeBook();
-    const pages=book.pages.filter(page=>page.included);
+    let pages=publicationPages(options);
+    if (options.sides === 'double' || options.sides === 'single') pages=pages.filter(page=>!page.reverse_of);
     const sheets=[];
     let number=0;
     if (mode === 'cover') return [printCover(book,publication,options,'wrap')];
@@ -2670,6 +2980,11 @@ async function makePrintPages(mode, publication, options) {
             sheet.inner.append(node('div',text,'color-print-text',own));
         }
         sheets.push(sheet);
+        if (options.sides === 'single' && mode !== 'reference') {
+            const blank=physicalSheet(design,++number);
+            blank.element.querySelector('.color-print-number')?.remove();
+            sheets.push(blank);
+        }
     }
     if (mode === 'printable') sheets.push(printCover(book,publication,options,'back'));
     return sheets;
@@ -2715,9 +3030,26 @@ async function performPublication(mode, publication, options) {
     if (mode === 'quality') {
         publicationStatus='Checking pages…';
         renderPublishingPanel();
-        publicationReport=await qualityCheck(publication, options);
-        publicationStatus=publicationReport.length + ' result(s). Review the pages before printing.';
-    } else if (['printable','interior','cover','reference'].includes(mode)) {
+        const report=await qualityCheck(publication, options);
+        if (data.revision!==publication.revision || activeBook()?.id!==publication.book) throw new Error('The project changed during the check. Run it again.');
+        publicationReport=report;
+        publicationReportRevision=publication.revision;
+        publicationReportBook=publication.book;
+        publicationReportDpi=options.dpi;
+        publicationReportColored=options.colored;
+        publicationStatus='Quality check completed. Review the report.';
+    } else if (['printable','interior','cover','reference','colored'].includes(mode)) {
+        if (mode === 'colored') options={...options,colored:true};
+        const missing=publicationPages(options).filter(page=>!['blank','extra'].includes(page.source.kind) && !activeOutline(page));
+        if (mode !== 'cover' && mode !== 'reference' && missing.length && !host.confirm(missing.length + ' included artwork(s) have no saved outline and will be blank. Continue?')) {
+            publicationStatus='Export cancelled.'; renderPublishingPanel(); return;
+        }
+        if (mode === 'reference') {
+            const withoutReference=publicationPages(options).filter(page=>!['blank','extra'].includes(page.source.kind) && !publicationSource(page,publication));
+            if (withoutReference.length && !host.confirm(withoutReference.length + ' included artwork(s) have no reference image and will be blank. Continue?')) {
+                publicationStatus='Export cancelled.'; renderPublishingPanel(); return;
+            }
+        }
         publicationStatus='Choose Save as PDF at 100%. Enable background graphics for covers.';
         renderPublishingPanel();
         await printPublication(mode,publication,options);
@@ -2728,7 +3060,7 @@ async function performPublication(mode, publication, options) {
         downloadBlob(new Blob([dataUrlBytes(source)],{type:'image/png'}),safeFilename(page.title)+'.png');
         publicationStatus='PNG prepared.';
     } else if (mode === 'zip') {
-        const pages=activeBook().pages.filter(page=>page.included && page.active_outline);
+        const pages=publicationPages(options).filter(page=>page.active_outline);
         if (!pages.length) throw new Error('There are no included saved outlines.');
         const entries=[];
         let size=0;
@@ -2742,6 +3074,28 @@ async function performPublication(mode, publication, options) {
         }
         downloadBlob(publicationZip(entries,'application/zip'),safeFilename(activeBook().title)+' - outlines.zip');
         publicationStatus=entries.length + ' PNG files prepared.';
+    } else if (mode === 'package') {
+        const pages=publicationPages(options).filter(page=>!page.reverse_of);
+        const entries=[]; let total=0;
+        const add=(name,bytes)=>{total+=typeof bytes==='string' ? publishEncoder.encode(bytes).length : bytes.length; if(total>256*1024*1024) throw new Error('The ZIP exceeds 256 MB. Export fewer pages.'); entries.push([name,bytes]);};
+        const manifest={title:activeBook().title, format:'Fable Realm coloring materials', pages:[]};
+        for (const [index,page] of pages.entries()) {
+            const stem=String(index+1).padStart(3,'0')+' - '+safeFilename(page.title);
+            const record={title:page.title,source:page.source.kind,outline:null,colored:null,reference:null,text:null};
+            const outline=activeOutline(page);
+            if (outline) { record.outline='outlines/'+stem+'.png'; add(record.outline,dataUrlBytes(outline)); }
+            if (outline && page.color_layers?.[page.active_outline]?.image) { record.colored='colored/'+stem+'.png'; add(record.colored,dataUrlBytes(await coloredArtwork(page,true))); }
+            const reference=publicationSource(page,publication);
+            if (reference) { const ext=reference.startsWith('data:image/jpeg')?'jpg':'png'; record.reference='references/'+stem+'.'+ext; add(record.reference,dataUrlBytes(reference)); }
+            const copy=publicationText(page,publication);
+            if (copy) { record.text='text/'+stem+'.txt'; add(record.text,copy); }
+            manifest.pages.push(record);
+        }
+        add('manifest.json',JSON.stringify(manifest,null,2));
+        add('README.txt','Coloring project materials. PDF files are exported separately through the browser print dialog.');
+        if (publicationReportRevision===publication.revision && publicationReportBook===publication.book && publicationReportDpi===options.dpi && publicationReportColored===options.colored) add('quality-report.json',JSON.stringify(publicationReport,null,2));
+        downloadBlob(publicationZip(entries,'application/zip'),safeFilename(activeBook().title)+' - materials.zip');
+        publicationStatus='Project materials prepared. Export PDF files separately.';
     }
     renderPublishingPanel();
 }
@@ -2775,10 +3129,16 @@ window.addEventListener('message', event => {
         comparison = null;
         previewMode = 'outline';
     }
+    let openGalleryWork = false;
+    if (pending && data.ack === pending && galleryOpening?.request === pending) {
+        openGalleryWork = !data.message && selectedPage()?.id === galleryOpening.page && selectedPage()?.active_outline === galleryOpening.variant;
+        galleryOpening = null;
+        if (openGalleryWork) colorWorkspaceTab = 'studio';
+    }
     if (pending && data.ack === pending) {
         if (lastControl === 'color-save') {
             colorSaving = false;
-            if (data.message) colorStatus = data.message;
+            if (data.message) { colorStatus = data.message; if (colorSession) colorSession.dirty = true; }
             else if (colorSession) {
                 colorSession.dirty = false;
                 colorStatus = 'Coloring saved.';
@@ -2802,6 +3162,10 @@ window.addEventListener('message', event => {
     if (mounted === previous && panelChanged) renderPanel();
     renderColorPanel();
     renderPublishingPanel();
+    if (openGalleryWork) {
+        colorMode=true;
+        openColorCanvas().catch(error=>setColorStatus(error.message));
+    }
     const exportRequest = host.__colorPublication;
     if (exportRequest && exportRequest.scope === data.scope && exportRequest.request === data.ack) {
         host.__colorPublication = null;

@@ -16,7 +16,7 @@ def project_colored_works(state):
     for book in state.get('books', []):
         for page in book.get('pages', []):
             source = page.get('source') or {}
-            if source.get('kind') != 'scene':
+            if source.get('kind') not in ('scene', 'character', 'location', 'artifact', 'import'):
                 continue
             variants = {entry.get('id'): entry for entry in page.get('outline_variants', [])}
             for variant_id, layer in (page.get('color_layers') or {}).items():
@@ -31,8 +31,10 @@ def project_colored_works(state):
                     omitted += 1
                     continue
                 key = ':'.join(str(x) for x in (book['id'], page['id'], variant_id))
-                result.setdefault(str(source.get('id')), []).append({
-                    'id': key, 'label': str(book.get('title') or 'Coloring book')[:100] + ' · ' + str(page.get('title') or 'Page')[:100],
+                group = str(source.get('id')) if source.get('kind') == 'scene' else str(source.get('kind')) + ':' + str(source.get('id'))
+                metadata = (page.get('work_metadata') or {}).get(variant_id) or {}
+                result.setdefault(group, []).append({
+                    'id': key, 'label': str(metadata.get('name') or page.get('title') or 'Page')[:80] + ' · ' + str(book.get('title') or 'Coloring book')[:100],
                     'image': image, 'updatedAt': str(layer.get('updated_at') or ''),
                 })
                 count += 1
@@ -42,7 +44,7 @@ def project_colored_works(state):
 
 def _decode(value):
     prefix = 'data:image/png;base64,'
-    if not isinstance(value, str) or not value.startswith(prefix) or len(value) > 11_200_000:
+    if not isinstance(value, str) or not value.startswith(prefix) or len(value) > 14_000_000:
         raise ValueError('Invalid coloring image')
     try:
         raw = base64.b64decode(value[len(prefix):], validate=True)
@@ -57,7 +59,7 @@ def _decode(value):
 def _composite(outline, layer):
     line = _decode(outline)
     color = _decode(layer)
-    if color.width > 1200 or color.height > 1200:
+    if color.width > 1800 or color.height > 1800:
         raise ValueError('Invalid color layer dimensions')
     line = line.resize(color.size, Image.Resampling.LANCZOS)
     white = Image.new('RGBA', color.size, 'white')

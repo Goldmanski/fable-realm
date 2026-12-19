@@ -59,6 +59,10 @@ def render_book_preview(title, scenes, story, load_image, preference_key, preset
             logging.getLogger(__name__).exception("Could not load colored works for this project")
             st.warning("Colored works could not be loaded. Reopen Book Preview to try again.")
 
+    all_colored_works = []
+    for items in colored_works.values():
+        all_colored_works.extend(items)
+
     chapters = []
     images = {}
     previous_id = None
@@ -82,14 +86,14 @@ def render_book_preview(title, scenes, story, load_image, preference_key, preset
         chapters[-1]["scenes"].append({
             "title": scene.title or "Untitled scene",
             "sceneKey": f"scene-{scene.id}",
-            "coloredWorks": colored_works.get(str(scene.id), []),
+            "coloredWorks": [],
             "image": images.get(image_id, ""),
             "imageMissing": image_id is not None and not images.get(image_id),
             "imageKey": f"scene-art-{image_id}" if images.get(image_id) else "",
             "passages": passages,
         })
 
-    live_book = {"title": title, "author": name, "cover": cover, "chapters": chapters, "coloredWorksOmitted": omitted}
+    live_book = {"title": title, "author": name, "cover": cover, "chapters": chapters, "coloredWorksOmitted": omitted, "coloredLibrary": all_colored_works}
     frozen = st.session_state.get(f"book_frozen_{preference_key}")
     if frozen:
         snapshot = frozen["snapshot"]
@@ -112,7 +116,7 @@ def render_book_preview(title, scenes, story, load_image, preference_key, preset
     active_chapters = book_data["chapters"]
     flag = " data-frozen-edition" if frozen else ""
     return (f'<div class="rr-book-panels"{flag}>' + _book_structure(active_chapters)
-            + _cover_designer(active_chapters) + read_ui_asset("book_publishing.html") + '</div>')
+            + _cover_designer(active_chapters, book_data.get("coloredLibrary", [])) + read_ui_asset("book_publishing.html") + '</div>')
 
 
 def _render_book_editions(scope, project_id, user_id, live_book):
@@ -325,7 +329,7 @@ def _book_structure(chapters):
     return "".join(markup)
 
 
-def _cover_designer(chapters):
+def _cover_designer(chapters, colored_library=None):
     choices = []
     seen = set()
     for chapter in chapters:
@@ -336,6 +340,9 @@ def _cover_designer(chapters):
             seen.add(key)
             caption = chapter["label"] + " · " + scene["title"]
             choices.append(f'<option value="{escape(key)}">{escape(caption)}</option>')
+    for work in colored_library or []:
+        key = 'colored:' + work['id']
+        choices.append(f'<option value="{escape(key)}">{escape("Colored · " + work["label"])}</option>')
     template = read_ui_asset("cover_designer.html")
     return template.replace("<!-- COVER_IMAGE_OPTIONS -->", "".join(choices), 1)
 

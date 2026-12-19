@@ -63,6 +63,18 @@ def _apply_coloring_action(state, action, scene_titles):
         updated["active"] = book["id"]
         return updated
 
+    if operation == "library_metadata":
+        book = next((entry for entry in books if entry["id"] == action.get("book")), None)
+        page = next((entry for entry in book.get("pages", []) if entry["id"] == action.get("page")), None) if book else None
+        variant = action.get("variant")
+        if not page or not any(item.get("id") == variant for item in page.get("outline_variants", [])) or not (page.get("color_layers") or {}).get(variant, {}).get("image"):
+            raise ValueError("This saved work is unavailable.")
+        name, favorite = action.get("name"), action.get("favorite")
+        if not isinstance(name, str) or len(name) > 80 or not isinstance(favorite, bool):
+            raise ValueError("Invalid work name or favorite setting.")
+        page.setdefault("work_metadata", {})[variant] = {"name": name.strip(), "favorite": favorite}
+        return updated
+
     if operation == "library_open":
         book = next((entry for entry in books if entry["id"] == action.get("book")), None)
         page = next((entry for entry in book.get("pages", []) if entry["id"] == action.get("page")), None) if book else None
@@ -259,6 +271,26 @@ def _apply_coloring_action(state, action, scene_titles):
             page.setdefault("color_layers", {})[variant_id] = {
                 "image": image, "updated_at": datetime.now(timezone.utc).isoformat(),
             }
+        elif operation == "save_coloring_version":
+            variant_id = action.get("variant")
+            if variant_id != page.get("active_outline") or not any(item.get("id") == variant_id for item in page.get("outline_variants", [])):
+                raise ValueError("The active outline changed. Reopen this page.")
+            name = action.get("name")
+            if not isinstance(name, str) or not name.strip() or len(name) > 80:
+                raise ValueError("Enter a version name of 1–80 characters.")
+            versions = page.setdefault("color_versions", {}).setdefault(variant_id, [])
+            if len(versions) >= 5:
+                raise ValueError("This outline already has five saved versions. Delete one first.")
+            versions.append({"id": uuid4().hex, "name": name.strip(),
+                "image": validate_color_layer(action.get("image")),
+                "created_at": datetime.now(timezone.utc).isoformat()})
+        elif operation == "delete_coloring_version":
+            variant_id = action.get("variant")
+            versions = page.get("color_versions", {}).get(variant_id, [])
+            version = next((entry for entry in versions if entry.get("id") == action.get("version")), None)
+            if version is None:
+                raise ValueError("This coloring version is unavailable.")
+            versions.remove(version)
         elif operation == "activate_outline":
             variant_id = action.get("variant")
             if not any(item.get("id") == variant_id for item in page.get("outline_variants", [])):

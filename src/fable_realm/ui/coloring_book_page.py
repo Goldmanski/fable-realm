@@ -371,4 +371,6 @@ def _apply_coloring_request(project_id, user_id, action, scene_titles, previous)
 # Run a local queue, pause and resume. Simulate a provider failure and resolve it without automatic retry.
 # Color two saved variants, save, reopen, undo and export PNG.
 # Check every included page, print interior and covers, and inspect the resulting PDF.
+# Check a 100% and 200% crop at the same target DPI; the enlarged image reports lower effective DPI.
+# Export reference PDF with a missing original; cancel the warning and verify that printing does not start.
 # Open BIOS, return to Pages, then switch to Book Preview and back.

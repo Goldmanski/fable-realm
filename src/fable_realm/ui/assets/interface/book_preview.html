@@ -1816,6 +1816,10 @@ for (const chapter of book.chapters) {
     }
 }
 
+// Reuse project coloring works in both scene art and the cover editor.
+for (const work of book.coloredLibrary || []) {
+    if (work?.id && work?.image) artChoices.set('colored:' + work.id, work.image);
+}
 // Templates share the editable elements, and give each side its own composition.
 const coverTemplates = {
     classic: {label:'Classic', font:'georgia', front:['#18272b','#fae9c7','#bb975b'], back:['#142022','#fae9c7','#bb975b'], image:[50,51,80,40], title:[50,18,80,8], subtitle:[50,27,78,3], author:[50,90,80,3], backArt:[50,82,74,22], backOpacity:55, frame:'rule'},
@@ -2354,7 +2358,7 @@ const sceneArt = new Map();
 const artworkFrames = new Map();
 const artworkPages = new Map();
 const sceneLayouts = ['inherit', 'balanced', 'illustrated', 'cinematic', 'text'];
-let selectedArt = artScenes.find(({scene}) => scene.image || scene.coloredWorks?.length)?.scene.sceneKey;
+let selectedArt = artScenes.find(({scene}) => scene.image || scene.coloredWorks?.length || book.coloredLibrary?.length)?.scene.sceneKey;
 let artDirty = false;
 let dragCrop = null;
 
@@ -2402,7 +2406,7 @@ function sceneSettings(scene) {
 function applySceneArtSources() {
     for (const {scene} of artScenes) {
         const key = sceneSettings(scene).source;
-        const work = (scene.coloredWorks || []).find(item => item.id === key);
+        const work = (book.coloredLibrary || scene.coloredWorks || []).find(item => item.id === key);
         scene.image = work?.image || scene.originalImage || '';
         scene.imageMissing = !work && scene.originalMissing;
     }
@@ -2478,7 +2482,7 @@ function cropAspect(scene) {
 function syncArt(panel) {
     const picker = panel.querySelector('[data-art-scene]');
     if (!picker) return;
-    const options = artScenes.filter(({scene}) => scene.originalImage || scene.coloredWorks?.length);
+    const options = artScenes.filter(({scene}) => scene.originalImage || scene.coloredWorks?.length || book.coloredLibrary?.length);
     if (!picker.options.length) {
         const doc = picker.ownerDocument;
         for (const {scene, label} of options) {
@@ -2508,7 +2512,7 @@ function syncArt(panel) {
         original.value = ''; original.textContent = scene.originalImage ? 'Original illustration' : 'Original unavailable';
         original.disabled = !scene.originalImage;
         sourcePicker.add(original);
-        for (const work of scene.coloredWorks || []) {
+        for (const work of book.coloredLibrary || scene.coloredWorks || []) {
             const option = picker.ownerDocument.createElement('option');
             option.value = work.id; option.textContent = 'Colored · ' + work.label;
             sourcePicker.add(option);
@@ -3562,6 +3566,22 @@ else {
     compose();
     show(0);
 }
+// Apply an explicit gallery selection only when the work and target still belong to this project.
+try {
+    const transferKey='fable.coloring.to-book.'+book.storageScope;
+    const transfer=JSON.parse(localStorage.getItem(transferKey) || 'null');
+    const work=(book.coloredLibrary || []).find(item=>item.id===transfer?.work);
+    if (!book.frozen && work) {
+        if (transfer.action==='scene') {
+            const scene=artByKey.get('scene-'+transfer.scene);
+            if (scene) { selectedArt=scene.sceneKey; updateSceneArt(scene,{source:work.id},true); localStorage.removeItem(transferKey); }
+        } else if (transfer.action==='cover') {
+            const source='colored:'+work.id;
+            updateCover({art:source,images:{...coverDesign.images,front:{...coverDesign.images.front,source}}},'front',true);
+            localStorage.removeItem(transferKey);
+        }
+    }
+} catch (_) { /* The saved project remains usable if browser storage is unavailable. */ }
 if (draftKey) checkpointEdit();
 editionEvent('request', {});
 const printRoot = document.getElementById('book-print');
