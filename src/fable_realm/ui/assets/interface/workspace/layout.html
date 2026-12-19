@@ -107,6 +107,31 @@ __HOST__ __FRAME__ {
     __HOST__ __NAV__:has(__COLLAPSE__) { animation: none !important; }
 }
 
+/* Optional gold drawer palette. Blue defaults remain unchanged. */
+__HOST__.fable-drawer-gold {
+    --fable-drawer-palette-border: #a88b52;
+    --fable-drawer-palette-surface: #302719;
+    --fable-drawer-palette-text: #dfc18a;
+    --fable-drawer-palette-background: #201b13;
+    --fable-drawer-palette-accent: #c4a46a;
+    --fable-drawer-palette-hover-surface: #42351f;
+    --fable-drawer-palette-glow-strong: #d8b87888;
+    --fable-drawer-palette-glow-soft: #d8b87844;
+    --fable-drawer-palette-focus: #ead6ac;
+    --fable-drawer-palette-pulse-soft: #c4a46a44;
+    --fable-drawer-palette-pulse-strong: #d8b87899;
+    --fable-drawer-palette-surface-alt: #302719;
+    --fable-drawer-palette-pulse-border: #80632d;
+    --fable-drawer-palette-reduced-glow: rgba(196,164,106,.42);
+    --fable-drawer-palette-chevron: #dfc18a;
+    --fable-drawer-palette-chevron-hover: #fff0cc;
+    --fable-drawer-palette-inset-glow: rgba(196,164,106,.20);
+    --fable-drawer-palette-highlight: rgba(255,230,180,.12);
+    --fable-drawer-palette-outer-glow: rgba(196,164,106,.18);
+    --fable-drawer-palette-outer-glow-wide: rgba(160,120,48,.12);
+    --fable-drawer-palette-hover-border: #c4a46a;
+}
+
 /* GLOBAL BLUE DRAWER HANDLE — Review Path palette, horizontal direction */
 __HOST__ __NAV__ :is(__EXPAND__, __COLLAPSE__) button {
     box-sizing: border-box !important;
@@ -115,10 +140,10 @@ __HOST__ __NAV__ :is(__EXPAND__, __COLLAPSE__) button {
     min-height: 25px !important;
     max-height: 25px !important;
     padding: 0 !important;
-    border: 1px solid #5368bc !important;
+    border: 1px solid var(--fable-drawer-palette-border, #5368bc) !important;
     border-radius: 5px !important;
-    background: #191f36 !important;
-    color: #a6b5ff !important;
+    background: var(--fable-drawer-palette-surface, #191f36) !important;
+    color: var(--fable-drawer-palette-text, #a6b5ff) !important;
     box-shadow: none !important;
     transition: background 150ms ease, box-shadow 150ms ease, transform 150ms ease !important;
     cursor: pointer;
@@ -127,7 +152,7 @@ __HOST__ __NAV__ :is(__EXPAND__, __COLLAPSE__) button {
     justify-content: center !important;
 }
 __HOST__ __NAV__ :is(__EXPAND__, __COLLAPSE__) button p {
-    color: #a6b5ff !important;
+    color: var(--fable-drawer-palette-text, #a6b5ff) !important;
     font: 24px/1 Arial, sans-serif !important;
     margin: 0 !important;
 }
@@ -136,24 +161,24 @@ __HOST__ __NAV__ __EXPAND__ button {
     height: 42px !important;
     max-height: 42px !important;
     border-radius: 5px !important;
-    background: #101725 !important;
-    border-color: #5264E8 !important;
+    background: var(--fable-drawer-palette-background, #101725) !important;
+    border-color: var(--fable-drawer-palette-accent, #5264E8) !important;
     animation: fable-drawer-handle-pulse 2.85s ease-in-out infinite;
 }
 __HOST__ __NAV__ :is(__EXPAND__, __COLLAPSE__) button:hover {
-    background: #202a49 !important;
-    box-shadow: 0 0 8px #657dff88, inset 0 0 6px #657dff44 !important;
+    background: var(--fable-drawer-palette-hover-surface, #202a49) !important;
+    box-shadow: 0 0 8px var(--fable-drawer-palette-glow-strong, #657dff88), inset 0 0 6px var(--fable-drawer-palette-glow-soft, #657dff44) !important;
 }
 __HOST__ __NAV__ :is(__EXPAND__, __COLLAPSE__) button:active {
     transform: scale(.92) !important;
 }
 __HOST__ __NAV__ :is(__EXPAND__, __COLLAPSE__) button:focus-visible {
-    outline: 2px solid #c5d0ff !important;
+    outline: 2px solid var(--fable-drawer-palette-focus, #c5d0ff) !important;
     outline-offset: 2px;
 }
 @keyframes fable-drawer-handle-pulse {
-    0%, 100% { box-shadow: 0 0 3px #5264e844; }
-    50% { box-shadow: 0 0 9px #657dff99, inset 0 0 6px #657dff44; }
+    0%, 100% { box-shadow: 0 0 3px var(--fable-drawer-palette-pulse-soft, #5264e844); }
+    50% { box-shadow: 0 0 9px var(--fable-drawer-palette-pulse-strong, #657dff99), inset 0 0 6px var(--fable-drawer-palette-glow-soft, #657dff44); }
 }
 @media (prefers-reduced-motion: reduce) {
     __HOST__ __NAV__ :is(__EXPAND__, __COLLAPSE__) button {
@@ -219,11 +244,11 @@ __HOST__ __NAV__ __EXPAND__ button:active {
     padding: 0 !important;
     margin: 0 !important;
     position: relative !important;
-    border: 1px solid #5368bc !important;
+    border: 1px solid var(--fable-drawer-palette-border, #5368bc) !important;
     border-left: 0 !important;
     border-radius: 0 6px 6px 0 !important;
-    background: #171e32 !important;
-    color: #c5d0ff !important;
+    background: var(--fable-drawer-palette-surface-alt, #171e32) !important;
+    color: var(--fable-drawer-palette-focus, #c5d0ff) !important;
     transform: none !important;
     box-shadow: none !important;
     animation: none !important;
@@ -233,27 +258,27 @@ __HOST__ __NAV__ __EXPAND__ button::after {
     content: "";
     position: absolute;
     inset: 0;
-    border: 1px solid #1828B0;
+    border: 1px solid var(--fable-drawer-palette-pulse-border, #1828B0);
     border-radius: inherit;
     pointer-events: none;
     animation: tars-focus 2.85s ease-in-out infinite;
 }
 __HOST__ __NAV__ __EXPAND__ button p {
-    color: #c5d0ff !important;
+    color: var(--fable-drawer-palette-focus, #c5d0ff) !important;
     font: 13px/1 Georgia, serif !important;
     letter-spacing: 0 !important;
     padding: 0 !important;
     margin: 0 !important;
 }
 __HOST__ __NAV__ __EXPAND__ button:focus-visible {
-    outline: 1px solid #c5d0ff !important;
+    outline: 1px solid var(--fable-drawer-palette-focus, #c5d0ff) !important;
     outline-offset: -2px !important;
 }
 @media (prefers-reduced-motion: reduce) {
     __HOST__ __NAV__ __EXPAND__ button::after {
         animation: none;
-        border-color: #5264E8;
-        box-shadow: inset 0 0 8px rgba(82,100,232,.42);
+        border-color: var(--fable-drawer-palette-accent, #5264E8);
+        box-shadow: inset 0 0 8px var(--fable-drawer-palette-reduced-glow, rgba(82,100,232,.42));
     }
 }
 
@@ -273,8 +298,8 @@ __HOST__.st-key-creative_workbench .st-key-creative_workspace {
 __HOST__.st-key-creative_workbench __NAV__ :is(__EXPAND__, __COLLAPSE__) button,
 __HOST__.st-key-creative_workbench __NAV__ :is(__EXPAND__, __COLLAPSE__) button:hover,
 __HOST__.st-key-creative_workbench __NAV__ :is(__EXPAND__, __COLLAPSE__) button:active {
-    background: #101725 !important;
-    border: 1px solid #5368bc !important;
+    background: var(--fable-drawer-palette-background, #101725) !important;
+    border: 1px solid var(--fable-drawer-palette-border, #5368bc) !important;
     border-left: 0 !important;
     border-radius: 0 7px 7px 0 !important;
     box-shadow: none !important;
@@ -321,7 +346,7 @@ __HOST__.st-key-creative_workbench __NAV__ :is(__EXPAND__, __COLLAPSE__) {
     box-sizing: border-box !important;
     border: 0 !important;
     border-radius: 0px 6px 6px 0px !important;
-    background: #101725 !important;
+    background: var(--fable-drawer-palette-background, #101725) !important;
     box-shadow: none !important;
     overflow: hidden !important;
     clip-path: inset(0px round 0px 6px 6px 0px) !important;
@@ -338,7 +363,7 @@ __HOST__.st-key-creative_workbench __NAV__ :is(__EXPAND__, __COLLAPSE__)::after 
     background: none !important;
     opacity: 1 !important;
     box-sizing: border-box;
-    border: 1px solid #1828B0;
+    border: 1px solid var(--fable-drawer-palette-pulse-border, #1828B0);
     border-radius: 0px 6px 6px 0px;
     pointer-events: none;
     z-index: 3;
@@ -372,12 +397,12 @@ __HOST__.st-key-creative_workbench __NAV__ :is(__EXPAND__, __COLLAPSE__) :is(but
     animation: none !important;
 }
 __HOST__.st-key-creative_workbench __NAV__ :is(__EXPAND__, __COLLAPSE__) button p { position: relative !important; z-index: 4 !important; }
-__HOST__.st-key-creative_workbench __NAV__ :is(__EXPAND__, __COLLAPSE__):has(button:focus-visible) { outline: 1px solid #c5d0ff !important; outline-offset: -3px !important; }
+__HOST__.st-key-creative_workbench __NAV__ :is(__EXPAND__, __COLLAPSE__):has(button:focus-visible) { outline: 1px solid var(--fable-drawer-palette-focus, #c5d0ff) !important; outline-offset: -3px !important; }
 @media (prefers-reduced-motion: reduce) {
     __HOST__.st-key-creative_workbench __NAV__ :is(__EXPAND__, __COLLAPSE__)::after {
         animation: none;
-        border-color: #5264E8;
-        box-shadow: inset 0 0 12px rgba(82,100,232,.42);
+        border-color: var(--fable-drawer-palette-accent, #5264E8);
+        box-shadow: inset 0 0 12px var(--fable-drawer-palette-reduced-glow, rgba(82,100,232,.42));
     }
 }
 
@@ -410,12 +435,12 @@ __HOST__.st-key-creative_workbench __NAV__ :is(__EXPAND__, __COLLAPSE__) .fable-
     max-width: none !important;
     height: 14px !important;
     display: block !important;
-    color: #B5C4F5 !important;
+    color: var(--fable-drawer-palette-chevron, #B5C4F5) !important;
     pointer-events: none !important;
 }
 __HOST__.st-key-creative_workbench __NAV__ :is(__EXPAND__, __COLLAPSE__) button:hover .fable-fluid-chevron,
 __HOST__.st-key-creative_workbench __NAV__ :is(__EXPAND__, __COLLAPSE__) button:focus-visible .fable-fluid-chevron {
-    color: #e3e9ff !important;
+    color: var(--fable-drawer-palette-chevron-hover, #e3e9ff) !important;
 }
 
 /* Drawer hover: gold-standard glow in TARS blue */
@@ -439,10 +464,10 @@ __HOST__.st-key-creative_workbench __NAV__ :is(__EXPAND__, __COLLAPSE__)::before
     width: auto !important;
     height: auto !important;
     box-sizing: border-box !important;
-    border: 1px solid var(--fable-button-blue-border-hover, #5264E8) !important;
+    border: 1px solid var(--fable-drawer-palette-hover-border, var(--fable-button-blue-border-hover, #5264E8)) !important;
     border-radius: 0 6px 6px 0 !important;
     background: transparent !important;
-    box-shadow: inset 0 0 24px rgba(82,100,232,.20), inset 0 1px rgba(205,211,255,.12) !important;
+    box-shadow: inset 0 0 24px var(--fable-drawer-palette-inset-glow, rgba(82,100,232,.20)), inset 0 1px var(--fable-drawer-palette-highlight, rgba(205,211,255,.12)) !important;
     opacity: 0 !important;
     transition: opacity .22s ease !important;
     animation: none !important;
@@ -451,8 +476,8 @@ __HOST__.st-key-creative_workbench __NAV__ :is(__EXPAND__, __COLLAPSE__)::before
 }
 __HOST__.st-key-creative_workbench __NAV__ :is(__EXPAND__, __COLLAPSE__):has(button:hover),
 __HOST__.st-key-creative_workbench __NAV__ :is(__EXPAND__, __COLLAPSE__):has(button:focus-visible) {
-    background: #101725 !important;
-    box-shadow: 0 0 16px rgba(82,100,232,.18), 0 0 28px rgba(38,56,204,.12) !important;
+    background: var(--fable-drawer-palette-background, #101725) !important;
+    box-shadow: 0 0 16px var(--fable-drawer-palette-outer-glow, rgba(82,100,232,.18)), 0 0 28px var(--fable-drawer-palette-outer-glow-wide, rgba(38,56,204,.12)) !important;
 }
 __HOST__.st-key-creative_workbench __NAV__ :is(__EXPAND__, __COLLAPSE__):has(button:hover)::before,
 __HOST__.st-key-creative_workbench __NAV__ :is(__EXPAND__, __COLLAPSE__):has(button:focus-visible)::before {
@@ -461,13 +486,13 @@ __HOST__.st-key-creative_workbench __NAV__ :is(__EXPAND__, __COLLAPSE__):has(but
 /* Creative drawer: stable pressed feedback */
 __HOST__.st-key-creative_workbench __NAV__ :is(__EXPAND__, __COLLAPSE__):has(button:active),
 __HOST__.st-key-creative_workbench __NAV__ :is(__EXPAND__, __COLLAPSE__):has(button:disabled:hover) {
-    background: #101725 !important;
-    box-shadow: 0 0 16px rgba(82,100,232,.18), 0 0 28px rgba(38,56,204,.12) !important;
+    background: var(--fable-drawer-palette-background, #101725) !important;
+    box-shadow: 0 0 16px var(--fable-drawer-palette-outer-glow, rgba(82,100,232,.18)), 0 0 28px var(--fable-drawer-palette-outer-glow-wide, rgba(38,56,204,.12)) !important;
 }
 __HOST__.st-key-creative_workbench __NAV__ :is(__EXPAND__, __COLLAPSE__):has(button:active)::before,
 __HOST__.st-key-creative_workbench __NAV__ :is(__EXPAND__, __COLLAPSE__):has(button:disabled:hover)::before {
     opacity: 1 !important;
-    box-shadow: inset 0 0 24px rgba(82,100,232,.20), inset 0 1px rgba(205,211,255,.12) !important;
+    box-shadow: inset 0 0 24px var(--fable-drawer-palette-inset-glow, rgba(82,100,232,.20)), inset 0 1px var(--fable-drawer-palette-highlight, rgba(205,211,255,.12)) !important;
 }
 __HOST__.st-key-creative_workbench __NAV__ :is(__EXPAND__, __COLLAPSE__) button:disabled,
 __HOST__.st-key-creative_workbench __NAV__ :is(__EXPAND__, __COLLAPSE__) button:disabled > div,
@@ -495,14 +520,14 @@ __HOST__.st-key-creative_workbench __NAV__ :is(__EXPAND__, __COLLAPSE__) :is([da
 __HOST__.st-key-creative_workbench __NAV__ :is(__EXPAND__, __COLLAPSE__):has(button:disabled),
 __HOST__.st-key-creative_workbench __NAV__ :is(__EXPAND__, __COLLAPSE__):has(button[aria-disabled="true"]),
 __HOST__.st-key-creative_workbench __NAV__ :is(__EXPAND__, __COLLAPSE__):has(button:active) {
-    background: #101725 !important;
-    box-shadow: 0 0 16px rgba(82,100,232,.18), 0 0 28px rgba(38,56,204,.12) !important;
+    background: var(--fable-drawer-palette-background, #101725) !important;
+    box-shadow: 0 0 16px var(--fable-drawer-palette-outer-glow, rgba(82,100,232,.18)), 0 0 28px var(--fable-drawer-palette-outer-glow-wide, rgba(38,56,204,.12)) !important;
 }
 __HOST__.st-key-creative_workbench __NAV__ :is(__EXPAND__, __COLLAPSE__):has(button:disabled)::before,
 __HOST__.st-key-creative_workbench __NAV__ :is(__EXPAND__, __COLLAPSE__):has(button[aria-disabled="true"])::before,
 __HOST__.st-key-creative_workbench __NAV__ :is(__EXPAND__, __COLLAPSE__):has(button:active)::before {
     opacity: 1 !important;
-    box-shadow: inset 0 0 24px rgba(82,100,232,.20), inset 0 1px rgba(205,211,255,.12) !important;
+    box-shadow: inset 0 0 24px var(--fable-drawer-palette-inset-glow, rgba(82,100,232,.20)), inset 0 1px var(--fable-drawer-palette-highlight, rgba(205,211,255,.12)) !important;
 }
 __HOST__.st-key-creative_workbench __NAV__:has(__COLLAPSE__) {
     animation-duration: 160ms !important;

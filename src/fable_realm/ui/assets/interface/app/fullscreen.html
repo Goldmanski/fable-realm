@@ -235,10 +235,10 @@ updateButton();
 /* Creative drawer: outside-first sequence */
 /* Creative drawer: global-style press and slower phases */
 /* CREATIVE STUDIO — kinetic spring single chevron */
-(() => {
+function installDrawerHandle(config) {
     const host = window.parent, doc = host.document;
-    const key = '__fableCreativeFluidHandle';
-    const selector = '.st-key-creative_workbench .st-key-creative_navigation :is(.st-key-creative_sidebar_expand,.st-key-creative_sidebar_collapse) button';
+    const key = config.runtimeKey;
+    const selector = `.${config.hostClass} .${config.navigationClass} :is(.${config.expandClass},.${config.collapseClass}) button`;
     if (host[key]) host[key].dispose();
     const motion = host.matchMedia('(prefers-reduced-motion: reduce)');
     let entry = null, frame = null, disposed = false, previousAngle = null;
@@ -273,12 +273,12 @@ updateButton();
     let closedGate = null, gateFrame = null;
     const ghostAttr = 'data-fable-drawer-ghost';
     const ghostSelector = `[${ghostAttr}]`;
-    const workbenchSelector = '.st-key-creative_workbench';
+    const workbenchSelector = `.${config.hostClass}`;
     function wrapperOf(button) { return button?.closest(handleSelector); }
     function gateAnchor(gate) {
         const root = doc.querySelector(workbenchSelector);
-        if (!root || !root.querySelector('.st-key-creative_navigation')) return null;
-        const gallery = root.querySelector('.st-key-creative_workspace:has(.st-key-creative_gallery_scroll)');
+        if (!root || !root.querySelector(`.${config.navigationClass}`)) return null;
+        const gallery = root.querySelector(`.${config.workspaceClass}:has(.${config.contentClass})`);
         if (gallery && gate.galleryOffset) {
             const r = gallery.getBoundingClientRect();
             return {left:r.left+gate.galleryOffset.x, top:r.top+r.height/2+gate.galleryOffset.y};
@@ -313,7 +313,7 @@ updateButton();
         const root = transition.closedNav?.closest(workbenchSelector);
         if (!root) return;
         const r = root.getBoundingClientRect();
-        const gallery = root.querySelector('.st-key-creative_workspace:has(.st-key-creative_gallery_scroll)');
+        const gallery = root.querySelector(`.${config.workspaceClass}:has(.${config.contentClass})`);
         const gr = gallery?.getBoundingClientRect();
         closedGate = {transition, x:parkedRect.left-r.left, y:parkedRect.top-r.top,
             winner:transition.closedHandle, native:null,
@@ -328,7 +328,7 @@ updateButton();
     function guardClosed() {
         const gate = closedGate;
         if (!gate) return;
-        if (!gateAnchor(gate) || (!pending && !doc.querySelector(workbenchSelector+' .st-key-creative_gallery_scroll'))) { stopClosedGate(); return; }
+        if (!gateAnchor(gate) || (!pending && !doc.querySelector(workbenchSelector+` .${config.contentClass}`))) { stopClosedGate(); return; }
         // Only one wrapper can be painted. A later React commit can restore
         // the old key or replace its contents: identity alone is not enough.
         const candidates = [...doc.querySelectorAll(selector)];
@@ -360,8 +360,8 @@ updateButton();
     }
     // Creative drawer: race-safe native handoff
     const retiredHandles = new Map();
-    const expandSelector = '.st-key-creative_workbench .st-key-creative_navigation .st-key-creative_sidebar_expand button';
-    const handleSelector = ':is(.st-key-creative_sidebar_expand,.st-key-creative_sidebar_collapse,.fable-drawer-handoff)';
+    const expandSelector = `.${config.hostClass} .${config.navigationClass} .${config.expandClass} button`;
+    const handleSelector = `:is(.${config.expandClass},.${config.collapseClass},.fable-drawer-handoff)`;
     function retireHandle(transition, replacement) {
         const old = transition.closedHandle;
         if (!old?.isConnected || !replacement || old.contains(replacement)) return;
@@ -376,7 +376,7 @@ updateButton();
     }
     function cleanRetired() {
         for (const [el, record] of retiredHandles) {
-            const nav = el.closest('.st-key-creative_navigation');
+            const nav = el.closest(`.${config.navigationClass}`);
             if (nav?.classList.contains('fable-drawer-retired-nav') &&
                 [...nav.querySelectorAll('button')].some(b => b.closest(handleSelector) &&
                     !b.closest('[data-fable-drawer-retired],.fable-drawer-handoff'))) {
@@ -389,7 +389,7 @@ updateButton();
             if (!el.isConnected || (button && (button !== record.button ||
                 button.querySelector('p')?.textContent.trim() !== record.text))) {
                 el.removeAttribute('data-fable-drawer-retired');
-                el.closest('.st-key-creative_navigation')?.classList.remove('fable-drawer-retired-nav');
+                el.closest(`.${config.navigationClass}`)?.classList.remove('fable-drawer-retired-nav');
                 retiredHandles.delete(el);
             }
         }
@@ -452,7 +452,7 @@ updateButton();
             closedGate.native = fresh;
             markGhost(winner,false);
             winner.removeAttribute('data-fable-drawer-retired');
-            winner.closest('.st-key-creative_navigation')?.classList.remove('fable-drawer-retired-nav');
+            winner.closest(`.${config.navigationClass}`)?.classList.remove('fable-drawer-retired-nav');
             retiredHandles.delete(winner);
             guardClosed();
         }
@@ -470,7 +470,7 @@ updateButton();
                 old.classList.remove('fable-drawer-handoff');
             } else if (!fresh && old.classList.contains('fable-drawer-handoff')) {
                 // Timeout / aborted native action: restore the true open state.
-                old.classList.replace('st-key-creative_sidebar_expand','st-key-creative_sidebar_collapse');
+                old.classList.replace(`${config.expandClass}`,`${config.collapseClass}`);
                 old.classList.remove('fable-drawer-handoff');
             }
         }
@@ -503,8 +503,8 @@ updateButton();
         }, PHASE_GAP);
     }
     function geometry(button) {
-        const nav = button.closest('.st-key-creative_navigation');
-        const handle = button.closest('.st-key-creative_sidebar_collapse');
+        const nav = button.closest(`.${config.navigationClass}`);
+        const handle = button.closest(`.${config.collapseClass}`);
         if (!nav || !handle) return null;
         const r = nav.getBoundingClientRect(), h = handle.getBoundingClientRect();
         const sx = r.width / (nav.offsetWidth || r.width) || 1;
@@ -581,7 +581,7 @@ updateButton();
                 transition.oldLabel=button.querySelector('p')?.textContent.trim();
                 nav.classList.add('fable-drawer-closed-visual');
                 handle.classList.add('fable-drawer-handoff');
-                handle.classList.replace('st-key-creative_sidebar_collapse','st-key-creative_sidebar_expand');
+                handle.classList.replace(`${config.collapseClass}`,`${config.expandClass}`);
                 handle.classList.remove('fable-drawer-outside');
                 transition.animations.forEach(a=>a.cancel());
                 parkClosingHandle(transition, handle, parkedRect);
@@ -601,7 +601,7 @@ updateButton();
     }
     function attach(button,label){
         const abort=new host.AbortController();
-        const direction=button.closest('.st-key-creative_sidebar_collapse')?-1:1;
+        const direction=button.closest(`.${config.collapseClass}`)?-1:1;
         const targetAngle=direction===-1?180:0;
         const fromAngle=previousAngle===null?targetAngle:previousAngle;
         const flipStarted=host.performance.now();
@@ -627,7 +627,7 @@ updateButton();
             event.preventDefault(); event.stopImmediatePropagation();
             if (pending) return;
             if (direction === 1) {
-                button.closest('.st-key-creative_navigation')?.querySelectorAll('.fable-drawer-handoff').forEach(el => { if (!el.contains(button)) el.classList.remove('st-key-creative_sidebar_expand'); });
+                button.closest(`.${config.navigationClass}`)?.querySelectorAll('.fable-drawer-handoff').forEach(el => { if (!el.contains(button)) el.classList.remove(`${config.expandClass}`); });
             }
             const nextAngle = direction === 1 ? 180 : 0;
             const transition = {opening:direction === 1, angle:nextAngle,
@@ -715,7 +715,7 @@ updateButton();
                 closedGate.winner = wrapper;
                 closedGate.native = button;
                 wrapper.removeAttribute('data-fable-drawer-retired');
-                const nav = wrapper.closest('.st-key-creative_navigation');
+                const nav = wrapper.closest(`.${config.navigationClass}`);
                 if (nav?.classList.contains('fable-drawer-retired-nav')) nav.classList.remove('fable-drawer-retired-nav');
                 retiredHandles.delete(wrapper);
             }
@@ -727,7 +727,7 @@ updateButton();
                 // Prefer the actual collapse widget after native open; an
                 // obsolete expand may still be mounted during the rerun.
                 button = candidates.find(b => b !== pending.button &&
-                    b.closest('.st-key-creative_sidebar_collapse') && b.getClientRects().length &&
+                    b.closest(`.${config.collapseClass}`) && b.getClientRects().length &&
                     !b.closest('[data-fable-drawer-retired],.fable-drawer-retired-nav'));
             }
             button ||= candidates.find(b =>
@@ -740,7 +740,7 @@ updateButton();
         detach(); if(button&&label)attach(button,label);
     }
     // Creative drawer: animated project-card auto-open
-    const cardSelector = '.st-key-creative_workbench .st-key-creative_gallery_scroll [class*="st-key-creative_select_"] button';
+    const cardSelector = `.${config.hostClass} .${config.contentClass} [class*="${config.cardPrefix}"] button`;
     function onProjectCard(event) {
         if (replaying || disposed || motion.matches || event.defaultPrevented) return;
         const card = event.target?.closest?.(cardSelector);
@@ -765,14 +765,24 @@ updateButton();
     host.addEventListener('resize',scan);
     const observer=new host.MutationObserver(records => {
         if (records.some(record => record.type !== 'attributes' ||
-            record.target.closest?.('.st-key-creative_navigation'))) scan();
+            record.target.closest?.(`.${config.navigationClass}`))) scan();
     });
     observer.observe(doc.documentElement,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['class']});
     const runtime={dispose(){disposed=true;observer.disconnect();doc.removeEventListener('click',onProjectCard,true);host.removeEventListener('resize',scan);clearPending();stopClosedGate();detach();if(host[key]===runtime)delete host[key];}};
     host[key]=runtime;
     window.addEventListener('pagehide',()=>runtime.dispose(),{once:true});
     scan();
-})();
+}
+installDrawerHandle({
+    runtimeKey: '__fableCreativeFluidHandle',
+    hostClass: 'st-key-creative_workbench',
+    navigationClass: 'st-key-creative_navigation',
+    expandClass: 'st-key-creative_sidebar_expand',
+    collapseClass: 'st-key-creative_sidebar_collapse',
+    workspaceClass: 'st-key-creative_workspace',
+    contentClass: 'st-key-creative_gallery_scroll',
+    cardPrefix: 'st-key-creative_select_',
+});
 
 
 /* GLOBAL TARS SMOOTH ENERGY WAVE — shared renderer */

@@ -1,0 +1,93 @@
+# Fable Realm • Instrukcja małych zmian w ChatGPT Instant
+
+Wersja 1.3 • aktualizacja 20.12.2026 • porównano z AGENTS.md 1.4 • audyt 19.12.2026 • Goldmanski/fable-realm • main • 378a440d8144b12d408eecc2f14ba5df78d3a722
+
+Cel jednej iteracji to jedna obserwowalna zmiana, którą można osobno sprawdzić i wycofać. Przykład: skrócenie uchwytu Creative Studio przy zachowaniu jego szerokości, kotwicy i ruchu. Podane wartości opisują bazę audytu. Najnowsze dostarczone pliki rozstrzygają, jak działa kod. Pełny AGENTS.md zawiera zasady i wyjątki. Opisz każdą istotną sprzeczność przed zmianą.
+
+## 1. Zacznij od decyzji
+
+1. Określ ekran, element, oczekiwany efekt oraz rzeczy, które mają pozostać bez zmian. Jeśli autor prosi o analizę, zakończ na diagnozie i propozycji testu.
+2. Wybierz wiersz z mapy poniżej. Poproś tylko o brakujące pliki dotyczące zadania. Jeśli masz dostęp do źródeł, odczytaj je samodzielnie. Zrzut ekranu pokazuje objaw. Do przygotowania aktualizacji potrzebujesz aktualnego tekstu zmienianych plików i kontekstu wywołania.
+3. Ustal zasięg. Dla pojedynczego widoku znajdź klucz i lokalny selektor. Przy współdzielonym komponencie sprawdź innych odbiorców. Jeżeli nie widzisz ich kodu, zaznacz ograniczenie. Nie zmieniaj globalnego parametru na podstawie jednego zrzutu.
+4. Wykonaj najmniejszą spójną poprawkę. Sprawdź rezultat i sąsiednie zachowanie. Po nieudanej próbie porównaj stan sprzed i po zmianie, zanim dodasz następną poprawkę.
+
+**Kiedy poszerzyć analizę.** Przy zmianach autoryzacji, schematu, usuwania danych, kosztów AI albo reguł akceptacji przeczytaj odpowiednie kontrakty §3–4 pełnej instrukcji i ich implementacje. Jeśli brakuje dowodów, wskaż potrzebne źródła i przygotuj bezpieczny test. Nie zgaduj sposobu zapisu.
+
+## 2. Mapa plików do konkretnego zadania
+
+Ścieżki poza `main.py` liczymy od `src/fable_realm/`. Rozwiń `U/` do `ui/`, `F/` do `ui/assets/interface/`, `A/` do `application/`, `I/` do `infrastructure/`. W wynikach i skryptach aktualizacyjnych używaj pełnej ścieżki względem repozytorium.
+
+| Zadanie | Otwórz najpierw | Dodatkowy plik lub kontrola |
+|---|---|---|
+| Przycisk READ STORY | `U/studio_page.py` albo `U/creative_studio_page.py` | Odróżnij `studio_read_story` i `creative_read`. Wspólne warianty w `U/buttons.py`. |
+| Styl i stany CTA | `U/buttons.py`, `F/buttons/button_styles.css` | `F/buttons/button_runtime.js` dla refleksji, stanu i przypisania klas. |
+| Uchwyt Workspace | `U/workspace_layout.py`, `F/workspace/layout.html` | `U/creative_studio_page.py` dla hosta, `F/app/fullscreen.html` dla ruchu. |
+| Wysokość TARS-a | `F/coauthor/layout.html`, `F/creative_studio/styles.html` | Sprawdź szerokość kolumny w `F/workspace/layout.html`. |
+| Kolumny Studio | `U/studio_page.py`, `U/studio_layout.py` | `F/studio_layout/panel_styles.css` i skrypty synchronizacji z §3 poniżej. |
+| Fala światła | `F/app/fullscreen.html`, `U/coauthor_theme.py` | Ustal, czy aktywny jest canvas, SVG czy animacja CSS. |
+| Powitanie TARS-a | `ai/dialogue/tars/concept/en/arrival.json` | `ai/coauthor_concept_reactions.py` dobiera zdarzenie, `ai/coauthor_shuffle_bag.py` wariant. |
+| Concept i przegląd | `U/concept_workspace.py`, `A/concept_service.py` | `A/coauthor_concept_review_state.py`, `I/concept_repository.py`. |
+| Edytor Blueprint | `U/blueprint_editor.py`, `A/blueprint_service.py` | `U/blueprint_state.py` dla wyboru i przewijania, `I/blueprint_repository.py` dla rewizji. |
+| Przejście do Studio | `A/studio_service.py`, `U/blueprint_confirmation.py` | `A/project_creation_service.py` dla pierwszego zapisu. |
+| Routing i wznowienie | `main.py`, `U/navigation.py`, `U/my_stories_navigation.py` | `U/account_session.py` dla zmiany konta, `U/workflow_progress.py` dla wskaźnika. |
+| Czytnik i książka | `U/final_story_page.py`, `U/book_preview.py` | `A/story_reader_service.py`, `I/book_edition_repository.py`. |
+| Kolorowanka | `U/coloring_book_page.py`, `U/coloring_book_frontend/workspace.js` | `A/coloring_queue_runner.py`, `I/coloring_book_repository.py`. |
+
+`main.py` uruchamia aplikację. `app.py` to historyczny przykład. Pomiń skrypty aktualizacji, kopie `*_backup_*` i `.bak`. UI przekazuje dane do usług, domena utrzymuje reguły, repozytoria wykonują SQL, a `bootstrap.py::create_services` łączy zależności. Zachowaj angielski kod, komentarze i tekst UI. Nie dodawaj warstw ani zależności przy kosmetycznej zmianie.
+
+## 3. UI • sprawdź, kto ustala końcową wartość
+
+**UI-01 • przyciski.** Przy migotaniu sprawdź w `U/buttons.py` selektory generowane przez `_build_scoped_button_styles`. Ustal, czy w pierwszej błędnej klatce reguła jest obecna, pasuje i wygrywa w kaskadzie. Sam brak klasy JS nie dowodzi braku stylu. Zacznij od rejestracji `render_button_system` i `variant`. `BUTTON_TOKENS` ustala Source Sans Pro, 14 px, 600, odstęp 1 px, promień 7 px i minimum 52 px. Wariant kompaktowy może nadpisywać geometrię. Zachowaj złoto `#D6B77E`, niebieski TARS, szarą blokadę i czerwone akcje, w tym zatwierdzenie Blueprintu. Zwykły hover podnosi CTA o 2 px. Nie przenoś efektu na uchwyt ani aktywnej obwódki na disabled.
+
+**UI-02 • geometria.** `F/app/global_styles.html` definiuje boczny odstęp `clamp(16px, 2.93vw, 45px)` i dolny 21 px. Linia postępu leży na 113 px, od szerokości 1281 px na 117 px. W Creative Studio bazowa przerwa wynosi 16 px. Szerokość TARS-a ograniczają 42% oraz dostępna wysokość podzielona przez 1,15. Do 1099 px siatka przechodzi w jedną kolumnę.
+
+Studio ma własną synchronizację. W `F/studio_layout/sync_studio_coauthor_workspace_layout.html` ramka do 1280 px ma 570 px wysokości, szerzej skrypt mierzy scenę. `F/studio_layout/sync_studio_viewport_workbench_height.html` dodatkowo ogranicza panel do 521 px od szerokości 1281 px przy pełnym ekranie lub co najmniej 740 px wysokości. Porównaj wynik po obu pomiarach. Nie kompensuj go ujemnym marginesem ani zmianą wnętrza podglądu sceny.
+
+**UI-03 • animacja.** `__fableTarsPulseClock` i `__fableSmoothEnergyWave` współdzielą oś czasu. Puls trwa 2850 ms, fala 5700 ms. Refleksja SVG ma osobny czas 5600 ms. Nie wyrównuj ich automatycznie. Zachowaj reduced motion, usuwanie obserwatorów i wyłączenia dla zablokowanych akcji.
+
+**UI-04 • lokalne różnice.** W chwili audytu `U/workspace_layout.py`, `F/workspace/layout.html` i `F/app/fullscreen.html` zawierały zmiany spoza HEAD. Sprawdź odpowiednio `DRAWER_HANDLE_VARIANTS`, `.fable-drawer-gold` i `installDrawerHandle`. W razie różnic poproś o lokalne wersje. CSS zawiera dwie deklaracje wysokości 76 px. Odszukaj regułę Creative o szerokości 17 px. Nie wykonuj globalnej zamiany. Zachowaj kotwicę, chwilę przekazania uchwytu między elementami DOM, pojedynczą strzałkę i skalę nacisku 0,97.
+
+**TARS-01 • komunikaty.** Dla pustego istniejącego Conceptu sprawdź wybór zdarzenia `empty` w funkcji `arrival`. Zachowaj klucze, placeholdery, oznaczenie humoru `*`, pamięć i zasady `draw_reaction`. Jeśli wystarcza dopisanie kwestii w JSON, pozostaw mechanizm wyboru bez zmian. Poziom III ostrzeżeń Conceptu i poziomy I–II analizy dialogu Studio mają różne zakresy. W podglądzie dialogu `Approve` pozostaje wyłączone.
+
+**Przykład ograniczenia zakresu.** Gdy autor prosi o skrócenie uchwytu Creative z 76 do 68 px, szukaj bloku `__HOST__.st-key-creative_workbench`. Sprawdź wszystkie odwołania do `--fable-drawer-handle-height`, również w stanie otwartym. Oddziel zmianę zmiennej od zmiany jej odbiorców. Pozostaw ogólny wariant 14×76 px. Po poprawce porównaj boczny odstęp galerii, zachowanie przy najechaniu oraz pozycję po rozwinięciu i zwinięciu. Jeśli obraz po zmianie nadal pokazuje 76 px, sprawdź faktycznie załadowany zasób i wartość obliczoną w DOM przed kolejną edycją.
+
+## 4. Granice bezpiecznej zmiany
+
+- **STATE-01.** `current_page` i `concept_project_id` wskazują ekran i projekt. Zachowaj klucze widżetów. Konsumuj akcję raz przed `st.rerun()`. `open_saved_project` celowo czyści stan poza `account_*`. Nie kopiuj tego resetu do lokalnego callbacku. Nie przechowuj bieżącego autora ani szkicu we współdzielonych usługach.
+- **FLOW-01–03.** Concept wymaga siedmiu zaakceptowanych wartości. Decyzja w przeglądzie poprzedza CONFIRM. Synchronizacja może zmienić pola planu i cofnąć akceptacje. Blueprint wymaga dziewięciu akceptacji. Niezapisany tekst blokuje akceptację, zapis szkicu ją cofa. Przy istniejącym `story_id` wczytaj historię, zachowaj plan tylko do odczytu. Sam procent postępu nie daje dostępu.
+- **DB-01–03.** Kontroluj właściciela przed odczytem i zapisem. Zachowaj sprawdzenie rewizji pod blokadą w `I/story_repository.py::save_studio_edit`. Nie ponawiaj starego zapisu z nową rewizją. Usunięcie projektu w SQL nie usuwa automatycznie obrazów ze Spaces.
+- **AI-01–02.** Zachowaj provider, `operation`, model, `usage` i przypisanie do projektu. Przy niepewnym wyniku commit sprawdź istnienie zapisu przed usuwaniem pliku. Nie powtarzaj płatnego żądania po timeout. Brak rekordu usage nie dowodzi braku kosztu.
+- **READ-01–02.** Oddziel źródłową historię, wersję wydania i szkic kolorowanki. Przy nieaktualnej rewizji odczytaj bieżący stan. Ponowienie zapisu `queue_finish` nie może ponownie uruchamiać generowania obrazu.
+
+## 5. Dowód i dostawa
+
+Z katalogu repozytorium w środowisku projektu wybierz właściwą próbę. Testy są umieszczone w modułach. Nie uruchamiaj `--integration-tests` ani operacji na produkcji.
+
+```powershell
+python main.py --manual-tests
+python -m src.fable_realm.ui.workspace_layout
+python -m src.fable_realm.ai.coauthor_shuffle_bag
+python -m src.fable_realm.application.concept_service --local-tests
+python -m src.fable_realm.application.blueprint_service --local-tests
+python -m src.fable_realm.infrastructure.story_repository --local-tests
+```
+
+Test `workspace_layout` potwierdza orientację i paletę. Ruch wymaga sprawdzenia w działającym UI. Dla układu porównaj ten sam widok przed i po przy 1099/1100 oraz 1280/1281 px. Sprawdź tryb okienkowy i pełny ekran, szybkie kliknięcia, resize i ponowny render. Dla tekstu sprawdź przepełnienie i znaki specjalne. Podaj status wykonania każdej istotnej próby.
+
+Dostarczaj poprawki domyślnie jako samodzielny skrypt Python update_<opis>.py do uruchomienia z katalogu repozytorium. Podaj polecenie python update_<opis>.py z faktyczną nazwą. Format .patch tylko na wyraźną prośbę. Przy bezpośredniej edycji nie zalecaj ponownego zastosowania zmian. Skrypt ma sprawdzić wszystkie cele i zgodność bazy przed zapisem, odmówić przy konflikcie i rozpoznać już wykonaną zmianę. Zachowaj kodowanie, końce linii i cudze zmiany. Sprawdź składnię zmienianego Pythona. Przed zapisem utwórz unikalne kopie .bak. Po błędzie przywróć zmienione pliki i usuń tylko nowe pliki utworzone przez skrypt. Podaj wynik i lokalizację kopii. Na izolowanej kopii sprawdź diff, ponowne uruchomienie, konflikt i wycofanie po błędzie. Wymień niewykonane testy. Dla zamówionego pliku .patch sprawdź git apply --check na kopii bazy. Nie deklaruj zastosowania zmian na komputerze autora. Po zaakceptowaniu poprawki następna iteracja zaczyna się od zaktualizowanych źródeł.
+
+## 6. DOC-01 • Synchronizacja
+
+Po każdym zadaniu sprawdź, czy wynik zmienia reguły, ścieżki, nazwy, przykłady lub komendy w którymkolwiek dokumencie. Przy wdrożeniu zaktualizuj tylko dotknięte fragmenty, usuń sprzeczności i dołącz pełne zmienione pliki. Zmień ich wersję, datę aktualizacji i znaczniki końcowe. Zachowaj dane audytu. Nie dopisuj historii. Przy samej analizie oceń wpływ bez edycji. Jeśli brakuje aktualnej wersji, poproś o nią. Szczegóły w AGENTS.md §6, DOC-01.
+
+Wybierz YES albo NO dla każdego pola.
+
+```text
+AGENTS.md impact: YES/NO
+AGENTS_INSTANT.md impact: YES/NO
+ChatGPT Sources sync required: YES/NO
+```
+
+Uzasadnij YES, wskaż regułę i stan wykonania. Wymień źródła do ręcznej podmiany po zastosowaniu zmian, wraz z wersjami. Uwzględnij znane zaległości. Nie zakładaj synchronizacji z ChatGPT. Pole Instructions aktualizuje się oddzielnie.
+
+<!-- KONIEC FR-INSTANT-1.3 -->
