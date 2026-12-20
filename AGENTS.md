@@ -1,6 +1,6 @@
 # Fable Realm — instrukcja pracy agenta
 
-**Wersja 1.12 · aktualizacja 2026-12-20 · audyt 2026-12-19 · Goldmanski/fable-realm · main**
+**Wersja 1.13 · aktualizacja 2026-12-20 · audyt 2026-12-19 · Goldmanski/fable-realm · main**
 
 Baza `378a440d8144b12d408eecc2f14ba5df78d3a722` zgodna z `origin/main` i zdalnym `refs/heads/main` podczas audytu. Źródłem jest lokalny working tree. Przed audytem zmieniono `src/fable_realm/ui/workspace_layout.py`, `src/fable_realm/ui/assets/interface/workspace/layout.html` i `src/fable_realm/ui/assets/interface/app/fullscreen.html`. Poza indeksem były też kopie i skrypty aktualizacji Studio 02a–02c2. Chroń je.
 
@@ -10,7 +10,7 @@ Cel dokumentu to bezpieczne, małe aktualizacje interaktywnego narzędzia do two
 
 ### Szybki start przed każdą zmianą
 
-**Sprawdź kompletność kontekstu.** Ostatnia linia pełnego pliku to komentarz HTML ze znacznikiem `KONIEC FR-1.12`. Gdy widzisz tylko początek, doczytaj wybraną regułę i §6–7 z pliku lub poproś o odpowiednie fragmenty. Dla Codexa obowiązuje tryb dostawy opisany w §6. Bez wyraźnego polecenia nie wykonuj commitów ani pushów.
+**Sprawdź kompletność kontekstu.** Ostatnia linia pełnego pliku to komentarz HTML ze znacznikiem `KONIEC FR-1.13`. Gdy widzisz tylko początek, doczytaj wybraną regułę i §6–7 z pliku lub poproś o odpowiednie fragmenty. Dla Codexa obowiązuje tryb dostawy opisany w §6. Bez wyraźnego polecenia nie wykonuj commitów ani pushów.
 
 **Przed edycją.** Sprawdź, czy rozwiązanie już istnieje, także we wspólnym komponencie. Jeśli tak, ustal, kiedy zawodzi, zanim dodasz drugi mechanizm. Sprawdź, czy pracujesz na tej samej wersji źródeł co autor. Nawet przy zgodnym HEAD kopia w chmurze może nie zawierać lokalnych zmian. Dla uchwytu i układu sprawdź obecność `DRAWER_HANDLE_VARIANTS`, `.fable-drawer-gold` oraz `installDrawerHandle` w trzech plikach wskazanych na początku. Jeśli któregoś elementu brakuje, ustal zakres różnic przed użyciem UI-04. Zmiany w plikach, których nie dotyczy zadanie, pozostaw w spokoju.
 
@@ -323,7 +323,7 @@ Utrzymuj jedną sekcję MANUAL TESTS na dole modułu. Rozwijaj istniejącą kole
 
 **Tryb pracy Codexa.** Domyślnie dostarcz gotowy skrypt update_<opis>.py i zweryfikuj go na izolowanej kopii. Edytuj pliki w docelowym repozytorium lub uruchom na nim skrypt tylko na moje wyraźne polecenie bezpośredniego zapisu. Samo „napraw”, „zmień” lub „wdroż” oznacza przygotowanie skryptu.
 
-Dostarczaj poprawki domyślnie jako samodzielny skrypt Python update_<opis>.py do uruchomienia z katalogu repozytorium. Podaj polecenie python update_<opis>.py z faktyczną nazwą. Format .patch tylko na wyraźną prośbę. Przy bezpośredniej edycji nie zalecaj ponownego zastosowania zmian. Skrypt ma sprawdzić wszystkie cele i zgodność bazy przed zapisem, odmówić przy konflikcie i rozpoznać już wykonaną zmianę. Zachowaj kodowanie, końce linii i cudze zmiany. Sprawdź składnię zmienianego Pythona. Przed zapisem utwórz unikalne kopie .bak. Po błędzie przywróć zmienione pliki i usuń tylko nowe pliki utworzone przez skrypt. Podaj wynik i lokalizację kopii. Na izolowanej kopii sprawdź diff, ponowne uruchomienie, konflikt i wycofanie po błędzie. Wymień niewykonane testy.
+Dostarczaj poprawki domyślnie jako samodzielny skrypt Python update_<opis>.py do uruchomienia z katalogu repozytorium. Podaj polecenie python update_<opis>.py z faktyczną nazwą. Format .patch tylko na wyraźną prośbę. Przy bezpośredniej edycji nie zalecaj ponownego zastosowania zmian. Skrypt ma sprawdzić wszystkie cele i zgodność bazy przed zapisem, odmówić przy konflikcie i rozpoznać już wykonaną zmianę. Zachowaj kodowanie, końce linii i cudze zmiany. Sprawdź składnię zmienianego Pythona. Kolejne samodzielne skrypty buduj na wzorcu w `src/fable_update_template.py` i kopiuj do katalogu głównego. Po sprawdzeniu wszystkich celów i tylko przed faktyczną zmianą zapisuj kopie istniejących plików z końcówką .bak w jednym nowym katalogu pod `%LOCALAPPDATA%/FableRealm/update-backups`, zachowując ścieżki względne. Przy konflikcie i ponownym uruchomieniu bez zmian katalog kopii nie powstaje. Reguła `/update_*.py` w .gitignore dotyczy roboczych skryptów w katalogu głównym. Historyczny `src/update_global_workspace.py` nie jest wzorcem nowych aktualizacji. Po błędzie przywróć zmienione pliki i usuń tylko nowe pliki utworzone przez skrypt. Podaj wynik i lokalizację kopii. Na izolowanej kopii sprawdź diff, ponowne uruchomienie, konflikt i wycofanie po błędzie. Wymień niewykonane testy.
 
 Dla zmian dostarczanych jako `.patch` zachowaj stan wejściowy każdego modyfikowanego pliku, w tym niezatwierdzone zmiany autora. Twórz patch wyłącznie z różnicy między tym stanem a wynikiem zadania, uwzględniając nowe pliki. Samo `git diff HEAD` w zmienionym drzewie może dołączyć cudzą pracę. Sprawdź patch na osobnej kopii stanu wejściowego i porównaj otrzymane pliki z wynikiem. Jeśli właściciel zlecił bezpośredni zapis, wyraźnie zaznacz, że zmiana już jest na dysku. Właściciel stosuje patch z katalogu głównego po pozytywnym sprawdzeniu. Jeśli `git apply --check` zwróci błąd, pomiń `git apply`. Zastąp `update.patch` faktyczną nazwą dostarczonego pliku.
 
@@ -384,4 +384,4 @@ Przed implementacją ustal cel, tryb dostępu, ścieżki, reguły P0/P1, obszary
 - [ ] Zachowano akceptację, stan innych ekranów, geometrię i animacje.
 - [ ] Wskazano testy pominięte, wynik kontroli aktualizacji oraz trzy wyniki DOC-01.
 
-<!-- KONIEC FR-1.12 -->
+<!-- KONIEC FR-1.13 -->

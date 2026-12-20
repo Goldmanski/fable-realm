@@ -10,3 +10,6 @@ __pycache__/
 architecture_blueprint.PNG
 
 .vscode/*
+
+# Local one-off update scripts
+/update_*.py
