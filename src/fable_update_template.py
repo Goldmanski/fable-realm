@@ -130,8 +130,45 @@ def apply(root):
     print(f"Updated {len(written)} files.")
 
 
+def archive_script(root, script, original):
+    local_data = os.environ.get("LOCALAPPDATA") or Path.home() / "AppData" / "Local"
+    parent = (Path(local_data) / "FableRealm" / "update-scripts").resolve()
+    if parent.is_relative_to(root):
+        raise ValueError("The script archive must be outside the repository.")
+    if script.resolve() != script or script.read_bytes() != original:
+        raise ValueError("The update script changed while running.")
+
+    parent.mkdir(parents=True, exist_ok=True)
+    destination = Path(tempfile.mkdtemp(prefix=script.stem + "-", dir=parent)) / script.name
+    with destination.open("xb") as stream:
+        stream.write(original)
+    if destination.read_bytes() != original or script.read_bytes() != original:
+        raise OSError("Script archive verification failed.")
+    script.unlink()
+    return destination
+
+
+def main():
+    root = Path.cwd().resolve()
+    script = Path(os.path.abspath(__file__))
+    should_archive = (
+        bool(EDITS or ADDS)
+        and script.parent == root
+        and script.name.startswith("update_")
+        and script.suffix == ".py"
+    )
+    original = script.read_bytes() if should_archive else None
+    apply(root)
+    if should_archive:
+        try:
+            destination = archive_script(root, script, original)
+        except (OSError, ValueError) as error:
+            sys.exit(f"Update complete, but script archiving failed. The script remains in the repository: {error}")
+        print(f"Archived script: {destination}")
+
+
 if __name__ == "__main__":
     try:
-        apply(Path.cwd().resolve())
+        main()
     except (OSError, ValueError, RuntimeError, SyntaxError) as error:
         sys.exit(f"Update stopped: {error}")
