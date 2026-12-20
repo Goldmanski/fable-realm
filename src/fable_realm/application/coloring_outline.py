@@ -6,6 +6,8 @@ import numpy as np
 from PIL import Image, ImageFilter, ImageOps
 
 from ..ai.image_provider import ImageRequest
+from ..ai.openai_image_provider import image_usage
+from ..ai.provider import AIResponse
 from .coloring_art_settings import STYLES, normalized_art_settings
 
 
@@ -53,7 +55,9 @@ def normalized_png(data):
         return result
 
 
-def ai_outline(provider, scene, difficulty, method, source=None, settings=None):
+def ai_outline(provider, scene, difficulty, method, source=None, settings=None, *, usage_service, user_id, project_id):
+    if usage_service is None:
+        raise ValueError("AI usage service is unavailable.")
     if scene is None:
         raise ValueError("Choose a page linked to a story scene.")
     text = (scene.content or "")[:4500]
@@ -99,10 +103,20 @@ def ai_outline(provider, scene, difficulty, method, source=None, settings=None):
             prompt=prompt + " Preserve the reference image composition and characters.",
             quality="medium", size="1024x1536", output_format="png",
         )
+        usage_service.record_usage(
+            AIResponse(content=None, model=model, usage=image_usage(response)),
+            "coloring_outline_redraw", user_id=user_id, project_id=project_id,
+        )
         return normalized_png(base64.b64decode(response.data[0].b64_json, validate=True))
+    def record_generated_usage(raw_response):
+        usage_service.record_usage(
+            AIResponse(content=None, model=model, usage=image_usage(raw_response)),
+            "coloring_outline_generate", user_id=user_id, project_id=project_id,
+        )
+
     response = provider.generate(ImageRequest(
         model=model, prompt=prompt, size="1024x1536", quality="medium", output_format="png"
-    ))
+    ), on_response=record_generated_usage)
     return normalized_png(response.image_data)
 
 

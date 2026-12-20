@@ -1,6 +1,6 @@
 # Fable Realm — instrukcja pracy agenta
 
-**Wersja 1.5 · aktualizacja 2026-12-20 · audyt 2026-12-19 · Goldmanski/fable-realm · main**
+**Wersja 1.12 · aktualizacja 2026-12-20 · audyt 2026-12-19 · Goldmanski/fable-realm · main**
 
 Baza `378a440d8144b12d408eecc2f14ba5df78d3a722` zgodna z `origin/main` i zdalnym `refs/heads/main` podczas audytu. Źródłem jest lokalny working tree. Przed audytem zmieniono `src/fable_realm/ui/workspace_layout.py`, `src/fable_realm/ui/assets/interface/workspace/layout.html` i `src/fable_realm/ui/assets/interface/app/fullscreen.html`. Poza indeksem były też kopie i skrypty aktualizacji Studio 02a–02c2. Chroń je.
 
@@ -10,7 +10,7 @@ Cel dokumentu to bezpieczne, małe aktualizacje interaktywnego narzędzia do two
 
 ### Szybki start przed każdą zmianą
 
-**Sprawdź kompletność kontekstu.** Ostatnia linia pełnego pliku to komentarz HTML ze znacznikiem `KONIEC FR-1.5`. Gdy widzisz tylko początek, doczytaj wybraną regułę i §6–7 z pliku lub poproś o odpowiednie fragmenty. Domyślna forma dostawy poprawek to `update_<opis>.py` (§6). Bez wyraźnego polecenia nie wykonuj commitów ani pushów.
+**Sprawdź kompletność kontekstu.** Ostatnia linia pełnego pliku to komentarz HTML ze znacznikiem `KONIEC FR-1.12`. Gdy widzisz tylko początek, doczytaj wybraną regułę i §6–7 z pliku lub poproś o odpowiednie fragmenty. Dla Codexa obowiązuje tryb dostawy opisany w §6. Bez wyraźnego polecenia nie wykonuj commitów ani pushów.
 
 **Przed edycją.** Sprawdź, czy rozwiązanie już istnieje, także we wspólnym komponencie. Jeśli tak, ustal, kiedy zawodzi, zanim dodasz drugi mechanizm. Sprawdź, czy pracujesz na tej samej wersji źródeł co autor. Nawet przy zgodnym HEAD kopia w chmurze może nie zawierać lokalnych zmian. Dla uchwytu i układu sprawdź obecność `DRAWER_HANDLE_VARIANTS`, `.fable-drawer-gold` oraz `installDrawerHandle` w trzech plikach wskazanych na początku. Jeśli któregoś elementu brakuje, ustal zakres różnic przed użyciem UI-04. Zmiany w plikach, których nie dotyczy zadanie, pozostaw w spokoju.
 
@@ -147,7 +147,7 @@ Oba repozytoria planu blokują najpierw projekt z właścicielem i `story_id IS 
 1. `U/studio_page.py::render_studio` pobiera projekt właściciela. Bez historii czeka na `U/blueprint_confirmation.py::confirm_studio`. `U/coauthor_studio_entry_frontend/entry.js` przekazuje akcję i token. Tylko `launch` z aktualnym tokenem zwraca wymagania i token. BIOS, odświeżenie i Back nie uruchamiają generowania.
 2. `D/story_settings.py::OpeningRequirements` dotyczy tej próby i jej ponowień. UI proponuje 2 rozdziały, po 3 sceny i 6 linii dialogu. Zakresy kolejno 1–5, 1–6 i 0–12. Nie przenoś tych limitów na dalszą edycję.
 3. `StudioService.initialize` → `ProjectCreationService.complete_project_from_blueprint(project, blueprint, story_id, world_id, model, user_id, requirements=None)` ponownie sprawdza projekt, plan i akceptacje. `I/story_origin_repository.py::prepare` pobiera rewizje Blueprintu i Conceptu. `StoryOriginService.capture` kopiuje wartości. Po generacji `save` sprawdza obie rewizje pod blokadą.
-4. `StoryAIService.generate_initial_story` → `AI/initial_story_schema.py` → `A/story_initialization_service.py::initialize_story(story, initial_story, requirements=None)`. Wymagany pusty agregat i `InitialStorySchema`. Normalizacja kopii, walidacja nazw, scen, relacji i mapowanie identyfikatorów wyprzedzają mutację. Tylko `GeneratedStoryValidationError` z inicjalizacji uruchamia kolejną próbę z `validation_feedback`, maksymalnie trzy próby łącznie.
+4. `StoryAIService.generate_initial_story` → `AI/initial_story_schema.py` → `A/story_initialization_service.py::initialize_story(story, initial_story, requirements=None)`. Wymagany pusty agregat i `InitialStorySchema`. Normalizacja kopii, walidacja nazw, scen, relacji i mapowanie identyfikatorów wyprzedzają mutację. Tylko `GeneratedStoryValidationError` z inicjalizacji uruchamia kolejną próbę z `validation_feedback`, maksymalnie trzy próby łącznie. Relacje scen zachowują kierunek i dokładne nazwy postaci. Po braku ścisłego dopasowania normalizacja może dopasować jednoznaczny typ różniący się wielkością liter lub skrajnymi spacjami. Może też dodać globalną definicję ze sceny, gdy obie znane postacie są obecne, brak globalnej relacji tej pary i wszystkie definicje scen tej pary są zgodne. Poza scaleniem identycznych odwołań kod nie usuwa oznaczeń relacji. Przy nieznanej postaci, nieznanej relacji sceny lub nieobecnym uczestniku relacji ponowienie przekazuje poprzednie otwarcie do korekty. Przy niedoborze dialogu walidacja przekazuje w jednej informacji zwrotnej numery wszystkich scen z niedoborem, ich liczbę kwestii i liczbę brakujących wpisów. Ponowienie otrzymuje poprzednie otwarcie i polecenie uzupełnienia dialogów przy zachowaniu istniejących poprawnych kwestii. Nierozwiązana niespójność blokuje zapis.
 5. Po poprawnej walidacji wykonaj AI-02. `_save_completed_project` zapisuje na jednym połączeniu `story_origins`, historię, przypisanie projektu i usuwa roboczy Blueprint. Brak usunięcia powoduje błąd. `studio_launch_pending_{project_id}` utrzymuje osłonę do rerun. Istniejące `story_id` kieruje do `load`, bez ponownej generacji. Domyślny model Studio pochodzi z `A/coauthor_conversation_service.py::DEFAULT_MODEL` (`gpt-4o`).
 
 ### AI, ilustracje i TARS
@@ -156,7 +156,7 @@ Oba repozytoria planu blokują najpierw projekt z właścicielem i `story_id IS 
 
 Dodając operację tekstową, wybierz serwis domeny, zbuduj komunikaty systemowe i użytkownika, ogranicz kontekst do danego projektu. Dla planu porównaj `AI/story_blueprint_schema.py`. Dla dialogu użyj `AI/coauthor_conversation_schema.py`. W `StoryAIService.generate_text(user_message, model, system_message=None, temperature=1.0, max_tokens=None, response_model=None, operation=None, project_id=None)` ustaw `operation` i `project_id`. Bez `operation` pomiar jest pomijany. Waliduj wynik przed zmianą domeny. Nie twórz drugiego klienta w UI.
 
-`AIUsageService.record_usage(response, operation, user_id=None, project_id=None)` pomija puste usage. Inaczej tworzy `D/ai_usage_record.py::AIUsageRecord`. Zachowaj `input_tokens`, `output_tokens`, `total_tokens` i rozbicie tekst/obraz, w tym brak danych jako `None`. `AIUsageRepository.save` zapisuje `ai_usage_records` z jawnym użytkownikiem lub przez `COALESCE` z właścicielem projektu. Dopasuj nazwę do miejsca pomiaru, np. `generate_story_blueprint`, `generate_initial_story` lub `studio_dialogue_impact_assessment`. `current_month` liczy przedział UTC od początku miesiąca do początku następnego. `U/account_usage_view.py` pokazuje agregaty operacji i modeli. Nie interpretuj ich jako faktury lub limitu.
+`AIUsageService.record_usage(response, operation, user_id=None, project_id=None)` pomija usage bez żadnego licznika. Gdy przynajmniej jeden licznik jest dostępny, tworzy `D/ai_usage_record.py::AIUsageRecord`. Zachowaj `input_tokens`, `output_tokens`, `total_tokens` i rozbicie tekst/obraz, w tym brak danych jako `None`. `AIUsageRepository.save` zapisuje `ai_usage_records` z jawnym użytkownikiem lub przez `COALESCE` z właścicielem projektu. Dopasuj nazwę do miejsca pomiaru, np. `generate_story_blueprint`, `generate_initial_story` lub `studio_dialogue_impact_assessment`. `current_month` liczy przedział UTC od początku miesiąca do początku następnego. `U/account_usage_view.py` pokazuje agregaty operacji i modeli. Nie interpretuj ich jako faktury lub limitu.
 
 **AI-02 · P0/P1 · pliki.** `AI/image_provider.py::ImageRequest` domyślnie wybiera 1024×1024, medium, png. Kod inicjalizacji przekazuje `gpt-image-2.5-flare`. Dostępność zdalnego modelu jest UNVERIFIED. `OpenAIImageProvider.generate` wywołuje `images.generate`, dekoduje Base64 i zwraca `ImageResponse` z bajtami, typem, modelem i usage. `_generate_scene_illustration` rejestruje `generate_scene_illustration` przed `DigitalOceanImageStorage.save`. Klucz `stories/{story.id}/scenes/{scene.id}/illustration.png` trafia do `Illustration.storage_key`. Scena wskazuje id ilustracji.
 
@@ -190,14 +190,14 @@ Przed dodaniem klucza znajdź inicjalizację, wszystkich czytelników, zapis i r
 |---|---|
 | `OpenAIError` lub `InstructorError` | `AI/openai_provider.py` loguje typ, przyczynę i finish reason, przekazuje `AIProviderError` z łańcuchem błędu. Concept po wykryciu obcięcia może raz podwoić limit do 10 000. |
 | `ImageProviderError` | Definicja w `AI/image_provider.py`. Obsłuż niepełną serię według AI-02. Dekodowanie i storage mogą zgłosić inne wyjątki. |
-| `GeneratedStoryValidationError(ValueError)` | FLOW-03. Nie zaliczaj błędu sieci, uprawnień ani zapisu do błędów treści. `studio_opening_failure_{project_id}` umożliwia powrót do konfiguracji. |
+| `GeneratedStoryValidationError(ValueError)` | FLOW-03. Nie zaliczaj błędu sieci, uprawnień ani zapisu do błędów treści. `studio_opening_failure_{project_id}` umożliwia powrót do konfiguracji. Log próby zawiera kod reguły walidacji, bez treści błędu. |
 | `StoryEditConflict` z `D/story.py` lub `PermissionError` | `U/studio_editing.py::_persist_structure_story` ustawia `studio_structure_feedback`, usuwa oczekującą akcję i odświeża widok. Pierwszy przypadek wymaga ponownego otwarcia formularza, drugi odmowy edycji. |
-| Błąd statystyk | `ConceptAIService._record_usage` przechwytuje `DatabaseError` i loguje SQLSTATE, zachowując odpowiedź. Nie zakładaj analogicznego przechwycenia w `StoryAIService`. |
+| Błąd statystyk | `AIUsageService.record_usage` loguje typ i SQLSTATE błędu zapisu, zachowuje odpowiedź oraz nie ponawia zapisu ani żądania AI. Wynik commitu może być nieznany. |
 | Błąd oceny dialogu | Pokaż brak oceny. Nie przedstawiaj awarii jako zerowego ryzyka. Zachowaj możliwość anulowania. |
 
-Stosowane są `logging.getLogger(__name__)` i wywołania modułu `logging`. Przy nowej diagnostyce podaj operację, etap, numer próby, typ błędu i konieczny identyfikator techniczny. Nie loguj treści historii, promptów, tokenów dostępu ani profilu. Sprawdź osobno log i komunikat UI. `U/studio_page.py` w jednej ze ścieżek wyświetla treść wyjątku. Nie kopiuj tego wzorca dla błędów zewnętrznych.
+Stosowane są `logging.getLogger(__name__)` i wywołania modułu `logging`. Przy nowej diagnostyce podaj operację, etap, numer próby, typ błędu i konieczny identyfikator techniczny. Nie loguj treści historii, promptów, tokenów dostępu ani profilu. Sprawdź osobno log i komunikat UI. `U/studio_page.py` nie pokazuje treści wyjątków inicjalizacji.
 
-**Luka pomiaru.** `A/coloring_outline.py::ai_outline` korzysta także z `provider.client.images.edit` i zwraca obraz. `A/coauthor_settings_intent.py::classify_settings_intent` wywołuje `AIService.generate` z `SettingsIntent` i timeout 8 s. W tych ścieżkach nie znaleziono zapisu `record_usage`. Dla nowej funkcji zachowaj metadane według AI-01. Nie wyprowadzaj pełnego kosztu konta z obecnych statystyk.
+`A/coloring_outline.py::ai_outline` rejestruje usage obu metod AI kolorowanki. `A/coauthor_settings_intent.py::classify_settings_intent` rejestruje usage przy koncie. Brak wszystkich liczników jest logowany. Częściowe rekordy zachowują `NULL` w brakujących licznikach. Przed uruchomieniem zmienionej aplikacji administrator stosuje `src/fable_realm/infrastructure/ai_usage_nullable_counts.sql`. Podsumowanie sumuje dostępne wartości, pokazuje brak sumy, jeśli nie ma żadnej wartości, i liczy zapisane rekordy z brakami w licznikach wejścia, wyjścia lub całości. Nie wyprowadzaj pełnego kosztu konta z obecnych statystyk.
 
 ## 5. Konwencje Kodu i Statyczna Analiza
 
@@ -321,6 +321,8 @@ Utrzymuj jedną sekcję MANUAL TESTS na dole modułu. Rozwijaj istniejącą kole
 
 ### Dostarczenie etapu
 
+**Tryb pracy Codexa.** Domyślnie dostarcz gotowy skrypt update_<opis>.py i zweryfikuj go na izolowanej kopii. Edytuj pliki w docelowym repozytorium lub uruchom na nim skrypt tylko na moje wyraźne polecenie bezpośredniego zapisu. Samo „napraw”, „zmień” lub „wdroż” oznacza przygotowanie skryptu.
+
 Dostarczaj poprawki domyślnie jako samodzielny skrypt Python update_<opis>.py do uruchomienia z katalogu repozytorium. Podaj polecenie python update_<opis>.py z faktyczną nazwą. Format .patch tylko na wyraźną prośbę. Przy bezpośredniej edycji nie zalecaj ponownego zastosowania zmian. Skrypt ma sprawdzić wszystkie cele i zgodność bazy przed zapisem, odmówić przy konflikcie i rozpoznać już wykonaną zmianę. Zachowaj kodowanie, końce linii i cudze zmiany. Sprawdź składnię zmienianego Pythona. Przed zapisem utwórz unikalne kopie .bak. Po błędzie przywróć zmienione pliki i usuń tylko nowe pliki utworzone przez skrypt. Podaj wynik i lokalizację kopii. Na izolowanej kopii sprawdź diff, ponowne uruchomienie, konflikt i wycofanie po błędzie. Wymień niewykonane testy.
 
 Dla zmian dostarczanych jako `.patch` zachowaj stan wejściowy każdego modyfikowanego pliku, w tym niezatwierdzone zmiany autora. Twórz patch wyłącznie z różnicy między tym stanem a wynikiem zadania, uwzględniając nowe pliki. Samo `git diff HEAD` w zmienionym drzewie może dołączyć cudzą pracę. Sprawdź patch na osobnej kopii stanu wejściowego i porównaj otrzymane pliki z wynikiem. Jeśli właściciel zlecił bezpośredni zapis, wyraźnie zaznacz, że zmiana już jest na dysku. Właściciel stosuje patch z katalogu głównego po pozytywnym sprawdzeniu. Jeśli `git apply --check` zwróci błąd, pomiń `git apply`. Zastąp `update.patch` faktyczną nazwą dostarczonego pliku.
@@ -382,4 +384,4 @@ Przed implementacją ustal cel, tryb dostępu, ścieżki, reguły P0/P1, obszary
 - [ ] Zachowano akceptację, stan innych ekranów, geometrię i animacje.
 - [ ] Wskazano testy pominięte, wynik kontroli aktualizacji oraz trzy wyniki DOC-01.
 
-<!-- KONIEC FR-1.5 -->
+<!-- KONIEC FR-1.12 -->

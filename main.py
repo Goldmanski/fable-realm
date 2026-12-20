@@ -299,6 +299,7 @@ def main():
         initialize_personality(user_id)
         services = get_services()
         st.session_state["tars_settings_ai"] = services["tars_settings_ai"]
+        st.session_state["tars_settings_usage"] = services["ai_usage_service"]
     render_global_account(services["ai_usage_service"] if services is not None else None, user_id)
     render_current_page(services, user_id)
 

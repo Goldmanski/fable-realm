@@ -4,6 +4,7 @@
 # ============================================================
 
 from datetime import datetime, timezone
+import logging
 from ..ai.provider import AIResponse
 from ..domain.ai_usage_record import AIUsageRecord
 
@@ -40,26 +41,40 @@ class AIUsageService:
         user_id=None,
         project_id=None,
     ):
-        if not response.usage:
+        usage = response.usage or {}
+        token_fields = (
+            "input_tokens", "output_tokens", "total_tokens", "input_text_tokens",
+            "input_image_tokens", "output_text_tokens", "output_image_tokens",
+        )
+        if all(usage.get(field) is None for field in token_fields):
+            logging.getLogger(__name__).warning("AI usage unavailable for operation %s; no record saved.", operation)
             return None
 
         record = AIUsageRecord(
             id=None,
             operation=operation,
             model=response.model,
-            input_tokens=response.usage.get("input_tokens", 0),
-            output_tokens=response.usage.get("output_tokens", 0),
-            total_tokens=response.usage.get("total_tokens", 0),
-            input_text_tokens=response.usage.get("input_text_tokens"),
-            input_image_tokens=response.usage.get("input_image_tokens"),
-            output_text_tokens=response.usage.get("output_text_tokens"),
-            output_image_tokens=response.usage.get("output_image_tokens"),
+            input_tokens=usage.get("input_tokens"),
+            output_tokens=usage.get("output_tokens"),
+            total_tokens=usage.get("total_tokens"),
+            input_text_tokens=usage.get("input_text_tokens"),
+            input_image_tokens=usage.get("input_image_tokens"),
+            output_text_tokens=usage.get("output_text_tokens"),
+            output_image_tokens=usage.get("output_image_tokens"),
             created_at=datetime.now(timezone.utc),
             user_id=user_id,
             project_id=project_id,
         )
 
-        return self.repository.save(record)
+        try:
+            return self.repository.save(record)
+        except Exception as error:
+            # The insert may already have committed: never retry it or the AI request here.
+            logging.getLogger(__name__).error(
+                "AI usage save failed for operation %s (%s, SQLSTATE %s); commit outcome may be unknown.",
+                operation, type(error).__name__, getattr(error, "pgcode", None) or "unavailable",
+            )
+            return None
 
 # ============================================================
 # MANUAL TESTS

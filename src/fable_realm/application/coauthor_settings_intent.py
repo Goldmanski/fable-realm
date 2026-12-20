@@ -11,7 +11,7 @@ class SettingsIntent(BaseModel):
     field: Literal["humor", "honesty"] | None = None
 
 
-def classify_settings_intent(ai_service, message, context):
+def classify_settings_intent(ai_service, message, context, usage_service, user_id):
     guidance = (
         "Classify the last user message about the TARS assistant's HUMOR and HONESTY settings. "
         "Return 'story' for requests about fictional characters, the story, or unrelated conversation. "
@@ -37,6 +37,7 @@ def classify_settings_intent(ai_service, message, context):
         response_model=SettingsIntent,
         timeout=8,
     )
+    usage_service.record_usage(response, "classify_settings_intent", user_id=user_id)
     return response.content
 
 

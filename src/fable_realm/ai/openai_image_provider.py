@@ -13,6 +13,23 @@ from .image_provider import (
     ImageProviderError,
 )
 
+
+def image_usage(response):
+    usage = getattr(response, "usage", None)
+    if usage is None:
+        return None
+    inputs = getattr(usage, "input_tokens_details", None)
+    outputs = getattr(usage, "output_tokens_details", None)
+    return {
+        "input_tokens": getattr(usage, "input_tokens", None),
+        "output_tokens": getattr(usage, "output_tokens", None),
+        "total_tokens": getattr(usage, "total_tokens", None),
+        "input_text_tokens": getattr(inputs, "text_tokens", None),
+        "input_image_tokens": getattr(inputs, "image_tokens", None),
+        "output_text_tokens": getattr(outputs, "text_tokens", None),
+        "output_image_tokens": getattr(outputs, "image_tokens", None),
+    }
+
 # ============================================================
 # OPENAI IMAGE PROVIDER
 # ============================================================
@@ -26,7 +43,7 @@ class OpenAIImageProvider(ImageProvider):
     # GENERATE
     # --------------------------------------------------------
 
-    def generate(self, request):
+    def generate(self, request, on_response=None):
 
         try:
             response = self.client.images.generate(
@@ -37,6 +54,9 @@ class OpenAIImageProvider(ImageProvider):
                 output_format=request.output_format,
             )
 
+            if on_response is not None:
+                on_response(response)
+
             image_data = base64.b64decode(
                 response.data[0].b64_json
             )
@@ -46,26 +66,7 @@ class OpenAIImageProvider(ImageProvider):
                 f"OpenAI image generation failed: {error}"
             ) from error
 
-        usage = {}
-
-        if response.usage is not None:
-            usage = {
-                "input_tokens": response.usage.input_tokens,
-                "output_tokens": response.usage.output_tokens,
-                "total_tokens": response.usage.total_tokens,
-                "input_text_tokens": response.usage.input_tokens_details.text_tokens,
-                "input_image_tokens": response.usage.input_tokens_details.image_tokens,
-                "output_text_tokens": None,
-                "output_image_tokens": None,
-            }
-
-            if response.usage.output_tokens_details is not None:
-                usage["output_text_tokens"] = (
-                    response.usage.output_tokens_details.text_tokens
-                )
-                usage["output_image_tokens"] = (
-                    response.usage.output_tokens_details.image_tokens
-                )
+        usage = image_usage(response)
 
         content_type = f"image/{request.output_format}"
 

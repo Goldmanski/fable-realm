@@ -179,18 +179,22 @@ def render_studio(services, user_id):
             st.rerun()
         story, revision = studio.load(project)
     except Exception as error:
-        logging.exception("Studio initialization failed")
+        logging.getLogger(__name__).error(
+            "Studio open failed (%s, SQLSTATE %s, phase %s).",
+            type(error).__name__, getattr(error, "pgcode", None) or "unavailable",
+            "initialization" if launch_token else "load",
+        )
         if launch_token and project is not None and project.story_id is None:
             message = "I couldn't create the opening, COOP. Your plan is still editable."
             if type(error).__name__ == "GeneratedStoryValidationError":
-                message = f"Opening validation failed, COOP. {error} Your plan is still editable."
+                message = "Opening validation failed, COOP. Your plan is still editable."
             st.session_state[f"studio_opening_failure_{project_id}"] = message
             st.rerun()
         _render_studio_header()
         with st.container(key="studio_error_state"):
-            st.error(f"Studio could not be opened: {type(error).__name__}: {error}")
+            st.error("Studio could not be opened. Please try again.")
             if type(error).__name__ == "GeneratedStoryValidationError":
-                st.info("The generated opening failed validation after multiple attempts. Review the error above before retrying.")
+                st.info("The generated opening failed validation after multiple attempts. Review the plan before retrying.")
             if project is not None and project.story_id is None:
                 st.info("Your plan is still editable. Review it before retrying.")
                 if st.button("Review opening length", key="studio_retry_entry"):

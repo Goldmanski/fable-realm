@@ -7,7 +7,7 @@ from uuid import uuid4
 from .coloring_outline import ai_outline, local_outline
 
 
-def queue_step(repository, project_id, user_id, action, scene_titles, source_objects, load_image, provider):
+def queue_step(repository, project_id, user_id, action, scene_titles, source_objects, load_image, provider, usage_service):
     """Claim one job before invoking a provider, then commit its result."""
     revision, state = repository(project_id, user_id)
     if revision != action.get("revision"):
@@ -49,7 +49,8 @@ def queue_step(repository, project_id, user_id, action, scene_titles, source_obj
             # A timeout may mean the server processed the request. Avoid automatic paid retries.
             safe_provider = copy(provider)
             safe_provider.client = provider.client.with_options(max_retries=0)
-            result = ai_outline(safe_provider, source, job["difficulty"], queue["method"], image, job["settings"])
+            result = ai_outline(safe_provider, source, job["difficulty"], queue["method"], image, job["settings"],
+                                usage_service=usage_service, user_id=user_id, project_id=project_id)
         variant = {
             "id": uuid4().hex, "method": queue["method"],
             "image": "data:image/png;base64," + base64.b64encode(result).decode("ascii"),

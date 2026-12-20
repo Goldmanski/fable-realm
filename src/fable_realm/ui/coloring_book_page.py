@@ -23,7 +23,7 @@ _workspace = components.declare_component(
 )
 
 
-def render_coloring_book(title, scenes, load_image, project_id, user_id, scope, provider=None, story=None):
+def render_coloring_book(title, scenes, load_image, project_id, user_id, scope, provider=None, story=None, usage_service=None):
     scene_items = []
     scene_titles = {}
     scene_objects = {}
@@ -152,14 +152,14 @@ def render_coloring_book(title, scenes, load_image, project_id, user_id, scope, 
                 )
             elif action.get("op") == "queue_step":
                 result = _process_queue_step(
-                    project_id, user_id, action, scene_titles, session, scene_objects, load_image, provider,
+                    project_id, user_id, action, scene_titles, session, scene_objects, load_image, provider, usage_service,
                 )
             elif action.get("op") in ("queue_begin", "queue_finish"):
                 result = dict(session, ack=action["id"], message="Invalid queue request.")
             elif action.get("op") in ("outline_preview", "outline_save", "outline_discard", "outline_repair"):
                 result = _outline_request(
                     project_id, user_id, action, scene_titles, session, book, current_page,
-                    scene_objects, load_image, provider,
+                    scene_objects, load_image, provider, usage_service,
                 )
             else:
                 result = _apply_coloring_request(project_id, user_id, action, scene_titles, session)
@@ -229,10 +229,10 @@ def _prepare_coloring_publication(project_id, user_id, action, previous, sources
         return result
 
 
-def _process_queue_step(project_id, user_id, action, scene_titles, previous, sources, load_image, provider):
+def _process_queue_step(project_id, user_id, action, scene_titles, previous, sources, load_image, provider, usage_service):
     try:
         revision, state = queue_step(
-            coloring_book_drafts, project_id, user_id, action, scene_titles, sources, load_image, provider,
+            coloring_book_drafts, project_id, user_id, action, scene_titles, sources, load_image, provider, usage_service,
         )
         return {"revision": revision, "state": state, "ack": action["id"]}
     except ValueError as error:
@@ -247,7 +247,7 @@ def _process_queue_step(project_id, user_id, action, scene_titles, previous, sou
 
 
 def _outline_request(project_id, user_id, action, scene_titles, previous, book, page,
-                     scene_objects, load_image, provider):
+                     scene_objects, load_image, provider, usage_service):
     result = dict(previous)
     result["ack"] = action["id"]
     result.pop("message", None)
@@ -317,7 +317,8 @@ def _outline_request(project_id, user_id, action, scene_titles, previous, book, 
         else:
             if provider is None:
                 raise ValueError("The image provider is unavailable.")
-            result_bytes = ai_outline(provider, scene, difficulty, method, source, settings)
+            result_bytes = ai_outline(provider, scene, difficulty, method, source, settings,
+                                      usage_service=usage_service, user_id=user_id, project_id=project_id)
         result["candidate"] = {
             "id": uuid4().hex, "book": book["id"], "page": page["id"], "method": method,
             "image": "data:image/png;base64," + base64.b64encode(result_bytes).decode("ascii"),

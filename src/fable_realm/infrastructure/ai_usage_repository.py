@@ -78,9 +78,12 @@ class AIUsageRepository:
                 with connection.cursor() as cursor:
                     cursor.execute(
                         """
-                        SELECT operation, model, COALESCE(SUM(input_tokens), 0),
-                               COALESCE(SUM(output_tokens), 0),
-                               COUNT(*) FILTER (WHERE operation = 'generate_scene_illustration')
+                        SELECT operation, model, SUM(input_tokens), SUM(output_tokens),
+                               COUNT(*) FILTER (WHERE operation = 'generate_scene_illustration'),
+                               SUM(total_tokens),
+                               COUNT(*) FILTER (
+                                   WHERE input_tokens IS NULL OR output_tokens IS NULL OR total_tokens IS NULL
+                               )
                         FROM ai_usage_records
                         WHERE user_id = %s AND created_at >= %s AND created_at < %s
                         GROUP BY operation, model

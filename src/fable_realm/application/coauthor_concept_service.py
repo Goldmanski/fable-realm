@@ -6,7 +6,6 @@
 import json
 import logging
 
-from psycopg2 import Error as DatabaseError
 from instructor.core.exceptions import IncompleteOutputException
 from ..ai.provider import AIProviderError
 import re
@@ -56,14 +55,7 @@ class ConceptAIService:
     # --------------------------------------------------------
 
     def _record_usage(self, **usage):
-        try:
-            self.ai_usage_service.record_usage(**usage)
-        except DatabaseError as error:
-            # Usage statistics must not discard an otherwise successful answer.
-            logging.getLogger(__name__).warning(
-                "Concept usage record failed (%s, SQLSTATE %s).",
-                type(error).__name__, error.pgcode or "unavailable",
-            )
+        self.ai_usage_service.record_usage(**usage)
 
     def __init__(
         self,

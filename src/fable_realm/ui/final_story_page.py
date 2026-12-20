@@ -504,7 +504,7 @@ def render_final_story(services, user_id):
         scope = sha256(repr(book_scope).encode("utf-8")).hexdigest()
         collection = render_coloring_book(
             title, scenes, lambda item: _scene_image(studio, story, item), project.id, user_id, scope,
-            provider=studio.creation.image_provider, story=story,
+            provider=studio.creation.image_provider, story=story, usage_service=services["ai_usage_service"],
         )
         _terminal(scenes, index, None, collection, coloring=True)
         components.html(read_ui_asset("reading_path.html"), height=0, width=0)

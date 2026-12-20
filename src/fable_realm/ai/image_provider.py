@@ -55,7 +55,7 @@ class ImageProvider:
     # GENERATE
     # --------------------------------------------------------
 
-    def generate(self, request):
+    def generate(self, request, on_response=None):
         raise NotImplementedError(
             "ImageProvider.generate() must be implemented"
         )

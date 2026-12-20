@@ -162,7 +162,10 @@ def settings_intent(message, *, screen, pending, preview, previous_reply="", pri
         "prior_request": prior_request,
     }
     try:
-        intent = classify_settings_intent(ai_service, message, context)
+        intent = classify_settings_intent(
+            ai_service, message, context, st.session_state["tars_settings_usage"],
+            st.session_state.get("account_id"),
+        )
     except Exception:
         # A failed interpretation cannot approve or overwrite the draft.
         if fallback:

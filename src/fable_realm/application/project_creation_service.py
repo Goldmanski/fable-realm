@@ -254,6 +254,7 @@ class ProjectCreationService:
         # Illustration generation and database writes start after validation.
         max_attempts = 3
         validation_feedback = None
+        repair_context = {}
         for attempt in range(1, max_attempts + 1):
             initial_story_response = self.story_ai_service.generate_initial_story(
                 blueprint=blueprint,
@@ -261,6 +262,7 @@ class ProjectCreationService:
                 project_id=project.id,
                 validation_feedback=validation_feedback,
                 requirements=requirements,
+                **repair_context,
             )
             try:
                 self.story_initialization_service.initialize_story(
@@ -270,11 +272,19 @@ class ProjectCreationService:
                 )
                 break
             except GeneratedStoryValidationError as error:
-                logging.warning("Opening validation failed (attempt %s/%s): %s",
-                                attempt, max_attempts, error)
+                logging.warning("Opening validation failed (attempt %s/%s, reason %s).",
+                                attempt, max_attempts, error.reason)
                 if attempt == max_attempts:
                     raise
                 validation_feedback = str(error)
+                repair_context = {}
+                if error.reason in (
+                    "unknown_scene_relationship",
+                    "absent_relationship_character",
+                    "unknown_scene_character",
+                    "dialogue_minimum",
+                ):
+                    repair_context["previous_opening"] = initial_story_response.content
 
         self._generate_scene_illustrations(
             story=story,
@@ -292,8 +302,9 @@ class ProjectCreationService:
                 if self.story_repository.get_edit_revision(story.id) is None:
                     for illustration in story.illustrations:
                         self._remove_image(illustration.storage_key)
-            except Exception:
-                logging.exception("Could not verify image cleanup for story %s", story.id)
+            except Exception as error:
+                logging.error("Could not verify whether Studio illustration cleanup is safe (%s).",
+                              type(error).__name__)
             raise
         return project, story
 
@@ -316,8 +327,9 @@ class ProjectCreationService:
     def _remove_image(self, storage_key):
         try:
             self.image_storage.delete(storage_key)
-        except Exception:
-            logging.exception("Could not remove unused illustration %s", storage_key)
+        except Exception as error:
+            logging.error("Could not remove an unused Studio illustration (%s).",
+                          type(error).__name__)
 
     # --------------------------------------------------------
     # ILLUSTRATION PROMPTS
