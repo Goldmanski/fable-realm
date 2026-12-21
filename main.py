@@ -12,6 +12,7 @@ import streamlit.components.v1 as components
 from src.fable_realm.bootstrap import create_services
 from src.fable_realm.ui.coauthor_setup import initialize_personality
 
+from src.fable_realm.ui.aion_page import render_aion
 from src.fable_realm.ui.home_page import render_home
 from src.fable_realm.ui.final_story_page import render_final_story
 from src.fable_realm.ui.account_session import resolve_account
@@ -228,11 +229,11 @@ def render_blueprint_page(services, user_id):
 def render_current_page(services, user_id):
     if "current_page" not in st.session_state:
         restore_workspace(services, user_id)
-        st.session_state.setdefault("current_page", "home")
+        st.session_state.setdefault("current_page", "aion")
 
     current_page = st.session_state["current_page"]
 
-    if user_id is None and current_page not in ("home", "journey"):
+    if user_id is None and current_page not in ("aion", "home", "journey"):
         st.info("Use the Account button in the top-right corner to log in and open your projects.")
         if st.button("← HOME", key="protected_page_home"):
             st.session_state["current_page"] = "home"
@@ -241,7 +242,12 @@ def render_current_page(services, user_id):
 
     remember_workspace(current_page, user_id)
 
-    if current_page == "home":
+    if current_page == "aion":
+        if render_aion():
+            st.session_state["current_page"] = "home"
+            st.rerun()
+
+    elif current_page == "home":
         render_home()
         if st.session_state.pop("continue_saved_project", False):
             open_saved_project(services["my_stories_service"], user_id)
@@ -284,7 +290,7 @@ def render_current_page(services, user_id):
 
 def main():
     st.set_page_config(
-        page_title="Fable Realm",
+        page_title="THE AION",
         page_icon="📖",
         layout="wide",
     )
@@ -401,14 +407,21 @@ if __name__ == "__main__" and sys.argv[1:] == ["--manual-tests"]:
 
     with patch.object(st, "session_state", session), patch.object(st, "query_params", {}):
         # --------------------------------------------------------
-        # TEST 2: OPEN THE HOME PAGE BY DEFAULT
+        # TEST 2: OPEN AION BY DEFAULT AND ENTER FABLE
         # --------------------------------------------------------
 
+        with patch("__main__.render_aion", return_value=False) as aion:
+            render_current_page(services, None)
+            aion.assert_called_once_with()
+            assert session["_fable_last_rendered_page"] == "aion"
+        with patch("__main__.render_aion", return_value=True), patch.object(st, "rerun"):
+            render_current_page(services, None)
+            assert session["current_page"] == "home"
         with patch("__main__.render_home") as home:
-            render_current_page(services, "test-account")
+            render_current_page(services, None)
             home.assert_called_once_with()
             assert session["_fable_last_rendered_page"] == "home"
-            print("TEST 2 PASSED")
+        print("TEST 2 PASSED")
 
         # --------------------------------------------------------
         # TEST 3: RESET SCROLL ON ENTRY AND ON EXPLICIT REQUEST

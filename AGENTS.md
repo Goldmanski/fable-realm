@@ -1,6 +1,6 @@
 # Fable Realm — instrukcja pracy agenta
 
-**Wersja 1.29 · aktualizacja 2026-12-21 · audyt 2026-12-19 · Goldmanski/fable-realm · main**
+**Wersja 1.30 · aktualizacja 2026-12-22 · audyt 2026-12-19 · Goldmanski/fable-realm · main**
 
 Baza `378a440d8144b12d408eecc2f14ba5df78d3a722` zgodna z `origin/main` i zdalnym `refs/heads/main` podczas audytu. Źródłem jest lokalny working tree. Przed audytem zmieniono `src/fable_realm/ui/workspace_layout.py`, `src/fable_realm/ui/assets/interface/workspace/layout.html` i `src/fable_realm/ui/assets/interface/app/fullscreen.html`. Poza indeksem były też kopie i skrypty aktualizacji Studio 02a–02c2. Chroń je.
 
@@ -10,7 +10,7 @@ Cel dokumentu to bezpieczne, małe aktualizacje interaktywnego narzędzia do two
 
 ### Szybki start przed każdą zmianą
 
-**Sprawdź kompletność kontekstu.** Ostatnia linia pełnego pliku to komentarz HTML ze znacznikiem `KONIEC FR-1.29`. Gdy widzisz tylko początek, doczytaj wybraną regułę i §6–7 z pliku lub poproś o odpowiednie fragmenty. Dla Codexa obowiązuje tryb dostawy opisany w §6. Bez wyraźnego polecenia nie wykonuj commitów ani pushów.
+**Sprawdź kompletność kontekstu.** Ostatnia linia pełnego pliku to komentarz HTML ze znacznikiem `KONIEC FR-1.30`. Gdy widzisz tylko początek, doczytaj wybraną regułę i §6–7 z pliku lub poproś o odpowiednie fragmenty. Dla Codexa obowiązuje tryb dostawy opisany w §6. Bez wyraźnego polecenia nie wykonuj commitów ani pushów.
 
 **Przed edycją.** Sprawdź, czy rozwiązanie już istnieje, także we wspólnym komponencie. Jeśli tak, ustal, kiedy zawodzi, zanim dodasz drugi mechanizm. Sprawdź, czy pracujesz na tej samej wersji źródeł co autor. Nawet przy zgodnym HEAD kopia w chmurze może nie zawierać lokalnych zmian. Dla uchwytu i układu sprawdź obecność `DRAWER_HANDLE_VARIANTS`, `.fable-drawer-gold` oraz `installDrawerHandle` w trzech plikach wskazanych na początku. Jeśli któregoś elementu brakuje, ustal zakres różnic przed użyciem UI-04. Zmiany w plikach, których nie dotyczy zadanie, pozostaw w spokoju.
 
@@ -174,7 +174,7 @@ Dodaj tekst do właściwej biblioteki `AI/dialogue/tars/` pod `concept/en/`, `se
 
 ### Sesja i Reading Room
 
-**STATE-01 · P1.** `U/my_stories_navigation.py::remember_workspace` zapisuje w URL `workspace` wyłącznie dla Blueprint i Studio. `restore_workspace` sprawdza projekt i opcjonalną sekcję. `open_saved_project` celowo usuwa klucze poza `account_*`, żeby nie wysłać starego formularza do nowego projektu. Nie stosuj takiego resetu podczas edycji. `record_project_visit` przez `I/project_activity_repository.py` aktualizuje ostatni etap i pozycję. `MyStoriesService.list_projects` porządkuje wizyty, potem pozostałe projekty wg id. Continue uwzględnia zapisany etap oraz istnienie historii.
+**STATE-01 · P1.** Fresh sessions open `aion` via `U/aion_page.py::render_aion`; selecting FABLE opens `home` without clearing session state. Existing authenticated workspace restoration takes precedence. `U/my_stories_navigation.py::remember_workspace` zapisuje w URL `workspace` wyłącznie dla Blueprint i Studio. `restore_workspace` sprawdza projekt i opcjonalną sekcję. `open_saved_project` celowo usuwa klucze poza `account_*`, żeby nie wysłać starego formularza do nowego projektu. Nie stosuj takiego resetu podczas edycji. `record_project_visit` przez `I/project_activity_repository.py` aktualizuje ostatni etap i pozycję. `MyStoriesService.list_projects` porządkuje wizyty, potem pozostałe projekty wg id. Continue uwzględnia zapisany etap oraz istnienie historii.
 
 W Creative Studio `creative_active_workspace` i `creative_selection` określają widok. Fragment wyboru może ponownie wykorzystać `_creative_project_selection_snapshot` danego konta. Po zmianie metadanych odśwież dane, nie tylko zaznaczenie.
 
@@ -386,4 +386,4 @@ Przed implementacją ustal cel, tryb dostępu, ścieżki, reguły P0/P1, obszary
 - [ ] Zachowano akceptację, stan innych ekranów, geometrię i animacje.
 - [ ] Wskazano testy pominięte, wynik kontroli aktualizacji oraz trzy wyniki DOC-01.
 
-<!-- KONIEC FR-1.29 -->
+<!-- KONIEC FR-1.30 -->
