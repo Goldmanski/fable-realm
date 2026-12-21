@@ -1,0 +1,36 @@
+{
+  "format": 1,
+  "min_engine": "1.0.0",
+  "id": "workflow-multi-file",
+  "name": "Enable the setting and publish the status and note",
+  "description": "Enable the setting and publish the status and note.",
+  "category": "testing",
+  "files": [
+    {
+      "path": "tests/eidos/fixtures/workflow/status.txt",
+      "before": "d0adc81762b6472785c620458c6a8c3a6b619cc12b0497325e1e72de77ed0061",
+      "after": "04986a12dba24754940604e625e325c555c766883d13d6104450976b7eb98d59",
+      "replace": [
+        {
+          "old": "Status: draft",
+          "new": "Status: ready"
+        }
+      ]
+    },
+    {
+      "path": "tests/eidos/fixtures/workflow/settings.json",
+      "before": "b86c8ad9a72841ba209d28dccc2e16b35e92522d6d46717658aebb2d1070a705",
+      "after": "d31e41ab7a034e2124860978b6e38a3c4449578e14bae1fdf2e29ef84a604687",
+      "replace": [
+        {
+          "old": "{\"enabled\": false}",
+          "new": "{\"enabled\": true}"
+        }
+      ]
+    },
+    {
+      "path": "tests/eidos/fixtures/workflow/note.txt",
+      "create": "Prepared by EIDOS.\n"
+    }
+  ]
+}

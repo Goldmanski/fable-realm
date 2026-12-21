@@ -4,6 +4,8 @@ import logging
 
 import streamlit as st
 
+from .account_session import is_current_account
+
 
 def recorded_sum(rows, index):
     values = [row[index] for row in rows if row[index] is not None]
@@ -12,6 +14,14 @@ def recorded_sum(rows, index):
 
 @st.dialog("AI usage", width="large")
 def show_account_usage(usage, user_id):
+    if not is_current_account(user_id):
+        st.info("Sign in to view your AI usage.")
+        return
+    with st.container(key="account_ai_usage_content"):
+        render_usage_content(usage, user_id)
+
+
+def render_usage_content(usage, user_id):
     try:
         month, rows = usage.current_month(user_id)
     except Exception:
@@ -66,4 +76,5 @@ def show_account_usage(usage, user_id):
 # ============================================================
 # MANUAL TESTS
 # ============================================================
-# Open ACCOUNT → AI USAGE with and without records for the current UTC month.
+# Open ACCOUNT → AI USAGE and TARS → ANALYTICS for the same account.
+# Check two signed-in accounts and verify the current account owns every read.

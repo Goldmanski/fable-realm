@@ -1,0 +1,37 @@
+{
+  "format": 1,
+  "min_engine": "1.0.0",
+  "id": "the-aion-journey-hover",
+  "name": "Stabilize Journey tiles",
+  "description": "Keep tile geometry stable while revealing descriptions.",
+  "category": "ui_animation",
+  "files": [
+    {
+      "path": "src/fable_realm/ui/assets/interface/journey_page.html",
+      "before": "55743eeb0bda07620bba80d96621fbdb0022bf8c2adfd91bc2176d1728a441f6",
+      "after": "ff2f851610d265ce86879007296feaac5fc760b1378e0185feeece418fc1dad1",
+      "replace": [
+        {
+          "old": "            visibility: hidden;\n            max-height: 0;\n",
+          "new": "            visibility: hidden;\n            /* Keep the copy in the layout while its reveal is animated. */\n            margin-top: 2px;\n"
+        },
+        {
+          "old": "                max-height 0.22s ease,\n                margin 0.22s ease,\n",
+          "new": ""
+        },
+        {
+          "old": "            max-height: 90px;\n            margin-top: 2px;\n",
+          "new": ""
+        },
+        {
+          "old": "            .st-key-journey_surprise_card .journey-description {\n                opacity: 1;\n                visibility: visible;\n                max-height: 90px;\n                transform: none;",
+          "new": "            .st-key-journey_surprise_card .journey-description {\n                opacity: 1;\n                visibility: visible;\n                transform: none;"
+        },
+        {
+          "old": "        @media (hover: none) {\n            .journey-description {\n                opacity: 1;\n                visibility: visible;\n                max-height: 90px;\n                transform: none;",
+          "new": "        @media (hover: none) {\n            .journey-description {\n                opacity: 1;\n                visibility: visible;\n                transform: none;"
+        }
+      ]
+    }
+  ]
+}

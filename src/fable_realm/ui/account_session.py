@@ -5,6 +5,8 @@ import logging
 import streamlit as st
 from streamlit.errors import StreamlitAPIException
 
+from ..application.developer_authorization_code import revoke_developer_access
+
 
 def clear_account_session():
     for key in list(st.session_state.keys()):
@@ -12,7 +14,7 @@ def clear_account_session():
     st.query_params.clear()
 
 
-def resolve_account(repository):
+def verified_google_subject():
     identity = getattr(st, "user", None)
     if identity is None:
         identity = st.experimental_user
@@ -24,6 +26,20 @@ def resolve_account(repository):
     ):
         subject = identity.get("sub")
 
+    return subject if isinstance(subject, str) and subject else None
+
+
+def is_current_account(user_id):
+    """Match the server-resolved account to the verified subject for this request."""
+    session = st.session_state
+    if user_id is None or session.get("account_id") != user_id:
+        return False
+    subject = verified_google_subject()
+    return subject is not None and subject == session.get("account_subject")
+
+
+def resolve_account(repository):
+    subject = verified_google_subject()
     session = st.session_state
     previous_subject = session.get("account_subject")
     if previous_subject is not None and previous_subject != subject:
@@ -34,6 +50,9 @@ def resolve_account(repository):
     if subject == session.get("account_subject"):
         return session.get("account_id")
 
+    identity = getattr(st, "user", None)
+    if identity is None:
+        identity = st.experimental_user
     email = identity.get("email") if identity.get("email_verified") is True else None
     name = identity.get("name")
     try:
@@ -61,6 +80,9 @@ def login():
 def render_account_button(key):
     if st.session_state.get("account_subject"):
         if st.button("LOG OUT", key=key, use_container_width=True):
+            user_id = st.session_state.get("account_id")
+            if is_current_account(user_id):
+                revoke_developer_access(user_id)
             clear_account_session()
             st.logout()
     else:

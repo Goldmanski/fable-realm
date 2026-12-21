@@ -463,6 +463,13 @@ window.addEventListener("keydown", (event) => {
 window.addEventListener("message", (event) => {
   if (event.source !== window.parent || event.data?.type !== "streamlit:render") return;
   args = event.data.args;
+  document.querySelector("[data-tars-dev]").hidden = args.developer_tools !== true;
+  const developerStatus = byId("developer-session-status");
+  const developerMessage = args.developer_message ? "◈ " + args.developer_message : "";
+  if (developerStatus.textContent !== developerMessage) {
+    developerStatus.textContent = developerMessage;
+  }
+  developerStatus.hidden = !developerMessage;
   if (initial) {
     const result = args.bios_result;
     if (biosRequest && result?.request_id === biosRequest.id) {

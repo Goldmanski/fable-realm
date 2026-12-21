@@ -1,0 +1,65 @@
+"""Shared database lifecycle for the local EIDOS analytics store."""
+from contextlib import closing, contextmanager
+import os
+from pathlib import Path
+import sqlite3
+
+APPLICATION_ID = 1162437715
+SCHEMA_VERSION = 2
+
+
+def database_path(root):
+    local_data = Path(os.environ.get("LOCALAPPDATA") or Path.home() / "AppData" / "Local")
+    path = (local_data / "FableRealm/eidos/analytics.db").resolve()
+    if path.is_relative_to(root):
+        raise ValueError("The analytics database must be outside the repository.")
+    return path
+
+
+def execute_schema(connection, filename):
+    schema = Path(__file__).with_name(filename).read_text(encoding="utf-8")
+    # Keep DDL inside the caller's transaction instead of using executescript.
+    for statement in schema.split(";"):
+        if statement.strip():
+            connection.execute(statement)
+
+
+def initialize(connection):
+    app_id = connection.execute("PRAGMA application_id").fetchone()[0]
+    version = connection.execute("PRAGMA user_version").fetchone()[0]
+    if (app_id, version) == (APPLICATION_ID, SCHEMA_VERSION):
+        return
+    if (app_id, version) == (0, 0):
+        objects = connection.execute("SELECT COUNT(*) FROM sqlite_schema").fetchone()[0]
+        if objects:
+            raise ValueError("Unsupported analytics database or schema version.")
+        execute_schema(connection, "schema.sql")
+    elif (app_id, version) != (APPLICATION_ID, 1):
+        raise ValueError("Unsupported analytics database or schema version.")
+    execute_schema(connection, "delivery_schema.sql")
+    connection.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
+
+
+@contextmanager
+def analytics_reader(path):
+    """Open one read-only SQLite snapshot without initializing the store."""
+    with closing(sqlite3.connect(path.as_uri() + "?mode=ro", uri=True, timeout=5)) as connection:
+        connection.execute("PRAGMA query_only=ON")
+        connection.execute("BEGIN")
+        app_id = connection.execute("PRAGMA application_id").fetchone()[0]
+        version = connection.execute("PRAGMA user_version").fetchone()[0]
+        if app_id != APPLICATION_ID or version not in (1, SCHEMA_VERSION):
+            raise ValueError("Unsupported analytics database or schema version.")
+        yield connection, version
+
+
+@contextmanager
+def analytics_connection(root):
+    path = database_path(root)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with closing(sqlite3.connect(path, timeout=5)) as connection, connection:
+        connection.row_factory = sqlite3.Row
+        connection.execute("PRAGMA foreign_keys=ON")
+        connection.execute("BEGIN IMMEDIATE")
+        initialize(connection)
+        yield path, connection

@@ -1,0 +1,14 @@
+{
+  "format": 1,
+  "min_engine": "1.0.0",
+  "id": "workflow-create-note",
+  "name": "Add one note file",
+  "description": "Add one note file.",
+  "category": "testing",
+  "files": [
+    {
+      "path": "tests/eidos/fixtures/workflow/note.txt",
+      "create": "Prepared by EIDOS.\n"
+    }
+  ]
+}

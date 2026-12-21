@@ -431,6 +431,23 @@ function openSetup(toggle, host = null) {
   return close;
 }
 
+// Only forward an open action. Account identity stays with the Streamlit session.
+if (appDocument.fableTarsToolClick) {
+  appDocument.removeEventListener("click", appDocument.fableTarsToolClick, true);
+}
+appDocument.fableTarsToolClick = event => {
+  const button = event.target.closest?.("button[data-tars-analytics], button[data-tars-dev]");
+  if (!button || button.hidden) return;
+  event.preventDefault();
+  event.stopImmediatePropagation();
+  const hostDocument = embeddedTerminal ? window.parent.document : appDocument;
+  const launcher = button.hasAttribute("data-tars-dev")
+    ? ".st-key-tars_developer_launcher button"
+    : ".st-key-tars_ai_usage_launcher button";
+  hostDocument.querySelector(launcher)?.click();
+};
+appDocument.addEventListener("click", appDocument.fableTarsToolClick, true);
+
 if (embeddedTerminal) {
   embeddedTerminal.openSetup = openSetup;
   return;

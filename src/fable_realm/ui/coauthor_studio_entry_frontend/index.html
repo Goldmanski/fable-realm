@@ -20,6 +20,8 @@
     <nav class="tabs tars-breadcrumbs" aria-label="TARS screens">
       <button type="button" id="entry-tab" data-bios-current-tab="studio-initialization" aria-controls="entry" aria-pressed="true">STUDIO INITIALIZATION</button>
       <button type="button" id="bios-tab" class="bios-toggle" aria-controls="bios" aria-expanded="false">BIOS SETUP</button>
+      <button type="button" data-tars-analytics aria-haspopup="dialog">ANALYTICS</button>
+      <button type="button" data-tars-dev aria-haspopup="dialog" hidden>DEV</button>
     </nav>
     <div id="entry" class="workspace" data-tars-parallel-copy>
       <div class="panels">
@@ -28,6 +30,7 @@
           <div class="panel" data-tars-binary-region data-tars-copy-column>
             <h3 class="fable-tars-status">◈ FINAL TRANSMISSION</h3>
             <div class="transmission-copy">
+              <p id="developer-session-status" role="status" aria-label="Developer session" data-tars-binary-ignore hidden></p>
               <p id="opening" data-tars-binary-ignore></p>
               <section class="protocol" aria-labelledby="protocol-title">
                 <h4 id="protocol-title" data-tars-binary-outline>◈ TRANSITION PROTOCOL</h4>

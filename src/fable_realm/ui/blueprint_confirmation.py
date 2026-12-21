@@ -11,6 +11,7 @@ from ..ai.coauthor_personalities import get_personality
 from ..domain.story_settings import OpeningRequirements
 from . import coauthor_theme
 from .coauthor_runtime import coauthor_runtime_assets
+from .coauthor_developer_tools import can_access_developer_tools, developer_session_message
 from .coauthor_setup import DEFAULTS as BIOS_DEFAULTS, commit_settings, resolve_bios_command
 from .buttons import BUTTON_STYLES
 from .navigation import navigate_to, render_navigation
@@ -123,6 +124,8 @@ def confirm_studio(project_id, user_id):
             terminal_styles=terminal_styles,
             button_styles=BUTTON_STYLES,
             bios_defaults=BIOS_DEFAULTS,
+            developer_tools=can_access_developer_tools(user_id),
+            developer_message=developer_session_message(user_id),
             bios_result=state.get(bios_key),
             default=None,
         )

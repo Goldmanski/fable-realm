@@ -133,15 +133,7 @@ def render_home():
         render_navigation("home", hero=True)
 
         with st.container(key="landing_content"):
-            st.html(
-                """
-                <div class="landing-content">
-                    <h1 class="landing-title">
-                        <span>FABLE</span><span class="landing-title-star">✦</span><span>REALM</span>
-                    </h1>
-                </div>
-                """
-            )
+            st.html(read_ui_asset("home_page_brand.html"))
 
         with st.container(key="landing_menu"):
             st.html(

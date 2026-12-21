@@ -50,7 +50,7 @@ def render_journey():
     modes = [
         {
             "key": "forge",
-            "title": "Forge a Fable",
+            "title": "FABLE REALM",
             "description": (
                 "Develop an original story through an AI-guided "
                 "conversation, build its blueprint and bring "
@@ -66,7 +66,7 @@ def render_journey():
         },
         {
             "key": "dream",
-            "title": "Recreate My Dream",
+            "title": "NOCTURNE",
             "description": (
                 "Explore your dream memories and transform "
                 "fragments of imagination into a coherent story."
@@ -81,7 +81,7 @@ def render_journey():
         },
         {
             "key": "surprise",
-            "title": "Surprise Me",
+            "title": "ENIGMA",
             "description": (
                 "Let AI surprise you with an unexpected story, "
                 "a new world or an entirely original adventure."

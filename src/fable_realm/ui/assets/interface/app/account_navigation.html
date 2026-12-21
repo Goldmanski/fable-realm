@@ -56,6 +56,17 @@
 
 .global-account-heading { font-size: 15px; }
 
+/* Shared launcher for TARS. The visible tab is in the terminal header. */
+:is(.st-key-tars_ai_usage_launcher, .st-key-tars_developer_launcher),
+[data-testid="stElementContainer"]:has(:is(.st-key-tars_ai_usage_launcher, .st-key-tars_developer_launcher)) {
+    display: none !important;
+}
+
+/* The initialization iframe uses a fixed fullscreen stacking context. */
+body:has(.st-key-studio_initialization) :is([data-baseweb="modal"], [data-testid="stDialog"]):has(:is(.st-key-account_ai_usage_content, .st-key-tars_developer_content)) {
+    z-index: 2147483647 !important;
+}
+
 /* Do not leave an account overlay above a modal editing dialog. */
 body:has([data-testid="stDialog"], [data-testid="stSpinner"]) .st-key-app_account_navigation {
     visibility: hidden !important;

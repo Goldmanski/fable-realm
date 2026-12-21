@@ -1,5 +1,6 @@
 """Co-Author header, message formatting and terminal surfaces."""
 from ._assets import read_ui_asset
+from .coauthor_developer_tools import can_access_developer_tools, developer_session_message
 
 from html import escape
 import re
@@ -165,6 +166,11 @@ def render_coauthor_header(
             else:
                 parts.append(f'<span aria-disabled="true">{escape(label)}</span>')
         parts.append('<button type="button" class="bios-toggle" aria-expanded="false">BIOS SETUP</button>')
+        user_id = st.session_state.get("account_id")
+        if user_id is not None:
+            parts.append('<button type="button" data-tars-analytics aria-haspopup="dialog">ANALYTICS</button>')
+        if can_access_developer_tools(user_id):
+            parts.append('<button type="button" data-tars-dev aria-haspopup="dialog">DEV</button>')
         parts.append('</nav>')
         bios_tabs_html = "".join(parts)
     elif show_bios_tabs:
@@ -298,8 +304,14 @@ def render_coauthor_bubble(
     if source.strip() and not review_panel and not thinking:
         message_html = _reply_cursor(message_html)
     status_html = ""
+    developer_message = developer_session_message(st.session_state.get("account_id"))
+    if developer_message:
+        status_html = (
+            '<div class="fable-tars-status" role="status" aria-label="Developer session">'
+            f'◈ {escape(developer_message)}</div>'
+        )
     if status_text and not review_panel:
-        status_html = f'<div class="fable-tars-status">{escape(status_text)}</div>'
+        status_html += f'<div class="fable-tars-status">{escape(status_text)}</div>'
     if review_panel:
         # Only the local review renderer supplies HTML. Story fragments are escaped there.
         message_html = read_ui_asset("coauthor/review.html") + review_panel
