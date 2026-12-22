@@ -1,6 +1,6 @@
 # Fable Realm — instrukcja pracy agenta
 
-**Wersja 1.30 · aktualizacja 2026-12-22 · audyt 2026-12-19 · Goldmanski/fable-realm · main**
+**Wersja 1.31 · aktualizacja 2026-12-22 · audyt 2026-12-19 · Goldmanski/fable-realm · main**
 
 Baza `378a440d8144b12d408eecc2f14ba5df78d3a722` zgodna z `origin/main` i zdalnym `refs/heads/main` podczas audytu. Źródłem jest lokalny working tree. Przed audytem zmieniono `src/fable_realm/ui/workspace_layout.py`, `src/fable_realm/ui/assets/interface/workspace/layout.html` i `src/fable_realm/ui/assets/interface/app/fullscreen.html`. Poza indeksem były też kopie i skrypty aktualizacji Studio 02a–02c2. Chroń je.
 
@@ -10,7 +10,7 @@ Cel dokumentu to bezpieczne, małe aktualizacje interaktywnego narzędzia do two
 
 ### Szybki start przed każdą zmianą
 
-**Sprawdź kompletność kontekstu.** Ostatnia linia pełnego pliku to komentarz HTML ze znacznikiem `KONIEC FR-1.30`. Gdy widzisz tylko początek, doczytaj wybraną regułę i §6–7 z pliku lub poproś o odpowiednie fragmenty. Dla Codexa obowiązuje tryb dostawy opisany w §6. Bez wyraźnego polecenia nie wykonuj commitów ani pushów.
+**Sprawdź kompletność kontekstu.** Ostatnia linia pełnego pliku to komentarz HTML ze znacznikiem `KONIEC FR-1.31`. Gdy widzisz tylko początek, doczytaj wybraną regułę i §6–7 z pliku lub poproś o odpowiednie fragmenty. Dla Codexa obowiązuje tryb dostawy opisany w §6. Bez wyraźnego polecenia nie wykonuj commitów ani pushów.
 
 **Przed edycją.** Sprawdź, czy rozwiązanie już istnieje, także we wspólnym komponencie. Jeśli tak, ustal, kiedy zawodzi, zanim dodasz drugi mechanizm. Sprawdź, czy pracujesz na tej samej wersji źródeł co autor. Nawet przy zgodnym HEAD kopia w chmurze może nie zawierać lokalnych zmian. Dla uchwytu i układu sprawdź obecność `DRAWER_HANDLE_VARIANTS`, `.fable-drawer-gold` oraz `installDrawerHandle` w trzech plikach wskazanych na początku. Jeśli któregoś elementu brakuje, ustal zakres różnic przed użyciem UI-04. Zmiany w plikach, których nie dotyczy zadanie, pozostaw w spokoju.
 
@@ -20,6 +20,8 @@ Cel dokumentu to bezpieczne, małe aktualizacje interaktywnego narzędzia do two
 2. Znajdź zadanie w §2. Otwórz wskazane źródło, jego wywołania i testy. Sprawdź kontrakty §3, dla widoku także §5. Zakres lektury może być szerszy niż zakres zmiany.
 3. Ustal, czy odpowiedzialność jest lokalna, współdzielona czy globalna. Przy zmianie kontraktu wylicz wszystkich konsumentów. Jeżeli wystarcza wariant lub istniejący parametr, użyj go.
 4. Wykonaj najmniejszy spójny etap. Sprawdź przypadek poprawny, odmowę lub błąd i najbliższy scenariusz regresji. Dostarcz wynik według §6.
+
+**ITER-01 · Samodzielna dekompozycja i blokady.** Jeśli zadanie przekracza możliwości jednej iteracji, samodzielnie podziel je na niezależnie sprawdzalne i odwracalne etapy. Dostarcz pierwszy bezpieczny, działający etap zamiast kończyć na planie. Przy regresji lub blokadzie ustal przyczynę, zweryfikuj hipotezę najmniejszym testem, przygotuj minimalną poprawkę i ponów właściwe kontrole. Gdy potrzebujesz lokalnej obserwacji, podaj jedno konkretne polecenie lub test, oczekiwany wynik i dalsze kroki. Nie zgaduj, nie obchodź zabezpieczeń i nie rozszerzaj zakresu bez decyzji autora. Po usunięciu blokady kontynuuj pierwotne zadanie; jeśli nie da się bezpiecznie wykonać żadnej części, wskaż dokładny brak i sposób jego rozstrzygnięcia.
 
 | Dostęp | Jak pracować |
 |---|---|
@@ -323,9 +325,21 @@ Utrzymuj jedną sekcję MANUAL TESTS na dole modułu. Rozwijaj istniejącą kole
 
 ### Dostarczenie etapu
 
-**Tryb pracy Codexa.** Domyślnie dostarcz gotowy skrypt update_<opis>.py i zweryfikuj go na izolowanej kopii. Edytuj pliki w docelowym repozytorium lub uruchom na nim skrypt tylko na moje wyraźne polecenie bezpośredniego zapisu. Samo „napraw”, „zmień” lub „wdroż” oznacza przygotowanie skryptu.
+**EIDOS-01 · Domyślna dostawa (Instant i Codex).** Dostarczaj natywny pakiet `update_<opis>.eidos.json` zgodny z aktualnym kontraktem EIDOS. Odczytaj `tools/eidos/package.py`, `tools/eidos/planner.py` i w razie potrzeby `tools/eidos/repository.py` z tej samej bazy. EIDOS jest lokalnym Update Engine, niezależnym od Streamlit. Nie odtwarzaj jego walidacji, kopii, transakcji, archiwizacji ani rollbacku w skrypcie. Bez wyraźnej zgody nie edytuj docelowego repozytorium i nie wykonuj apply, rollback, commit ani push za autora.
 
-Dostarczaj poprawki domyślnie jako samodzielny skrypt Python update_<opis>.py do uruchomienia z katalogu repozytorium. Podaj polecenie python update_<opis>.py z faktyczną nazwą. Format .patch tylko na wyraźną prośbę. Przy bezpośredniej edycji nie zalecaj ponownego zastosowania zmian. Skrypt ma sprawdzić wszystkie cele i zgodność bazy przed zapisem, odmówić przy konflikcie i rozpoznać już wykonaną zmianę. Zachowaj kodowanie, końce linii i cudze zmiany. Sprawdź składnię zmienianego Pythona. Kolejne samodzielne skrypty buduj na wzorcu w `src/fable_update_template.py` i kopiuj do katalogu głównego. Po sprawdzeniu wszystkich celów i tylko przed faktyczną zmianą zapisuj kopie istniejących plików z końcówką .bak w jednym nowym katalogu pod `%LOCALAPPDATA%/FableRealm/update-backups`, zachowując ścieżki względne. Przy konflikcie i ponownym uruchomieniu bez zmian katalog kopii nie powstaje. Reguła `/update_*.py` w .gitignore dotyczy roboczych skryptów w katalogu głównym. Po udanej aktualizacji skrypt update_*.py uruchomiony z katalogu głównego przenosi się do %LOCALAPPDATA%/FableRealm/update-scripts. Przy błędzie pozostaje w katalogu głównym. Ponowne uruchomienie po awarii archiwizacji może przenieść skrypt bez ponownego zapisu zmian. Historyczny `src/update_global_workspace.py` nie jest wzorcem nowych aktualizacji. Po błędzie przywróć zmienione pliki i usuń tylko nowe pliki utworzone przez skrypt. Podaj wynik i lokalizację kopii. Na izolowanej kopii sprawdź diff, ponowne uruchomienie, konflikt i wycofanie po błędzie. Wymień niewykonane testy.
+Pakiet strict v1 zawiera `format`, `min_engine`, `id`, `name`, `description`, `category`, `files`. Dla istniejącego pliku użyj `path`, `before`, `after` (SHA-256 dokładnych bajtów) i `replace` (lista `old` / `new`, jednoznaczne kotwice, LF w fragmentach). Dla nowego pliku użyj `path` i `create`. Zachowaj istniejące kodowanie oraz zakończenia linii. Nie obliczaj hashy z tekstu przekształconego przez transport; sprawdź oryginalne bajty. Jeśli brakuje bajtów lub występuje konflikt, podaj konkretną diagnostykę i bezpieczne rozwiązanie (ITER-01). Nie zmieniaj kontraktu ani nie omijaj ograniczeń silnika. Gdy cel jest poza dozwolonym zakresem EIDOS, uzgodnij oddzielny tryb dostawy.
+
+Podaj rzeczywistą nazwę pakietu i polecenia z katalogu głównego:
+
+```powershell
+python eidos.py check update_<opis>.eidos.json
+python eidos.py preview update_<opis>.eidos.json
+python eidos.py apply update_<opis>.eidos.json
+```
+
+Autor wykonuje apply dopiero po READY i akceptacji diff. Przy ALREADY APPLIED nie stosuj ponownie; przy ERROR, CONFLICT albo stanie częściowym zatrzymaj zapis, wyjaśnij wynik i ustal właściwą bazę. EIDOS odpowiada za weryfikację, zapis, backup, archiwum i historię. W razie potrzeby `python eidos.py history`, `python eidos.py show <run_id>` i po zatwierdzeniu przez autora `python eidos.py rollback <run_id>`. Testuj pakiet na izolowanej kopii, jeśli dostępna (check, preview, apply, ponowna próba oraz konflikt i rollback odpowiednio do ryzyka); oddziel wynik silnika od testów funkcjonalnych. Nie deklaruj niewykonanych testów ani zapisu na komputerze autora. Różnica bajtów dostawy nie jest zmierzonym zużyciem tokenów.
+
+Skrypty `update_*.py` i `src/fable_update_template.py` są historycznym workflow, nie domyślną alternatywą. Format .patch lub inny tryb dostawy wyłącznie na wyraźną prośbę. Przy bezpośrednio zaakceptowanej edycji nie dostarczaj ponownego zastosowania.
 
 Dla zmian dostarczanych jako `.patch` zachowaj stan wejściowy każdego modyfikowanego pliku, w tym niezatwierdzone zmiany autora. Twórz patch wyłącznie z różnicy między tym stanem a wynikiem zadania, uwzględniając nowe pliki. Samo `git diff HEAD` w zmienionym drzewie może dołączyć cudzą pracę. Sprawdź patch na osobnej kopii stanu wejściowego i porównaj otrzymane pliki z wynikiem. Jeśli właściciel zlecił bezpośredni zapis, wyraźnie zaznacz, że zmiana już jest na dysku. Właściciel stosuje patch z katalogu głównego po pozytywnym sprawdzeniu. Jeśli `git apply --check` zwróci błąd, pomiń `git apply`. Zastąp `update.patch` faktyczną nazwą dostarczonego pliku.
 
@@ -348,7 +362,7 @@ Po każdym zadaniu oceń osobno oba pliki w katalogu głównym repozytorium. Otw
 
 Przy wdrożeniu popraw tylko nieaktualne fragmenty. Zachowaj zgodność obu opisów, usuń sprzeczności, bez dopisywania historii zadań. W zmienionym dokumencie podnieś wersję, ustaw datę aktualizacji i popraw znacznik końcowy oraz odwołania do niego. Odwołanie w skrócie wskazuje ostatnią porównaną wersję pełnego dokumentu. Sama zmiana numeru pełnej wersji nie wymaga nowego skrótu. Zachowaj datę i bazę historycznego audytu do ponownego audytu.
 
-Do poprawki dołącz pełne zaktualizowane pliki pod ich nazwami. Przy pracy bezpośredniej zapisz je w repozytorium. Gdy brakuje aktualnej treści, wskaż brak i poproś o ten plik zamiast odtwarzać go z fragmentów. Przy samej analizie nie edytuj dokumentów. Oddziel przewidywany wpływ od dokonanych zmian.
+Zaktualizowane instrukcje włącz do tego samego pakietu EIDOS jako cele; nie duplikuj całych dokumentów w odpowiedzi. Przy pracy bezpośredniej zapisz je w repozytorium. Gdy brakuje aktualnej treści, wskaż brak i poproś o ten plik zamiast odtwarzać go z fragmentów. Przy samej analizie nie edytuj dokumentów. Oddziel przewidywany wpływ od dokonanych zmian.
 
 W podsumowaniu podaj trzy statusy dla zadania.
 
@@ -358,7 +372,7 @@ AGENTS_INSTANT.md impact: YES/NO
 GitHub push required: YES/NO
 ```
 
-Przy YES wskaż pliki, powód i stan wykonania. Push jest potrzebny, gdy wynik zadania ma trafić na GitHub i pozostaje lokalny lub czeka na zastosowanie. Dla skryptu zaznacz, że dotyczy to stanu po zastosowaniu. Przy samej analizie bez zmian lub po potwierdzeniu publikacji wybierz NO. Nie oceniaj niezwiązanych zmian. Jeśli nie można ustalić stanu publikacji wyniku, użyj UNVERIFIED i wskaż brakujący dowód. Status nie upoważnia do commita ani pushu. Nie wymagaj podmiany obu instrukcji w Źródłach ChatGPT.
+Przy YES wskaż pliki, powód i stan wykonania. Push jest potrzebny, gdy wynik zadania ma trafić na GitHub i pozostaje lokalny lub czeka na zastosowanie. Dla pakietu zaznacz, że dotyczy to stanu po zastosowaniu. Przy samej analizie bez zmian lub po potwierdzeniu publikacji wybierz NO. Nie oceniaj niezwiązanych zmian. Jeśli nie można ustalić stanu publikacji wyniku, użyj UNVERIFIED i wskaż brakujący dowód. Status nie upoważnia do commita ani pushu. Nie wymagaj podmiany obu instrukcji w Źródłach ChatGPT.
 
 ## 7. Pułapki Projektowe (Gotchas & Anti-patterns)
 
@@ -386,4 +400,4 @@ Przed implementacją ustal cel, tryb dostępu, ścieżki, reguły P0/P1, obszary
 - [ ] Zachowano akceptację, stan innych ekranów, geometrię i animacje.
 - [ ] Wskazano testy pominięte, wynik kontroli aktualizacji oraz trzy wyniki DOC-01.
 
-<!-- KONIEC FR-1.30 -->
+<!-- KONIEC FR-1.31 -->

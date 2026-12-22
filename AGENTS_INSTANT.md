@@ -1,10 +1,12 @@
 # Fable Realm • Instrukcja małych zmian w ChatGPT Instant
 
-Wersja 1.22 • aktualizacja 22.12.2026 • porównano z AGENTS.md 1.30 • audyt 19.12.2026 • Goldmanski/fable-realm • main • 378a440d8144b12d408eecc2f14ba5df78d3a722
+Wersja 1.23 • aktualizacja 22.12.2026 • porównano z AGENTS.md 1.31 • audyt 19.12.2026 • Goldmanski/fable-realm • main • 378a440d8144b12d408eecc2f14ba5df78d3a722
 
 Cel jednej iteracji to jedna obserwowalna zmiana, którą można osobno sprawdzić i wycofać. Przykład: skrócenie uchwytu Creative Studio przy zachowaniu jego szerokości, kotwicy i ruchu. Podane wartości opisują bazę audytu. Najnowsze dostarczone pliki rozstrzygają, jak działa kod. Pełny AGENTS.md zawiera zasady i wyjątki. Opisz każdą istotną sprzeczność przed zmianą.
 
 ## 1. Zacznij od decyzji
+
+**ITER-01 · Samodzielna realizacja.** Gdy zadanie jest zbyt złożone na jedną iterację, podziel je samodzielnie na niezależnie sprawdzalne etapy. Dostarcz pierwszy bezpieczny, działający pakiet EIDOS zamiast kończyć wyłącznie na planie. Przy blokadzie lub regresji: diagnoza → najmniejszy test → minimalna poprawka → weryfikacja → kontynuacja zadania. Gdy brak lokalnego dostępu, podaj konkretne polecenie lub test, oczekiwany wynik i dalszy krok. Nie zgaduj ani nie obchodź zabezpieczeń. Jeśli żadna bezpieczna część nie jest możliwa, wskaż dokładny brak. Proś o decyzję tylko przy zmianie wymagań, ryzyku lub braku niezbędnych danych.
 
 W ChatGPT Instant na początku zadania projektowego odczytaj przez GitHub oba pliki z katalogu głównego Goldmanski/fable-realm. Ustal SHA wskazanej gałęzi (domyślnie main). Z tego samego commita pobierz AGENTS_INSTANT.md, następnie AGENTS.md i potrzebne źródła. W pełnym dokumencie skup się na regułach zadania i DOC-01. Przy kolejnej iteracji sprawdź SHA. Przy niezmienionym SHA wykorzystaj treść już dostępną w kontekście. Po zmianie SHA odśwież obie instrukcje i potrzebny kod. Nowsze pliki lokalne wskazane przez autora mają pierwszeństwo dla ich ścieżek. Wymień wyjątki i sprawdź zgodność z resztą kodu. Podaj gałąź i faktycznie odczytany SHA. Jeśli nie możesz potwierdzić wersji, oznacz to jako UNVERIFIED. Nie używaj SHA audytu ani starych kopii z czatu jako dowodu aktualności. Przy braku dostępu poproś jednorazowo tylko o brakujące aktualne pliki. Nie twórz aktualizacji na niepewnej bazie.
 
@@ -17,7 +19,7 @@ W ChatGPT Instant na początku zadania projektowego odczytaj przez GitHub oba pl
 
 ## 2. Mapa plików do konkretnego zadania
 
-Ścieżki poza `main.py` liczymy od `src/fable_realm/`. Rozwiń `U/` do `ui/`, `F/` do `ui/assets/interface/`, `A/` do `application/`, `I/` do `infrastructure/`. W wynikach i skryptach aktualizacyjnych używaj pełnej ścieżki względem repozytorium.
+Ścieżki poza `main.py` liczymy od `src/fable_realm/`. Rozwiń `U/` do `ui/`, `F/` do `ui/assets/interface/`, `A/` do `application/`, `I/` do `infrastructure/`. W wynikach i pakietach EIDOS używaj pełnej ścieżki względem repozytorium.
 
 | Zadanie | Otwórz najpierw | Dodatkowy plik lub kontrola |
 |---|---|---|
@@ -77,11 +79,19 @@ python -m src.fable_realm.infrastructure.story_repository --local-tests
 
 Test `workspace_layout` potwierdza orientację i paletę. Ruch wymaga sprawdzenia w działającym UI. Dla układu porównaj ten sam widok przed i po przy 1099/1100 oraz 1280/1281 px. Sprawdź tryb okienkowy i pełny ekran, szybkie kliknięcia, resize i ponowny render. Dla tekstu sprawdź przepełnienie i znaki specjalne. Podaj status wykonania każdej istotnej próby.
 
-Dostarczaj poprawki domyślnie jako samodzielny skrypt Python update_<opis>.py do uruchomienia z katalogu repozytorium. Podaj polecenie python update_<opis>.py z faktyczną nazwą. Format .patch tylko na wyraźną prośbę. Przy bezpośredniej edycji nie zalecaj ponownego zastosowania zmian. Skrypt ma sprawdzić wszystkie cele i zgodność bazy przed zapisem, odmówić przy konflikcie i rozpoznać już wykonaną zmianę. Zachowaj kodowanie, końce linii i cudze zmiany. Sprawdź składnię zmienianego Pythona. Korzystaj ze wzorca `src/fable_update_template.py`. Przy faktycznym zapisie kopie .bak istniejących plików trafiają do jednego nowego katalogu pod `%LOCALAPPDATA%/FableRealm/update-backups`. Przy konflikcie lub braku zmian kopie nie powstają. Robocze `update_*.py` w katalogu głównym ignoruje Git. Po udanej aktualizacji skrypt update_*.py uruchomiony z katalogu głównego przenosi się do %LOCALAPPDATA%/FableRealm/update-scripts. Przy błędzie pozostaje w katalogu głównym. Ponowne uruchomienie po awarii archiwizacji może przenieść skrypt bez ponownego zapisu zmian. Po błędzie przywróć zmienione pliki i usuń tylko nowe pliki utworzone przez skrypt. Podaj wynik i lokalizację kopii. Na izolowanej kopii sprawdź diff, ponowne uruchomienie, konflikt i wycofanie po błędzie. Wymień niewykonane testy. Dla zamówionego pliku .patch sprawdź git apply --check na kopii bazy. Nie deklaruj zastosowania zmian na komputerze autora. Po zaakceptowaniu poprawki następna iteracja zaczyna się od zaktualizowanych źródeł.
+**EIDOS-01 · Dostawa.** Domyślnie przygotuj `update_<opis>.eidos.json` zgodny z aktualnym `tools/eidos/package.py` i `tools/eidos/planner.py`. Dla replace oblicz SHA-256 dokładnych bajtów przed i po oraz sprawdź jednoznaczność kotwic; dla create użyj kontraktu create. Zachowaj kodowanie i końce linii. Nie generuj własnej walidacji, backupu ani rollbacku. Podaj faktyczną nazwę pakietu i polecenia:
+
+```powershell
+python eidos.py check update_<opis>.eidos.json
+python eidos.py preview update_<opis>.eidos.json
+python eidos.py apply update_<opis>.eidos.json
+```
+
+Autor stosuje pakiet po READY i akceptacji diff. ALREADY APPLIED nie wymaga zapisu; przy ERROR, CONFLICT lub stanie częściowym zdiagnozuj przyczynę według ITER-01. Gdy nie masz dokładnych bajtów, nie zgaduj SHA-256: podaj diagnostykę lub poproś tylko o niezbędny plik. Testuj na izolowanej kopii, jeśli dostępna, według §6 AGENTS.md; podaj status EIDOS oraz odrębny wynik testów funkcjonalnych. EIDOS zarządza historią i rollbackiem. Nie wykonuj commitów, pushów ani zapisu w docelowym repozytorium bez zgody. Skrypty update_*.py są historyczne; inny tryb dostawy wymaga uzgodnienia.
 
 ## 6. DOC-01 • Instrukcje i publikacja w GitHubie
 
-Po każdym zadaniu sprawdź, czy wynik zmienia reguły, ścieżki, nazwy, przykłady lub komendy w którymkolwiek dokumencie. Przy wdrożeniu zaktualizuj tylko dotknięte fragmenty, usuń sprzeczności i dołącz pełne zmienione pliki. Zmień ich wersję, datę aktualizacji i znaczniki końcowe. Zachowaj dane audytu. Nie dopisuj historii. Przy samej analizie oceń wpływ bez edycji. Jeśli brakuje aktualnej wersji, poproś o nią. Szczegóły w AGENTS.md §6, DOC-01.
+Po każdym zadaniu sprawdź, czy wynik zmienia reguły, ścieżki, nazwy, przykłady lub komendy w którymkolwiek dokumencie. Przy wdrożeniu zaktualizuj tylko dotknięte fragmenty, usuń sprzeczności i dodaj zmieniane instrukcje jako cele tego samego pakietu EIDOS. Zmień ich wersję, datę aktualizacji i znaczniki końcowe. Zachowaj dane audytu. Nie dopisuj historii. Przy samej analizie oceń wpływ bez edycji. Jeśli brakuje aktualnej wersji, poproś o nią. Szczegóły w AGENTS.md §6, DOC-01.
 
 Podaj trzy statusy dla zadania.
 
@@ -91,6 +101,6 @@ AGENTS_INSTANT.md impact: YES/NO
 GitHub push required: YES/NO
 ```
 
-Przy YES wskaż pliki, powód i stan wykonania. Push jest potrzebny, gdy wynik zadania ma trafić na GitHub i pozostaje lokalny lub czeka na zastosowanie. Dla skryptu zaznacz, że dotyczy to stanu po zastosowaniu. Przy samej analizie bez zmian lub po potwierdzeniu publikacji wybierz NO. Nie oceniaj niezwiązanych zmian. Jeśli nie można ustalić stanu publikacji wyniku, użyj UNVERIFIED i wskaż brakujący dowód. Status nie upoważnia do commita ani pushu. Nie wymagaj podmiany obu instrukcji w Źródłach ChatGPT.
+Przy YES wskaż pliki, powód i stan wykonania. Push jest potrzebny, gdy wynik zadania ma trafić na GitHub i pozostaje lokalny lub czeka na zastosowanie. Dla pakietu zaznacz, że dotyczy to stanu po zastosowaniu. Przy samej analizie bez zmian lub po potwierdzeniu publikacji wybierz NO. Nie oceniaj niezwiązanych zmian. Jeśli nie można ustalić stanu publikacji wyniku, użyj UNVERIFIED i wskaż brakujący dowód. Status nie upoważnia do commita ani pushu. Nie wymagaj podmiany obu instrukcji w Źródłach ChatGPT.
 
-<!-- KONIEC FR-INSTANT-1.22 -->
+<!-- KONIEC FR-INSTANT-1.23 -->
