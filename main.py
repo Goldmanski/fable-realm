@@ -158,6 +158,11 @@ def render_global_controls():
     render_button_system(
         [
             {
+                "selector": ".st-key-aion_home_return button",
+                "variant": BUTTON_GOLD,
+                "compact": True,
+            },
+            {
                 "selector": ".st-key-app_refresh_button button",
                 "variant": BUTTON_GOLD,
                 "icon": True,
@@ -248,6 +253,15 @@ def render_current_page(services, user_id):
             st.rerun()
 
     elif current_page == "home":
+        if not st.session_state.get("home_subpage"):
+            st.html("""<style>
+            .st-key-aion_home_return {position:fixed!important;top:30px!important;
+            left:var(--fable-navigation-left-edge)!important;width:120px!important;
+            z-index:1000001!important;}
+            </style>""")
+            if st.button("THE AION", key="aion_home_return"):
+                st.session_state["current_page"] = "aion"
+                st.rerun()
         render_home()
         if st.session_state.pop("continue_saved_project", False):
             open_saved_project(services["my_stories_service"], user_id)
