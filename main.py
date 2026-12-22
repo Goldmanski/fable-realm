@@ -231,6 +231,10 @@ def render_blueprint_page(services, user_id):
             components.html(reset_html, height=0, scrolling=False)
 
 
+def enter_fable():
+    st.session_state["current_page"] = "home"
+
+
 def render_current_page(services, user_id):
     if "current_page" not in st.session_state:
         restore_workspace(services, user_id)
@@ -248,9 +252,7 @@ def render_current_page(services, user_id):
     remember_workspace(current_page, user_id)
 
     if current_page == "aion":
-        if render_aion():
-            st.session_state["current_page"] = "home"
-            st.rerun()
+        render_aion(on_enter=enter_fable)
 
     elif current_page == "home":
         if not st.session_state.get("home_subpage"):
@@ -426,12 +428,11 @@ if __name__ == "__main__" and sys.argv[1:] == ["--manual-tests"]:
 
         with patch("__main__.render_aion", return_value=False) as aion:
             render_current_page(services, None)
-            aion.assert_called_once_with()
+            aion.assert_called_once_with(on_enter=enter_fable)
             assert session["_fable_last_rendered_page"] == "aion"
-        with patch("__main__.render_aion", return_value=True), patch.object(st, "rerun"):
-            render_current_page(services, None)
-            assert session["current_page"] == "home"
-        with patch("__main__.render_home") as home:
+        enter_fable()
+        assert session["current_page"] == "home"
+        with patch("__main__.render_home") as home, patch.object(st, "button", return_value=False), patch.object(st, "html"):
             render_current_page(services, None)
             home.assert_called_once_with()
             assert session["_fable_last_rendered_page"] == "home"

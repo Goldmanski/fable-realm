@@ -24,7 +24,7 @@ function frame(t){for(const n of nodes){if(drag?.n===n)continue;const a=reduced.
 </script></html>'''
 
 
-def render_aion():
+def render_aion(on_enter=None):
     """Return True only when the author explicitly chooses FABLE."""
     with st.container(key="aion_landing"):
         st.html('''<style>
@@ -40,7 +40,7 @@ def render_aion():
             st.subheader("From Consciousness to Reality.")
             st.markdown("**UNDERSTAND · TRANSLATE · REALIZE**")
             st.write("Human intention → AI collaboration → tangible result")
-            enter = st.button("ENTER FABLE →", key="aion_enter_fable")
+            enter = st.button("ENTER FABLE →", key="aion_enter_fable", on_click=on_enter)
         with graph:
             components.html(GRAPH_HTML, height=550, scrolling=False)
     return enter
