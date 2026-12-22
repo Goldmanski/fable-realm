@@ -16,6 +16,11 @@ def navigate_to(page):
     if page == "creative_studio" and st.session_state.get("current_page") != page:
         st.session_state["creative_return_page"] = st.session_state.get("current_page", "home")
 
+    if page == "aion" and st.session_state.get("current_page") == "journey":
+        st.session_state["aion_return_page"] = "journey"
+        st.session_state["current_page"] = "aion"
+        return
+
     if page == "intro":
         st.session_state["concept_workspace_active"] = False
         st.session_state["current_page"] = "concept"
@@ -89,7 +94,7 @@ def render_navigation(
         gap: 10px;
     }
 
-    .st-key-app_navigation [data-testid="stHorizontalBlock"] > [data-testid="column"]:not(:has(.st-key-app_nav_home)):not(:has(.st-key-app_nav_world_map)):not(:has(.st-key-app_nav_back)):not(:has(.st-key-app_nav_my_stories)):not(:has(.st-key-app_nav_get_tokens)):not(:has(.st-key-app_nav_subscribe)) {
+    .st-key-app_navigation [data-testid="stHorizontalBlock"] > [data-testid="column"]:not(:has(.st-key-app_nav_aion)):not(:has(.st-key-app_nav_home)):not(:has(.st-key-app_nav_world_map)):not(:has(.st-key-app_nav_back)):not(:has(.st-key-app_nav_my_stories)):not(:has(.st-key-app_nav_get_tokens)):not(:has(.st-key-app_nav_subscribe)) {
         flex: 1 1 auto !important;
         width: auto !important;
     }
@@ -184,7 +189,12 @@ def render_navigation(
             pass
 
         elif home_only:
-            home, _ = st.columns([1.2, 11.2])
+            if active_page == "journey":
+                aion, home, _ = st.columns([1.4, 1.2, 9.8])
+                with aion:
+                    _button("THE AION", "app_nav_aion", "aion")
+            else:
+                home, _ = st.columns([1.2, 11.2])
             with home:
                 _button("⌂ HOME", "app_nav_home", "home")
 
@@ -253,6 +263,7 @@ def render_navigation(
     # other Fable Realm action; compact changes geometry only.
     render_button_system(
         [
+            {"selector": ".st-key-app_nav_aion button", "variant": BUTTON_GOLD, "compact": True},
             {"selector": ".st-key-app_nav_home button", "variant": BUTTON_GOLD, "compact": True},
             {"selector": ".st-key-app_nav_world_map button",
              "variant": BUTTON_INACTIVE if active_page == "creative_studio" and map_project is None else BUTTON_GOLD,

@@ -232,7 +232,7 @@ def render_blueprint_page(services, user_id):
 
 
 def enter_fable():
-    st.session_state["current_page"] = "home"
+    st.session_state["current_page"] = st.session_state.pop("aion_return_page", "home")
 
 
 def render_current_page(services, user_id):
@@ -436,6 +436,10 @@ if __name__ == "__main__" and sys.argv[1:] == ["--manual-tests"]:
             render_current_page(services, None)
             home.assert_called_once_with()
             assert session["_fable_last_rendered_page"] == "home"
+        session["aion_return_page"] = "journey"
+        enter_fable()
+        assert session["current_page"] == "journey"
+        assert "aion_return_page" not in session
         print("TEST 2 PASSED")
 
         # --------------------------------------------------------
