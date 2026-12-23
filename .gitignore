@@ -1,15 +1,31 @@
-.streamlit/
-linki
-
+# Python cache and bytecode
 __pycache__/
 *.py[cod]
 
-.env
+# Virtual environment and secrets
 .venv/
+.env
+.streamlit/
 
-architecture_blueprint.PNG
-
+# IDE configuration
 .vscode/*
 
-# Local one-off update scripts
+# Local project resources
+linki
+architecture_blueprint.PNG
+
+# Local archive
+/archive/
+
+# EIDOS local configuration
+/eidos-context-profiles.json
+
+# EIDOS development backups
+/eidos-*-backup-*/
+/tools/eidos/eidos-*-backup-*/
+/eidos-branding/shortcut-backup-*/
+/tools/eidos/cli.py.bak
+
+# One-off update scripts
 /update_*.py
+/tools/eidos/update_eidos_resume_session.py
