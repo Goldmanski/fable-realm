@@ -3,7 +3,7 @@ from collections import defaultdict, deque
 from datetime import date
 import re
 
-from .database import SCHEMA_VERSION, analytics_reader, database_path
+from .database import DELIVERY_SCHEMA_VERSION, analytics_reader, database_path
 from ..history import local_storage, previous_runs, repository_key
 
 GROUPS = ("total", "day", "week", "month", "category", "model")
@@ -175,7 +175,7 @@ def show_report(root, group, lower, upper):
     deliveries = []
     with analytics_reader(path) as (connection, version):
         tokens = token_rows(connection, root.name, group, lower, upper)
-        if version == SCHEMA_VERSION:
+        if version >= DELIVERY_SCHEMA_VERSION:
             deliveries, history_available = delivery_summary(connection, root, group, lower, upper)
             if not history_available:
                 print("Local delivery history is unavailable. Rollback states are unknown.")

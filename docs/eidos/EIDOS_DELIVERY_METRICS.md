@@ -6,7 +6,7 @@ Po stanie `APPLIED` silnik porównuje rzeczywiste bajty wejściowego pakietu JSO
 
 ## Metoda
 
-`legacy-template-v1` używa zamrożonej kopii `src/fable_update_template.py` z audytu. Silnik sprawdza jej SHA-256, uzupełnia HASHES, EDITS i ADDS w pamięci, a następnie koduje taki plik jako UTF-8. Dla edycji bierze LF lub CRLF ze zweryfikowanej kopii pierwotnego pliku. Pomiar JSON obejmuje dokładne bajty dostarczonego pakietu, także jego odstępy. Porównanie wskazuje różnicę reprezentacji. W tym wydaniu pola tokenów pozostają NULL, a procent opisuje wyłącznie bajty. Pomiary Codexa i limity Plus zachowują własne źródła.
+`legacy-template-v1` używa zamrożonej kopii `src/fable_update_template.py` z audytu. Silnik sprawdza jej SHA-256, uzupełnia HASHES, EDITS i ADDS w pamięci, a następnie koduje taki plik jako UTF-8. Dla edycji bierze LF lub CRLF ze zweryfikowanej kopii pierwotnego pliku. Pomiar JSON obejmuje dokładne bajty dostarczonego pakietu, także jego odstępy. Porównanie wskazuje różnicę reprezentacji. Polecenie apply pozostawia pola tokenów puste. Raport 13E może je uzupełnić dla zweryfikowanych archiwów. Procent w raporcie dostawy dotyczy bajtów. Pomiary Codexa i limity Plus zachowują własne źródła.
 
 ## Zapis i ponowienie
 
@@ -24,4 +24,4 @@ FROM delivery_metrics
 ORDER BY recorded_at DESC;
 ```
 
-Porównując kilka dostaw, dziel sumę oszczędzonych bajtów przez sumę rozmiarów skryptów tej samej metody. Raporty okresowe opisuje [instrukcja raportów](EIDOS_REPORTS.md). Porównanie tokenów reprezentacji jest dalszą pracą.
+Porównując kilka dostaw, dziel sumę oszczędzonych bajtów przez sumę rozmiarów skryptów tej samej metody. Raporty okresowe opisuje [instrukcja raportów](EIDOS_REPORTS.md). Porównanie tokenów reprezentacji opisuje [raport 13E](EIDOS_DELIVERY_TOKENS.md).

@@ -16,8 +16,8 @@ def navigate_to(page):
     if page == "creative_studio" and st.session_state.get("current_page") != page:
         st.session_state["creative_return_page"] = st.session_state.get("current_page", "home")
 
-    if page == "aion" and st.session_state.get("current_page") == "journey":
-        st.session_state["aion_return_page"] = "journey"
+    if page == "aion" and st.session_state.get("current_page") in ("journey", "creative_studio"):
+        st.session_state["aion_return_page"] = st.session_state["current_page"]
         st.session_state["current_page"] = "aion"
         return
 
@@ -199,7 +199,9 @@ def render_navigation(
                 _button("⌂ HOME", "app_nav_home", "home")
 
         elif active_page == "creative_studio":
-            home, world_map, back, _ = st.columns([1.2, 1.2, 1.2, 8.8])
+            aion, home, world_map, back, _ = st.columns([1.4, 1.2, 1.2, 1.2, 7.4])
+            with aion:
+                _button("THE AION", "app_nav_aion", "aion")
             with home:
                 _button("⌂ HOME", "app_nav_home", "home")
             with world_map:
@@ -300,6 +302,21 @@ if __name__ == "__main__":
         assert session["blueprint_scroll_reset_token"] == 2
 
     print("INTRO AND BLUEPRINT NAVIGATION PASSED")
+
+    session = {
+        "current_page": "creative_studio",
+        "creative_selection": (1, 2),
+        "creative_active_workspace": "codex",
+        "creative_sidebar_drawer_closed": False,
+        "creative_return_page": "studio",
+        "concept_project_id": 2,
+        "saved_project_entry": "entry",
+    }
+    original = session.copy()
+    with patch.object(st, "session_state", session):
+        navigate_to("aion")
+        assert session == dict(original, current_page="aion", aion_return_page="creative_studio")
+    print("CREATIVE STUDIO AION NAVIGATION PASSED")
 
     # Studio offers the map. Only summaries offer Back to the map.
     with patch.object(st, "button") as button, patch("__main__.render_button_system"):

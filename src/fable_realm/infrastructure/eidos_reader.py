@@ -60,6 +60,38 @@ def package_check(root, path):
     }, [{"File": row.path, "Status": row.status, "Validation": row.details} for row in rows]
 
 
+def desktop_preview(root, path):
+    regular_package(path)
+    package = read_package(path)
+    return preview_lines(*plan(root, package["files"]))
+
+
+def preview_lines(status, rows):
+    from difflib import unified_diff
+    from tools.eidos.preview import diff_lines
+
+    if status != "READY":
+        return status, [f"{row.path}  ·  {row.status}  ·  {row.details}" for row in rows]
+
+    lines = []
+    size = 0
+    for row in rows:
+        left = "/dev/null" if row.before is None else "a/" + row.path
+        right = "/dev/null" if row.after is None else "b/" + row.path
+        operation = "DELETE" if row.after is None else "CREATE" if row.before is None else "MODIFY"
+        lines.append(f"{operation} {row.path}")
+        changes = unified_diff(diff_lines(row.before), diff_lines(row.after), left, right)
+        for line in changes:
+            size += len(line)
+            if size > 250000 or len(lines) >= 5000:
+                return "Partial preview", lines + ["Preview truncated. Use CLI preview for the full diff."]
+            body = line.removesuffix("\n")
+            lines.append("".join(ch if ch.isprintable() or ch == "\t" else ascii(ch)[1:-1] for ch in body))
+            if not line.endswith("\n"):
+                lines.append(r"\ No newline at end of file")
+    return status, lines
+
+
 def execution_history(root, storage):
     journal_root = filesystem_path(storage / "update-backups")
     if not inspect_directory(journal_root):

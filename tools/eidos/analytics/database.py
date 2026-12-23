@@ -5,7 +5,10 @@ from pathlib import Path
 import sqlite3
 
 APPLICATION_ID = 1162437715
-SCHEMA_VERSION = 2
+DELIVERY_SCHEMA_VERSION = 2
+TASK_SCHEMA_VERSION = 3
+SCHEMA_VERSION = 4
+READABLE_SCHEMA_VERSIONS = (1, DELIVERY_SCHEMA_VERSION, TASK_SCHEMA_VERSION, SCHEMA_VERSION)
 
 
 def database_path(root):
@@ -34,9 +37,14 @@ def initialize(connection):
         if objects:
             raise ValueError("Unsupported analytics database or schema version.")
         execute_schema(connection, "schema.sql")
-    elif (app_id, version) != (APPLICATION_ID, 1):
+        version = 1
+    elif app_id != APPLICATION_ID or version not in READABLE_SCHEMA_VERSIONS:
         raise ValueError("Unsupported analytics database or schema version.")
-    execute_schema(connection, "delivery_schema.sql")
+    if version == 1:
+        execute_schema(connection, "delivery_schema.sql")
+    if version < TASK_SCHEMA_VERSION:
+        execute_schema(connection, "task_schema.sql")
+    execute_schema(connection, "history_schema.sql")
     connection.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
 
 
@@ -48,7 +56,7 @@ def analytics_reader(path):
         connection.execute("BEGIN")
         app_id = connection.execute("PRAGMA application_id").fetchone()[0]
         version = connection.execute("PRAGMA user_version").fetchone()[0]
-        if app_id != APPLICATION_ID or version not in (1, SCHEMA_VERSION):
+        if app_id != APPLICATION_ID or version not in READABLE_SCHEMA_VERSIONS:
             raise ValueError("Unsupported analytics database or schema version.")
         yield connection, version
 
@@ -63,3 +71,12 @@ def analytics_connection(root):
         connection.execute("BEGIN IMMEDIATE")
         initialize(connection)
         yield path, connection
+
+
+
+if __name__ == "__main__":
+    from ..repository import workspace_root
+
+    with analytics_connection(workspace_root()) as (path, connection):
+        version = connection.execute("PRAGMA user_version").fetchone()[0]
+    print(f"EIDOS Analytics schema {version} · {path}")

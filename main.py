@@ -440,6 +440,19 @@ if __name__ == "__main__" and sys.argv[1:] == ["--manual-tests"]:
         enter_fable()
         assert session["current_page"] == "journey"
         assert "aion_return_page" not in session
+        session.update({
+            "current_page": "aion",
+            "aion_return_page": "creative_studio",
+            "creative_selection": (1, 2),
+            "creative_active_workspace": "codex",
+            "creative_sidebar_drawer_closed": False,
+            "creative_return_page": "studio",
+        })
+        expected = session.copy()
+        expected.pop("aion_return_page")
+        expected["current_page"] = "creative_studio"
+        enter_fable()
+        assert session == expected
         print("TEST 2 PASSED")
 
         # --------------------------------------------------------

@@ -129,6 +129,10 @@ def rollback(root, directory, attempted):
 
 
 def report_delivery(root, directory, manifest, package, raw):
+    from .repository import portable_active
+    if portable_active(root):
+        print("Portable delivery: provider usage and legacy script comparison not measured.")
+        return
     try:
         from .analytics.metrics import record_delivery
 

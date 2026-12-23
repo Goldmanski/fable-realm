@@ -3,6 +3,7 @@ import argparse
 from pathlib import Path
 
 from . import __version__
+from .builder import build_package, snapshot_sources, write_new
 from .package import parse_package, read_package, read_package_bytes
 from .planner import plan
 from .preview import display_diff
@@ -62,6 +63,13 @@ def main():
     parser = argparse.ArgumentParser(description="EIDOS preflight and local analytics")
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("version", help="print the engine version")
+    snapshot = commands.add_parser("snapshot", help="record the current bytes of selected sources")
+    snapshot.add_argument("output", type=Path)
+    snapshot.add_argument("paths", nargs="*")
+    build = commands.add_parser("build", help="build a strict package from a draft and local snapshot")
+    build.add_argument("draft", type=Path)
+    build.add_argument("snapshot", type=Path)
+    build.add_argument("output", type=Path)
     check = commands.add_parser("check", help="validate a package without writing files")
     check.add_argument("package", type=Path)
     importer = commands.add_parser("import-codex", help="import metadata from a selected Codex session")
@@ -100,6 +108,19 @@ def main():
     print(f"Mode: {args.command.upper()}")
     try:
         root = workspace_root()
+        if args.command == "snapshot":
+            write_new(args.output, snapshot_sources(root, args.paths))
+            print(f"Snapshot written: {args.output}")
+            return 0
+        if args.command == "build":
+            if not args.output.name.endswith(".eidos.json"):
+                raise ValueError("Select an output name ending in .eidos.json.")
+            draft, _ = read_package_bytes(args.draft)
+            snapshot, _ = read_package_bytes(args.snapshot)
+            write_new(args.output, build_package(root, draft, snapshot))
+            print(f"Package written: {args.output}")
+            print("RESULT: READY")
+            return 0
         if args.command == "history":
             return list_history(root)
         if args.command == "show":

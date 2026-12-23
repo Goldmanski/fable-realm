@@ -152,13 +152,15 @@ def issue_unused_code(issued_codes):
     return challenge
 
 
-def renewal_key_pressed():
+def renewal_key_pressed(*, open_eidos=None):
     if not msvcrt.kbhit():
         return False
     key = msvcrt.getwch()
     if key in ("\x00", "\xe0"):
         msvcrt.getwch()
         return False
+    if key.lower() == "e" and open_eidos is not None:
+        open_eidos()
     return key.lower() == "n"
 
 
@@ -166,12 +168,31 @@ def renewal_console_available():
     return sys.stdin.isatty() and sys.stdout.isatty()
 
 
-def wait_for_server(server, issued_codes):
-    if server.stdin is None or not renewal_console_available():
+def launch_eidos(root):
+    from src.fable_realm.ui.eidos_desktop import open_desktop
+
+    return open_desktop(root)
+
+
+def wait_for_server(server, issued_codes, root):
+    if not renewal_console_available():
         return server.wait()
-    print("Press N in this terminal for a new DEV code. Press Ctrl+C to stop the server.", flush=True)
+    print("Press E to open EIDOS ENGINE. Press Ctrl+C to stop THE AION.", flush=True)
+    if server.stdin is not None:
+        print("Press N for a new DEV code.", flush=True)
+    eidos = None
+
+    def open_eidos():
+        nonlocal eidos
+        if eidos is None or eidos.poll() is not None:
+            try:
+                eidos = launch_eidos(root)
+            except (ImportError, OSError, RuntimeError) as error:
+                print(f"EIDOS ENGINE could not start: {error}", file=sys.stderr, flush=True)
+
     while server.poll() is None:
-        if renewal_key_pressed():
+        renew = renewal_key_pressed(open_eidos=open_eidos)
+        if renew and server.stdin is not None:
             challenge = issue_unused_code(issued_codes)
             send_authorization_code(server.stdin, challenge)
             show_authorization_code(challenge[0])
@@ -223,7 +244,7 @@ def launch(root, account_id, port=PORT):
                 show_authorization_code(challenge[0])
                 del challenge
             webbrowser.open(browser_url)
-            return wait_for_server(server, issued_codes)
+            return wait_for_server(server, issued_codes, root)
         except KeyboardInterrupt:
             return 0
         finally:
@@ -257,11 +278,18 @@ def configure_owner(root, profile, *, replace=False):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     actions = parser.add_mutually_exclusive_group()
+    actions.add_argument("--eidos", action="store_true", help="open EIDOS ENGINE without starting THE AION")
     actions.add_argument("--setup", action="store_true", help="pair once or repair the Desktop shortcut")
     actions.add_argument("--replace-owner", action="store_true", help="replace the saved account explicitly")
     args = parser.parse_args()
     if os.name != "nt":
         raise RuntimeError("This launcher is for Windows.")
+    if args.eidos:
+        try:
+            launch_eidos(ROOT)
+        except ImportError as error:
+            raise RuntimeError("Install the EIDOS desktop package first.") from error
+        return 0
     profile = profile_path(ROOT)
     if args.setup or args.replace_owner:
         configure_owner(ROOT, profile, replace=args.replace_owner)

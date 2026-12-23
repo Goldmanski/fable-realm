@@ -1,10 +1,11 @@
 """Show read-only local EIDOS measurements in TARS DEV."""
 
-from datetime import datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 
 import streamlit as st
 
 from ..infrastructure import eidos_analytics_reader as reader
+from ..infrastructure import eidos_history_dashboard as dashboard
 from ..infrastructure import eidos_reader as workspace
 
 
@@ -12,8 +13,22 @@ def display(value):
     return "N/A" if value is None else str(value)
 
 
+PERIODS = {"Today": 1, "3 days": 3, "7 days": 7, "30 days": 30, "Custom": None}
+
+
+def period_controls(today):
+    period = st.radio("Period", tuple(PERIODS), index=2, horizontal=True, key="tars_eidos_analytics_period")
+    days = PERIODS[period]
+    if days is not None:
+        return today - timedelta(days=days - 1), today
+    left, right = st.columns(2)
+    start = left.date_input("From", value=today - timedelta(days=6), key="tars_eidos_history_from")
+    end = right.date_input("Through", value=today, key="tars_eidos_history_through")
+    return start, end
+
+
 def render_eidos_analytics():
-    st.caption("Local SQLite · Read only · UTC")
+    st.caption("Local SQLite · Read only · Local calendar days")
     if workspace.ENGINE_VERSION is None or reader.analytics_reader is None:
         st.info("EIDOS analytics is unavailable in this installation.")
         return
@@ -23,19 +38,14 @@ def render_eidos_analytics():
         st.warning("The EIDOS workspace is unavailable.")
         return
 
-    start, end = st.columns(2)
-    lower = start.date_input("From (inclusive)", value=None, key="tars_eidos_analytics_from")
-    upper = end.date_input("Until (exclusive)", value=None, key="tars_eidos_analytics_until")
-    if lower is not None and upper is not None and lower >= upper:
-        st.warning("The start date must precede the end date.")
+    start, end = period_controls(date.today())
+    if start > end or end == date.max:
+        st.warning("Choose a valid date range.")
         return
+    st.caption(f"{start.isoformat()} through {end.isoformat()} · Both dates included")
 
     try:
-        snapshot = reader.read_analytics(
-            root,
-            lower.isoformat() if lower is not None else None,
-            upper.isoformat() if upper is not None else None,
-        )
+        snapshot = dashboard.read_dashboard(root, start, end)
     except reader.READ_ERRORS:
         st.warning("The local analytics database is unreadable or has an unsupported schema.")
         return
@@ -43,9 +53,65 @@ def render_eidos_analytics():
         st.info("No local EIDOS analytics database was found. Data appears after importing Codex metadata or recording an EIDOS delivery.")
         return
 
-    render_deliveries(snapshot)
+    render_coverage(snapshot)
+    render_estimates(snapshot)
     render_tokens(snapshot.tokens)
-    render_limits(snapshot.limits)
+    render_reported_usage(snapshot.reported)
+    with st.expander("Delivery byte measurements"):
+        render_deliveries(snapshot)
+    with st.expander("Latest imported Codex limits"):
+        render_limits(snapshot.limits)
+
+
+def render_coverage(snapshot):
+    st.subheader("Records and coverage")
+    samples = sum(row[1] for row in snapshot.tokens)
+    samples_with_total = sum(row[2] for row in snapshot.tokens)
+    delivered = sum(row[2] for row in snapshot.deliveries or [])
+    estimated = sum(row[2] for row in snapshot.estimates or [])
+    columns = st.columns(2)
+    columns[0].metric("Database rows", f"{sum(row[1] for row in snapshot.records):,}")
+    columns[1].metric("Project rows in period", f"{sum(row[2] for row in snapshot.records):,}")
+    st.caption(f"Codex totals available for {samples_with_total:,} of {samples:,} samples.")
+    if snapshot.deliveries is not None:
+        st.caption(f"Token estimates available for {estimated:,} of {delivered:,} deliveries.")
+    with st.expander("Records by table"):
+        st.dataframe([
+            {"Table": label, "All database rows": total, "Project rows in period": selected}
+            for label, total, selected in snapshot.records
+        ], hide_index=True)
+
+
+def render_estimates(snapshot):
+    st.subheader("Estimated delivery savings")
+    if not snapshot.estimates:
+        st.info("No comparable delivery token estimates for this period.")
+        return
+    st.caption("Tokenized archived EIDOS packages and simulated Python scripts. Kept separate from reported model usage.")
+    rows = []
+    for method, tokenizer, count, baseline, package in snapshot.estimates:
+        saved = baseline - package
+        rows.append({
+            "Method": method, "Tokenizer": tokenizer, "Pairs": count,
+            "Script tokens": baseline, "Package tokens": package, "Estimated tokens saved": saved,
+            "Reduction": f"{saved / baseline:.2%}" if baseline else "N/A",
+        })
+    if len(rows) == 1:
+        st.metric("Estimated tokens saved", f"{rows[0]['Estimated tokens saved']:,}")
+    st.dataframe(rows, hide_index=True)
+
+
+def render_reported_usage(reported):
+    st.subheader("Reported EIDOS task usage")
+    if reported is None:
+        st.info("Task measurements are unavailable in this database schema.")
+        return
+    invocations, totals, input_tokens, output_tokens, total_tokens = reported
+    st.caption(f"Reported totals available for {totals:,} of {invocations:,} task invocations in this period.")
+    if input_tokens is None and output_tokens is None and total_tokens is None:
+        st.info("No provider-reported token counts for these invocations.")
+        return
+    st.dataframe([{"Input": input_tokens, "Output": output_tokens, "Total": total_tokens}], hide_index=True)
 
 
 def render_deliveries(snapshot):

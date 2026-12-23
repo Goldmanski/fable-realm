@@ -53,6 +53,52 @@ def workspace_root(start=None):
     return root
 
 
+from contextlib import contextmanager
+from contextvars import ContextVar
+
+# Additional projects are available only inside the locally selected workbench
+# scope, never to the existing HTTP server or ordinary Fable Realm CLI.
+_portable = ContextVar("eidos_portable_scope", default=None)
+
+
+def portable_path(relative):
+    if not isinstance(relative, str) or not relative or len(relative) > 240:
+        raise ValueError("Invalid source path.")
+    parts = relative.split("/")
+    blocked = ("secret", "credential", "password", "token", "api_key", "private_key")
+    if any(not SEGMENT.fullmatch(part) or part.endswith(".")
+           or PureWindowsPath(part).is_reserved()
+           or any(word in part.casefold() for word in blocked)
+           or Path(part).stem.casefold() in {"venv", "env", "node_modules", "__pycache__", "auth", "tools"}
+           for part in parts):
+        raise ValueError("Excluded portable source.")
+    if relative.casefold().startswith("tests/eidos/"):
+        raise ValueError("Engine tests are protected.")
+    if Path(relative).suffix.casefold() not in {".py", ".md", ".txt", ".json", ".html", ".css", ".js", ".sql"}:
+        raise ValueError("Unsupported portable file type.")
+    return relative
+
+
+def portable_active(root):
+    scope = _portable.get()
+    return scope is not None and Path(root) == scope[0]
+
+
+@contextmanager
+def portable_scope(root, paths):
+    root = Path(root)
+    if not root.is_absolute():
+        raise ValueError("Expected an absolute project root.")
+    paths = frozenset(portable_path(path) for path in paths)
+    if not 1 <= len(paths) <= 32:
+        raise ValueError("Select 1–32 project files.")
+    token = _portable.set((root, paths))
+    try:
+        yield
+    finally:
+        _portable.reset(token)
+
+
 def qualify(root, relative):
     parts = relative.split("/")
     for part in parts:
@@ -65,7 +111,11 @@ def qualify(root, relative):
             or name in {"venv", "env", "node_modules", "__pycache__", "credentials", "auth.toml"}
         ):
             raise ValueError("Target contains an excluded path segment.")
-    if relative not in ROOT_FILES and (
+    scope = _portable.get()
+    if scope is not None:
+        if Path(root) != scope[0] or relative not in scope[1]:
+            raise ValueError("Target outside selected portable sources.")
+    elif relative not in ROOT_FILES and (
         not relative.startswith(SOURCE_ROOTS)
         or Path(relative).suffix not in EXTENSIONS
         or relative.startswith("tests/eidos/") and not relative.startswith("tests/eidos/fixtures/")

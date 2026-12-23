@@ -1,16 +1,33 @@
-# THE AION 11 · EIDOS ANALYTICS
+# THE AION 13G · EIDOS ANALYTICS
 
-W TARS → DEV wybierz **EIDOS ANALYTICS**. Panel otwiera istniejącą lokalną bazę SQLite w trybie odczytu. Daty **From** i **Until** ograniczają pomiary dostaw i tokeny w UTC. Początek wchodzi do przedziału, koniec jest wyłączony. Puste pole pozostawia daną granicę otwartą.
+W TARS → DEV wybierz **EIDOS ANALYTICS**. Panel odczytuje bazę SQLite
+w jednym spójnym odczycie. Zmiana filtra przechodzi przez istniejącą
+autoryzację dialogu DEV.
 
-| Widok | Źródło i interpretacja |
+Filtr obejmuje **Today**, **3 days**, **7 days**, **30 days** i **Custom**.
+Pierwsze cztery warianty obejmują dzisiejszy dzień według strefy systemowej.
+W zakresie własnym obie daty wchodzą do zakresu. Daty lokalne są zamieniane
+na granice UTC przed odczytem bazy. EIDOS pokazuje faktyczne daty użyte
+w danym odczycie.
+
+| Widok | Źródło i znaczenie |
 |---|---|
-| Delivery measurements | Dostawy dla identyfikatora bieżącego katalogu roboczego. Rozmiary JSON i symulowanego skryptu są grupowane według kategorii i metody. Różnica może być ujemna. Procent to różnica sum podzielona przez sumę rozmiarów skryptu. Historia wycofań opisuje stan wykonania i zachowuje pierwotny pomiar rozmiaru. |
-| Codex tokens by model | Sumy dostępnych liczników z importu JSONL. Liczba próbek, liczba próbek z sumą, luki, resety i data ostatniej próbki pokazują pokrycie danych. Zero jest pomiarem. N/A oznacza brak pomiaru lub modelu. Zużycie cache i reasoning widnieje osobno. |
-| Observed Codex limits | Najnowsza zapisana obserwacja dla każdej pary limitu i slotu z całej historii importu. Wiersze mają datę próbki i datę resetu z tej próbki. Po upłynięciu odnotowanego resetu panel oznacza tę informację i zachowuje wartość historyczną. Brakująca wartość pozostaje N/A. |
+| Records and coverage | Łączna liczba wierszy w całej bazie i liczba wierszy bieżącego projektu w okresie. Rozwinięcie pokazuje rozbicie na tabele. Osobne liczniki pokazują próbki Codexa z sumą i dostawy z estymacją. |
+| Estimated delivery savings | Porównanie już zapisanych estymacji 13E. Różnica wynika z sumy tokenów symulowanych skryptów i pakietów. Każda metoda oraz tokenizer mają osobny wiersz. |
+| Codex tokens by model | Sumy dostępnych liczników z importu JSONL. Próbki, luki, resety i najnowsza próbka informują o pokryciu. Cache i rozumowanie pozostają widoczne osobno. |
+| Reported EIDOS task usage | Dostępne liczniki raportowane dla wywołań rozpoczętych w danym okresie. Dla każdego wywołania panel bierze ostatni raport z tego okresu. Pokrycie pokazuje wywołania z zapisaną sumą. |
+| Delivery byte measurements | Porównanie bajtów według kategorii i metody oraz stan historii wycofań. |
+| Latest imported Codex limits | Najnowsza obserwacja każdej pary limitu i slotu z całej zaimportowanej historii. Sekcja podaje datę obserwacji i datę resetu z próbki. |
 
-Stary schemat SQLite v1 zawiera tokeny i limity. Panel nie migruje bazy. Sekcja dostaw jest wtedy niedostępna. Brak bazy, pusty okres i błędny format bazy mają osobne komunikaty. Panel korzysta z zakresu projektu istniejącego importera. Tokeny i limity wiąże z zapisaną nazwą katalogu projektu. Wspólna lokalna baza może więc grupować importy różnych katalogów o tej samej nazwie. Dostawy mają ścisły identyfikator ścieżki repozytorium.
+Raport Codexa i raport zużycia zadań mają osobne sumy, ponieważ mogą
+opisywać te same operacje z różnych źródeł. Poziom pokrycia jest liczony
+w ramach każdej kategorii. Zera pozostają zerami, a brakujące pomiary są
+oznaczone jako brak danych. Starsze schematy pokazują dostępne sekcje
+bez migracji bazy.
 
-Źródłem limitów w tym panelu są próbki zapisane przez `import-codex`. Odczyt App Server z `codex-status` jest osobnym torem obserwacji. Panel nie przelicza bajtów na tokeny, nie odświeża limitu konta i nie prognozuje czasu pracy.
+Tokeny i limity Codexa są przypisane po nazwie katalogu zapisanej przez
+importer. Dostawy, zadania i pomiary wywołań mają identyfikator ścieżki
+repozytorium.
 
 ## Próby izolowane
 
@@ -18,5 +35,3 @@ Stary schemat SQLite v1 zawiera tokeny i limity. Panel nie migruje bazy. Sekcja 
 python -B -m unittest discover -s tests -p test_eidos_analytics_panel.py -v
 python -B -m unittest discover -s tests -p test_developer_access.py -v
 ~~~
-
-Próby pokrywają sumy według modelu, kategorię i metodę dostawy, granice UTC, ostatnią obserwację limitu, wykluczenie obcych wpisów, zero, częściowy rekord, pustą i brakującą bazę oraz zgodność ze schematem v1. Odczyty porównują bajty i czasy modyfikacji plików.

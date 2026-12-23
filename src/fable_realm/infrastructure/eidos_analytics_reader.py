@@ -4,7 +4,7 @@ from dataclasses import dataclass
 import sqlite3
 
 try:
-    from tools.eidos.analytics.database import SCHEMA_VERSION, analytics_reader, database_path
+    from tools.eidos.analytics.database import DELIVERY_SCHEMA_VERSION, analytics_reader, database_path
     from tools.eidos.analytics.reports import delivery_summary, token_rows
 except ImportError:
     analytics_reader = None
@@ -60,6 +60,6 @@ def read_analytics(root, lower, upper):
         limits = latest_limits(connection, root.name)
         deliveries = None
         history_available = True
-        if version == SCHEMA_VERSION:
+        if version >= DELIVERY_SCHEMA_VERSION:
             deliveries, history_available = delivery_summary(connection, root, "category", lower, upper)
     return AnalyticsSnapshot(version, deliveries, history_available, tokens, limits)

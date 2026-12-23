@@ -154,7 +154,14 @@ def record_tokens(connection, session, offset, timestamp, payload, active, tier,
 
 
 def record_turn(connection, session, active, event_type, payload, timestamp):
-    turn = identifier(payload.get("turn_id"))
+    raw_id = payload.get("turn_id")
+    try:
+        turn = identifier(raw_id)
+    except ValueError:
+        # Some Codex contexts use opaque, session-scoped identifiers instead of UUIDs.
+        turn = label(raw_id)
+        if turn is None:
+            raise
     if event_type == "task_started":
         connection.execute(
             """INSERT INTO ai_turns(session_id, turn_id, started_at, status)
@@ -232,25 +239,51 @@ def collect(connection, stream, session, meta, header, workflow, project):
     return count, partial
 
 
+def session_header(stream):
+    header = read_line(stream)
+    if not header.endswith(b"\n"):
+        raise ValueError("Expected complete Codex session metadata on the first line.")
+    event = decode(header, 0)
+    if event.get("type") != "session_meta":
+        raise ValueError("Expected Codex session metadata on the first line.")
+    meta = mapping(event.get("payload"))
+    session = identifier(meta.get("id"))
+    timestamp = observed_at(meta.get("timestamp") or event.get("timestamp"))
+    cwd = meta.get("cwd")
+    if not isinstance(cwd, str) or not Path(cwd).is_absolute():
+        raise ValueError("Invalid Codex workspace path.")
+    return header, session, {**meta, "timestamp": timestamp}, Path(cwd).resolve()
+
+
 def import_session(root, source, workflow):
+    """Import one session. Workflow None preserves known labels or records an unknown label."""
     if source.suffix.lower() != ".jsonl" or not source.is_file():
         raise ValueError("Select one regular Codex session JSONL file.")
     with source.open("rb") as stream:
-        header = read_line(stream)
-        if not header.endswith(b"\n"):
-            raise ValueError("Expected complete Codex session metadata on the first line.")
-        event = decode(header, 0)
-        meta = mapping(event.get("payload"))
-        if event.get("type") != "session_meta":
-            raise ValueError("Expected Codex session metadata on the first line.")
-        session = identifier(meta.get("id"))
-        cwd = meta.get("cwd")
-        if not isinstance(cwd, str) or Path(cwd).resolve() != root:
+        header, session, meta, cwd = session_header(stream)
+        if cwd != root:
             raise ValueError("The selected session belongs to a different workspace.")
-        timestamp = meta.get("timestamp") or event.get("timestamp")
-        observed_at(timestamp)
         with analytics_connection(root) as (db_path, connection):
-            count, partial = collect(connection, stream, session, {**meta, "timestamp": timestamp}, header, workflow, root.name)
+            saved = connection.execute(
+                "SELECT project, workflow FROM ai_sessions WHERE session_id=?", (session,)
+            ).fetchone()
+            if saved is not None and saved["project"] != root.name:
+                raise ValueError("Session already belongs to a different project.")
+            unknown = connection.execute(
+                "SELECT 1 FROM analytics_unclassified_sessions WHERE session_id=?", (session,)
+            ).fetchone() is not None
+            if workflow is None:
+                # The original schema only accepts legacy/eidos. The marker overrides this
+                # storage label for historical sessions with no verified classification.
+                storage_workflow = saved["workflow"] if saved is not None else "legacy"
+            else:
+                storage_workflow = workflow
+                if unknown:
+                    connection.execute("UPDATE ai_sessions SET workflow=? WHERE session_id=?", (workflow, session))
+                    connection.execute("DELETE FROM analytics_unclassified_sessions WHERE session_id=?", (session,))
+            count, partial = collect(connection, stream, session, meta, header, storage_workflow, root.name)
+            if workflow is None and saved is None:
+                connection.execute("INSERT INTO analytics_unclassified_sessions VALUES (?)", (session,))
             summary = connection.execute(
                 """SELECT COUNT(*), SUM(total_tokens), COUNT(total_tokens)
                    FROM token_samples WHERE session_id=?""", (session,),

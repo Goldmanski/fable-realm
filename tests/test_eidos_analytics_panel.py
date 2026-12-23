@@ -1,7 +1,7 @@
 """Verify the developer analytics reader and presentation using isolated SQLite data."""
 
 from contextlib import closing
-from datetime import datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 import sqlite3
 import tempfile
@@ -10,6 +10,8 @@ from unittest.mock import patch
 
 from tools.eidos.analytics.database import analytics_connection, analytics_reader, execute_schema
 from tools.eidos.history import repository_key
+from tools.eidos.analytics.task_store import record_invocation, record_task, record_token_measurement
+from src.fable_realm.infrastructure import eidos_history_dashboard as dashboard
 from src.fable_realm.infrastructure import eidos_analytics_reader as reader
 from src.fable_realm.ui import coauthor_eidos_analytics as panel
 
@@ -43,7 +45,7 @@ class AnalyticsPanelTest(TestCase):
         snapshot = reader.read_analytics(self.root, None, None)
         self.assertEqual((snapshot.deliveries, snapshot.tokens, snapshot.limits), ([], [], []))
         with analytics_reader(self.path) as (connection, version):
-            self.assertEqual(version, 2)
+            self.assertEqual(version, 4)
             with self.assertRaisesRegex(sqlite3.OperationalError, "readonly"):
                 connection.execute("DELETE FROM usage_snapshots")
         self.assertEqual(self.snapshot(), before)
@@ -103,6 +105,78 @@ class AnalyticsPanelTest(TestCase):
             self.assertEqual(dataframe.call_args.args[0][0]["Total"], "N/A")
             panel.render_limits([("codex", "primary", "plus", 300, None, THIRD, None)])
             self.assertEqual(dataframe.call_args.args[0][0]["Used when observed (%)"], "N/A")
+
+    def test_dashboard_scopes_estimates_reported_usage_and_inventory(self):
+        day = date.fromisoformat(DAY)
+        with analytics_connection(self.root) as (_, db):
+            self.seed_sessions(db)
+            self.seed_deliveries(db)
+            db.execute("UPDATE delivery_metrics SET baseline_tokens=100,package_tokens=40,tokenizer='test' WHERE run_id='one'")
+            db.execute("UPDATE delivery_metrics SET baseline_tokens=400,package_tokens=100,tokenizer='test' WHERE run_id='later'")
+            db.execute("UPDATE delivery_metrics SET baseline_tokens=800,package_tokens=1,tokenizer='test' WHERE run_id='foreign'")
+            scope = dict(workspace_id=repository_key(self.root), task_id="test-task")
+            at = datetime.fromisoformat(FIRST)
+            record_task(db, **scope, started_at=at)
+            record_invocation(db, **scope, source="chat", source_id="reply", started_at=at)
+            for identity, provenance, total in (("estimate", "estimated", 700), ("observed", "reported", 12)):
+                record_token_measurement(db, workspace_id=scope["workspace_id"], source="adapter", source_id=identity,
+                                         invocation_source="chat", invocation_id="reply", captured_at=at,
+                                         provenance=provenance, method="test", total_tokens=total)
+        before = self.snapshot()
+        result = dashboard.read_dashboard(self.root, day, day, zone=timezone.utc)
+        counts = {name: (total, selected) for name, total, selected in result.records}
+        self.assertEqual(counts["Delivery measurements"], (4, 2))
+        self.assertEqual(counts["Codex token samples"], (7, 5))
+        self.assertEqual(counts["Invocation token observations"], (2, 2))
+        self.assertEqual(result.estimates, [("legacy-template-v1", "test", 1, 100, 40)])
+        self.assertEqual(result.reported, (1, 1, None, None, 12))
+        self.assertEqual(sum(row[7] or 0 for row in result.tokens), 76)
+        self.assertEqual(self.snapshot(), before)
+
+    def test_local_day_includes_subsecond_before_end_but_excludes_midnight(self):
+        day = date.fromisoformat(DAY)
+        zone = timezone(timedelta(hours=1))
+        self.assertEqual(dashboard.local_day_bounds(day, day, zone),
+                         ("2026-12-19T23:00:00", "2026-12-20T23:00:00"))
+        with analytics_connection(self.root) as (_, db):
+            self.seed_sessions(db)
+            db.executemany(
+                """INSERT INTO token_samples(session_id,source_offset,captured_at,model,quality,total_tokens)
+                   VALUES ('current',?,?, 'boundary','observed',?)""",
+                [(7, "2026-12-19T23:00:00+00:00", 1), (8, "2026-12-20T22:59:59.999999+00:00", 2),
+                 (9, "2026-12-20T23:00:00+00:00", 100)],
+            )
+        snapshot = dashboard.read_dashboard(self.root, day, day, zone=zone)
+        row = next(item for item in snapshot.tokens if item[0] == "boundary")
+        self.assertEqual((row[1], row[7]), (2, 3))
+
+    def test_filter_interactions_in_streamlit(self):
+        from streamlit.testing.v1 import AppTest
+
+        with analytics_connection(self.root) as (_, db):
+            self.seed_sessions(db)
+            self.seed_deliveries(db)
+        app = AppTest.from_string(
+            "from src.fable_realm.ui.coauthor_eidos_analytics import render_eidos_analytics\n"
+            "render_eidos_analytics()"
+        )
+        with patch.object(panel.workspace, "workspace_root", return_value=self.root):
+            app.run()
+            self.assertFalse(app.exception)
+            self.assertEqual(app.radio[0].options, ["Today", "3 days", "7 days", "30 days", "Custom"])
+            for period in ("Today", "3 days", "7 days", "30 days"):
+                app.radio[0].set_value(period).run()
+                self.assertFalse(app.exception)
+                self.assertEqual(len(app.date_input), 0)
+            app.radio[0].set_value("Custom").run()
+            app.date_input[0].set_value(date.fromisoformat(DAY))
+            app.date_input[1].set_value(date.fromisoformat(DAY))
+            app.run()
+            self.assertFalse(app.exception)
+            self.assertTrue(any("Both dates included" in item.value for item in app.caption))
+            app.date_input[0].set_value(date.fromisoformat(NEXT_DAY)).run()
+            self.assertEqual(app.warning[0].value, "Choose a valid date range.")
+            self.assertFalse(app.metric)
 
     def snapshot(self):
         return {
