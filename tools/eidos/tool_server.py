@@ -214,6 +214,43 @@ class Tools:
             raise LookupError("Kontekst wygasł. Przygotuj ZIP ponownie.")
         return snapshot
 
+    def handoff_context(self, request):
+        from .analytics.activity import authorize_handoff
+        from .project_index import allowed_path
+
+        exact_fields(request, {"task_id", "context_id", "source", "target", "accept"})
+        if not isinstance(request["accept"], bool):
+            raise ValueError("Invalid handoff confirmation.")
+        task, context_id, source, target = (valid_text(request[key]) for key in
+                                              ("task_id", "context_id", "source", "target"))
+        raw_snapshot = self.context_snapshot(context_id)
+        self.verify_saved_snapshot(raw_snapshot)
+        snapshot = decode_document(raw_snapshot)
+        selected = {}
+        total = 0
+        # The destination may be Claude: preserve its existing JSON conversion limit.
+        for relative, expected in snapshot["sources"].items():
+            if not allowed_path(relative):
+                raise ValueError("Source is outside the permitted project scope for handoff.")
+            raw = read_current(qualify(self.root, relative))
+            if raw is None or digest(raw) != expected:
+                raise ValueError(f"{relative!r}: Source differs from the trusted snapshot.")
+            total += len(raw)
+            if total > 750_000:
+                raise ValueError("Handoff exceeds the 750000 byte source limit.")
+            raw.decode("utf-8")
+            selected[relative] = raw
+        archive = BytesIO()
+        with ZipFile(archive, "w", ZIP_DEFLATED) as output:
+            for relative, raw in selected.items():
+                output.writestr(relative, raw)
+        encoded = base64.b64encode(archive.getvalue()).decode("ascii")
+        if len(encoded) > 1_500_000:
+            raise ValueError("Handoff archive exceeds the transfer limit.")
+        authorize_handoff(self.root, task, context_id, source, target, request["accept"])
+        return {"context_id": context_id, "snapshot": snapshot, "archive_sources": list(selected),
+                "archive_source_bytes": total, "zip_base64": encoded}
+
     def supplement(self, request):
         if not self.project_context:
             raise ValueError("Uruchom serwer z opcją --project-context.")
@@ -397,7 +434,7 @@ class RequestHandler(BaseHTTPRequestHandler):
                 raise ValueError("Incomplete request.")
             if self.path not in (
                 "/v1/context", "/v1/build", "/v1/preview", "/v1/profiles", "/v1/suggest", "/v1/search",
-                "/v1/supplement", "/v1/supplement-context", "/v1/analytics-event", "/v1/analytics-task",
+                "/v1/supplement", "/v1/supplement-context", "/v1/handoff-context", "/v1/analytics-event", "/v1/analytics-task",
             ):
                 self.error_json(404, "Unknown endpoint.")
                 return
@@ -422,6 +459,7 @@ class RequestHandler(BaseHTTPRequestHandler):
                     "/v1/search": self.server.tools.search,
                     "/v1/supplement": self.server.tools.supplement,
                     "/v1/supplement-context": self.server.tools.supplement_context,
+                    "/v1/handoff-context": self.server.tools.handoff_context,
                 }
                 handler = handlers[self.path]
                 payload = json.dumps(handler(request)).encode("utf-8")

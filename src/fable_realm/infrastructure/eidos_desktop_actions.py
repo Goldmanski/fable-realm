@@ -11,6 +11,7 @@ from tools.eidos.repository import workspace_root
 from tools.eidos.transaction import apply_package
 from . import eidos_reader as reader
 from .eidos_quality import quality_report
+from .eidos_runtime import STANDALONE, legacy_project
 
 
 def review(root, action, target):
@@ -50,9 +51,17 @@ def execute(root, action, target, expected):
 
 if __name__ == "__main__":
     try:
-        if len(sys.argv) != 4:
-            raise ValueError("Expected operation, target and preview fingerprint.")
-        raise SystemExit(execute(workspace_root(), *sys.argv[1:]))
+        args = sys.argv[1:]
+        if len(args) == 5 and args[0] == "--workspace":
+            root = workspace_root(Path(args[1]))
+            if STANDALONE and not legacy_project(root):
+                raise ValueError("Ordinary v1 packages require the legacy project layout.")
+            args = args[2:]
+        elif len(args) == 3 and not STANDALONE:
+            root = workspace_root()
+        else:
+            raise ValueError("Expected workspace, operation, target and preview fingerprint.")
+        raise SystemExit(execute(root, *args))
     except (OSError, ValueError, RecursionError, RuntimeError) as error:
         print(f"Stopped: {error}")
         raise SystemExit(1)

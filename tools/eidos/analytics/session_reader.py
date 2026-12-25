@@ -6,6 +6,7 @@ from pathlib import Path
 import re
 from uuid import UUID
 
+from ..history import repository_key
 from .database import analytics_connection
 
 MAX_LINE = 16 * 1024 * 1024
@@ -264,6 +265,12 @@ def import_session(root, source, workflow):
         if cwd != root:
             raise ValueError("The selected session belongs to a different workspace.")
         with analytics_connection(root) as (db_path, connection):
+            workspace = repository_key(root)
+            linked = connection.execute(
+                "SELECT workspace_id FROM analytics_codex_workspaces WHERE session_id=?", (session,),
+            ).fetchone()
+            if linked is not None and linked[0] != workspace:
+                raise ValueError("Session already belongs to a different verified workspace.")
             saved = connection.execute(
                 "SELECT project, workflow FROM ai_sessions WHERE session_id=?", (session,)
             ).fetchone()
@@ -282,6 +289,10 @@ def import_session(root, source, workflow):
                     connection.execute("UPDATE ai_sessions SET workflow=? WHERE session_id=?", (workflow, session))
                     connection.execute("DELETE FROM analytics_unclassified_sessions WHERE session_id=?", (session,))
             count, partial = collect(connection, stream, session, meta, header, storage_workflow, root.name)
+            # The original JSONL header was checked against root and collect verified
+            # the saved resume anchor. Only an explicit import can link a legacy row.
+            if linked is None:
+                connection.execute("INSERT INTO analytics_codex_workspaces VALUES (?, ?)", (session, workspace))
             if workflow is None and saved is None:
                 connection.execute("INSERT INTO analytics_unclassified_sessions VALUES (?)", (session,))
             summary = connection.execute(

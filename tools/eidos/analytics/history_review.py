@@ -8,7 +8,8 @@ import sqlite3
 
 from .baseline import METHOD
 from .delivery_archive import DeliveryArchives, delivery_records
-from .database import DELIVERY_SCHEMA_VERSION, SCHEMA_VERSION, analytics_reader, database_path
+from .database import (DELIVERY_SCHEMA_VERSION, HISTORY_SCHEMA_VERSION, analytics_reader,
+                       database_path, codex_scope, unverified_codex_sessions)
 from .reports import count, print_tokens, token_rows
 from .session_reader import import_session, session_header
 from ..history import repository_key
@@ -68,12 +69,12 @@ def periods(connection, root, version, today):
     for label, days in (("Today", 1), ("3 days", 3), ("7 days", 7), ("30 days", 30)):
         start = local_day_start(today - timedelta(days=days - 1))
         samples, covered, gaps, resets, tokens = connection.execute(
-            """SELECT COUNT(*), COUNT(total_tokens),
+            f"""SELECT COUNT(*), COUNT(total_tokens),
                       COUNT(CASE WHEN quality='coverage_gap' THEN 1 END),
                       COUNT(CASE WHEN quality='counter_reset' THEN 1 END), SUM(total_tokens)
-               FROM token_samples JOIN ai_sessions USING(session_id)
-               WHERE project=? AND julianday(captured_at)>=julianday(?) AND julianday(captured_at)<julianday(?)""",
-            (root.name, start, end),
+               FROM token_samples JOIN ai_sessions s USING(session_id)
+               WHERE {codex_scope(connection)}=? AND julianday(captured_at)>=julianday(?) AND julianday(captured_at)<julianday(?)""",
+            (repo, start, end),
         ).fetchone()
         deliveries, saved = (None, None)
         if version >= DELIVERY_SCHEMA_VERSION:
@@ -113,14 +114,17 @@ def show_history(root, path, verify):
         return
     with analytics_reader(path) as (connection, version):
         print(f"Analytics schema {version}")
-        if version >= SCHEMA_VERSION:
+        print("Same-name legacy sessions excluded (unverified workspace):",
+              unverified_codex_sessions(connection, root.name))
+        if version >= HISTORY_SCHEMA_VERSION:
             print("Sessions without a verified workflow:",
                   connection.execute(
-                      """SELECT COUNT(*) FROM analytics_unclassified_sessions
-                         JOIN ai_sessions USING(session_id) WHERE project=?""", (root.name,),
+                      f"""SELECT COUNT(*) FROM analytics_unclassified_sessions
+                         JOIN ai_sessions s USING(session_id) WHERE {codex_scope(connection)}=?""",
+                      (repository_key(root),),
                   ).fetchone()[0])
         periods(connection, root, version, date.today())
-        print_tokens(token_rows(connection, root.name, "model", None, None), "model")
+        print_tokens(token_rows(connection, repository_key(root), "model", None, None), "model")
         if verify and version >= DELIVERY_SCHEMA_VERSION:
             verified, total = verify_deliveries(connection, root)
             print(f"Reproducible archived package/script pairs: {verified}/{total}")

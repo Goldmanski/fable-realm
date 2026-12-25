@@ -53,6 +53,9 @@ def render_eidos_analytics():
         st.info("No local EIDOS analytics database was found. Data appears after importing Codex metadata or recording an EIDOS delivery.")
         return
 
+    if snapshot.unverified_codex:
+        st.info(f"{snapshot.unverified_codex:,} same-name legacy Codex sessions were excluded. "
+                "Reimport the original JSONL to verify their workspace.")
     render_coverage(snapshot)
     render_estimates(snapshot)
     render_tokens(snapshot.tokens)

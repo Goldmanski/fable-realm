@@ -212,7 +212,7 @@ class ApplyTests(unittest.TestCase):
         finally:
             connection.close()
         self.cli("apply", "APPLIED")
-        self.assertEqual(self.read_metrics("PRAGMA user_version"), [(4,)])
+        self.assertEqual(self.read_metrics("PRAGMA user_version"), [(5,)])
         self.assertEqual(self.read_metrics("SELECT session_id, byte_offset FROM ai_sessions"), [("previous-id", 5)])
         self.assertEqual(self.read_metrics("SELECT COUNT(*) FROM delivery_metrics"), [(1,)])
 

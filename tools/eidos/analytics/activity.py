@@ -135,10 +135,16 @@ def record_activity(root, request):
         saved_task = db.execute(
             "SELECT 1 FROM analytics_tasks WHERE workspace_id=? AND task_id=?", (workspace, task),
         ).fetchone()
-        if db.execute(
+        # Another provider may participate only after an explicitly accepted handoff.
+        other = db.execute(
             "SELECT 1 FROM analytics_events WHERE workspace_id=? AND task_id=? AND source!=? LIMIT 1",
             (workspace, task, source),
-        ).fetchone() is not None:
+        ).fetchone()
+        own = db.execute(
+            "SELECT 1 FROM analytics_events WHERE workspace_id=? AND task_id=? AND source=? LIMIT 1",
+            (workspace, task, source),
+        ).fetchone()
+        if other is not None and own is None:
             raise AnalyticsConflict("Task identifier already belongs to a different source.")
         if saved_task is None:
             record_task(db, workspace_id=workspace, task_id=task, started_at=occurred_at)
@@ -178,6 +184,35 @@ def record_activity(root, request):
                                 kind=kind, occurred_at=occurred_at, invocation_source=source if reply else None,
                                 invocation_id=reply)
     return {"recorded": recorded}
+
+
+def authorize_handoff(root, task, context_id, source, target, accept=False):
+    """Only a recorded task/snapshot association can authorize another provider."""
+    if not matches(KEY, task) or not matches(KEY, context_id) or {source, target} != {SOURCE, CLAUDE_SOURCE}:
+        raise ValueError("Invalid handoff identity.")
+    workspace = repository_key(root)
+    with analytics_connection(root) as (_, db):
+        evidence = db.execute(
+            """SELECT 1 FROM analytics_events WHERE workspace_id=? AND task_id=? AND source=?
+               AND ((source_id=? AND kind='context_prepared') OR
+                    (source_id=? AND kind='supplement_attached') OR
+                    (source_id=? AND kind='handoff_accepted')) LIMIT 1""",
+            (workspace, task, source, "context:" + context_id, "attached:" + context_id, "handoff:" + context_id),
+        ).fetchone()
+        if evidence is None:
+            raise ValueError("Task and context are not linked to the sending provider.")
+        if accept:
+            event_id = "handoff:" + context_id
+            existing = db.execute(
+                "SELECT task_id, kind FROM analytics_events WHERE workspace_id=? AND source=? AND source_id=?",
+                (workspace, target, event_id),
+            ).fetchone()
+            if existing is not None:
+                if tuple(existing) != (task, "handoff_accepted"):
+                    raise ValueError("Conflicting handoff identity.")
+            else:
+                record_event(db, workspace_id=workspace, task_id=task, source=target, source_id=event_id,
+                             kind="handoff_accepted", occurred_at=datetime.now(timezone.utc))
 
 
 def show_activity(root):

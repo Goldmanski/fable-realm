@@ -11,7 +11,7 @@ from .cli import report
 from .history import local_storage, read_run, repository_key
 from .package import exact_fields, parse_package, read_package_bytes
 from .planner import digest, plan, read_current
-from .repository import inspect, portable_path, portable_scope, qualify
+from .repository import inspect, portable_path, portable_scope, qualify, require_project_path
 from .recovery import check_run_workspace, plan_restore, rollback_run
 from .transaction import apply_package
 
@@ -29,6 +29,7 @@ def project_root(value):
         if info is None or not stat.S_ISDIR(info.st_mode):
             raise ValueError("Project must be a regular local directory.")
     root = root.resolve(strict=True)
+    require_project_path(root)
     try:
         job = subprocess.run(["git", "-C", str(root), "rev-parse", "--show-toplevel"],
                              capture_output=True, timeout=10, encoding="utf-8", errors="strict",

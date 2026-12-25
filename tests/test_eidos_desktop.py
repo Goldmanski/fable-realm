@@ -18,6 +18,15 @@ class EidosDesktopTest(TestCase):
         app.window = app.apply_button = app.rollback_button = Mock()
         app.busy = app.closing = False
         app.root = Path.cwd()
+        app.native_workspace = True
+        app.portable_raw = None
+        app.package = Mock()
+        app.package.get.return_value = "example"
+        app.catalog = {"example": Path("example.eidos.json")}
+        app.run = Mock()
+        app.runs = {}
+        app.preview_button = app.rollback_preview_button = Mock()
+        app.portable_preview_button = None
         app.reviewed = ("apply", "example.eidos.json", "signature", 1)
         with patch.object(ui.messagebox, "askyesno", return_value=False), patch.object(ui, "Thread") as thread:
             app.confirm_change("apply")
@@ -88,7 +97,7 @@ class EidosDesktopTest(TestCase):
             with patch.object(desktop.sys, "executable", str(python)), patch.object(desktop.subprocess, "Popen") as process:
                 desktop.open_desktop(root)
             args, kwargs = process.call_args
-            self.assertEqual(args[0], [str(python.with_name("pythonw.exe")), "-B", "-m", desktop.MODULE])
+            self.assertEqual(args[0], [str(python.with_name("pythonw.exe")), "-E", "-s", "-B", "-m", desktop.MODULE])
             self.assertEqual(kwargs["cwd"], root)
 
     def test_periods_and_invalid_custom_dates(self):
@@ -108,9 +117,9 @@ class EidosDesktopTest(TestCase):
             (3, 0, None, None, None), [],
         )
         sections = dict(format_analytics(snapshot))
-        self.assertIn("8 rows in the local database   |   2 project rows in this period",
+        self.assertIn("8 workspace rows across all dates   |   2 in this period",
                       sections["Records and coverage"][0])
-        self.assertIn("1 of 2 deliveries", sections["Records and coverage"][2])
+        self.assertTrue(any("1 of 2 deliveries" in line for line in sections["Records and coverage"]))
         self.assertIn("75 estimated tokens saved (37.50%)", sections["Estimated delivery savings"][0])
         self.assertIn("Total 6,000", sections["Reported Codex usage by model"][0])
         self.assertIn("Total N/A", sections["Reported EIDOS task usage"][1])

@@ -1,0 +1,252 @@
+using System;
+using System.IO;
+using System.IO.Compression;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Drawing;
+using System.Globalization;
+using System.Reflection;
+using System.Threading;
+using System.Windows.Forms;
+
+static class Installer {
+    // A phase is indeterminate unless it supplies observed completed/total file counts.
+    static void Report(Action<string,int,int> progress,string phase,int completed=0,int total=0) {
+        if (progress!=null) progress(phase,completed,total);
+    }
+    static string Extract(string parent,Action<string,int,int> progress=null) {
+        Report(progress,"payload");
+        ManagedInstall.CheckAncestors(parent);
+        Directory.CreateDirectory(parent);
+        string staging=Path.Combine(parent,".eidos-install-"+Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(staging);
+        using (var stream=Assembly.GetExecutingAssembly().GetManifestResourceStream("eidos.payload.zip")) {
+            if (stream == null || ManagedInstall.Hash(stream)!=PayloadDigest.Value) throw new IOException("Installer payload failed integrity check.");
+            stream.Position=0;
+            using (var zip=new ZipArchive(stream,ZipArchiveMode.Read)) {
+                var entries=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                int completed=0;
+                Report(progress,"extract",completed,zip.Entries.Count);
+                foreach (var entry in zip.Entries) {
+                    var path=ManagedInstall.Under(staging,entry.FullName);
+                    if (!entries.Add(path)) throw new IOException("Duplicate payload path.");
+                    Directory.CreateDirectory(Path.GetDirectoryName(path));
+                    using (var source=entry.Open()) using (var output=File.Open(path,FileMode.CreateNew,FileAccess.Write,FileShare.None))
+                        source.CopyTo(output);
+                    completed++;
+                    if (completed%64==0 || completed==zip.Entries.Count)
+                        Report(progress,"extract",completed,zip.Entries.Count);
+                }
+            }
+        }
+        Report(progress,"verify");
+        ManagedInstall.Verify(staging);
+        return staging;
+    }
+    static void Smoke(string root) {
+        using (var test=ManagedInstall.StartPython(root,false,true)) {
+            if (!test.WaitForExit(30000)) throw new IOException("Runtime smoke test timed out.");
+            if (test.ExitCode!=0) throw new IOException("Bundled runtime could not start EIDOS.");
+        }
+    }
+    static int SelfTest(Action<string,int,int> progress=null) {
+        var parent=Path.Combine(Path.GetTempPath(),"eidos-installer-test-"+Guid.NewGuid().ToString("N"));
+        var root=Path.Combine(parent,"EIDOS ENGINE");
+        var first=Extract(parent,progress); Report(progress,"runtime"); Smoke(first);
+        Report(progress,"publish");
+        if (ManagedInstall.Publish(first,root)!=null) throw new IOException("Fresh install test failed.");
+        Smoke(root);
+        Report(progress,"test-upgrade");
+        var second=Extract(parent,progress);
+        var backup=ManagedInstall.Publish(second,root);
+        if (backup==null || !Directory.Exists(backup)) throw new IOException("Upgrade backup test failed.");
+        ManagedInstall.Verify(root); ManagedInstall.Verify(backup);
+        var unexpected=Path.Combine(root,"user-note.txt"); File.WriteAllText(unexpected,"do not move");
+        bool blocked=false;
+        Report(progress,"test-protection");
+        var third=Extract(parent,progress);
+        try { ManagedInstall.Publish(third,root); } catch (IOException) { blocked=true; }
+        if (!blocked || File.ReadAllText(unexpected)!="do not move") throw new IOException("Unexpected file protection failed.");
+        File.Delete(unexpected);
+        ManagedInstall.Verify(root);
+        Report(progress,"test-retire");
+        var retired=ManagedInstall.BackupName(root,"removed");
+        Directory.Move(root,retired);
+        ManagedInstall.Verify(retired);
+        // Verify the actual managed Python -> native launcher exit handshake
+        // inside this isolated retired test directory, not the live installation.
+        var module=Path.Combine(retired,"eidos_engine","__main__.py");
+        var original=File.ReadAllBytes(module);
+        try {
+            File.WriteAllText(module,"import os\nassert os.environ.get('EIDOS_MANAGED_LAUNCHER') == '1'\nraise SystemExit(32)\n");
+            if (!ManagedInstall.WaitDesktop(retired,false)) throw new IOException("Uninstall handoff failed.");
+            File.WriteAllText(module,"raise SystemExit(0)\n");
+            if (ManagedInstall.WaitDesktop(retired,false)) throw new IOException("Normal close requested uninstall.");
+        } finally { File.WriteAllBytes(module,original); }
+        ManagedInstall.Verify(retired);
+        File.WriteAllText(Path.Combine(parent,"PASS.txt"),"Fresh install, isolated runtime, upgrade, protection, retirement, uninstall handoff: PASS");
+        Report(progress,"complete");
+        return 0;
+    }
+    static string Install(string root,Action<string,int,int> progress) {
+        string warning=null;
+        Report(progress,"check");
+        // The entire mutex lifetime stays on the same STA worker thread.
+        using (var guard=ManagedInstall.Acquire()) {
+            try {
+                ManagedInstall.RequireStopped(root);
+                ManagedInstall.RequireNoPendingProduct(root);
+                ManagedInstall.CheckRegistration(root);
+                if (Directory.Exists(root)) ManagedInstall.Verify(root);
+                var staging=Extract(Path.GetDirectoryName(root),progress);
+                Report(progress,"runtime"); Smoke(staging);
+                ManagedInstall.RequireNoPendingProduct(root);
+                Report(progress,"publish"); ManagedInstall.Publish(staging,root);
+                Report(progress,"shortcuts");
+                try { ManagedInstall.Shortcuts(root,false); ManagedInstall.Register(root); }
+                catch (Exception e) { warning=e.Message; }
+            } finally { guard.ReleaseMutex(); }
+        }
+        Report(progress,"complete");
+        return warning;
+    }
+    [STAThread] static int Main(string[] args) {
+        try {
+            Application.EnableVisualStyles();
+            Application.SetCompatibleTextRenderingDefault(false);
+            if (args.Length==1 && args[0]=="--self-test") return SelfTest();
+            if (args.Length==1 && args[0]=="--self-test-progress") {
+                InstallProgress.Run(progress=>{SelfTest(progress); return null;},true);
+                return 0;
+            }
+            if (args.Length!=0) throw new IOException("Unsupported installer option.");
+            string root=ManagedInstall.Destination;
+            string prompt="Install EIDOS ENGINE 1.0 in:\n"+root+
+                "\n\nClose all EIDOS windows, including the tray. Your projects, analytics, data and Chrome profile will remain untouched. Existing managed program files are backed up on upgrade.\n\nInstall / Zainstaluj?";
+            if (MessageBox.Show(prompt,"EIDOS ENGINE Setup",MessageBoxButtons.YesNo,MessageBoxIcon.Question,MessageBoxDefaultButton.Button2)!=DialogResult.Yes) return 0;
+            string warning=InstallProgress.Run(progress=>Install(root,progress));
+            if (!String.IsNullOrEmpty(warning))
+                MessageBox.Show("EIDOS installed. Shortcut or Windows registration incomplete: "+warning,"EIDOS ENGINE");
+            if (MessageBox.Show("EIDOS installed. Existing Chrome extension stays unchanged. New extension files are ready in eidos-chrome. Use Setup Wizard to review pairing.\n\nOpen EIDOS now?","EIDOS ENGINE",MessageBoxButtons.YesNo,MessageBoxIcon.Information)==DialogResult.Yes)
+                Process.Start(new ProcessStartInfo(ManagedInstall.Launcher(root),"--wizard"){UseShellExecute=true,WorkingDirectory=root});
+            return 0;
+        } catch(Exception e) {
+            if (args.Length>0) { Console.Error.WriteLine(e); return 1; }
+            MessageBox.Show(e.Message,"EIDOS Setup - stopped",MessageBoxButtons.OK,MessageBoxIcon.Error); return 1;
+        }
+    }
+}
+
+
+// WinForms UI stays responsive while the exact same installer runs on an STA worker.
+// No cancellation is advertised once a transactional update begins.
+sealed class InstallProgress : Form {
+    readonly Label status;
+    readonly Label detail;
+    readonly ProgressBar bar;
+    readonly bool polish=CultureInfo.CurrentUICulture.TwoLetterISOLanguageName=="pl";
+    readonly bool testMode;
+    bool finished;
+    Exception failure;
+    string warning;
+    int reports;
+    int ticks;
+
+    string T(string english,string polishText) { return polish ? polishText : english; }
+
+    InstallProgress(bool testMode) {
+        this.testMode=testMode;
+        Text="EIDOS ENGINE Setup";
+        Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
+        ClientSize=new Size(500,225);
+        StartPosition=FormStartPosition.CenterScreen;
+        FormBorderStyle=FormBorderStyle.FixedDialog;
+        ControlBox=false; MaximizeBox=false; MinimizeBox=false;
+        BackColor=Color.FromArgb(16,25,39);
+        ForeColor=Color.FromArgb(230,239,243);
+        Font=new Font("Segoe UI",10F);
+        var title=new Label {
+            Text="EIDOS ENGINE",ForeColor=Color.FromArgb(101,205,185),
+            Font=new Font("Segoe UI",22F,FontStyle.Bold),Location=new Point(24,18),
+            Size=new Size(450,48)
+        };
+        status=new Label {Text=T("Preparing installation...","Przygotowywanie instalacji..."),
+            Location=new Point(26,79),Size=new Size(448,40),Font=new Font("Segoe UI",12F,FontStyle.Bold)};
+        bar=new ProgressBar {Location=new Point(26,125),Size=new Size(448,19),
+            Style=ProgressBarStyle.Marquee,MarqueeAnimationSpeed=24};
+        detail=new Label {Location=new Point(26,151),Size=new Size(448,26),ForeColor=Color.FromArgb(170,187,203)};
+        var note=new Label {Text=T("Please wait. Do not close the installer.","Poczekaj. Nie zamykaj instalatora."),
+            Location=new Point(26,185),Size=new Size(448,24),ForeColor=Color.FromArgb(170,187,203)};
+        Controls.AddRange(new Control[]{title,status,bar,detail,note});
+        if(testMode) { ShowInTaskbar=false; Opacity=0; }
+        FormClosing+=(sender,e)=>{if(!finished)e.Cancel=true;};
+    }
+
+    string Phase(string phase) {
+        switch(phase) {
+            case "check": return T("Checking installation and running processes...","Sprawdzanie instalacji i działających procesów...");
+            case "payload": return T("Checking installer integrity...","Sprawdzanie integralności instalatora...");
+            case "extract": return T("Extracting program and Python runtime...","Rozpakowywanie programu i środowiska Python...");
+            case "verify": return T("Verifying extracted files...","Weryfikacja rozpakowanych plików...");
+            case "runtime": return T("Testing the bundled Python runtime...","Test dołączonego środowiska Python...");
+            case "publish": return T("Installing program files...","Instalowanie plików programu...");
+            case "shortcuts": return T("Creating shortcuts and Windows registration...","Tworzenie skrótów i rejestracja w Windows...");
+            case "complete": return T("Installation complete.","Instalacja zakończona.");
+            case "test-upgrade": return "Testing upgrade...";
+            case "test-protection": return "Testing file protection...";
+            case "test-retire": return "Testing retirement...";
+            default: return T("Preparing installation...","Przygotowywanie instalacji...");
+        }
+    }
+
+    void UpdatePhase(string phase,int completed,int total) {
+        reports++;
+        status.Text=Phase(phase);
+        if(total>0) {
+            bar.Style=ProgressBarStyle.Blocks;
+            bar.Maximum=total;
+            bar.Value=Math.Min(total,Math.Max(0,completed));
+            detail.Text=String.Format(T("Files extracted: {0:N0} / {1:N0}","Rozpakowane pliki: {0:N0} / {1:N0}"),completed,total);
+        } else if(phase=="complete") {
+            bar.Style=ProgressBarStyle.Blocks;
+            bar.Value=bar.Maximum;
+            detail.Text="";
+        } else {
+            bar.Style=ProgressBarStyle.Marquee;
+            detail.Text="";
+        }
+    }
+
+    void StartWork(Func<Action<string,int,int>,string> work) {
+        Thread worker=new Thread(()=>{
+            try {
+                warning=work((phase,done,total)=>BeginInvoke(new Action(()=>UpdatePhase(phase,done,total))));
+            } catch(Exception error) { failure=error; }
+            finally {
+                BeginInvoke(new Action(()=>{
+                    finished=true;
+                    Close();
+                }));
+            }
+        });
+        worker.SetApartmentState(ApartmentState.STA);
+        worker.IsBackground=true;
+        worker.Start();
+    }
+
+    public static string Run(Func<Action<string,int,int>,string> work,bool testMode=false) {
+        using(var form=new InstallProgress(testMode)) {
+            using(var timer=new System.Windows.Forms.Timer()) {
+                timer.Interval=50;
+                timer.Tick+=(sender,e)=>form.ticks++;
+                form.Shown+=(sender,e)=>{timer.Start(); form.StartWork(work);};
+                form.ShowDialog();
+                timer.Stop();
+            }
+            if(form.failure!=null) throw new IOException(form.failure.Message,form.failure);
+            if(testMode && (form.reports<5 || form.ticks<1))
+                throw new IOException("Progress UI self-test did not receive phases and responsive timer ticks.");
+            return form.warning;
+        }
+    }
+}

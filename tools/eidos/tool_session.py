@@ -6,12 +6,13 @@ import re
 import secrets
 import sqlite3
 
+from .storage import storage_root
+
 CONTEXT_ID = re.compile(r"[A-Za-z0-9_-]{32}")
 
 
 def session_directory():
-    local = os.environ.get("LOCALAPPDATA")
-    return (Path(local) if local else Path.home() / ".local" / "state") / "FableRealm" / "eidos-tool-sessions"
+    return storage_root() / "eidos-tool-sessions"
 
 
 class ToolSessionStore:

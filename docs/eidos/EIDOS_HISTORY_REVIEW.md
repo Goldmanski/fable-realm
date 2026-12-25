@@ -18,6 +18,12 @@ Each successful session import commits separately and continues from its byte
 checkpoint on later runs. Incomplete final lines wait for the next run. Reports
 use local calendar day boundaries. Existing CLI reports still group days in UTC.
 
+Schema 5 records the verified workspace ID for each imported session. Previous
+sessions remain intact, but are excluded from project totals until the original
+JSONL is reimported with a matching workspace header and resume anchor. No
+workspace is inferred merely from a directory name. A normal authorized write
+adds the new empty mapping table; a read or source update never writes the database.
+
 History import does not infer a workflow for newly discovered Codex sessions.
 Their analytics_unclassified_sessions marker takes precedence over the stored
 legacy compatibility label. A known session keeps its classification. If the

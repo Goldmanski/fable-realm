@@ -4,16 +4,19 @@ import os
 from pathlib import Path
 import sqlite3
 
+from ..storage import storage_root
+
 APPLICATION_ID = 1162437715
 DELIVERY_SCHEMA_VERSION = 2
 TASK_SCHEMA_VERSION = 3
-SCHEMA_VERSION = 4
-READABLE_SCHEMA_VERSIONS = (1, DELIVERY_SCHEMA_VERSION, TASK_SCHEMA_VERSION, SCHEMA_VERSION)
+HISTORY_SCHEMA_VERSION = 4
+CODEX_WORKSPACE_SCHEMA_VERSION = 5
+SCHEMA_VERSION = CODEX_WORKSPACE_SCHEMA_VERSION
+READABLE_SCHEMA_VERSIONS = (1, DELIVERY_SCHEMA_VERSION, TASK_SCHEMA_VERSION, HISTORY_SCHEMA_VERSION, SCHEMA_VERSION)
 
 
 def database_path(root):
-    local_data = Path(os.environ.get("LOCALAPPDATA") or Path.home() / "AppData" / "Local")
-    path = (local_data / "FableRealm/eidos/analytics.db").resolve()
+    path = (storage_root() / "eidos/analytics.db").resolve()
     if path.is_relative_to(root):
         raise ValueError("The analytics database must be outside the repository.")
     return path
@@ -44,8 +47,29 @@ def initialize(connection):
         execute_schema(connection, "delivery_schema.sql")
     if version < TASK_SCHEMA_VERSION:
         execute_schema(connection, "task_schema.sql")
-    execute_schema(connection, "history_schema.sql")
+    if version < HISTORY_SCHEMA_VERSION:
+        execute_schema(connection, "history_schema.sql")
+    if version < CODEX_WORKSPACE_SCHEMA_VERSION:
+        execute_schema(connection, "codex_workspace_schema.sql")
     connection.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
+
+
+def codex_scope(connection, alias="s"):
+    """SQL expression for a verified workspace ID; older schemas have no attribution."""
+    if connection.execute("PRAGMA user_version").fetchone()[0] < CODEX_WORKSPACE_SCHEMA_VERSION:
+        return "NULL"
+    if alias not in ("s", "t"):
+        raise ValueError("Invalid session alias.")
+    return ("(SELECT workspace_id FROM analytics_codex_workspaces "
+            f"WHERE session_id={alias}.session_id)")
+
+
+def unverified_codex_sessions(connection, project):
+    """Same-name legacy candidates, deliberately excluded from project totals."""
+    return connection.execute(
+        f"SELECT COUNT(*) FROM ai_sessions s WHERE s.project=? AND {codex_scope(connection)} IS NULL",
+        (project,),
+    ).fetchone()[0]
 
 
 @contextmanager

@@ -80,8 +80,9 @@ class AnalyticsTaskTests(unittest.TestCase):
             self.assertEqual(db.execute("SELECT count(*) FROM ai_sessions").fetchone()[0], 1)
         for _ in range(2):
             with analytics_connection(self.root) as (_, db):
-                self.assertEqual(db.execute("PRAGMA user_version").fetchone()[0], 4)
+                self.assertEqual(db.execute("PRAGMA user_version").fetchone()[0], 5)
                 self.assertEqual(db.execute("SELECT session_id FROM ai_sessions").fetchone()[0], "old-session")
+                self.assertEqual(db.execute("SELECT count(*) FROM analytics_codex_workspaces").fetchone()[0], 0)
                 self.assertEqual(db.execute("SELECT count(*) FROM delivery_metrics").fetchone()[0], 0)
 
 

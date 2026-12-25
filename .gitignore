@@ -29,3 +29,6 @@ architecture_blueprint.PNG
 # One-off update scripts
 /update_*.py
 /tools/eidos/update_eidos_resume_session.py
+
+# EIDOS local package delivery
+/.eidos-packages/

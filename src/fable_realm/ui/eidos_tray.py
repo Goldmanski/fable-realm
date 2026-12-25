@@ -1,4 +1,5 @@
 """Windows notification icon, owned by Tk's GUI thread."""
+from .eidos_text import tr
 import ctypes as c
 from ctypes import wintypes as w
 
@@ -53,7 +54,7 @@ class TrayIcon:
         self.data.flags = 7  # message, icon and tooltip
         self.data.message = CALLBACK
         self.owned_icon = None
-        self.data.tip = "EIDOS ENGINE · Click to restore"
+        self.data.tip = tr("EIDOS ENGINE · Click to restore")
 
     def show(self):
         if not self.installed:

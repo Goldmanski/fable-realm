@@ -1,0 +1,273 @@
+using System;
+using System.IO;
+using System.IO.Compression;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Linq;
+using System.Net;
+using System.Net.Sockets;
+using System.Reflection;
+using System.Security.Cryptography;
+using System.Threading;
+using System.Windows.Forms;
+using Microsoft.Win32;
+
+static class ManagedInstall {
+    public const string AppName = "EIDOS ENGINE 1.0";
+    public const int UninstallExit = 32;
+    public const string Marker = "install-manifest.txt";
+    public const string RegistryPath = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\EIDOS.Engine";
+    public const string MutexName = @"Local\EIDOS.Engine.ManagedInstallation";
+    public static string Destination {
+        get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", "EIDOS ENGINE"); }
+    }
+    public static string Launcher(string path) { return Path.Combine(path, "EIDOS ENGINE.exe"); }
+    public static string Hash(Stream stream) {
+        using (var hash = SHA256.Create()) return BitConverter.ToString(hash.ComputeHash(stream)).Replace("-", "").ToLowerInvariant();
+    }
+    public static string HashFile(string path) { using (var stream = File.OpenRead(path)) return Hash(stream); }
+    public static void CheckPlain(string path) {
+        if ((File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0)
+            throw new IOException("Links and reparse points are not supported: " + path);
+    }
+    public static void CheckAncestors(string path) {
+        for (var p = new DirectoryInfo(Path.GetFullPath(path)); p != null; p = p.Parent)
+            if (p.Exists) CheckPlain(p.FullName);
+    }
+    public static string Under(string root, string relative) {
+        if (String.IsNullOrWhiteSpace(relative) || relative.Contains(":") || relative.Contains("\\") ||
+            relative.Split('/').Any(s => s == "" || s == "." || s == ".." || s.EndsWith(".") || s.EndsWith(" ")))
+            throw new IOException("Unsafe payload path: " + relative);
+        string full = Path.GetFullPath(Path.Combine(root, relative.Replace('/', Path.DirectorySeparatorChar)));
+        if (!full.StartsWith(Path.GetFullPath(root).TrimEnd('\\')+"\\", StringComparison.OrdinalIgnoreCase))
+            throw new IOException("Path escapes installation.");
+        return full;
+    }
+    public static Dictionary<string,string> ReadManifest(string root) {
+        var file = Path.Combine(root, Marker);
+        CheckPlain(root); CheckPlain(file);
+        var lines = File.ReadAllLines(file);
+        if (lines.Length < 2 || lines[0] != "EIDOS ENGINE managed installation v1")
+            throw new IOException("Not a recognized EIDOS installation.");
+        var files = new Dictionary<string,string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var line in lines.Skip(1)) {
+            var fields = line.Split('|');
+            if (fields.Length != 2 || fields[0].Length != 64 || fields[0].Any(c => !"0123456789abcdef".Contains(c)))
+                throw new IOException("Invalid installation manifest.");
+            Under(root, fields[1]);
+            if (fields[1].Equals(Marker, StringComparison.OrdinalIgnoreCase)) throw new IOException("Invalid manifest entry.");
+            files.Add(fields[1], fields[0]);
+        }
+        if (!files.ContainsKey("EIDOS ENGINE.exe") || !files.ContainsKey("runtime/python.exe") || !files.ContainsKey("eidos_engine/__main__.py"))
+            throw new IOException("Required EIDOS files missing in manifest.");
+        return files;
+    }
+    static void Inventory(string root, string directory, HashSet<string> expected, Dictionary<string,string> files) {
+        CheckPlain(directory);
+        foreach (var child in Directory.GetFileSystemEntries(directory)) {
+            CheckPlain(child);
+            var rel = child.Substring(root.Length+1).Replace('\\','/');
+            if (Directory.Exists(child)) {
+                if (!expected.Any(n => n.StartsWith(rel+"/",StringComparison.OrdinalIgnoreCase)))
+                    throw new IOException("Unexpected folder, kept intact: " + child);
+                Inventory(root,child,expected,files);
+            } else {
+                if (!expected.Remove(rel)) throw new IOException("Unexpected file, kept intact: " + child);
+                if (!rel.Equals(Marker,StringComparison.OrdinalIgnoreCase) && HashFile(child) != files[rel])
+                    throw new IOException("Changed installation file, kept intact: " + child);
+            }
+        }
+    }
+    public static void Verify(string root) {
+        CheckAncestors(root);
+        var files = ReadManifest(root);
+        var expected = new HashSet<string>(files.Keys,StringComparer.OrdinalIgnoreCase);
+        expected.Add(Marker);
+        Inventory(root,root,expected,files);
+        if (expected.Count != 0) throw new IOException("Installation files are missing.");
+    }
+    public static string BackupName(string root, string kind) {
+        return root + "." + kind + "-" + DateTime.UtcNow.ToString("yyyyMMdd-HHmmss") + "-" + Guid.NewGuid().ToString("N").Substring(0,8);
+    }
+    public static string Publish(string staging, string root) {
+        Verify(staging);
+        CheckAncestors(Path.GetDirectoryName(root));
+        string backup = null;
+        if (File.Exists(root)) throw new IOException("A file uses the installation path.");
+        if (Directory.Exists(root)) {
+            Verify(root);
+            backup=BackupName(root,"previous");
+            Directory.Move(root,backup);
+        }
+        try { Directory.Move(staging,root); }
+        catch {
+            if (backup != null && !Directory.Exists(root)) Directory.Move(backup,root);
+            throw;
+        }
+        return backup;
+    }
+    public static void RequireNoPendingProduct(string root) {
+        foreach (var path in new[]{root+".pending-product", root+".pending-product.ticket"}) {
+            try {
+                File.GetAttributes(path);
+            } catch (FileNotFoundException) { continue; }
+              catch (DirectoryNotFoundException) { continue; }
+            throw new IOException("An unfinished product update exists. Recover it in EIDOS ENGINE before installing or uninstalling.");
+        }
+    }
+    public static bool PortFree() {
+        try {
+            using (var s = new Socket(AddressFamily.InterNetwork,SocketType.Stream,ProtocolType.Tcp)) {
+                s.ExclusiveAddressUse = true;
+                s.Bind(new IPEndPoint(IPAddress.Loopback,8765));
+                return true;
+            }
+        } catch (SocketException) { return false; }
+    }
+    public static void RequireStopped(string root) {
+        if (!PortFree()) throw new IOException("Port 8765 is occupied. Close EIDOS (including the tray) or check the other service. No process was stopped.");
+        foreach (var p in Process.GetProcesses()) {
+            using (p) {
+                try {
+                    if (p.Id == Process.GetCurrentProcess().Id) continue;
+                    string path=p.MainModule.FileName;
+                    if (path.StartsWith(root+"\\",StringComparison.OrdinalIgnoreCase))
+                        throw new IOException("Close the installed EIDOS process and retry.");
+                } catch (System.ComponentModel.Win32Exception) {} catch (InvalidOperationException) {}
+            }
+        }
+    }
+    public static Mutex Acquire() {
+        var m = new Mutex(false,MutexName);
+        try {
+            if (!m.WaitOne(0)) { m.Dispose(); throw new IOException("EIDOS is running or another installation is in progress."); }
+        } catch (AbandonedMutexException) {}
+        return m;
+    }
+    public static string[] ShortcutPaths() {
+        return new[] {
+            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), AppName+".lnk"),
+            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), AppName+".lnk")
+        };
+    }
+    public static void Shortcuts(string root, bool remove) {
+        var type=Type.GetTypeFromProgID("WScript.Shell");
+        dynamic shell=Activator.CreateInstance(type);
+        foreach (var path in ShortcutPaths()) {
+            if (!Directory.Exists(Path.GetDirectoryName(path))) continue;
+            bool exists=File.Exists(path);
+            if (exists) CheckPlain(path);
+            dynamic shortcut=shell.CreateShortcut(path);
+            if (exists && (!String.Equals((string)shortcut.TargetPath,Launcher(root),StringComparison.OrdinalIgnoreCase) ||
+                (string)shortcut.Description != AppName)) continue;
+            if (remove) { if (exists) File.Delete(path); continue; }
+            shortcut.TargetPath=Launcher(root);
+            shortcut.WorkingDirectory=root;
+            shortcut.Description=AppName;
+            shortcut.IconLocation=Path.Combine(root,"eidos-branding","eidos-engine.ico")+",0";
+            shortcut.Save();
+        }
+    }
+    public static void CheckRegistration(string root) {
+        using (var key=Registry.CurrentUser.OpenSubKey(RegistryPath)) {
+            if (key != null && !String.Equals(key.GetValue("InstallLocation") as string,root,StringComparison.OrdinalIgnoreCase))
+                throw new IOException("An unrecognized uninstall entry is present. No changes were made.");
+        }
+    }
+    public static void Register(string root) {
+        CheckRegistration(root);
+        using (var key=Registry.CurrentUser.CreateSubKey(RegistryPath)) {
+            key.SetValue("DisplayName",AppName);
+            key.SetValue("DisplayVersion","1.0.0");
+            key.SetValue("InstallLocation",root);
+            key.SetValue("DisplayIcon",Launcher(root));
+            key.SetValue("UninstallString","\""+Launcher(root)+"\" --uninstall");
+            key.SetValue("NoModify",1,RegistryValueKind.DWord);
+            key.SetValue("NoRepair",1,RegistryValueKind.DWord);
+        }
+    }
+    public static void RetireRegistration(string root) {
+        using (var key=Registry.CurrentUser.OpenSubKey(RegistryPath)) {
+            if (key == null || !String.Equals(key.GetValue("InstallLocation") as string,root,StringComparison.OrdinalIgnoreCase)) return;
+        }
+        Registry.CurrentUser.DeleteSubKey(RegistryPath,false);
+    }
+    public static void RetireChromeRegistration(string root) {
+        // Only the registry value owned by this exact installation may be removed.
+        // Leave the manifest, extension ID and browser profile intact for recovery.
+        const string keyPath=@"Software\Google\Chrome\NativeMessagingHosts\com.theaion.eidos";
+        string local=Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+        string identity;
+        using (var stream=new MemoryStream(System.Text.Encoding.UTF8.GetBytes(root.ToLowerInvariant())))
+            identity=Hash(stream).Substring(0,24);
+        using (var key=Registry.CurrentUser.OpenSubKey(keyPath,true)) {
+            if (key==null) return;
+            var value=key.GetValue("") as string;
+            foreach (var group in new[] { @"EIDOS\chrome", @"FableRealm\eidos-chrome" }) {
+                var known=Path.Combine(local,group,identity,"host.json");
+                if (!String.Equals(value,known,StringComparison.OrdinalIgnoreCase) || !File.Exists(known)) continue;
+                try {
+                    CheckAncestors(Path.GetDirectoryName(known)); CheckPlain(known);
+                    var shim=Path.Combine(Path.GetDirectoryName(known),"chrome-host.cmd");
+                    CheckPlain(shim);
+                    if (File.ReadAllText(shim).Contains("\""+Path.Combine(root,"runtime","python.exe")+"\"") &&
+                        String.Equals(key.GetValue("") as string,known,StringComparison.OrdinalIgnoreCase))
+                        key.DeleteValue("",false);
+                } catch (IOException) { /* Unverified host stays untouched. */ }
+            }
+        }
+    }
+    public static int WaitDesktopCode(string root,bool wizard,bool resume=false) {
+        using (var app=StartPython(root,wizard,false,resume)) {
+            app.WaitForExit();
+            if(app.ExitCode!=0 && app.ExitCode!=UninstallExit && app.ExitCode!=33) throw new IOException("EIDOS ENGINE exited with code "+app.ExitCode+".");
+            return app.ExitCode;
+        }
+    }
+    public static bool WaitDesktop(string root,bool wizard) { return WaitDesktopCode(root,wizard)==UninstallExit; }
+    static bool ProductPath(string name) {
+        if (name=="distribution-manifest.json") return true;
+        var ext=Path.GetExtension(name);
+        if ((name.StartsWith("eidos_engine/",StringComparison.Ordinal) || name.StartsWith("tools/eidos/",StringComparison.Ordinal)) && !name.Equals("eidos_engine/_edition.py",StringComparison.OrdinalIgnoreCase))
+            return new[]{".py",".json",".sql",".txt"}.Contains(ext);
+        return name.StartsWith("eidos-chrome/",StringComparison.Ordinal) && new[]{".js",".mjs",".css",".html",".json"}.Contains(ext);
+    }
+    public static string PublishProduct(string root) {
+        string stage=root+".pending-product", ticket=root+".pending-product.ticket";
+        CheckAncestors(root); CheckAncestors(stage); CheckPlain(ticket);
+        var lines=File.ReadAllLines(ticket);
+        if (lines.Length!=3 || !System.Text.RegularExpressions.Regex.IsMatch(lines[2],"^[0-9a-f]{32}$")) throw new IOException("Invalid product update ticket.");
+        Verify(root); Verify(stage);
+        if (File.ReadAllText(Path.Combine(root,"eidos_engine","_edition.py"))!="EDITION = 'dev'\n") throw new IOException("Developer edition required.");
+        if (HashFile(Path.Combine(root,Marker))!=lines[0] || HashFile(Path.Combine(stage,Marker))!=lines[1]) throw new IOException("Reviewed product installation changed.");
+        var old=ReadManifest(root); var next=ReadManifest(stage);
+        if (!new HashSet<string>(old.Keys,StringComparer.Ordinal).SetEquals(next.Keys)) throw new IOException("Product update must preserve the file inventory.");
+        foreach(var name in old.Keys) if(old[name]!=next[name] && !ProductPath(name)) throw new IOException("Protected product file: "+name);
+        // Validate the staged app before publication, without running any user project.
+        using(var smoke=StartPython(stage,false,true)) {
+            if(!smoke.WaitForExit(30000) || smoke.ExitCode!=0) throw new IOException("Staged product runtime check failed.");
+        }
+        Verify(stage);
+        if(HashFile(Path.Combine(stage,Marker))!=lines[1] || HashFile(Path.Combine(root,Marker))!=lines[0]) throw new IOException("Reviewed manifest changed.");
+        var backup=Publish(stage,root);
+        File.Move(ticket,backup+".product-update.txt");
+        return backup;
+    }
+    public static Process StartPython(string root,bool wizard,bool smoke,bool resume=false) {
+        var info = new ProcessStartInfo(Path.Combine(root,"runtime",smoke?"python.exe":"pythonw.exe"));
+        info.WorkingDirectory = root;
+        info.UseShellExecute=false;
+        info.CreateNoWindow=true;
+        info.EnvironmentVariables["TCL_LIBRARY"]=Path.Combine(root,"runtime","Library","lib","tcl8.6");
+        info.EnvironmentVariables["TK_LIBRARY"]=Path.Combine(root,"runtime","Library","lib","tk8.6");
+        info.Arguments=smoke ? "-E -s -B -c \"import tkinter,sqlite3,ssl; from eidos_engine.ui.eidos_desktop_window import DesktopWindow; from eidos_engine.ui import eidos_chrome_host; w=tkinter.Tk(); w.withdraw(); w.destroy()\"" :
+            "-E -s -B -m eidos_engine"+(wizard?" --wizard":resume?" --resume":"");
+        if (!smoke) info.EnvironmentVariables["EIDOS_MANAGED_LAUNCHER"]="1";
+        else info.EnvironmentVariables.Remove("EIDOS_MANAGED_LAUNCHER");
+        if (smoke) {
+            info.EnvironmentVariables["PATH"]=Environment.GetFolderPath(Environment.SpecialFolder.System)+";"+Environment.GetFolderPath(Environment.SpecialFolder.Windows);
+            info.EnvironmentVariables.Remove("CONDA_PREFIX");
+        }
+        return Process.Start(info);
+    }
+}

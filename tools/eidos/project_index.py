@@ -24,6 +24,7 @@ MAX_PYTHON_BYTES = 1_000_000
 def git_output(root, *arguments):
     result = subprocess.run(
         ["git", "-C", str(root), *arguments], capture_output=True, check=False,
+        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
     )
     if result.returncode or result.stderr:
         raise ValueError(f"Git {arguments[0]} failed or issued a warning. Check Git and ignore-file access.")

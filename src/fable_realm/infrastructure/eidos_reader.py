@@ -4,9 +4,13 @@ from pathlib import Path
 import re
 import stat
 
+from .eidos_runtime import installation_root
+from .eidos_product_update import CATEGORIES
+from tools.eidos.builder import decode_document
+
 try:
     from tools.eidos import __version__ as ENGINE_VERSION
-    from tools.eidos.history import inspect_directory, local_storage, read_run, repository_key
+    from tools.eidos.history import delivery_directories, ensure_directory, inspect_directory, local_storage, read_run, repository_key
     from tools.eidos.package import read_package, read_package_bytes
     from tools.eidos.planner import digest, plan
     from tools.eidos.recovery import check_run_workspace, reviewed_targets, target_states
@@ -15,19 +19,23 @@ except ImportError:
     ENGINE_VERSION = None
 
 
-WORKSPACE = Path(__file__).resolve().parents[3]
+WORKSPACE = installation_root()
 PACKAGE_LIMIT = 100
 HISTORY_LIMIT = 50
 READ_ERRORS = (OSError, ValueError, RecursionError)
 
 
-def package_catalog(root):
+def is_example_package(root, path):
+    """Identify the documented legacy fixtures, including resolved aliases."""
+    return path.resolve().is_relative_to((root / "docs" / "eidos" / "examples").resolve())
+
+
+def package_catalog(root, *, include_examples=True):
     packages = {}
     unavailable = 0
-    sources = (
-        (root, "update_*.eidos.json"),
-        (root / "docs" / "eidos" / "examples", "*.eidos.json"),
-    )
+    sources = [(root, "update_*.eidos.json")]
+    if include_examples:
+        sources.append((root / "docs" / "eidos" / "examples", "*.eidos.json"))
     for directory, pattern in sources:
         try:
             if not inspect_directory(directory):
@@ -36,6 +44,53 @@ def package_catalog(root):
                 packages[path.relative_to(root).as_posix()] = path
         except READ_ERRORS:
             unavailable += 1
+    names = sorted(packages)
+    return {name: packages[name] for name in names[:PACKAGE_LIMIT]}, unavailable, len(names)
+
+
+def inbox_directory(root, *, product=False):
+    local, legacy = delivery_directories(root, product=product)
+    # An existing real project directory is an explicit opt-in.
+    return local if inspect_directory(local.parent) else legacy
+
+
+def prepare_inbox(root, *, product=False):
+    path = inbox_directory(root, product=product)
+    ensure_directory(path)
+    return path
+
+
+def inbox_catalog(root, *, include_product=False):
+    packages = {}
+    unavailable = 0
+    for product in (False, True) if include_product else (False,):
+        try:
+            folder = prepare_inbox(root, product=product)
+            _, legacy = delivery_directories(root, product=product)
+        except READ_ERRORS:
+            unavailable += 1
+            continue
+        folders = [(folder, "")]
+        if folder != legacy:
+            folders.append((legacy, "legacy/"))
+        for directory, location in folders:
+            try:
+                if not inspect_directory(directory):
+                    continue
+                for path in sorted(directory.glob("*.eidos.json")):
+                    try:
+                        regular_package(path)
+                        raw, _ = read_package_bytes(path)
+                        doc = decode_document(raw)
+                        is_product = isinstance(doc, dict) and isinstance(doc.get("category"), str) and doc["category"] in CATEGORIES
+                    except READ_ERRORS:
+                        unavailable += 1
+                        continue
+                    if is_product == product:
+                        key = ("product/" if product else "inbox/") + location + path.name
+                        packages[key] = path
+            except READ_ERRORS:
+                unavailable += 1
     names = sorted(packages)
     return {name: packages[name] for name in names[:PACKAGE_LIMIT]}, unavailable, len(names)
 
@@ -117,6 +172,7 @@ def execution_history(root, storage):
             "Updated UTC": str(manifest.get("updated_at") or manifest.get("started_at") or ""),
             "Update": str(manifest.get("update_id") or ""),
             "Archive": str(manifest.get("archive_status") or "N/A"),
+            "Files": len(manifest["targets"]) if isinstance(manifest.get("targets"), list) else None,
         })
     records.sort(key=lambda row: (row["Started UTC"], row["Run ID"]), reverse=True)
     return records, skipped

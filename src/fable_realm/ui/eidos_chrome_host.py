@@ -11,7 +11,7 @@ import sys
 from threading import Timer
 import winreg
 
-from .eidos_desktop_server import BRIDGE_REQUEST, PIPE_PREFIX, atomic_write, pairing_directory
+from .eidos_desktop_server import BRIDGE_REQUEST, PIPE_PREFIX, atomic_write, pairing_directory, valid_chrome_version
 
 
 HOST = "com.theaion.eidos"
@@ -25,41 +25,55 @@ def manifest_path(root):
     return pairing_directory(root) / "host.json"
 
 
-def register(root, extension_id):
+def registered_value():
+    try:
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, REGISTRY_KEY) as key:
+            return winreg.QueryValue(key, None)
+    except FileNotFoundError:
+        return None
+
+
+def register(root, extension_id, *, replace_registration=None):
     if not EXTENSION_ID.fullmatch(extension_id):
         raise ValueError("Enter the 32-character ID shown for EIDOS in chrome://extensions.")
     target = manifest_path(root)
     executable = Path(sys.executable).with_name("python.exe")
     if not executable.is_file():
-        raise ValueError("Open EIDOS from the Windows Python environment used by THE AION.")
+        raise ValueError("Open EIDOS from its Windows Python environment.")
     # Chromium runs Windows batch shims through cmd.exe. Keep interpolated
     # paths literal and reject forms that could be interpreted by the shell.
     for path in (root, executable, target.parent):
         if not re.fullmatch(r"[A-Za-z0-9_ .:\\/-]+", str(path)):
             raise ValueError("Chrome pairing requires project and Python paths without shell metacharacters.")
-    try:
-        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, REGISTRY_KEY) as key:
-            registered = winreg.QueryValue(key, None)
-    except FileNotFoundError:
-        registered = None
-    if registered is not None and os.path.normcase(registered) != os.path.normcase(str(target)):
-        raise ValueError("EIDOS Chrome is paired with another installation. Remove that registration first.")
+    registered = registered_value()
+    if replace_registration is not None:
+        from ..infrastructure.eidos_setup import registration_status
+        if registered != replace_registration or registration_status(target, registered)[0] != "other_eidos":
+            raise ValueError("The previous EIDOS registration changed or is not recognized. Refresh setup.")
+    elif registered and os.path.normcase(registered) != os.path.normcase(str(target)):
+        raise ValueError("EIDOS Chrome is paired with another installation. Use Setup Wizard to review it.")
     target.parent.mkdir(parents=True, exist_ok=True)
     shim = target.with_name("chrome-host.cmd")
     # Chrome supplies a validated chrome-extension:// origin as the first argument.
     command = (
         '@echo off\r\nsetlocal DisableDelayedExpansion\r\n'
         f'cd /d "{root}" || exit /b 1\r\n'
-        f'"{executable}" -B -m src.fable_realm.ui.eidos_chrome_host "%~1"\r\n'
+        f'"{executable}" -E -s -B -m {__package__}.eidos_chrome_host "%~1"\r\n'
     )
     document = {
-        "name": HOST, "description": "EIDOS ENGINE for THE AION",
+        "name": HOST, "description": "EIDOS ENGINE",
         "path": str(shim), "type": "stdio",
         "allowed_origins": [f"chrome-extension://{extension_id}/"],
     }
     atomic_write(shim, command.encode("ascii"))
     atomic_write(target, json.dumps(document).encode("ascii"))
     with winreg.CreateKey(winreg.HKEY_CURRENT_USER, REGISTRY_KEY) as key:
+        try:
+            current = winreg.QueryValue(key, None)
+        except FileNotFoundError:
+            current = None
+        if (current or None) != (registered or None):
+            raise ValueError("Chrome registration changed during setup. Refresh and retry.")
         winreg.SetValueEx(key, "", 0, winreg.REG_SZ, str(target))
 
 
@@ -69,7 +83,7 @@ def unregister(root):
         with winreg.OpenKey(winreg.HKEY_CURRENT_USER, REGISTRY_KEY, 0,
                             winreg.KEY_QUERY_VALUE | winreg.KEY_SET_VALUE) as key:
             registered = winreg.QueryValue(key, None)
-            if os.path.normcase(registered) != os.path.normcase(str(target)):
+            if registered and os.path.normcase(registered) != os.path.normcase(str(target)):
                 raise ValueError("The Chrome registration belongs to another workspace.")
             winreg.DeleteValue(key, "")
     except FileNotFoundError:
@@ -90,8 +104,18 @@ def reply(root, origin, stream):
     if not 0 < size <= MAX_REQUEST:
         raise ValueError("Invalid request.")
     raw = stream.read(size)
-    if len(raw) != size or json.loads(raw) != {"action": "get_connection"}:
+    if len(raw) != size:
         raise ValueError("Invalid request.")
+    request = json.loads(raw)
+    bridge_request = BRIDGE_REQUEST
+    if request != {"action": "get_connection"}:
+        if (not isinstance(request, dict) or set(request) != {"action", "version"}
+                or request["action"] != "get_connection" or not valid_chrome_version(request["version"])):
+            raise ValueError("Invalid request.")
+        match = re.fullmatch(r"chrome-extension://([a-p]{32})/", origin)
+        if not match:
+            raise ValueError("Invalid origin.")
+        bridge_request = json.dumps({"extension_id": match[1], "version": request["version"]}).encode("ascii")
     endpoint = json.loads(target.with_name("active.json").read_bytes())
     pipe = endpoint["pipe"]
     if not pipe.startswith(PIPE_PREFIX) or not re.fullmatch(r"[a-f0-9]{32}", pipe[len(PIPE_PREFIX):]):
@@ -99,7 +123,7 @@ def reply(root, origin, stream):
     if not re.fullmatch(r"[a-f0-9]{64}", endpoint["key"]):
         raise ValueError("Invalid bridge credential.")
     with Client(pipe, family="AF_PIPE", authkey=bytes.fromhex(endpoint["key"])) as client:
-        client.send_bytes(BRIDGE_REQUEST)
+        client.send_bytes(bridge_request)
         if not client.poll(2):
             raise OSError("EIDOS server did not respond.")
         return client.recv_bytes(512)

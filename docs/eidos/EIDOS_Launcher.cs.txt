@@ -1,0 +1,89 @@
+using System;
+using System.IO;
+using System.Diagnostics;
+using System.Windows.Forms;
+
+static class Launcher {
+    // The launcher may have been started by a shortcut whose working directory
+    // is the managed installation. A maintenance process must not hold that
+    // directory open while publishing or retiring it.
+    internal static ProcessStartInfo MaintenanceStartInfo(string copy,string mode,int parent) {
+        return new ProcessStartInfo(copy,mode+" "+parent) {
+            UseShellExecute=false,CreateNoWindow=true,WorkingDirectory=Path.GetTempPath()
+        };
+    }
+    static void Uninstall(string root) {
+        if (!String.Equals(root,ManagedInstall.Destination,StringComparison.OrdinalIgnoreCase)) throw new IOException("Unknown EIDOS installation.");
+        var copy=Path.Combine(Path.GetTempPath(),"EidosMaintenance-"+Guid.NewGuid().ToString("N")+".exe");
+        File.Copy(Application.ExecutablePath,copy,false);
+        Process.Start(MaintenanceStartInfo(copy,"--retire",Process.GetCurrentProcess().Id));
+    }
+    static void ProductUpdate(string root) {
+        if (!String.Equals(root,ManagedInstall.Destination,StringComparison.OrdinalIgnoreCase)) throw new IOException("Unknown EIDOS installation.");
+        var copy=Path.Combine(Path.GetTempPath(),"EidosMaintenance-"+Guid.NewGuid().ToString("N")+".exe");
+        File.Copy(Application.ExecutablePath,copy,false);
+        Process.Start(MaintenanceStartInfo(copy,"--publish-product",Process.GetCurrentProcess().Id));
+    }
+    internal static ProcessStartInfo ResumeStartInfo(string root) {
+        return new ProcessStartInfo(Path.Combine(root,"EIDOS ENGINE.exe"),"--resume") {
+            UseShellExecute=false,CreateNoWindow=true,WorkingDirectory=root
+        };
+    }
+    static void PublishProduct(int parent) {
+        try { using (var previous=Process.GetProcessById(parent)) { if (!previous.WaitForExit(10000)) throw new IOException("Close EIDOS and retry."); } }
+        catch(ArgumentException) {}
+        string root=ManagedInstall.Destination;
+        using (var guard=ManagedInstall.Acquire()) {
+            try {
+                ManagedInstall.RequireStopped(root);
+                ManagedInstall.PublishProduct(root);
+            } finally { guard.ReleaseMutex(); }
+        }
+        // Publication succeeded and the installation mutex has been released.
+        try { using (var resumed=Process.Start(ResumeStartInfo(root))) { if (resumed==null) throw new IOException("No process started."); } }
+        catch(Exception e) { throw new IOException("Product update installed, but EIDOS could not restart. Open EIDOS manually. "+e.Message,e); }
+    }
+    static void Retire(int parent) {
+        try { using (var previous=Process.GetProcessById(parent)) { if (!previous.WaitForExit(10000)) throw new IOException("Close EIDOS uninstaller and retry."); } }
+        catch(ArgumentException) {}
+        string root=ManagedInstall.Destination;
+        if (MessageBox.Show("Remove EIDOS ENGINE from Windows?\n\nAll project data, browser settings and previous program files will be retained. Installed program files will be moved to a recovery folder.\n\nOdinstalować EIDOS?","EIDOS ENGINE",MessageBoxButtons.YesNo,MessageBoxIcon.Warning,MessageBoxDefaultButton.Button2)!=DialogResult.Yes) return;
+        using (var guard=ManagedInstall.Acquire()) {
+            try {
+                ManagedInstall.RequireStopped(root);
+                ManagedInstall.RequireNoPendingProduct(root);
+                ManagedInstall.CheckRegistration(root);
+                ManagedInstall.Verify(root);
+                var backup=ManagedInstall.BackupName(root,"removed");
+                // Only change the managed installation; retain user data and Chrome profile.
+                Directory.Move(root,backup);
+                ManagedInstall.Shortcuts(root,true);
+                ManagedInstall.RetireChromeRegistration(root);
+                ManagedInstall.RetireRegistration(root);
+                MessageBox.Show("EIDOS removed from Windows. Program backup: "+backup+"\nUser data and Chrome extension retained.","EIDOS ENGINE");
+            } finally { guard.ReleaseMutex(); }
+        }
+    }
+    [STAThread] static int Main(string[] args) {
+        try {
+            string root=Path.GetDirectoryName(Application.ExecutablePath);
+            if(args.Length==2 && (args[0]=="--retire" || args[0]=="--publish-product")) {
+                if (!root.Equals(Path.GetTempPath().TrimEnd('\\'),StringComparison.OrdinalIgnoreCase) ||
+                    !Path.GetFileName(Application.ExecutablePath).StartsWith("EidosMaintenance-",StringComparison.Ordinal)) throw new IOException("Invalid maintenance location.");
+                if(args[0]=="--publish-product") PublishProduct(Int32.Parse(args[1])); else Retire(Int32.Parse(args[1])); return 0;
+            }
+            if(args.Length==1 && args[0]=="--uninstall") { Uninstall(root); return 0; }
+            if(args.Length>1 || (args.Length==1 && args[0]!="--wizard" && args[0]!="--resume")) throw new IOException("Unsupported launcher option.");
+            ManagedInstall.CheckAncestors(root);
+            int request=0;
+            using (var guard=ManagedInstall.Acquire()) {
+                try {
+                    request=ManagedInstall.WaitDesktopCode(root,args.Length==1 && args[0]=="--wizard",args.Length==1 && args[0]=="--resume");
+                } finally { guard.ReleaseMutex(); }
+            }
+            if (request==ManagedInstall.UninstallExit) Uninstall(root);
+            if (request==33) ProductUpdate(root);
+            return 0;
+        } catch(Exception e) { MessageBox.Show(e.Message,"EIDOS ENGINE",MessageBoxButtons.OK,MessageBoxIcon.Error); return 1; }
+    }
+}

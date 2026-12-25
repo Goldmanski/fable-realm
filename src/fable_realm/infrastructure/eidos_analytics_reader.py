@@ -4,7 +4,8 @@ from dataclasses import dataclass
 import sqlite3
 
 try:
-    from tools.eidos.analytics.database import DELIVERY_SCHEMA_VERSION, analytics_reader, database_path
+    from tools.eidos.analytics.database import DELIVERY_SCHEMA_VERSION, analytics_reader, database_path, codex_scope
+    from tools.eidos.history import repository_key
     from tools.eidos.analytics.reports import delivery_summary, token_rows
 except ImportError:
     analytics_reader = None
@@ -22,10 +23,10 @@ class AnalyticsSnapshot:
     limits: list
 
 
-def latest_limits(connection, project):
+def latest_limits(connection, workspace):
     """Return one observed row per limit and slot within the imported project."""
     return connection.execute(
-        """WITH observations AS (
+        f"""WITH observations AS (
                SELECT u.limit_id, u.slot, u.plan, u.window_minutes, u.used_percent,
                       u.captured_at, u.resets_at,
                       ROW_NUMBER() OVER (
@@ -33,12 +34,12 @@ def latest_limits(connection, project):
                           ORDER BY u.captured_at DESC, u.session_id DESC, u.source_offset DESC
                       ) AS rank
                FROM usage_snapshots u JOIN ai_sessions s ON s.session_id = u.session_id
-               WHERE s.project = ?
+               WHERE {codex_scope(connection)} = ?
            )
            SELECT limit_id, slot, plan, window_minutes, used_percent, captured_at, resets_at
            FROM observations WHERE rank = 1
            ORDER BY limit_id, slot""",
-        (project,),
+        (workspace,),
     ).fetchall()
 
 
@@ -47,7 +48,7 @@ def read_limit_observations(root):
     if not path.exists():
         return []
     with analytics_reader(path) as (connection, _):
-        return latest_limits(connection, root.name)
+        return latest_limits(connection, repository_key(root))
 
 
 def read_analytics(root, lower, upper):
@@ -56,8 +57,8 @@ def read_analytics(root, lower, upper):
         return None
 
     with analytics_reader(path) as (connection, version):
-        tokens = token_rows(connection, root.name, "model", lower, upper, include_latest=True)
-        limits = latest_limits(connection, root.name)
+        tokens = token_rows(connection, repository_key(root), "model", lower, upper, include_latest=True)
+        limits = latest_limits(connection, repository_key(root))
         deliveries = None
         history_available = True
         if version >= DELIVERY_SCHEMA_VERSION:

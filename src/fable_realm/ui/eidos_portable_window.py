@@ -7,9 +7,10 @@ from tkinter import filedialog, messagebox, ttk
 
 from tools.eidos import portable
 from ..infrastructure import eidos_reader as reader
+from .eidos_classic_theme import auto_scrollbar
 from .eidos_classic_theme import (
     BACKGROUND, PANEL, FIELD, TEXT, MUTED, SIGNAL, EDGE, configure_classic,
-    apply_window_icon, brand_heading, review_actions,
+    apply_window_icon, configure_window_motion, place_owned_window, brand_heading, review_actions,
     SPACE_1, SPACE_2, SPACE_3, SPACE_6, WIDE_BUTTON_MIN,
 )
 
@@ -18,6 +19,7 @@ class PortableWindow:
     def __init__(self, parent, *, fixed_project=None):
         self.fixed_project = portable.project_root(fixed_project) if fixed_project is not None else None
         self.window = tk.Toplevel(parent)
+        self.window.withdraw()
         self.window.title("EIDOS · Projects")
         self.window.geometry("1100x740")
         self.window.minsize(940, 680)
@@ -42,7 +44,7 @@ class PortableWindow:
             ttk.Label(heading, text="Active workspace", style="Muted.TLabel").pack(side="right")
         ttk.Separator(self.window).pack(fill="x")
 
-        footer = ttk.Frame(self.window, padding=(SPACE_6, SPACE_1))
+        footer = ttk.Frame(self.window, padding=(SPACE_6, SPACE_3))
         footer.pack(side="bottom", fill="x")
         ttk.Label(footer, text="Local workspace  ·  Confirm before writing",
                   style="Muted.TLabel").pack(side="left")
@@ -52,7 +54,7 @@ class PortableWindow:
 
         shell = ttk.Frame(self.window, padding=(12, 12))
         shell.pack(fill="both", expand=True)
-        context = ttk.Frame(shell, padding=12, relief="sunken", width=360)
+        context = ttk.Frame(shell, padding=SPACE_3, width=360)
         context.pack(side="left", fill="y", padx=(0, 12))
         context.pack_propagate(False)
 
@@ -88,14 +90,13 @@ class PortableWindow:
                                       highlightbackground=EDGE, highlightcolor=SIGNAL)
         source_y = ttk.Scrollbar(source_box, orient="vertical", command=self.source_list.yview)
         source_x = ttk.Scrollbar(source_box, orient="horizontal", command=self.source_list.xview)
-        source_y.pack(side="right", fill="y")
-        source_x.pack(side="bottom", fill="x")
-        self.source_list.configure(yscrollcommand=source_y.set, xscrollcommand=source_x.set)
         self.source_list.pack(fill="both", expand=True)
+        auto_scrollbar(self.source_list, source_y)
+        auto_scrollbar(self.source_list, source_x, side="bottom")
 
         main = ttk.Frame(shell)
         main.pack(side="left", fill="both", expand=True)
-        package = ttk.Frame(main, padding=12, relief="sunken")
+        package = ttk.Frame(main, padding=SPACE_3)
         package.pack(fill="x", pady=(0, 10))
         ttk.Label(package, text="Package", style="Section.TLabel").pack(anchor="w")
         ttk.Label(package, text="Paste the model's JSON draft to validate and preview changes.",
@@ -110,7 +111,7 @@ class PortableWindow:
                                          state="disabled")
         self.install_button.pack(side="right")
 
-        history = ttk.Frame(main, padding=12, relief="sunken")
+        history = ttk.Frame(main, padding=SPACE_3)
         history.pack(fill="x", pady=(0, 10))
         ttk.Label(history, text="Update history", style="Section.TLabel").pack(anchor="w")
         self.runs = ttk.Combobox(history, state="readonly", width=16)
@@ -137,13 +138,14 @@ class PortableWindow:
                             padx=12, pady=10, highlightthickness=1,
                             highlightbackground=EDGE, highlightcolor=SIGNAL)
         report_y = ttk.Scrollbar(report, orient="vertical", command=self.view.yview)
-        report_y.pack(side="right", fill="y")
-        self.view.configure(yscrollcommand=report_y.set)
         self.view.pack(fill="both", expand=True)
+        auto_scrollbar(self.view, report_y)
         self.show(("Select only sources needed for your task, then export. " if self.fixed_project is not None
                    else "Choose a local Git project, select only sources needed for your task, then export. ") +
                   "Attach the ZIP and copied prompt in ChatGPT or Claude. Paste the model's JSON draft here. "
                   "No AI requests are sent by EIDOS.")
+        place_owned_window(self.window, parent, 1100, 740)
+        self.window.deiconify()
 
     def show(self, text):
         self.source_count.configure(text=f"{len(self.paths)} files selected")
@@ -223,6 +225,8 @@ class PortableWindow:
             self.show("No confident filename match. Name a source file in the task or select files manually.")
             return
         dialog = tk.Toplevel(self.window)
+        dialog.withdraw()
+        configure_window_motion(dialog)
         dialog.title("Review proposed sources")
         apply_window_icon(dialog, projects=True)
         dialog.geometry("760x420")
@@ -237,11 +241,9 @@ class PortableWindow:
                              relief="sunken", borderwidth=2, highlightthickness=1,
                              highlightbackground=EDGE, highlightcolor=SIGNAL)
         vertical = ttk.Scrollbar(frame, orient="vertical", command=choices.yview)
-        vertical.pack(side="right", fill="y")
-        choices.configure(yscrollcommand=vertical.set)
+        auto_scrollbar(choices, vertical)
         scrollbar = ttk.Scrollbar(frame, orient="horizontal", command=choices.xview)
-        scrollbar.pack(side="bottom", fill="x")
-        choices.configure(xscrollcommand=scrollbar.set)
+        auto_scrollbar(choices, scrollbar, side="bottom")
         choices.pack(fill="both", expand=True)
         for row in rows:
             choices.insert("end", f'{row["path"]}  |  {row["size_bytes"]:,} B  |  {row["reason"]}')
@@ -261,6 +263,8 @@ class PortableWindow:
         bar.pack(fill="x")
         ttk.Button(bar, text="Use selected files", command=accept, style="Primary.TButton").pack(side="right")
         ttk.Button(bar, text="Cancel", command=dialog.destroy).pack(side="right", padx=8)
+        place_owned_window(dialog, self.window, 760, 420)
+        dialog.deiconify()
         dialog.grab_set()
 
     def export(self):

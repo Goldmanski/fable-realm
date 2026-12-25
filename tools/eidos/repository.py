@@ -40,8 +40,29 @@ def inspect(path):
     return info
 
 
+def require_project_path(path):
+    """Project packages never target installed EIDOS or its private storage."""
+    path = logical_path(Path(path)).resolve(strict=False)
+    local = Path(os.environ.get("LOCALAPPDATA") or Path.home() / "AppData/Local")
+    if not local.is_absolute():
+        raise ValueError("LOCALAPPDATA must be an absolute path.")
+    protected = [local / "Programs/EIDOS ENGINE", local / "EIDOS", local / "FableRealm"]
+    own_root = Path(__file__).resolve().parents[2]
+    if (own_root / "eidos_engine/__main__.py").is_file():
+        protected.append(own_root)
+    for directory in protected:
+        if path.is_relative_to(directory.resolve(strict=False)):
+            raise ValueError("EIDOS installation and private data are not project package targets.")
+    # Other standalone copies are also not project workspaces, even under Git.
+    for directory in (path, *path.parents):
+        if (directory / "eidos_engine/__main__.py").is_file() and (directory / "distribution-manifest.json").is_file():
+            raise ValueError("Standalone EIDOS installations are not project package targets.")
+    return path
+
+
 def workspace_root(start=None):
     root = (Path.cwd() if start is None else Path(start)).resolve(strict=True)
+    require_project_path(root)
     for path, predicate in (
         (root / "main.py", stat.S_ISREG),
         (root / "src", stat.S_ISDIR),
@@ -121,6 +142,7 @@ def qualify(root, relative):
         or relative.startswith("tests/eidos/") and not relative.startswith("tests/eidos/fixtures/")
     ):
         raise ValueError("Target lies outside allowed project sources.")
+    require_project_path(Path(root).joinpath(*parts))
     path = filesystem_path(root)
     for index, part in enumerate(parts):
         # Check both exact spelling and ambiguity on case-insensitive filesystems.

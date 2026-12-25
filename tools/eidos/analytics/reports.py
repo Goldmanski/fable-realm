@@ -3,7 +3,7 @@ from collections import defaultdict, deque
 from datetime import date
 import re
 
-from .database import DELIVERY_SCHEMA_VERSION, analytics_reader, database_path
+from .database import DELIVERY_SCHEMA_VERSION, analytics_reader, database_path, codex_scope, unverified_codex_sessions
 from ..history import local_storage, previous_runs, repository_key
 
 GROUPS = ("total", "day", "week", "month", "category", "model")
@@ -83,9 +83,9 @@ def group_sql(group, timestamp, dimension, expression):
     return "'TOTAL'", ""
 
 
-def token_rows(connection, project, group, lower, upper, *, include_latest=False):
+def token_rows(connection, workspace, group, lower, upper, *, include_latest=False):
     bucket, grouping = group_sql(group, "t.captured_at", "model", "t.model")
-    where, arguments = conditions("t.captured_at", lower, upper, "s.project", project)
+    where, arguments = conditions("t.captured_at", lower, upper, codex_scope(connection), workspace)
     fields = ", ".join(f"SUM(t.{field})" for field in TOKEN_COLUMNS)
     latest = ", MAX(t.captured_at)" if include_latest else ""
     return connection.execute(
@@ -174,7 +174,8 @@ def show_report(root, group, lower, upper):
         return 0
     deliveries = []
     with analytics_reader(path) as (connection, version):
-        tokens = token_rows(connection, root.name, group, lower, upper)
+        tokens = token_rows(connection, repository_key(root), group, lower, upper)
+        print(f"Same-name legacy Codex sessions excluded (unverified workspace): {unverified_codex_sessions(connection, root.name)}")
         if version >= DELIVERY_SCHEMA_VERSION:
             deliveries, history_available = delivery_summary(connection, root, group, lower, upper)
             if not history_available:
